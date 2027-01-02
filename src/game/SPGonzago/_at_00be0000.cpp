@@ -42,6 +42,8 @@ using SP::cSPTimer;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GonzagoSystems.h"
 #include "cSPVector3.h"
+namespace SP { namespace W1G2_55 { struct SimpleVectorU32_s555cc0; }}
+namespace SP { namespace W1G2_55 { void GetPartPropertyVector(unsigned int, SP::W1G2_55::SimpleVectorU32_s555cc0 *); }}
 using SP::cCity;
 struct D_00473500 {  // defined in SPBake/_at_00473500.cpp
     int FUN_00473500(int);  // 0x00473500
@@ -2504,7 +2506,6 @@ float g168c428 = 0.0f;  // 0x0168c428
 
 // ---- 0x00bf23d0: in this file because retail keeps edx across its call to FUN_00bef980
 extern unsigned char DAT_0168bd6c;                                     // 0x0168bd6c, cheat: every superweapon
-void FUN_00555e80(void*, void*);                                       // 0x00555e80, appends a tool set to the vector
 struct UnlockedTools_00bf23d0 {                                        // what the current terrain sphere's record holds
     char mPad00[0x10fc];
     void* mToolSets[3];                                                // +0x10fc
@@ -2559,9 +2560,9 @@ void SP::cCivilization::UpdateSuperweaponCapability()
     ToolIds_00bf23d0 tools;
     UnlockedTools_00bf23d0* const unlocked = (UnlockedTools_00bf23d0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
     if (unlocked) {
-        FUN_00555e80(unlocked->mToolSets[0], &tools);
-        FUN_00555e80(unlocked->mToolSets[1], &tools);
-        FUN_00555e80(unlocked->mToolSets[2], &tools);
+        SP::W1G2_55::GetPartPropertyVector((unsigned int)unlocked->mToolSets[0], (SP::W1G2_55::SimpleVectorU32_s555cc0 *)&tools);
+        SP::W1G2_55::GetPartPropertyVector((unsigned int)unlocked->mToolSets[1], (SP::W1G2_55::SimpleVectorU32_s555cc0 *)&tools);
+        SP::W1G2_55::GetPartPropertyVector((unsigned int)unlocked->mToolSets[2], (SP::W1G2_55::SimpleVectorU32_s555cc0 *)&tools);
     }
 
     bool hasTopTier = false;

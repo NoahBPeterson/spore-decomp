@@ -110,6 +110,15 @@ struct cModeObject; extern cModeObject* gpTribeModeObject;   // 0x0169b2c8, defi
 namespace SP { class cTerrainSphere; }
 namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 #include "SP/cGameTimeManager.h"
+#include "SP/MissionMgr.h"
+#include "Spui/cUIHints.h"
+#include "SP/PropertyHelpers.h"
+namespace SP { namespace W1G2_55 { struct Key; }}
+namespace SP { namespace W1G2_55 { void SummarizeVehiclePart(SP::W1G2_55::Key *, unsigned int); }}
+struct ResourceKey;
+bool GetCreatorTypeEx(ResourceKey const *);
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 struct TexPreload {  // defined in SPEngine/SPGraphicsTextureUtilities.cpp
     void PreloadTextureList(void*);  // 0x007b1de0
     void PreloadTextureList(struct PropKey*);  // 0x007b1e90
@@ -373,10 +382,6 @@ namespace SP {
 struct cPollinator {  // defined in SPEditors/SPPollinator.cpp
     void UpdateProperty(unsigned int, EA::ResourceMan::Key const&);  // 0x0060d860
 }; }
-struct MissionMgr {  // defined in SPGonzago/SPMissionManagerBase.cpp
-    void OnStrategyGone(unsigned int);  // 0x00b700f0
-    bool HintClear(unsigned int);  // 0x00b707a0
-};
 struct NounObj3_s00c6_a020 {  // defined in SPGonzago/SmallFunctions.cpp
     bool Func_c6a020();  // 0x00c6a020
 };
@@ -461,13 +466,6 @@ static const float g_1485720 = 1.0f;                                 // 0x014857
 extern void*  g_vt14774c4;                                    // 0x014774c4
 #pragma intrinsic(sqrt)
 #define NOINLINE __declspec(noinline)
-struct cString {                                              // SP::cString (20 bytes)
-    uint32_t mData[5];                                        // +0x00
-    cString();                                                // 0x006b5060
-    ~cString();                                               // 0x006b5240
-    char* Load(int a, int b, int c);                          // 0x006b54b0
-    const void* GetText();                                    // 0x006b55c0
-};
 struct UIWindowInterface;
 void          SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag); // 0x00806de0
 void FreeButtonTable();  // 0x00d48ae0
@@ -610,7 +608,6 @@ struct SimSingleton { void* Init(); };                  // 0x00cc5a70 ctor helpe
 struct C20Obj { void clear(); };                       // 0x007b1950 ?clear@C20
 struct cTribeDisplayStrategy { void Activate(); void Deactivate(); void SetCreaturePosseIcon(void* citizen, int tool); };   // 0x00ccd050, 0x00cca880
 struct Obj1c8 { void Method(); };                       // 0x00bc21c0
-class cUIHints;
 cUIHints* FUN_0067cac0(void);                        // 0x0067cac0  returns the UI hints manager singleton
 void* SP_GetCamRotateTrigger();                      // 0x00cd3e60
 void  FUN_00b706a0(void* self, uint32_t hash);       // 0x00b706a0 (thiscall ret 4)
@@ -2205,7 +2202,6 @@ virtual void v1c();
 };
 extern PropertyList* gDebugProps_01581288;
 extern PropertyList* gTribeTuning_0158128c;
-float GetPropertyFloat_004e1c70(PropertyList* list, uint32_t id, float def);   // SP::GetPropertyT<float>
 inline bool GetDebugBool(uint32_t id)
 {
     Property* prop;
@@ -2448,7 +2444,6 @@ virtual void v14();
     char pad[0x110 - 4];
     int mPauseCount;                           // +0x110
 };
-cGameInputManager* GameInputManager_00b3d250();
 struct cCameraController {
     char pad[0x390]; bool field_390;
     Vector3* GetAnchorDirection0_00b10200();
@@ -2472,17 +2467,14 @@ virtual void Update30(int ms);
                     void f_00b5e9a0(int ms); };
 static __forceinline cSubsysB5e* FUN_00b3d230_s00cd_ef00() { return (cSubsysB5e*)SP::GonzagoSystem(); }
 void* GetCurrentGameMode_00b5b800();
-class cUIHints { public: void UpdateHints_0067c350(int a, int b); void TriggerHint(unsigned int id); };  // ActivateHint 0x0067c830
 cUIHints* FUN_0067cac0_s00cd_ef00();
 struct cMissionLog { void f_00e2f270(int); };
 static __forceinline cMissionLog* FUN_00b3d4f0() { return (cMissionLog*)SP::VignetteManager(); }
-struct cMusic { void f_00b700f0(uint32_t id); };
 struct cTimeline { void f_00acc700(void* v); };
 static __forceinline cTimeline* FUN_00b3d480_s00cd_ef00() { return (cTimeline*)SP::CastingManager(); }
 struct cRelationshipManager { int f_00d00a70(int a, int b, int c); };
 cRelationshipManager* RelationshipManager_00b3d2c0();
-struct cEventLog { void PostFeedbackEvent_00dd8640(uint32_t a, uint32_t b, int c, int d, int e, int f); };
-cEventLog* EventLog_00b3d3e0();
+SP::cSPUIEventLog* EventLog_00b3d3e0();
 struct cTribeHud { char pad[0x1c]; void* mpLastTribe; };
 extern cTribeHud* gTribeHud_0169b41c;
 void AdvanceBackgroundSim(int32_t nDelta);  // 0x01022920
@@ -2613,7 +2605,7 @@ struct cTribeModeStrategy_s00cd_ef00 {
     char pad244[0x250 - 0x244];
     cCitizen* mpTracked;                       // +0x250 (vtable +0x2c, spatial at +0xc0)
     char pad254[0x394 - 0x254];
-    cMusic* mpMusic;                           // +0x394
+    MissionMgr* mpMusic;                           // +0x394
 
     void IncrementGoalProgress_00cdab10();
     bool f_00cd4460(uint32_t id);
@@ -3653,11 +3645,7 @@ inline VillageView* FindClosestNPC(NounVector* vec, uint32_t param,
                        bool (__cdecl* filter)(VillageView*))                     // 0x00cd5810
 { return (VillageView*)SP_FindClosest((const TribeVec*)vec, (const RwVector3*)param, (bool (__cdecl*)(void*))filter); }
 static __forceinline cGameNounManager_s00cd_bb10* NounManager_s00cd_bb10() { return (cGameNounManager_s00cd_bb10*)SP::NounManager(); }                                             // 0x00b3d300
-class cUIHints_s00cd_bb10 { public:
-    void UpdateHints(int a, int b);                                          // 0x0067c350
-    void ShowHint_0067c830(uint32_t id);
-};
-cUIHints_s00cd_bb10* UIHints();                                                         // 0x0067cac0
+cUIHints* UIHints();                                                         // 0x0067cac0
 namespace SP { extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...); }  // 0x0067cb30
 struct cLayoutScripts {
     void SetObject_00ae09b0(uint32_t id, const cObjectXform& obj);
@@ -3752,8 +3740,6 @@ extern "C" bool VerbTray_HandleRebuild(void* button, void* context) throw(...); 
 void sToggleMinimap();                                                       // 0x00cd5200
 int GetTribeOutcome_00cdba50();
 void PlayEndSequence_00e398e0(uint32_t id, uint32_t* record, ResourceKey* pos, ResourceKey* dir, uint32_t data, int b, int c);
-bool IsValidKey_006419f0(ResourceKey* key);
-void SummarizeVehicle_00555f70(ResourceKey* key, uint32_t data);
 struct UTFWinMessage {
     uint32_t pad[2];
     uint32_t mEventType;                                                     // +0x08
@@ -3891,7 +3877,6 @@ struct cModeObject {
 };
 static __forceinline cGameInputManager_s00cd_6800* GameInputManager_s00cd_6800() { return (cGameInputManager_s00cd_6800*)SP::GameInputManager(); }         // 0x00b3d250
 static __forceinline cCameraCtl* GetCameraCtl_s00cd_6800() { return (cCameraCtl*)SP::ActiveGameCamera(); }             // 0x00b3d280
-extern "C" cUIHints_s00cd_6800*           FUN_0067cac0_s00cd_6800();             // 0x0067cac0
 cModeObject*                   gpTribeModeObject;          // 0x0169b2c8
 // ---- items of slice s00cd6800 end
 
@@ -6005,7 +5990,7 @@ NOINLINE void sToggleMinimap()
         cTribeWindow* w = (cTribeWindow*)((GlobalUI*)ui->mpWinMgr)->FindWindowByID((void*)0x562a0f7);
         w2 = w ? w->FindChild(0x8ed27e7a) : 0;
     }
-    cString str;
+    SP::cString str;
     char al = (char)w1->GetFlags();
     if ((al & 4) != 0) {
         w2->SetFlag(4, 1);
@@ -6014,7 +5999,7 @@ NOINLINE void sToggleMinimap()
         w2->SetFlag(4, 0);
         str.Load(0xc0152a6d, 0x615ffa7, 0);
     }
-    SetTooltipText((UIWindowInterface*)w1->GetHandle(), (const wchar_t*)str.GetText(), (void*)-1, 1);
+    SetTooltipText((UIWindowInterface*)w1->GetHandle(), (const wchar_t*)str.c_str(), (void*)-1, 1);
 }
 
 // @ 0x00cd52e0
@@ -6931,7 +6916,7 @@ void cTribeModeStrategy::FUN_00cd6800()
         break;
     case 2:
         if (((cConfigManager_s00cd_6800*)SP::ConfigManager())->GetConfigU32(0x5b5bb5eu) != 0)
-            ((cUIHints*)FUN_0067cac0_s00cd_6800())->TriggerHint(0x508fccb5u);
+            ((cUIHints*)SP::HintManager())->TriggerHint(0x508fccb5u);
         break;
     }
 }
@@ -7693,7 +7678,6 @@ struct cGameNounManager_s00cd8070 {
     __forceinline cTerrainSphere_s00cd8070* GetCurrentTerrainSphere() { return (cTerrainSphere_s00cd8070*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }
 };
 cGameNounManager_s00cd8070* NounManager_s00cd8070();
-uint32_t GetCurrentGameMode_s00cd8070();
 struct cTerrainMgr_s00cd8070 {
     struct cEntry { uint32_t pad[2], m08, pad0c, m10; };
     __forceinline cEntry* FUN_00b1de80() { return (cEntry*)((TerrainMgr*)this)->Fn2(); }
@@ -7761,7 +7745,6 @@ struct cTribeDisplayStrategy_s00cd8070 {
     void SetGlobalUIVisibility(int visible) { ((TribeStrategy_s00cc_8ed0*)this)->SetGlobalUIVisibility(visible); }
     void FUN_00cc8aa0(bool show) { ((TribeStrategy*)this)->FUN_00cc8aa0(show); }
 };
-struct cTribeMusic_s00cd8070 { void FUN_00b706a0(uint32_t); };
 struct cTribePlanner_s00cd8070 { void FUN_00572620(cMessage_s00cd8070*); };
 extern char DAT_0157f174_s00cd8070[], DAT_0157f17c_s00cd8070[];
 extern ResourceKey_s00cd8070 DAT_0157f0e4_s00cd8070, DAT_0157f0f0_s00cd8070, DAT_0157f0fc_s00cd8070, DAT_0157f108_s00cd8070,
@@ -7785,7 +7768,7 @@ public:
     uint32_t pad244[(0x2f8 - 0x244) / 4];
     cTribePlanner_s00cd8070 mPlanner;
     uint32_t pad2fc[(0x394 - 0x2fc) / 4];
-    cTribeMusic_s00cd8070* mpMusic;
+    MissionMgr* mpMusic;
     uint32_t pad398[(0x3a0 - 0x398) / 4];
     uint8_t pad3a0[3];
     bool mbBabyBorn;
@@ -8046,7 +8029,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
             FUN_00d40b20_s00cd8070(id);
             return false;
         }
-        if (FUN_00b3d320_s00cd8070() && GetCurrentGameMode_s00cd8070() == 0x1654c02) {
+        if (FUN_00b3d320_s00cd8070() && SP::GetCurrentGameMode() == 0x1654c02) {
             cTerrainMgr_s00cd8070::cEntry* e = FUN_00b3d320_s00cd8070()->FUN_00b1de80();
             if (e == DAT_01581288_s00cd8070 && e->m08 == idx && e->m10 == id) {
                 gTribeTuningData_s00cd8070.Init();
@@ -8078,14 +8061,14 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
         EventLog_s00cd8070()->FUN_00dd6d70();
         return false;
     case 0x44f1189:
-        if (GetCurrentGameMode_s00cd8070() == 0x1654c02) {
+        if (SP::GetCurrentGameMode() == 0x1654c02) {
             cTribeInputStrategy_s00cd8070* input = mpInputStrategy;
             if (input && input->m5c && !input->m5c->FUN_00d09660())
                 mpDisplayStrategy->SetGlobalUIVisibility(1);
             int trigger = (int)msg->m08;
             if (trigger == ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00ad7db0("TRG_Begin")) {
                 if (((cConfigManager_s00cd8070*)SP::ConfigManager())->GetValue(0x4ea96cb)) {
-                    mpMusic->FUN_00b706a0(0x5312da01);
+                    mpMusic->AddTutorialMission(0x5312da01);
                     { SP::cGameTimeManager* timeMgr = SP::GameTimeManager(); timeMgr->IncPauseGate(0x4bf38a7); }
                     ShowHint_s00cd8070(DAT_0157f108_s00cd8070, 0);
                     ShowHint_s00cd8070(DAT_0157f120_s00cd8070, 0);
@@ -8269,7 +8252,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
         FUN_00cd4b70(0);
         return false;
     case 0x679c40d:
-        if (GetCurrentGameMode_s00cd8070() == 0x1654c02) {
+        if (SP::GetCurrentGameMode() == 0x1654c02) {
             mpInputStrategy->FUN_00cd16a0(((cConfigManager_s00cd8070*)SP::ConfigManager())->GetValue(0x679b868));
             GameInputManager_s00cd8070()->SetInputStrategy(&mpInputStrategy->mInput, 0, 0);
             return false;
@@ -9819,7 +9802,7 @@ bool SP::cTribeModeStrategy_s00cd_bb10::DoMessage(EA::UTFWin::IWindow* window, c
             VillageView* tribe = (VillageView*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
             int needed = SseTruncToInt(amount);
             if (tribe->GetFoodAmount() < needed) {
-                UIHints()->ShowHint_0067c830(0x41e5e8bf);
+                UIHints()->TriggerHint(0x41e5e8bf);
             } else {
                 uint32_t population = tribe->GetPopulation_00c8f3a0();
                 if (population < tribe->GetMaxPopulation()) {
@@ -9912,9 +9895,9 @@ bool SP::cTribeModeStrategy_s00cd_bb10::DoMessage(EA::UTFWin::IWindow* window, c
                 sphere->mResult1104 = GetTribeOutcome_00cdba50();
 
                 ResourceKey key = {0, 0, 0};
-                if (tribe->GetSpawnInfo_00c8eb50(&key) && IsValidKey_006419f0(&key)) {
+                if (tribe->GetSpawnInfo_00c8eb50(&key) && GetCreatorTypeEx(&key)) {
                     if (uint32_t result = ((cTerrainSphere_s00cd_bb10*)((::SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->mResult1104)
-                        SummarizeVehicle_00555f70(&key, result);
+                        SP::W1G2_55::SummarizeVehiclePart((SP::W1G2_55::Key *)&key, result);
                     ((cMessageServer_s00cd_bb10*)SP::MessageServer())->SendMSG(0x73e46f6, &key, 0);
                 }
             }
@@ -11778,7 +11761,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         if (!((cConfigManager*)SP::ConfigManager())->GetSetting(0x5b5bb5e) || noA) {
             f_00cd3fb0(0x56d1871);
             mbTutorialHint = false;
-            FUN_0067cac0_s00cd_ef00()->UpdateHints_0067c350(1, 1);
+            FUN_0067cac0_s00cd_ef00()->UpdateHints(1, 1);
             f_00cd6390(0);
             if (FUN_00b3d280())
                 FUN_00b3d280()->field_390 = false;
@@ -11786,21 +11769,21 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
             if (gtm->GetPauseGateCount(0x64beb65) > 0) {
                 gtm = SP::GameTimeManager();
                 gtm->DecPauseGate(0x64beb65);
-                cGameInputManager* inputs = GameInputManager_00b3d250();
+                cGameInputManager* inputs = (cGameInputManager *)SP::GameInputManager();
                 --inputs->mPauseCount;
             }
             FUN_00b3d4f0()->f_00e2f270(0);
-            mpMusic->f_00b700f0(0x11ade9ce);
-            mpMusic->f_00b700f0(0x69ba7f0d);
-            mpMusic->f_00b700f0(0x391c432);
-            mpMusic->f_00b700f0(0x2d99d0b);
-            mpMusic->f_00b700f0(0x5312da01);
-            mpMusic->f_00b700f0(0x9a44d4ab);
-            mpMusic->f_00b700f0(0x7d7315c8);
+            mpMusic->OnStrategyGone(0x11ade9ce);
+            mpMusic->OnStrategyGone(0x69ba7f0d);
+            mpMusic->OnStrategyGone(0x391c432);
+            mpMusic->OnStrategyGone(0x2d99d0b);
+            mpMusic->OnStrategyGone(0x5312da01);
+            mpMusic->OnStrategyGone(0x9a44d4ab);
+            mpMusic->OnStrategyGone(0x7d7315c8);
         }
     }
 
-    cGameInputManager* input = GameInputManager_00b3d250();
+    cGameInputManager* input = (cGameInputManager *)SP::GameInputManager();
     if (input && (input->IsMouseButtonDown(1) || input->IsMouseButtonDown(2) ||
                   input->IsMouseButtonDown(3) || input->IsMouseButtonDown(4)))
         f_00cd4b70(0);
@@ -11846,23 +11829,23 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
                 switch (rel) {
                 case 0:
                     gTribeHud_0169b41c->mpLastTribe = tribe;
-                    EventLog_00b3d3e0()->PostFeedbackEvent_00dd8640(0x507c1217, 0x182cd6ce, 0, 0, 1, 0);
+                    EventLog_00b3d3e0()->PostFeedbackEvent(0x507c1217, 0x182cd6ce, 0, 0, 1, 0);
                     break;
                 case 1:
                     gTribeHud_0169b41c->mpLastTribe = tribe;
-                    EventLog_00b3d3e0()->PostFeedbackEvent_00dd8640(0x507c1216, 0x182cd6ce, 0, 0, 1, 0);
+                    EventLog_00b3d3e0()->PostFeedbackEvent(0x507c1216, 0x182cd6ce, 0, 0, 1, 0);
                     break;
                 case 2:
                     gTribeHud_0169b41c->mpLastTribe = tribe;
-                    EventLog_00b3d3e0()->PostFeedbackEvent_00dd8640(0x507c1215, 0x182cd6ce, 0, 0, 1, 0);
+                    EventLog_00b3d3e0()->PostFeedbackEvent(0x507c1215, 0x182cd6ce, 0, 0, 1, 0);
                     break;
                 case 3:
                     gTribeHud_0169b41c->mpLastTribe = tribe;
-                    EventLog_00b3d3e0()->PostFeedbackEvent_00dd8640(0x507c1214, 0x182cd6ce, 0, 0, 1, 0);
+                    EventLog_00b3d3e0()->PostFeedbackEvent(0x507c1214, 0x182cd6ce, 0, 0, 1, 0);
                     break;
                 case 4:
                     gTribeHud_0169b41c->mpLastTribe = tribe;
-                    EventLog_00b3d3e0()->PostFeedbackEvent_00dd8640(0x507c1213, 0x182cd6ce, 0, 0, 1, 0);
+                    EventLog_00b3d3e0()->PostFeedbackEvent(0x507c1213, 0x182cd6ce, 0, 0, 1, 0);
                     break;
                 }
                 if (!tribe->mbSkipUpdate)
@@ -11872,8 +11855,8 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
         }
         cTribeTools* tools = tribe->f_00c8fee0();
         if (tools && (uint32_t)gameMs > 0) {
-            float rate = GetPropertyFloat_004e1c70(gTribeTuning_0158128c, 0x78dcad72, 0.0125f);
-            float cap = GetPropertyFloat_004e1c70(gTribeTuning_0158128c, 0xad06ca38, 20.0f);
+            float rate = SP::GetPropertyFloat((const SP::cPropertyList *)gTribeTuning_0158128c, 0x78dcad72, 0.0125f);
+            float cap = SP::GetPropertyFloat((const SP::cPropertyList *)gTribeTuning_0158128c, 0xad06ca38, 20.0f);
             uint32_t n = tools->mTools.size();
             float v = (float)n * rate * dt + tribe->mFoodAccum;
             tribe->mFoodAccum = SseMin(v, cap);

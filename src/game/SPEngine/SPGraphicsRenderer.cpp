@@ -34,6 +34,7 @@ inline rw::Resource::Resource(void* const& p) {
 }
 #include "SP/cJob.h"
 #include "SP/MeshDataFunctions.h"
+int ResetVertexShader();
 struct MemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
@@ -99,7 +100,6 @@ extern "C" void* __cdecl memset(void*, int, size_t);
 static const char kEastlAllocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 
-extern int   GetDeviceReady();                                                       // @ 0x011f8160
 extern void  ReleaseDevice();                                                        // @ 0x011f81d0
 extern float ScreenAspectRatio(int);                                                 // @ 0x0075d9e0
 extern bool  Property_GetBool();                                                     // @ 0x0041e920
@@ -749,7 +749,7 @@ bool RendererImpl::CheckDeviceReady()
 {
     bool r = true;
     if (!mShaderStateDirty) {
-        r = GetDeviceReady() != 0;
+        r = ResetVertexShader() != 0;
         if (mDeviceReadyLatch)
             mShaderStateDirty = true;
     }
@@ -875,7 +875,6 @@ struct il2c_vc1_s0075de80 {
     virtual int s9(int, int);
 };
 extern "C" unsigned char g_015fd918[];
-struct C_0041e920_s0075de80 { int FUN_0041e920(); };
 extern "C" float __cdecl FUN_0075d9e0(...);
 // @ 0x0075de80
 void RendererImpl::RenderSettings(char useProps)
@@ -906,7 +905,7 @@ void RendererImpl::RenderSettings(char useProps)
         if ((unsigned char)t1013 != (unsigned char)0) {
             int t1026 = (int)((*(int*)&useProps));
             if (*(unsigned short*)((char*)t1026 + 18) == 1) {
-                t1013 = (int)((C_0041e920_s0075de80*)t1026)->FUN_0041e920();
+                t1013 = (int)((EA::Variant*)t1026)->GetBool();
                 if (*(unsigned char*)t1013 != 0) {
                     if (mHasCanvas != 0) {
                         if (mAspectRatio > (float)(0.0f)) {
@@ -1362,13 +1361,9 @@ RenderNodeArray::~RenderNodeArray()
 }
 
 // cPropertyInfo<float>: a float value watched on a property list (held by intrusive_ptr).
-struct cFloatPropListTarget {
-    virtual void AddRef();
-    virtual void Release();
-};
 struct cFloatPropListRef {
-    cFloatPropListTarget* mpObject;
-    cFloatPropListRef(cFloatPropListTarget* p) : mpObject(p)
+    SP::cDirectPropertyList* mpObject;
+    cFloatPropListRef(SP::cDirectPropertyList* p) : mpObject(p)
     {
         if (mpObject)
             mpObject->AddRef();
@@ -1384,8 +1379,8 @@ struct cFloatPropertyInfo {
     cFloatPropListRef mpList;              // +0x04
     uint32_t mPropertyID;                  // +0x08
     int mModCount;                         // +0x0c
-    cFloatPropertyInfo(cFloatPropListTarget* pList, uint32_t propertyID, float value);
-    void Attach(cFloatPropListTarget* pList);   // 0x0075e6d0
+    cFloatPropertyInfo(SP::cDirectPropertyList* pList, uint32_t propertyID, float value);
+    void Attach(SP::cDirectPropertyList* pList);   // 0x0075e6d0
     bool FUN_0075e620();                        // re-reads the value when the list has changed
 };
 
@@ -1418,7 +1413,7 @@ bool cFloatPropertyInfo::FUN_0075e620()
 
 extern "C" unsigned char g_015d9c6c[];
 // @ 0x0075e6d0
-void cFloatPropertyInfo::Attach(cFloatPropListTarget* pList)
+void cFloatPropertyInfo::Attach(SP::cDirectPropertyList* pList)
 {
     if (((SP::cPropertyList*)pList)->GetProperty(mPropertyID, (const EA::Variant**)&pList)) {
         EA::Variant* value = (EA::Variant*)pList;
@@ -1714,7 +1709,7 @@ bool RenderStageReady(int self)
 }
 
 // @ 0x0075ee10
-cFloatPropertyInfo::cFloatPropertyInfo(cFloatPropListTarget* pList, uint32_t propertyID, float value)
+cFloatPropertyInfo::cFloatPropertyInfo(SP::cDirectPropertyList* pList, uint32_t propertyID, float value)
     : mValue(value), mpList(pList), mPropertyID(propertyID), mModCount(0)
 {
     if (pList)
@@ -2010,7 +2005,7 @@ RendererObject::RendererObject()
       mDumpShaderData(false), mDisableFill(false), mFlushGPUPipeline(false), mShaderStateDirty(false),
       mDeviceReadyLatch(false), mArenaMem(0), mMessageServer(0), mTimer(4, false),
       mLastFrameMS(0.0f), mSmoothedLastFrameMS(0.0f), mFPSStatsAdded(false), mShowRenderStats(false),
-      mIsPerfHUDActive(false), mGamma((cFloatPropListTarget*)SP::sAppProperties, 0x48e2cb7, 1.0f)
+      mIsPerfHUDActive(false), mGamma((SP::cDirectPropertyList*)SP::sAppProperties, 0x48e2cb7, 1.0f)
 {
     mAppFlags = 0;
     memset(&mScreenInfo, 0, sizeof(mScreenInfo));

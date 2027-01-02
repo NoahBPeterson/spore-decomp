@@ -32,6 +32,8 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include "EA/RectT.h"
 #include "SP/cPropertyList.h"
 #include "SP/cIPropertyManager.h"
+namespace EA { namespace ResourceMan { class Key; }}
+void sort(EA::ResourceMan::Key *, EA::ResourceMan::Key *);
 using EA::UTFWin::IWindow;
 struct CSpuiLayout;
 struct LayoutStreamRefOps {  // defined in SPGonzago/SmallFunctions.cpp
@@ -622,11 +624,9 @@ __forceinline void FMConstraintVec::push_back(const FMConstraint& c)
     } else
         DoInsertValue(mpEnd, c);
 }
-struct KeyRange { uint32_t k[3]; };
 struct KeyVecE {                                     // eastl::vector<ResourceKey>
-    KeyRange* mpBegin; KeyRange* mpEnd; KeyRange* mpCapacity;
+    EA::ResourceMan::Key* mpBegin; EA::ResourceMan::Key* mpEnd; EA::ResourceMan::Key* mpCapacity;
 };
-void __cdecl SortKeys(KeyRange* first, KeyRange* last);                        // 0x004F6B70
 struct IObjectTemplateDB {
 virtual void v00();
 virtual void v04();
@@ -1714,7 +1714,7 @@ char FUN_00661180(void* vec, void* key)
     if (!SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list.p, 0x14593fac, &k) || k == 0)
         return 0;
     ObjectTemplateDB_0067cb40()->Query(out, FMConstraint(0x52def3f, kEquals, k), FMConstraint(0));
-    SortKeys(out->mpBegin, out->mpEnd);
+    sort(out->mpBegin, out->mpEnd);
     return 1;
 }
 
@@ -1910,7 +1910,7 @@ char FUN_00661740(unsigned key, KeyVecE* out)
             cons.push_back(FMConstraint(pa, kEquals, pb));
     }
     ObjectTemplateDB_0067cb40()->FindTemplates(out, &cons);
-    SortKeys(out->mpBegin, out->mpEnd);
+    sort(out->mpBegin, out->mpEnd);
     return 1;
 }
 

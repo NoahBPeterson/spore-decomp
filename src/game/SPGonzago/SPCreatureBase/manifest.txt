@@ -295,7 +295,7 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateAbilities@cCreatureBase_s00c1_2640@@QAEXM@Z  00c15310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c159c0@cSPCreatureBase_s00c1_5310@@QAEEIIE@Z  00c159c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c13650@@YIXPAUCCreature@@@Z  00c13650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c11690@@YAPAURefObj@@IPAUCBase@@PAX@Z  00c11690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c11690@@YAPAVIRefCount@COM@EA@@IPAUCBase@@PAX@Z  00c11690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateGlideMotion@Simulator_cCreatureBase@@QAEXI_N@Z  00c0eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?UpdateNetDirection@cSPCreatureBase_s00c1_7de0@@QAEXXZ  00c18370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c0ca00@@YA_NABULaunchVector@@0MPAU1@PBU1@@Z  00c0ca00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -19,6 +19,7 @@
 #include "sse_helpers.h"
 #include <string.h>
 #include <new>
+float Exp(float);
 extern "C" char const kEastlAllocFile[];
 extern wchar_t gEmptyString16[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -69,7 +70,6 @@ __declspec(noreturn)
 void __cdecl CxxThrowException(void* obj, void* throwInfo); // 0x011e0912
 extern "C" void   __cdecl ErrorStringCtor(void* out, const char* fmt, ...) throw(...);                      // 0x0052df30
 double __cdecl ParseReal(const char* s, const char** end);                        // 0x0092dc50
-float  __cdecl ExpF(float x);                                                     // 0x00571cc0
 bool   __cdecl StrEqual(const eastl::string8& a, const eastl::string8& b);        // 0x00554fb0
 void   __cdecl StringRangeInit(eastl::string8* s, unsigned n);                    // 0x00475ab0
 
@@ -630,7 +630,7 @@ float cExpression::EvalRealNumber(const char*& p)
     if (name == "pi")    return g_1548a1c;
     else if (name == "e")     return exp(1.0f);
     else if (name == "sqrt")  return sqrt(EvalRealParentheses(p));
-    else if (name == "exp")   return ExpF(EvalRealParentheses(p));
+    else if (name == "exp")   return Exp(EvalRealParentheses(p));
     else if (name == "log")   return log(EvalRealParentheses(p));
     else if (name == "abs")   return fabs(EvalRealParentheses(p));
     else if (name == "sin")   return sin(EvalRealParentheses(p));

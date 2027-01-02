@@ -525,7 +525,7 @@ typedef int (*ShapeBuilderFn)(void* owner, float scale, void* source);
 struct cModelInstance {
     __forceinline bool GetMeshes(void* out) { return ((SP::cModelInstanceRetail*)this)->GetMeshes(out); }   // 0x0073EB90 (fills a RefVec3)
 };
-void FUN_00734d00(const cSPTransform_s00b6_4470* xf, MeshGroup* group);  // 0x00734d00
+void FUN_00734d00(const cSPTransform* xf, MeshGroup* group);  // 0x00734d00
 // ---- items of slice s00b64470 end
 
 // ---- items of slice s00b65b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -4487,7 +4487,7 @@ bool BuildMeshGroup(Mesh* model, int index, const cSPTransform_s00b6_4470* xf, M
         return false;
     }
     ((MGRef*)out)->AssignRefPtr(meshes.mpBegin[index]);
-    FUN_00734d00(xf, out->p);
+    FUN_00734d00((const cSPTransform*)xf, out->p);
     FUN_00b64390(out->p, numVerts, numTris);
     return true;
 }

@@ -12,6 +12,9 @@
 #include "EA/Text/TextStyle.h"
 #include <string.h>
 #include <wchar.h>
+struct T2KObj;
+struct TVEffect;
+void T2K_TV_Effects(T2KObj *, TVEffect *);
 namespace s008cef90 { struct sfntClass; }
 namespace s008cef90 { void FF_Delete_sfntClass(s008cef90::sfntClass *, int *); }
 void tsi_DeleteMemhandler(int);
@@ -48,7 +51,6 @@ void EA::Text::OutlineFont::SetOption(int option, int value)
 struct T2KObj;                                  // defined by t2kextra.cpp
 struct TVEffect;
 void T2K_CreateBorderedCharacter(T2KObj* t, TVEffect* fx);              // 0x008c2c80
-void FUN_008c2540(T2KObj* t, TVEffect* fx);                             // 0x008c2540
 
 struct EffectColor_s00890fc0 { uint8_t b, g, r, a; };
 
@@ -116,7 +118,7 @@ void OutlineFont_s00890fc0::AddTextEffects()
                 desc.mY = 1;
             else if (desc.mY > 2)
                 desc.mY = 2;
-            FUN_008c2540((T2KObj*)mpT2K, (TVEffect*)&desc);
+            T2K_TV_Effects((T2KObj*)mpT2K, (TVEffect*)&desc);
             break;
         }
 

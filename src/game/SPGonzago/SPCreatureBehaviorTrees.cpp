@@ -42,6 +42,8 @@ using SP::cTribe;
 #include "EA/AutoRefCount.h"
 #include "cSPVector3.h"
 #include "SPGonzago/CivModeCallees.h"
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 using EA::AutoRefCount;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 using SP::cGameNounManager;
@@ -1942,7 +1944,6 @@ struct Msg {                                           // audio EAPD message
 };
 struct MsgSink {
 };
-MsgSink* __cdecl FUN_0067cac0();                       // 0x0067cac0
 struct Random {
     uint32_t RandomUint32Uniform(uint32_t n) { return ((EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(n); }
 };
@@ -2326,7 +2327,6 @@ struct GlyphVec {
     void insert(GlyphLayoutInfo* position, unsigned n, const GlyphLayoutInfo* value);
 };
 typedef bool (__cdecl* GlyphPred)(const GlyphLayoutInfo&, const GlyphLayoutInfo&);
-extern "C" void* FUN_0067cac0(u32, int);          // 0x0067cac0
 struct X;                                          // opaque gameplay object
 struct Poly {                                      // object with a virtual at vtable +0x84
 virtual void a00();
@@ -4184,7 +4184,6 @@ GlyphLayoutInfo* __cdecl FUN_00d9fe20(GlyphLayoutInfo* first, GlyphLayoutInfo* l
 }
 
 struct Hints_00d9ff00 {
-    static void* FUN_0067cac0();
 };
 // @ 0x00d9ff00
 void X::FUN_00d9ff00()
@@ -4229,7 +4228,7 @@ void X::FUN_00d9ff00()
     ms->m2c(this, 0x41638ca, 0xffffd8f1);
     if (mMarker != 0)
         mMarker->SetFlag(0);
-    ((cUIHints*)Hints_00d9ff00::FUN_0067cac0())->UnTriggerHint(0xe807e90c, true);
+    ((cUIHints*)SP::HintManager())->UnTriggerHint(0xe807e90c, true);
 }
 
 // @ 0x00da0070
@@ -5269,7 +5268,7 @@ bool SocialBand::OnMessage(uint32_t msg, Msg* m)
                     const char* archetype = (const char*)TribeArchetypeData((unsigned int)mOwner->mBandInfo);
                     if (mCommands.size() > 0) {
                         if (mHandle > 1) {
-                            ((cUIHints*)FUN_0067cac0())->TriggerHint(0xe807e90c);
+                            ((cUIHints*)SP::HintManager())->TriggerHint(0xe807e90c);
                             mHandle = 0;
                         }
                         mFlag51 = 1;
@@ -6165,7 +6164,7 @@ bool __cdecl SocialProposeActivate(CreatureEx* owner, int, int, int, int, Propos
         ((cSPUISocialRainbow*)self->mRuntime)->Mode(((::Goal*)SP::SpeciesRelationshipManager())->Resolve(&owner->mSpecies, owner, partner));
         self->mRuntime->SetActive(1);
         if (!((cHashTableD*)((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0x34220e8e))
-            ((cUIHints*)FUN_0067cac0())->TriggerHint(0x1ea83595);
+            ((cUIHints*)SP::HintManager())->TriggerHint(0x1ea83595);
         owner->SetSocialTarget(partner ? &((CreatureEx*)partner.mp)->mCaster : 0, 1, 2);
         owner->mLoco.Stop();
     }

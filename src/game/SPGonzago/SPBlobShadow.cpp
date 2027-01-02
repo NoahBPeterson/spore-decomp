@@ -16,6 +16,7 @@
 #include "EA/RefCountTemplate.h"
 #include <new>
 #include "SP/StrWriter.h"
+#include "SP/CreatureAbilityStandIns.h"
 extern "C" void* const kRefCountBaseVtbl[];
 struct Matrix3;
 Matrix3 * Matrix3Multiply(Matrix3 *, Matrix3 const *, Matrix3 const *);
@@ -162,7 +163,6 @@ FixedVector<Bytes>::FixedVector(uint32_t n) : VectorBase(FixedAllocator(mBuffer)
 }
 #pragma optimize("y", off)
 struct U32Vector { void insert(unsigned int *, unsigned int, unsigned int const *); };
-struct C_004769b0_s00454b80 { int FUN_004769b0(unsigned int, unsigned int); };
 // @ 0x00454b80  (vector<ptr> resize) -- retail spelling: FixedVector<256>::Reserve
 void FixedVector<256>::Reserve(uint32_t n)
 {
@@ -176,7 +176,7 @@ void FixedVector<256>::Reserve(uint32_t n)
         v_l12 = *(int*)((char*)this + 4);
         ((U32Vector*)this)->insert((unsigned int *)v_l12, (unsigned int)v_l16, (unsigned int const *)((unsigned int)&v_l8));
     } else {
-        ((C_004769b0_s00454b80*)this)->FUN_004769b0((unsigned int)(*(int*)(char*)this + (n << 2)), (unsigned int)*(int*)((char*)this + 4));
+        ((UIntVecOut*)this)->erase((uint32_t *)((unsigned int)(*(int*)(char*)this + (n << 2))), (uint32_t *)((unsigned int)*(int*)((char*)this + 4)));
     }
 }
 #pragma optimize("", on)

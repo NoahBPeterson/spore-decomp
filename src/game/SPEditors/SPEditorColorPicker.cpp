@@ -25,6 +25,7 @@
 #include "Spui/SPUIHelpers.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPUILayoutManager.h"
+#include "EA/COM/IRefCount.h"
 unsigned int ColorRGBAToU32(float const *);
 unsigned int ColorRGBToU32(float const *);
 using SP::cPropertyList;
@@ -314,11 +315,6 @@ namespace EA {
 struct Point { float x, y; };
 }
 namespace EA {
-class Stopwatch_s005a_4250 {
-public:
-    Stopwatch_s005a_4250(int, int);
-    char pad[0x18];
-};
 }
 namespace EA {
 namespace UTFWin {
@@ -445,7 +441,7 @@ public:
     EA::AutoRefCount<EA::COM::IUnknown32_s005a_4250> mOwner;  // +0x64
     eastl::sp_vector_s005a_4250<EA::AutoRefCount<cSPColorSwatch_s005a_4250> > mExpansionSwatches;  // +0x68
     EA::AutoRefCount<cPropertyList_s005a_4250> mColorPickerConfig;  // +0x7c
-    EA::Stopwatch_s005a_4250 mTimerDoubleClick;  // +0x80
+    EA::Stopwatch mTimerDoubleClick;  // +0x80
     uint32_t mCurrMouseDownTime;      // +0x98
     uint32_t mLastMouseDownTime;      // +0x9c
     uint32_t mSwatchIndex;            // +0xa0
@@ -810,10 +806,9 @@ public:
     cX();
     virtual ~cX();
 };
-struct SwatchRC { virtual int AddRef(); virtual int Release(); };
 struct SwatchPicker {
     char pad0[8];
-    SwatchRC mRC;                                // +0x8 (IRefCount sub-object)
+    EA::COM::IRefCount mRC;                                // +0x8 (IRefCount sub-object)
     char pad10[0x4c - 0xc];
     uint32_t mField4c;                           // +0x4c
     __forceinline void SetColor(const ColorPOD& c);            // 0x005a4e20
@@ -835,7 +830,7 @@ struct SwatchMsg5 {
     }
     int AddRef()  { return ((int(__thiscall*)(SwatchMsg5*))((void**)vptr)[1])(this); }
     int Release() { return ((int(__thiscall*)(SwatchMsg5*))((void**)vptr)[2])(this); }
-    void SetIRefCount(int idx, SwatchRC* p);     // 0x005726e0 (ret 8)
+    void SetIRefCount(int idx, EA::COM::IRefCount* p);     // 0x005726e0 (ret 8)
 };
 // ---- items of slice s005a51c0 end
 
@@ -1451,7 +1446,7 @@ void cSPColorSwatch_s005a_51c0::Init(cPropertyList_s005a_51c0* config, ColorPOD 
 // @ 0x005a5960
 void cSPColorSwatch_s005a_51c0::MainColorSelected()
 {    struct PickerBase0 { virtual void v0() {} int mnRefCount; };
-    struct PickerMI : PickerBase0, SwatchRC {};
+    struct PickerMI : PickerBase0, EA::COM::IRefCount {};
 
     UnkCast* owner = (UnkCast*)mOwner.mpObject;
     if (!owner)
@@ -1470,7 +1465,7 @@ void cSPColorSwatch_s005a_51c0::MainColorSelected()
     msg->mId = 0x90e08f60;
     msg->mData[0][0] = ColorRGBToU32((const float *)((const cSPColorRGB_s005a_51c0*)&mDisplayColor));
     _ReadWriteBarrier();
-    msg->SetIRefCount(1, static_cast<SwatchRC*>((PickerMI*)picker));
+    msg->SetIRefCount(1, static_cast<EA::COM::IRefCount*>((PickerMI*)picker));
     msg->mData[2][0] = picker->mField4c;
     _ReadWriteBarrier();
     msg->mData[3][0] = mIsDefaultColor != 0;
@@ -1550,7 +1545,7 @@ bool SP::cSPColorSwatch::DoMessage(EA::UTFWin::IWindow * a0, EA::UTFWin::Message
                 SP::Pollen::RefObject note((SP::Pollen::IRefObject*)(memory ? ((SlotMessage*)memory)->Construct(0) : 0));
                 if (note.mpObject) {
                     note.mpObject->mId = 0x568f4754;
-                    note.mpObject->SetIRefCount(0, (SwatchRC*)self);
+                    note.mpObject->SetIRefCount(0, (EA::COM::IRefCount*)self);
                     SP::MessageServer()->MessageSend(note.mpObject->mId, note.mpObject, 0);
                 }
                 if (self->mWinExpansion.mpObject) {

@@ -7,6 +7,7 @@
 #include "cSPTransform.h"
 #include "SP/cCellUI.h"
 #include "SPGonzago/CellCollisionParts.h"
+namespace SP { void sRecalcAdvectMap(); }
 
 #pragma intrinsic(sqrt, log, exp)
 extern "C" double __cdecl sqrt(double);
@@ -70,7 +71,6 @@ void  FUN_00e6d790(cCell* cell, Vector3f* center, float* radius);       // 0x00e
 void  FUN_00e6ad80(int, cCell*, cCell*, cCell*, cCell*);              // 0x00e6ad80
 namespace SP { int sGetSizeRatio(void* cell, void* other); }          // 0x00e573e0
 int   FUN_00e679e0(CellKey key);                              // 0x00e679e0
-void  FUN_00e5f360();                                                 // 0x00e5f360
 void  CellRecenterWorld(const Vector3f& newCenter, float scale);      // 0x00e6db70
 int   FUN_00e50a10(float* cur, float* vel, float target, float speed, float dt);  // 0x00e50a10 (slide)
 
@@ -333,5 +333,5 @@ void FUN_00e73e50(float dt)
     const float ratio = scale / CellGame()->field_514c;
     CellGame()->field_514c = scale;
     CellRecenterWorld(*(const Vector3f*)&((SP::cCellUI*)gCellUI)->mCameraLookatPosition, ratio);
-    FUN_00e5f360();
+    SP::sRecalcAdvectMap();
 }

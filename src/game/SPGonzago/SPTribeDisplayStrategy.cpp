@@ -105,6 +105,7 @@ using SP::cString;
 #include "SP/cDirectPropertyList.h"
 #include "SP/cSPIdentity.h"
 #include "Spui/cSPUICursorManager.h"
+#include "EA/Messaging/HandlerHelpers.h"
 namespace SP {
 class cSPSwatchManager;
 cSPSwatchManager* SwatchManager();  // 0x00401020
@@ -837,7 +838,6 @@ typedef Vector3f*    (__thiscall *Fn_v3_v)(void*);
 static inline void* At(void* p, int o)        { return (char*)p + o; }
 static inline u32   Ld32(const void* p, int o) { return *(const u32*)((const char*)p + o); }
 static inline u8    Ld8 (const void* p, int o) { return *(const u8*)((const char*)p + o); }
-void  EaRemoveHandler(void* a, void* b, void* c, void* d, void* e);    // EA::Messaging::RemoveHandler
 extern "C" void* StatusDisplay() throw(...);                                                  // 0x0067de40
 void* FUN_00cc5a70(void* self);                                        // 0x00cc5a70 SimSingleton ctor
 void* FUN_00ccc120(void* self, void* node, void* value);               // 0x00ccc120
@@ -2362,7 +2362,6 @@ extern "C" unsigned char g_013ec468[];
 extern "C" unsigned char g_01476a94[];
 extern "C" unsigned char g_01476aa4[];
 extern "C" unsigned char g_01476ab8[];
-struct C_006b55c0_s00cca230 { int FUN_006b55c0(); };
 struct C_008105b0_s00cca230 { int FUN_008105b0(unsigned int, unsigned int); };
 // @ 0x00cca230
 void cPosseSet::Init()
@@ -2405,7 +2404,7 @@ void cPosseSet::Init()
     object = (int)this + 8;
     int helper = (int)&nameString;
     int helperPtr = result + 184;
-    result = (int)((C_006b55c0_s00cca230*)helper)->FUN_006b55c0();
+    result = (int)((SP::cString*)helper)->c_str();
     helper = current;
     (((il2c_gm3_s00cca230*)(helper))->*(*(il2c_gp3_s00cca230*)&(*(int*)helperPtr)))((unsigned int)(result));
     current = *(int*)&mpFreeList;
@@ -3866,7 +3865,7 @@ struct TribeDisplayHandlerEntry {         // the registration of a message handl
         if (mpServer) {
             void* const server = mpServer;
             mpServer = 0;
-            EaRemoveHandler(server, mpHandler, mpIDTable, mnIDCount, mUnknown10);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server *)server, (EA::Messaging::IHandler *)mpHandler, (const unsigned int *)mpIDTable, (unsigned int)mnIDCount, (int)mUnknown10);
         }
     }
 };
@@ -5356,7 +5355,6 @@ struct Server_s00cc_dd70 {
     virtual void AddHandler(IHandler_s00cc_dd70* pHandler, u32 id);       // slot 9 (0x24)
 };
 struct Planet_s00cc_dd70 { u32* GetName(); };                             // 0x00c707e0
-struct UIHelper_s00cc_dd70 { void Fn(int a, int b); };                    // 0x00ce9e20
 struct Mat9_s00cc_dd70 { float m[9]; };
 struct Xform_s00cc_dd70 {
     unsigned short a, b;
@@ -5406,8 +5404,8 @@ struct TribeDisplay_s00cc_dd70 : DispBase_s00cc_dd70, IHandler_s00cc_dd70 {
     EA::AutoRefCount<Swatch_s00cc_dd70> swatch;           // +0x2b8
     EA::AutoRefCount<Window_s00cc_dd70> swatchWin;        // +0x2bc
     char pad3[0x4f0 - 0x2c0];
-    UIHelper_s00cc_dd70* helperA;        // +0x4f0
-    UIHelper_s00cc_dd70* helperB;        // +0x4f4
+    Simulator::cSelectionEffectStreamer* helperA;        // +0x4f0
+    Simulator::cSelectionEffectStreamer* helperB;        // +0x4f4
 
     void MakeTribeIcons();               // 0x00ccd8a0
     void Activate();                     // 0x00ccdd70
@@ -5535,8 +5533,8 @@ void TribeDisplay_s00cc_dd70::Activate()
     Window_s00cc_dd70* title = ui->FindWindowByID(0x562a0f7)->GetChild(0x562a2da, true);
     if (title)
         title->SetText(((const NameString_s00cc_dd70*)((Planet_s00cc_dd70*)SP::GetActivePlanet())->GetName())->c_str());
-    helperA->Fn(0, 0);
-    helperB->Fn(1, 0);
+    helperA->BuildEffectDesc(0, 0);
+    helperB->BuildEffectDesc(1, 0);
 }
 
 // globals this file uses, with the values the game starts with

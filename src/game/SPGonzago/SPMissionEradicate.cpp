@@ -33,6 +33,8 @@ int __cdecl GetUniverseContext();  // 0x01021080
 #include "SPGonzago/StandInCallees.h"
 #include <new>
 #include "SP/cPlanetRecord.h"
+namespace SP { class cRefVector; }
+namespace SP { void sSpawnTribesmen(unsigned int, int, int, int, unsigned int, unsigned int, SP::cRefVector *); }
 using SP::cPollinator;
 struct MissionWideString;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -358,7 +360,6 @@ extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);        // 0x
 extern "C" void* __cdecl Pollinator_0067cb30() throw(...);                           // 0x0067cb30
 extern "C" void* __cdecl  FUN_01021240() throw(...);                          // 0x01021240
 void* __cdecl  FUN_01021260();                          // 0x01021260
-void  __cdecl  FUN_00feff80(void*, int, int, int, uint, uint, void*);    // 0x00feff80
 void  __stdcall FUN_00d01790(int);                      // 0x00d01790
 char  __fastcall FUN_00c46790(void* self);              // 0x00c46790
 struct cTribeLike {
@@ -722,7 +723,7 @@ void cSPMissionEradicate_s00c4_ef00::FUN_00c4f320()
   } else {
     key = 0xffffffff;
   }
-  FUN_00feff80(mp16c, n, m1fc, m200, mPoliticalID, key, &mVec220);
+  SP::sSpawnTribesmen((unsigned int)mp16c, n, m1fc, m200, mPoliticalID, key, (SP::cRefVector *)&mVec220);
 }
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }

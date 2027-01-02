@@ -8,6 +8,12 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/Shader.h"
 #include "rw/graphics/CompiledState.h"
+#include "rw/graphics/VertexBuffer.h"
+struct EmbeddedStateView;
+struct RasterThing;
+unsigned int EmbeddedStateFixup(EmbeddedStateView *, RasterThing *);
+struct Mat4;
+Mat4 * Matrix44Invert(Mat4 *, Mat4 const *);
 extern float const kOne;
 extern float g_colorActive[4];
 extern "C" void* g_vertexDescriptor;
@@ -1388,12 +1394,6 @@ extern "C" void __cdecl FUN_011f9560(void);  // moved to rwgdrvmesh.cpp
 namespace rw { namespace graphics {
 // Layouts of the development build (rw/graphics/VertexBuffer.h and IndexBuffer.h), kept local so the 2003 compiler does not parse
 // the generated headers.
-struct VertexBuffer_s011f8bc0 {
-    void*    m_desc;             // +0x00
-    void*    m_d3dVB;            // +0x04
-    uint32_t m_base;             // +0x08
-    uint32_t m_numVertices;      // +0x0c
-};
 struct IndexBuffer_s011f8bc0 {
     void*    m_d3dIB;            // +0x00
     uint32_t m_base;             // +0x04
@@ -1403,7 +1403,7 @@ struct IndexBuffer_s011f8bc0 {
     int      m_primType;         // +0x14
 };
 } }
-typedef rw::graphics::VertexBuffer_s011f8bc0 Mesh_VertexBuffer;
+typedef rw::graphics::VertexBuffer Mesh_VertexBuffer;
 typedef rw::graphics::IndexBuffer_s011f8bc0 Mesh_IndexBuffer;
 namespace rw { namespace graphics {
 class Mesh {
@@ -1556,7 +1556,6 @@ struct rwArena
 }}}
 using rw::core::arena::rwArena;
 void __fastcall EmbeddedStateCleanupShaders(char* state);   // 0x011ed910
-i32  __cdecl FUN_011ed690(void*, void*);   // 0x011ed690
 i32  __cdecl ArenaTypeRegGetType(int);     // 0x011e22c0, int __cdecl FUN(int)
 
 // A row of four floats held in one SSE register, like rw::math::vpu::Vector4_s011f9b10.
@@ -1878,7 +1877,7 @@ i32 __cdecl MemBlockValidate(u8* base, void* arg)
     do {
         p = Align16(p);
         const u8* const block = p;
-        if (FUN_011ed690(p, arg) == 0)
+        if (EmbeddedStateFixup((EmbeddedStateView *)p, (RasterThing *)arg) == 0)
             return 0;
         BlockDescriptor d;
         d.m_slots[0] = BlockSize(*(const u32*)p, 16);
@@ -2785,7 +2784,6 @@ Mat4* __cdecl Matrix44InvertRigid(Mat4* out, const Mat4* in)
 }
 
 // 0x011fb310 (Matrix44Invert) as the 0x011fba40 helper sees it: declared only, no body in view.
-void* __cdecl FUN_011fb310(void* out, const void* in);
 
 // ---- 0x011fb950 .. 0x011fc470: point / normal transform helpers and light-constant binders ----------
 extern Mat4  g_invStorage;     // 0x1718a60
@@ -2874,7 +2872,7 @@ void __cdecl FUN_011fba40(float* out, float s)
 
     if (g_cachedInverse == 0) {
         Mat4 tmp;
-        g_invStorage.CopyRows(*(const Mat4*)FUN_011fb310(&tmp, g_transform));
+        g_invStorage.CopyRows(*(const Mat4*)Matrix44Invert(&tmp, (const Mat4 *)g_transform));
         g_cachedInverse = &g_invStorage;
     }
     const Mat4* inverse = g_cachedInverse;

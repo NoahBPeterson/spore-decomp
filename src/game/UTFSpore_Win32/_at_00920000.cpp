@@ -20,6 +20,7 @@ extern "C" __declspec(dllimport) int __cdecl strcmp(const char*, const char*);
 #include "EA/Thread/Mutex.h"
 #include "EA/Thread/Thread.h"
 #include "eastl/string.h"
+short * StrIStrW(short *, short *);
 extern wchar_t gEmptyString16[];
 namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern "C" char g_13ec47c[];
@@ -4046,7 +4047,6 @@ struct Callback_s00929e00 {
 
 } // namespace mig_00929e00
 
-wchar_t* __cdecl StrIStrW(const wchar_t*, const wchar_t*);
 
 struct WString {
     __forceinline void assign(const wchar_t* first, const wchar_t* last) { ((eastl::basic_string<wchar_t>*)this)->assign(first, last); }   // 0x00423650
@@ -4156,7 +4156,7 @@ unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, boo
                     break;
                 }
             } else {
-                if (StrIStrW(mStringArray.mpBegin[i].c_str(), arg) != 0) {
+                if (StrIStrW((short *)mStringArray.mpBegin[i].c_str(), (short *)arg) != 0) {
                     result = i;
                     break;
                 }

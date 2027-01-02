@@ -36,6 +36,8 @@
 #include "eastl/vector.h"
 #include "cSPVector2.h"
 #include "EA/AutoRefCount.h"
+#include "cSPVector3.h"
+void * TribeArchetypeData(unsigned int);
 namespace EA { namespace Trace { class ILogReporter; } }
 namespace SP { extern "C" bool GetPropertyAsVector2Array_006a0920(SP::cPropertyList const*, unsigned int, int*, cSPVector2**) throw(...); }  // 0x006a0920
 struct V_00d01790 { void f(unsigned int); };                 // 0x00d01790  vector::reserve
@@ -346,11 +348,6 @@ float g_fltMax = 3.402823466e+38f;           // 0x01477928
 #define VSLOTS_0_45  VSLOTS_0_23 VSLOTS_24_27 VSLOTS_28_31 VSLOTS_32_35 VSLOTS_36_39 \
                      VSLOTS_40_43 VSLOT(44) VSLOT(45)
 #define VSLOTS_0_47  VSLOTS_0_45 VSLOT(46) VSLOT(47)
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
-};
 struct Variant_s00ce_1390 {
     uint32_t mData[4];
     uint16_t mFlags;
@@ -370,7 +367,7 @@ struct IInterface {
 };
 struct IGetPos {
     VSLOTS_0_10
-    virtual Vector3* GetPosition();                 // +0x2c
+    virtual cSPVector3* GetPosition();                 // +0x2c
 };
 struct IBool11 {
     VSLOTS_0_10
@@ -392,21 +389,20 @@ struct IProx48 {
     VSLOTS_0_47
     virtual bool IsNear(void* pOther, float a, float b);   // +0xc0
 };
-struct Vector3;
 struct PtrList {                                    // pair of pointers
     void** mpBegin;                                 // +0x00
     void** mpEnd;                                   // +0x04
 };
 struct Vec3List {
-    Vector3* mpBegin;                               // +0x00
-    Vector3* mpEnd;                                 // +0x04
-    Vector3& operator[](unsigned n) { return mpBegin[n]; }
+    cSPVector3* mpBegin;                               // +0x00
+    cSPVector3* mpEnd;                                 // +0x04
+    cSPVector3& operator[](unsigned n) { return mpBegin[n]; }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
 };
 struct C0Obj {
     VSLOTS_0_10
-    virtual Vector3* GetPosition();                 // +0x2c
+    virtual cSPVector3* GetPosition();                 // +0x2c
 };
 struct cAgentOrder;
 struct cCreature;
@@ -424,7 +420,7 @@ struct cAgentOrder {
     int mType;                                      // +0x00
     char mPad0[0x24];
     IInterface* mpTarget;                           // +0x28
-    Vector3 mPosition;                              // +0x2c
+    cSPVector3 mPosition;                              // +0x2c
     char mPad1[1];                                  // +0x38
     Variant_s00ce_1390 mParam;                                 // +0x39
     Variant_s00ce_1390 mOption;                                // +0x4d
@@ -505,7 +501,7 @@ struct cCreature {
 struct cTribe {
     IGetId* AsGetId() { return (IGetId*)this; }
     float GetRadius() { return ((IGetRadius*)this)->GetRadius(); }
-    __forceinline Vector3* GetClosestWater() { return (Vector3*)((SP::cTribe_s00c8_fbb0*)this)->GetClosestWater(); }
+    __forceinline cSPVector3* GetClosestWater() { return (cSPVector3*)((SP::cTribe_s00c8_fbb0*)this)->GetClosestWater(); }
     Vec3List* GetPoints();                          // 0x00c97020
     int GetAdultPopulation();  // 0x00c8f370
     cTool* GetToolOfType(int);  // 0x00c8f6e0
@@ -521,7 +517,7 @@ extern "C" void* BuildingTarget(void* p) throw(...);                            
 struct CongState { int mOrderType; int mOrderId; int mPhase; float mTimer; };
 struct StealState { int mOrderType; int mOrderId; float mTimer; };
 struct GiftState { int mOrderType; int mOrderId; float mTimer; };
-struct HuntState { int mOrderType; int mOrderId; Vector3 mTargetPos; float mTimer; };
+struct HuntState { int mOrderType; int mOrderId; cSPVector3 mTargetPos; float mTimer; };
 struct GatherState { int mOrderType; int mOrderId; float mTimer; };
 struct WaterState { int mOrderType; int mOrderId; float mTimer; };
 // ---- items of slice s00ce1390 end
@@ -1510,7 +1506,7 @@ bool FUN_00ce1130(cTribePlannerContext* pContext, int iUnused1, int iUnused2, in
 struct RaidState_00ce1190 { int mOrderType; int mOrderId; float mTimer; int mSound; };
 struct RaidPosSrc_00ce1190 {
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7) VSLOT(8) VSLOT(9) VSLOT(10)
-    virtual const Vector3* GetPosition();                          // +0x2c
+    virtual const cSPVector3* GetPosition();                          // +0x2c
 };
 struct RaidOrders_00ce1190 {
     void Notify(int a, uint32_t flags, float range, IInterface* target);   // 0x00bc97f0
@@ -1557,7 +1553,7 @@ bool PLANNER_RAIDING_Activate(cTribePlannerContext* ctx, int, int, int, int, Rai
             unsigned four = 4;
             *(EA::Variant*)&order->mOption = four;
             st->mTimer = 0.0f;
-            Vector3 pos = *((RaidPosSrc_00ce1190*)((char*)tribe + 0x120))->GetPosition();
+            cSPVector3 pos = *((RaidPosSrc_00ce1190*)((char*)tribe + 0x120))->GetPosition();
             SP::EventLog()->PostFeedbackEvent(0x166b09f6, 0x182cd6ce, (const float*)&pos, false, 1, 0);
             RaidAudio_00ce1190* audio = (RaidAudio_00ce1190*)GetSystemAT();
             Start3dSoundByName(0x3fb22e3b, audio ? audio->GetHandle() : 0, pos.x, pos.y, pos.z);
@@ -1842,11 +1838,11 @@ bool PLANNER_GIFTING_Tick(cTribePlannerContext* ctx, int, int, int, int, GiftSta
 extern float g_f_01486114;      // 0x01486114
 struct IGetRandomPos_s00ce1a90 {
     VSLOTS_0_10
-    virtual Vector3* GetRandomPos();                 // +0x2c
+    virtual cSPVector3* GetRandomPos();                 // +0x2c
 };
 struct cPlanetModel_s00ce1a90 {
-    Vector3 DirectionToSurfacePosition(const Vector3* v);                       // 0x00b815a0
-    Vector3 MakeRandomWorldPosition(const Vector3* v, float a, float b);        // 0x00b81780
+    cSPVector3 DirectionToSurfacePosition(const cSPVector3* v);                       // 0x00b815a0
+    cSPVector3 MakeRandomWorldPosition(const cSPVector3* v, float a, float b);        // 0x00b81780
 };
 
 // @ 0x00ce1a90
@@ -1918,7 +1914,7 @@ bool PLANNER_HUNTING_Tick(cTribePlannerContext* ctx, int, int, int, int, HuntSta
             cCreature* hunter = workers.mpBegin[SP::sMathRandom.RandomUint32Uniform(workers.mpEnd - workers.mpBegin)];
             if (!((IBool11*)hunter)->IsBusy() && !hunter->mFlagB5E) {
                 C0Obj* me = (C0Obj*)((char*)hunter + 0xc0);
-                Vector3* myPos = me->GetPosition();
+                cSPVector3* myPos = me->GetPosition();
                 int myId = ((IGetId*)hunter)->GetId();
                 float best = g_fltMax;
                 PtrList* cand = ((GObj*)me)->FUN_00c420d0();
@@ -1932,7 +1928,7 @@ bool PLANNER_HUNTING_Tick(cTribePlannerContext* ctx, int, int, int, int, HuntSta
                     if (!other->FUN_00c0b770()) continue;
                     if (other->FUN_00c0c0e0()) continue;
                     if (((IGetId*)other)->GetId() == myId) continue;
-                    Vector3* oPos = ((IGetPos*)((char*)other + 0xc0))->GetPosition();
+                    cSPVector3* oPos = ((IGetPos*)((char*)other + 0xc0))->GetPosition();
                     float dx = myPos->x - oPos->x, dy = myPos->y - oPos->y, dz = myPos->z - oPos->z;
                     float d2 = dx * dx + dy * dy + dz * dz;
                     if (!(best > d2)) continue;
@@ -1984,7 +1980,7 @@ bool PLANNER_GATHERING_Activate(cTribePlannerContext* ctx, int, int, int, int, G
             }
             Vec3List* list = (source ? source : pTribe)->GetPoints();
             if (list->mpBegin != list->mpEnd) {
-                Vector3 pos = ((cPlanetModel_s00ce1a90*)SP::PlanetModel())->DirectionToSurfacePosition(
+                cSPVector3 pos = ((cPlanetModel_s00ce1a90*)SP::PlanetModel())->DirectionToSurfacePosition(
                     &(*list)[SP::sMathRandom.RandomUint32Uniform(list->size())]);
                 for (cCreature** it = plan->mWorkers.mpBegin, **end = plan->mWorkers.mpEnd; it != end; ++it) {
                     cCreature* worker = *it;
@@ -2035,7 +2031,7 @@ bool PLANNER_WATERING_Activate(cTribePlannerContext* ctx, int, int, int, int, Wa
             unsigned four = 4;
             *(EA::Variant*)&order->mOption = four;
             st->mTimer = 0.0f;
-            Vector3 water = *pTribe->GetClosestWater();
+            cSPVector3 water = *pTribe->GetClosestWater();
             if (ctx->mAttitudeToTarget == 2) {
                 IInterface* target = ctx->mpTarget;
                 if (target) {
@@ -3152,9 +3148,9 @@ typedef rw::math::fpu::QuaternionTemplate<float, 0> ToolOrientation_s00ce3b60;
 struct SpatialName_s00ce3b60 { uint32_t mData[3]; };
 struct Spatial_s00ce3b60 {                                  // cSpatialObject
     VSLOTS_0_10
-    virtual const Vector3& GetPosition();                    // +0x2c
+    virtual const cSPVector3& GetPosition();                    // +0x2c
     VSLOT(12) VSLOT(13)
-    virtual void SetPosition(const Vector3& position);       // +0x38
+    virtual void SetPosition(const cSPVector3& position);       // +0x38
     virtual void SetOrientation(const ToolOrientation_s00ce3b60& orientation);   // +0x3c
     VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21) VSLOT(22)
     virtual const void* GetModelKey(SpatialName_s00ce3b60* key);   // +0x5c
@@ -3186,7 +3182,7 @@ struct Tribe_s00ce3b60 {                                    // cTribe
 };
 struct ViewManager_s00ce3b60 {                              // cGameViewManager
     VSLOTS_0_23
-    virtual void PlayEffect(uint32_t id, const Vector3& position, const void* key);   // +0x60
+    virtual void PlayEffect(uint32_t id, const cSPVector3& position, const void* key);   // +0x60
 };
 struct Planner_s00ce3b60 {                                  // cTribePlanner
     uint32_t mPad00[11];                                     // +0x00 .. +0x2b
@@ -3208,7 +3204,7 @@ struct BuildToolState_s00ce3b60 {
     float    mTimer;                                         // +0x08
 };
 struct PlanetModel_s00ce3b60 {                              // cPlanetModel
-    void FUN_00b81a40(Vector3* out, const Vector3* center, float distance, float angle);    // 0x00b81a40
+    void FUN_00b81a40(cSPVector3* out, const cSPVector3* center, float distance, float angle);    // 0x00b81a40
 };
 struct COrder { int FUN_00ac7ab0(float amount, COrder* order, int kind); };      // 0x00ac7ab0 (the bundle manager's AddFood)
 void* __cdecl TribeArchetypeData(unsigned int archetype);                       // 0x00c8ea70
@@ -3276,7 +3272,7 @@ bool __cdecl FUN_00ce3b60(PlannerContext_s00ce3b60* context, int, int, int, int,
             PlanetModel_s00ce3b60* const planet = (PlanetModel_s00ce3b60*)SP::PlanetModel();
             if (((cTribe*)tribe)->GetToolOfType(toolType))
                 return false;
-            Vector3 position;
+            cSPVector3 position;
             planet->FUN_00b81a40(&position, &tribe->mSpatial.GetPosition(), RandomRange(4.0f, 10.0f),
                                  RandomRange(0.0f, gTribeToolAngleRange));
             ToolOrientation_s00ce3b60 orientation;
@@ -3353,29 +3349,29 @@ static __forceinline bool CanBeEquipped(cCreature* worker)
 }
 static __forceinline const uint32_t& SmallerCount(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
 static __forceinline float EquipSquare(float f) { return f * f; }
-static __forceinline float WorkerDistanceSquared(cCreature* worker, const Vector3* centre)
+static __forceinline float WorkerDistanceSquared(cCreature* worker, const cSPVector3* centre)
 {
-    const Vector3* position = ((IGetPos*)((char*)worker + 0xc0))->GetPosition();
+    const cSPVector3* position = ((IGetPos*)((char*)worker + 0xc0))->GetPosition();
     const cSPVector3 v(position->x - centre->x, position->y - centre->y, position->z - centre->z);
     return v.y * v.y + v.x * v.x + v.z * v.z;
 }
-static __forceinline float ChieftainDistanceSquared(cCreature* chieftain, const Vector3* centre)
+static __forceinline float ChieftainDistanceSquared(cCreature* chieftain, const cSPVector3* centre)
 {
-    const Vector3* position = ((IGetPos*)((char*)chieftain + 0xc0))->GetPosition();
+    const cSPVector3* position = ((IGetPos*)((char*)chieftain + 0xc0))->GetPosition();
     float dx = position->x - centre->x, dy = position->y - centre->y, dz = position->z - centre->z;
     return dx * dx + dy * dy + dz * dz;
 }
 
 struct FloatVariant : EA::Variant { FloatVariant(const float& value); };   // 0x007c7e80
-static __forceinline float NearDistanceSquared(cCreature* worker, const Vector3* centre)
+static __forceinline float NearDistanceSquared(cCreature* worker, const cSPVector3* centre)
 {
-    const Vector3* position = ((IGetPos*)((char*)worker + 0xc0))->GetPosition();
+    const cSPVector3* position = ((IGetPos*)((char*)worker + 0xc0))->GetPosition();
     const cSPVector3 v(position->x - centre->x, position->y - centre->y, position->z - centre->z);
     return v.x * v.x + v.z * v.z + v.y * v.y;
 }
-static __forceinline float CentreDistanceSquared(cCreature* worker, const Vector3* centre)
+static __forceinline float CentreDistanceSquared(cCreature* worker, const cSPVector3* centre)
 {
-    const Vector3* position = ((IGetPos*)((char*)worker + 0xc0))->GetPosition();
+    const cSPVector3* position = ((IGetPos*)((char*)worker + 0xc0))->GetPosition();
     const cSPVector3 v(position->x - centre->x, position->y - centre->y, position->z - centre->z);
     return v.x * v.x + v.y * v.y + v.z * v.z;
 }
@@ -3397,7 +3393,7 @@ bool PLANNER_EQUIP_WORKERS_Tick(cTribePlannerContext* ctx, int, int, int, int, f
             *checkTimer = 2.0f;
             uint32_t wanted = SmallerCount(config->mNumDesiredAdults, *(const uint32_t*)&ctx->mNumAdults);
             void* const tool = tribe->GetToolOfType(10);
-            const Vector3* const centre = ((IGetPos*)((char*)tribe + 0x120))->GetPosition();
+            const cSPVector3* const centre = ((IGetPos*)((char*)tribe + 0x120))->GetPosition();
             const float radius = tribe->GetRadius();
             const float radiusSquared = radius * radius;
             const float distance = radius * 0.75f;
@@ -3486,7 +3482,7 @@ bool PLANNER_EQUIP_WORKERS_Activate(cTribePlannerContext* ctx, int, int, int, in
             }
         }
 
-        const Vector3* centre = ((IGetPos*)((char*)tribe + 0x120))->GetPosition();
+        const cSPVector3* centre = ((IGetPos*)((char*)tribe + 0x120))->GetPosition();
         const float radius = EquipSquare(tribe->GetRadius());
         PtrList* members = ((IRaidedTribe*)tribe)->GetMembers();
         for (void** it = members->mpBegin, **end = members->mpEnd; it != end && wanted > 0; ++it) {
@@ -3914,7 +3910,7 @@ bool PLANNER_RAIDING_Tick(cTribePlannerContext* ctx, int, int, int, int, RaidSta
 
             // the war drums follow the first raider
             cCreature* leader = *it.mCur;
-            Vector3 where = *((IGetPos*)((char*)leader + 0xc0))->GetPosition();
+            cSPVector3 where = *((IGetPos*)((char*)leader + 0xc0))->GetPosition();
             AudioSetListener3((void*)state->mSound, where.x, where.y, where.z);
 
             IInterface* noun = order->mpTarget;
@@ -3966,13 +3962,13 @@ bool PLANNER_RAIDING_Tick(cTribePlannerContext* ctx, int, int, int, int, RaidSta
                 }
 
                 // Nothing left to tear down: attack the adult nearest to the tribe's centre.
-                Vector3* centre = ((IGetPos*)((char*)target + 0x120))->GetPosition();
+                cSPVector3* centre = ((IGetPos*)((char*)target + 0x120))->GetPosition();
                 float best = 3.402823466e+38f;
                 PtrList* members = ((IRaidedTribe*)target)->GetMembers();
                 for (unsigned i = 0, count = members->mpEnd - members->mpBegin; i < count; ++i) {
                     cCreature* member = (cCreature*)members->mpBegin[i];
                     if (member->FUN_00c0b770() && !member->mFlagB5E) {
-                        Vector3* position = ((IGetPos*)((char*)member + 0xc0))->GetPosition();
+                        cSPVector3* position = ((IGetPos*)((char*)member + 0xc0))->GetPosition();
                         float dx = position->x - centre->x, dy = position->y - centre->y, dz = position->z - centre->z;
                         float distance = dx * dx + dy * dy + dz * dz;
                         if (best > distance) {
@@ -4628,7 +4624,6 @@ struct PropertyListRef_s00ce6260 {      // AutoRefCount<PropertyList>
     operator PropertyList_s00ce6260*() const { return mpObject; }
 };
 struct TribeData_s00ce6260 { char pad[0xb4]; PropertyListRef_s00ce6260 mpProperties; };    // +0xb4
-extern "C" TribeData_s00ce6260* __cdecl FUN_00c8ea70(unsigned id);                                 // 0x00c8ea70
 
 struct PlannerStep_s00ce6260 {                     // 0x58 bytes
     uint32_t mId;                        // +0
@@ -4712,7 +4707,7 @@ void TribePlanner_s00ce6260::Attach(Tribe_s00ce6260* tribe, bool bSkipPlans)
     if (!bSkipPlans) {
         mGroups.FUN_00ce5ff0();
         mGroups.FUN_00ce60c0(12);
-        TribeData_s00ce6260* data = FUN_00c8ea70(mpTribe->GetSpeciesKey());
+        TribeData_s00ce6260* data = (TribeData_s00ce6260 *)(TribeArchetypeData(mpTribe->GetSpeciesKey()));
         for (uint32_t g = 0; g < 12; ++g) {
             const GroupEntry_s00ce6260& group = g_15810f0[g];
             uint32_t* ids;

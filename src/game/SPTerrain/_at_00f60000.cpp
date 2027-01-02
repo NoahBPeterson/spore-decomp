@@ -22,6 +22,12 @@ extern "C" const uint8_t g_swizzle[16];                    // 0x01491464
 #include "cSPVector3.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "sse_helpers.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
+#include "EA/Swarm/cDistributeEffect.h"
+namespace EA { namespace Swarm { struct cParticle; }}
+namespace EA { namespace Swarm { struct cParticleUpdateParams; }}
+namespace EA { namespace Swarm { struct cParticlesDescription; }}
+bool UpdateParticleMotion(EA::Swarm::cParticle *, float, EA::Swarm::cParticlesDescription *, EA::Swarm::cParticleUpdateParams *);
 // Definitions other files give under these names.
 struct cVec3 { float x, y, z; cVec3() {} cVec3(float a, float b, float c) : x(a), y(b), z(c) {} };
 struct cQuat;
@@ -739,7 +745,6 @@ bool cSwarmParamView_s00f600a0::SetParameter(int opcode, const float* data, int 
 // ---- migrated from match/slices/s00f60630 (stand-ins carry an _s00f60630 suffix) ----
 extern "C" { void* g_particleFreeList = 0; }                              // 0x016c9478
 
-struct Allocator_s00f60630   { bool __thiscall AddCore(void* block, u32 size); };   // 0x016c9468 (0x926650)
 struct cParticlesEffect { bool __thiscall Init(void* node);                   // 0x00f5ebf0
                      bool __thiscall Emit(void* node, float dt);         // 0x00f5eb80
                      __forceinline void Kill(void* node)                 // 0x00f5f6a0
@@ -752,7 +757,6 @@ struct RefCounted_s00f60630 { void* vt; int refs;                       // refco
 struct ComponentIface_s00f60630 { void* vt; void* owner;                     // interface sub-object (owner at +4)
                          void __thiscall Release();                  // vtable slot 1
                          void __thiscall Destroy(); };               // vtable slot 0
-struct SpVectorRefVertex_s00f60630 { void __thiscall Destroy(); };                 // 0x00a8c440
 struct IntrusiveList_s00f60630     {                                                 // 0x00620230
     __forceinline void Destroy() { reinterpret_cast<eastl::StoredList_00a66170*>(this)->~StoredList_00a66170(); } };
 
@@ -923,7 +927,7 @@ struct Swarm_s00f60630 {
 
 typedef char check_head_s00f60630[(sizeof(Swarm_s00f60630) >= 0x245) ? 1 : -1];
 
-extern "C" Allocator_s00f60630 g_allocatorCore;                           // 0x016c9468
+extern "C" EA::Allocator::FixedAllocatorBase g_allocatorCore;                           // 0x016c9468
 static __forceinline Node_s00f60630* AllocateNode()
 {
     Node_s00f60630* node;
@@ -1219,7 +1223,7 @@ void __fastcall Swarm_s00f60630::FUN_00f60d80()
     if (p204 != 0 && *(int*)((uint8_t*)p204 - 4) != 0)
         operator delete[](p204);
 
-    ((SpVectorRefVertex_s00f60630*)((uint8_t*)this + 0x1ec))->Destroy();
+    ((EA::Swarm::cSurfaceRecVector*)((uint8_t*)this + 0x1ec))->Destroy();
 
     if (p1c0 != 0) {
         ComponentIface_s00f60630* p = p1c0;
@@ -1655,8 +1659,6 @@ class cParticleEffect_s00f61b40;
 typedef bool (*ParticleUpdateFn_s00f61b40)(cParticle_s00f61b40* p, float dt, cParticleDescription_s00f61b40* desc,
                                   cParticleEffect_s00f61b40* effect);
 extern ParticleUpdateFn_s00f61b40 g_particleUpdateFns_s00f61b40[];             // 0x015b0c00
-bool UpdateParticleFull_s00f61b40(cParticle_s00f61b40* p, float dt, cParticleDescription_s00f61b40* desc,
-                         cParticleEffect_s00f61b40* effect);          // 0x00f5e910
 
 // The reference counting of the terrain maps, inline in retail.
 struct cTerrainMap_s00f61b40 {
@@ -1949,7 +1951,7 @@ void cParticleEffect_s00f61b40::Update(float dt, float t, cParticleStats_s00f61b
     } else if (mpDesc->mfDrag * dt > 0.05f) {
         while (p != ListEnd()) {
             cParticle_s00f61b40* const cur = p;
-            if (UpdateParticleFull_s00f61b40(cur, dt, mpDesc, this)) {
+            if (UpdateParticleMotion((EA::Swarm::cParticle *)cur, dt, (EA::Swarm::cParticlesDescription *)mpDesc, (EA::Swarm::cParticleUpdateParams *)this)) {
                 mBounds.AddPoint(cur->mPosition);
                 p = p->mpNext;
             } else {

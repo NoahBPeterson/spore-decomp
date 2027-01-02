@@ -635,7 +635,6 @@ struct CCB : SP::cSPCreatureBase {
 // ---- items of slice s00c0ce80 end
 
 // ---- items of slice s00c0ddb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void* __cdecl FUN_009ff6f0(void*, void*);   // 0x009ff6f0
 namespace SP { void* __cdecl CreatureAnimManager(); }                // 0x0067cb20
 void  __cdecl FUN_011e07ef(void*);           // 0x011e07ef
 struct F_58     { void  __thiscall f(float*); };      // 0x00c886d0 cCommunity::func58h
@@ -821,17 +820,13 @@ struct cPlanetModel {
 static uint32_t g_CooldownThreshold = 750;                   // 0x015716d4
 inline void* operator new(size_t, void* p) { return p; }
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);                          // 0x00f473a0
-struct RefObj {
-    virtual int AddRef();       // 0x00
-    virtual int Release();      // 0x04
-};
 template <class T> struct AutoRefCount {
     T* mpObject;
     __declspec(noalias) AutoRefCount(T* p);                              // 0x00572660 (ret 4)
     __forceinline AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     __forceinline ~AutoRefCount() { if (mpObject) mpObject->Release(); }
 };
-typedef AutoRefCount<RefObj> ObjRef;
+typedef AutoRefCount<EA::COM::IRefCount> ObjRef;
 // The inlined eastl::list<ObjRef>::push_back and its allocator (eastl/list.h gives the layout only).
 void* operator new(size_t size, size_t alignment, size_t alignmentOffset, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct ListAllocator {
@@ -942,7 +937,7 @@ struct CManager {
 };
 struct StateObj { uint8_t pad[0x2c]; int mState; };
 extern "C" bool FUN_00ba6650(uint32_t id) throw(...);                              // 0x00ba6650 (cdecl)
-RefObj* FUN_00c11690(uint32_t id, CBase* b, void* attacker); // 0x00c11690 (cdecl)
+EA::COM::IRefCount* FUN_00c11690(uint32_t id, CBase* b, void* attacker); // 0x00c11690 (cdecl)
 class cSPCreatureBase_s00c1_5310;
 extern "C" float __cdecl FUN_00c161f0_impl(float amount, cSPCreatureBase_s00c1_5310* creature) throw(...);  // 0x00c161f0
 struct TerrainObj;
@@ -970,7 +965,7 @@ public:
     EffectList mEffects;        // +0xf84
 
     __forceinline bool IsEffectReady() const { return mCooldown > g_CooldownThreshold; }
-    __forceinline void AddEffect(RefObj* o)
+    __forceinline void AddEffect(EA::COM::IRefCount* o)
     {
         if (o) {
             ObjRef ref(o);
@@ -1032,7 +1027,6 @@ public:
     float GetRadiusAt(const Vec3f* pos);                          // 0x00b7ef70 (ret 4)
     float FUN_00b82310(Vec3f* p);                                 // 0x00b82310 (ret 4)
 };
-PlanetModel* GetPlanetModel();                                      // 0x00b3d350
 class IQueryTarget {
 public:
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
@@ -2164,7 +2158,6 @@ struct IWriterS {
 void*       FUN_0099c1a0(void* out, const void* q, const void* v); // 0x0099c1a0 QuaternionVectorTransform
 extern "C" void*       FUN_00ae66f0(void* creature) throw(...);                          // 0x00ae66f0 CastCreature
 
-int         FUN_0064f350(int a, int key, int b);                   // 0x0064f350 parser/state
 void        FUN_00d7d220(void* a, void* b);                        // 0x00d7d220
 int         FUN_00c11f50(void* self, int index, int a, void* b, void* c);  // 0x00c11f50 CreateBodyEffect
 extern "C" bool __cdecl C5b0_00c0c5b0(int obj, int b, int* out) throw(...);
@@ -3998,6 +3991,16 @@ public:
 };
 #include "SP/tNavigationGoal.h"
 #include "SP/cSPCreatureCitizen.h"
+#include "EA/COM/IRefCount.h"
+#include "SPEditors/SPUIAssetGridHelpers.h"
+#include "SP/LoadSaveHelp.h"
+#include "Simulator/Serialization.h"
+#include "SP/cEditorModelParser.h"
+class cOutStream;
+bool WriteUint64Value(cOutStream *, unsigned __int64 const *);
+struct AnimGoal;
+struct QueuedBlender;
+AnimGoal * FindGoalByHandle(QueuedBlender *, unsigned int);
 namespace port_00b96360 {                        // defined in SPGonzago/_at_00b90000.cpp
 struct Item;
 struct ForwardTag { ForwardTag() {} };
@@ -5434,13 +5437,10 @@ struct VisualEffectRef {
     void** AsPPTypeParam();                          // 0x00a16f40
 };
 namespace nSPCreatureAnim {
-struct creature_instance_data_s00c1_2640 {
-    void HitBody(int a, const Vector3Ops* impulse, int b, int c, float d);   // 0x009bb680
-};
 }
 struct cAnimatedCreature_s00c1_2640 {
     uint32_t pad00[0x5f];
-    nSPCreatureAnim::creature_instance_data_s00c1_2640* mpInstanceData;   // +0x17c
+    nSPCreatureAnim::creature_instance_data* mpInstanceData;   // +0x17c
 };
 struct cCreatureAbility_s00c1_2640 {
     uint32_t pad00[0xf];
@@ -9548,7 +9548,7 @@ struct MotionGoal { char pad00[0xc0]; int mState; };          // +0xc0
 struct MotionCreature {
     char  pad000[0x184];
     void* mpBlender;                                          // +0x184
-    MotionGoal* FindGoal(int motion) const { return (MotionGoal*)FUN_009ff6f0(mpBlender, (void*)motion); }
+    MotionGoal* FindGoal(int motion) const { return (MotionGoal*)FindGoalByHandle((QueuedBlender *)mpBlender, (unsigned int)((void*)motion)); }
 };
 
 // whether the creature is done with the motion `anim` (0: the one it plays now)
@@ -11418,7 +11418,7 @@ static __forceinline Vector3Ops Normalized(Vector3Ops v) { const float s = 1.0f 
 // Starts a visual effect on a creature that was hit: it faces away from the attacker, or the way the creature stands if
 // there is none. The caller gets the effect without a reference of its own.
 // @ 0x00c11690
-RefObj* FUN_00c11690(uint32_t id, CBase* b, void* attacker)
+EA::COM::IRefCount* FUN_00c11690(uint32_t id, CBase* b, void* attacker)
 {
     EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
     if (SP::EffectsManager()->CreateVisualEffect(id, 0, effect.AsPPTypeParam())) {
@@ -11449,7 +11449,7 @@ RefObj* FUN_00c11690(uint32_t id, CBase* b, void* attacker)
         effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&t);
         effect->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
     }
-    return (RefObj*)effect.mpObject;
+    return (EA::COM::IRefCount*)effect.mpObject;
 }
 
 #include "EA/AutoRefCount.h"
@@ -11913,7 +11913,7 @@ void cCreatureBase_s00c1_2640::UpdateRangedAttacks(float deltaTime)
                         }
                         if (creature && !creature->IsDead()) {
                             Vector3Ops impulse = dir * ability->mDamage * 1000000.0f;
-                            creature->mpAnimatedCreature->mpInstanceData->HitBody(0, &impulse, 0, 0, 1.5f);
+                            creature->mpAnimatedCreature->mpInstanceData->HitBody(0, *(const checkerlib::vector_3*)&impulse, 0, 0, 1.5f);
                         }
                         OnRangedAttackHit(attack->mpTarget, attack->mAttackIndex, &newPos);
                     }
@@ -12345,7 +12345,7 @@ void __fastcall FUN_00c13eb0(CCreature* self, void* edx)
                                 t1093 = (int)((C_00b21000_s00c13eb0*)((int)SP::NounManager()))->FUN_00b21000((unsigned int)(((il2c_vc6_s00c13eb0*)t1084)->s8()), (unsigned int)t1082);
                                 if (t1093 != 0) {
                                     t1096 = *(int*)((char*)t1093 + 12);
-                                    t1097 = (int)((int(__cdecl*)(...))&FUN_0064f350)((unsigned int)t1096, (unsigned int)108065199, (unsigned int)0);
+                                    t1097 = (int)((int(__cdecl*)(...))&ParseHelper)((unsigned int)t1096, (unsigned int)108065199, (unsigned int)0);
                                     if ((unsigned char)t1097 != (unsigned char)0) {
                                         *(float*)((char*)t1066 + 24) = (float)(float)0;
                                         *(float*)((char*)t1066 + 28) = (float)(float)(1.0f);
@@ -12577,7 +12577,7 @@ void CreatureBase_s00c1_4350::UpdateLocomotionAnimation()
             }
         }
         int t1027 = *(int*)&mpAnimatedCreature;
-        int t1031 = (int)((int(__cdecl*)(...))&FUN_009ff6f0)((unsigned int)(((int)(*(int*)((char*)t1027 + 388)))), (unsigned int)(((int)(*(int*)((char*)t1027 + 396)))));
+        int t1031 = (int)((int(__cdecl*)(...))&FindGoalByHandle)((unsigned int)(((int)(*(int*)((char*)t1027 + 388)))), (unsigned int)(((int)(*(int*)((char*)t1027 + 396)))));
         if (t1031 != 0) {
             int t1034 = *(int*)t1031;
             if (t1034 != 0) {
@@ -14655,7 +14655,7 @@ bool cSPCreatureBase_s00c1_8b40::TryJumpToTarget(int strength, const Vec3f* targ
             return false;
         cSPVector3 push;
         const bool bFlaps = mpProfile->preferredSocialType > 0 || mpProfile->flappingAbility > 0.0f;
-        PlanetModel* planet = GetPlanetModel();
+        PlanetModel* planet = (PlanetModel *)SP::PlanetModel();
         const float gravity = ((cPlanetModel*)planet)->GetScale();
         const cSPVector3& pos = PositionOf_00c190e0((::Body&)mBody);
         Vec3f ahead;
@@ -15276,7 +15276,7 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                         float range;
                         if (LeapRange_00c1b020(this, bLeaping, range)) {
                             bool bBig = mpSpecies->glide_level > 0u || mpSpecies->flapping_ability > 0.0f;
-                            PlanetModel* pm = GetPlanetModel();
+                            PlanetModel* pm = (PlanetModel *)SP::PlanetModel();
                             float g = ((cPlanetModel*)pm)->GetScale();
                             cSPVector3 acc;
                             const Vector3_s00c1_aad0* pos = me->GetPos();
@@ -16150,7 +16150,6 @@ struct il2c_vc0_s00c1cdd0 {
 };
 struct C_00c0c080_s00c1cdd0 { int FUN_00c0c080(unsigned int); };
 struct C_00c15dc0_s00c1cdd0 { void FUN_00c15dc0(float); };
-struct C_00c1aed0_s00c1cdd0 { void FUN_00c1aed0(unsigned int, unsigned int); };
 // @ 0x00c1cdd0
 void cSPCreatureBase_s00c1_c9f0::FUN_00c1cdd0(i32 a)
 {
@@ -16166,7 +16165,7 @@ void cSPCreatureBase_s00c1_c9f0::FUN_00c1cdd0(i32 a)
             if (mb_bb1 != 0) {
                 ((C_00c15dc0_s00c1cdd0*)this)->FUN_00c15dc0((float)((((unsigned int)a * (float)(0.001f)) * *(float*)((char*)t1013 + 260))));
                 if (!(((float)mf_e58) != (float)(0.0f))) {
-                    ((C_00c1aed0_s00c1cdd0*)this)->FUN_00c1aed0(0, 0);
+                    ((SP::cSPCreatureBase*)this)->SetStealthed(0, 0);
                 }
             }
         }
@@ -17979,7 +17978,6 @@ void Row10_00693090();
 void Row10_00ac8780();
 void Row10_00ac8750();
 void Row11_00ac8050();
-void Row11_00692fb0();
 void Row11_00c2e4e0();
 void Row12_00694fa0();
 void Row12_00693090();
@@ -17990,13 +17988,11 @@ void Row13_00b1fbf0();
 void Row13_00694fc0();
 void Row13_006930b0();
 void Row13_00ac88f0();
-void Row13_00572810();
 void Row14_00acbb80();
 void Row14_00b1fbf0();
 void Row14_00694fc0();
 void Row14_006930b0();
 void Row14_00ac88f0();
-void Row14_00572810();
 void Row15_00694fa0();
 void Row15_00693090();
 void Row15_00ac8780();
@@ -18006,20 +18002,17 @@ void Row16_00b1fbf0();
 void Row16_00694ee0();
 void Row16_00692ff0();
 void Row16_00572840();
-void Row16_00572810();
 void Row17_0057cde0();
 void Row17_00b1fbf0();
 void Row17_00694ee0();
 void Row17_00692ff0();
 void Row17_00572840();
-void Row17_00572810();
 void Row18_00b1fbf0();
 void Row19_00675ca0();
 void Row19_00b1fbf0();
 void Row19_00694f00();
 void Row19_00693090();
 void Row19_00572840();
-void Row19_00572810();
 void Row20_00b1fbf0();
 void Row20_00693090();
 void Row20_00572840();
@@ -18044,22 +18037,13 @@ void Row26_00694f00();
 void Row26_00693090();
 void Row26_00572840();
 void Row26_00572810();
-void Row27_00acbb80();
 void Row27_00b1fbf0();
-void Row27_00694fc0();
-void Row27_006930b0();
 void Row27_00ac88f0();
 void Row27_00572810();
 void Row28_00b1fbf0();
-void Row29_00595a70();
 void Row29_00b1fbf0();
-void Row29_00694ec0();
 void Row29_00692fd0();
-void Row29_00aff870();
-void Row29_00aff840();
-void Row30_00ac8050();
 void Row30_00b1fbf0();
-void Row31_00ac8050();
 void Row31_00b1fbf0();
 void Row31_00c143e0();
 void Row31_00c143c0();
@@ -18140,7 +18124,7 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mpWhoIsInteractingWithMe", 0xb2774021, 0xb50,
-                  (Simulator::ReadFunction_t)&Simulator::Read_00b02540, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&Row11_00c2e4e0, (Simulator::WriteTextFunction_t)&Row11_00692fb0,
+                  (Simulator::ReadFunction_t)&Simulator::Read_00b02540, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&Row11_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, (Simulator::ToXmlFunction_t)&Row11_00ac8050);
         *(Attribute*)&cCreatureBase_sAttributes[11] = a;
     }
@@ -18152,13 +18136,13 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mCurrentLoudness", 0xd277405a, 0xb80,
-                  (Simulator::ReadFunction_t)&Row13_00572810, (Simulator::WriteFunction_t)&Row13_00ac88f0, (Simulator::ReadTextFunction_t)&Row13_006930b0, (Simulator::WriteTextFunction_t)&Row13_00694fc0,
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row13_00ac88f0, (Simulator::ReadTextFunction_t)&Row13_006930b0, (Simulator::WriteTextFunction_t)&Row13_00694fc0,
                   (Simulator::ValidateFunction_t)&Row13_00b1fbf0, (Simulator::ToXmlFunction_t)&Row13_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[13] = a;
     }
     {
         Attribute a("mFoodValue", 0x021d1ba5, 0xb84,
-                  (Simulator::ReadFunction_t)&Row14_00572810, (Simulator::WriteFunction_t)&Row14_00ac88f0, (Simulator::ReadTextFunction_t)&Row14_006930b0, (Simulator::WriteTextFunction_t)&Row14_00694fc0,
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row14_00ac88f0, (Simulator::ReadTextFunction_t)&Row14_006930b0, (Simulator::WriteTextFunction_t)&Row14_00694fc0,
                   (Simulator::ValidateFunction_t)&Row14_00b1fbf0, (Simulator::ToXmlFunction_t)&Row14_00acbb80);
         *(Attribute*)&cCreatureBase_sAttributes[14] = a;
     }
@@ -18170,13 +18154,13 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mStrengthRating", 0x021d1bac, 0xb88,
-                  (Simulator::ReadFunction_t)&Row16_00572810, (Simulator::WriteFunction_t)&Row16_00572840, (Simulator::ReadTextFunction_t)&Row16_00692ff0, (Simulator::WriteTextFunction_t)&Row16_00694ee0,
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row16_00572840, (Simulator::ReadTextFunction_t)&Row16_00692ff0, (Simulator::WriteTextFunction_t)&Row16_00694ee0,
                   (Simulator::ValidateFunction_t)&Row16_00b1fbf0, (Simulator::ToXmlFunction_t)&Row16_0057cde0);
         *(Attribute*)&cCreatureBase_sAttributes[16] = a;
     }
     {
         Attribute a("mSpeedState", 0x02415eca, 0xf98,
-                  (Simulator::ReadFunction_t)&Row17_00572810, (Simulator::WriteFunction_t)&Row17_00572840, (Simulator::ReadTextFunction_t)&Row17_00692ff0, (Simulator::WriteTextFunction_t)&Row17_00694ee0,
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row17_00572840, (Simulator::ReadTextFunction_t)&Row17_00692ff0, (Simulator::WriteTextFunction_t)&Row17_00694ee0,
                   (Simulator::ValidateFunction_t)&Row17_00b1fbf0, (Simulator::ToXmlFunction_t)&Row17_0057cde0);
         *(Attribute*)&cCreatureBase_sAttributes[17] = a;
     }
@@ -18188,7 +18172,7 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mCurrentAttackIdx", 0x021d239f, 0xe8c,
-                  (Simulator::ReadFunction_t)&Row19_00572810, (Simulator::WriteFunction_t)&Row19_00572840, (Simulator::ReadTextFunction_t)&Row19_00693090, (Simulator::WriteTextFunction_t)&Row19_00694f00,
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row19_00572840, (Simulator::ReadTextFunction_t)&Row19_00693090, (Simulator::WriteTextFunction_t)&Row19_00694f00,
                   (Simulator::ValidateFunction_t)&Row19_00b1fbf0, (Simulator::ToXmlFunction_t)&Row19_00675ca0);
         *(Attribute*)&cCreatureBase_sAttributes[19] = a;
     }
@@ -18236,8 +18220,8 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mNoAttackTimer", 0x5242896a, 0xb78,
-                  (Simulator::ReadFunction_t)&Row27_00572810, (Simulator::WriteFunction_t)&Row27_00ac88f0, (Simulator::ReadTextFunction_t)&Row27_006930b0, (Simulator::WriteTextFunction_t)&Row27_00694fc0,
-                  (Simulator::ValidateFunction_t)&Row27_00b1fbf0, (Simulator::ToXmlFunction_t)&Row27_00acbb80);
+                  (Simulator::ReadFunction_t)&Row27_00572810, (Simulator::WriteFunction_t)&Row27_00ac88f0, (Simulator::ReadTextFunction_t)&ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat,
+                  (Simulator::ValidateFunction_t)&Row27_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
         *(Attribute*)&cCreatureBase_sAttributes[27] = a;
     }
     {
@@ -18248,20 +18232,20 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("DEPRECATED_mInUseAbilityBits", 0x0535a140, 0xc10,
-                  (Simulator::ReadFunction_t)&Row29_00aff840, (Simulator::WriteFunction_t)&Row29_00aff870, (Simulator::ReadTextFunction_t)&Row29_00692fd0, (Simulator::WriteTextFunction_t)&Row29_00694ec0,
-                  (Simulator::ValidateFunction_t)&Row29_00b1fbf0, (Simulator::ToXmlFunction_t)&Row29_00595a70);
+                  (Simulator::ReadFunction_t)&Simulator::ReadUint64, (Simulator::WriteFunction_t)&WriteUint64Value, (Simulator::ReadTextFunction_t)&Row29_00692fd0, (Simulator::WriteTextFunction_t)&FormatUInt64,
+                  (Simulator::ValidateFunction_t)&Row29_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt64);
         *(Attribute*)&cCreatureBase_sAttributes[29] = a;
     }
     {
         Attribute a("mRechargingAbilityBits", 0x076c8f4d, 0xbf8,
                   (Simulator::ReadFunction_t)&FUN_00c143c0, (Simulator::WriteFunction_t)&FUN_00c143e0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row30_00b1fbf0, (Simulator::ToXmlFunction_t)&Row30_00ac8050);
+                  (Simulator::ValidateFunction_t)&Row30_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCreatureBase_sAttributes[30] = a;
     }
     {
         Attribute a("mInUseAbilityBits", 0x076c8f46, 0xbec,
                   (Simulator::ReadFunction_t)&Row31_00c143c0, (Simulator::WriteFunction_t)&Row31_00c143e0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row31_00b1fbf0, (Simulator::ToXmlFunction_t)&Row31_00ac8050);
+                  (Simulator::ValidateFunction_t)&Row31_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCreatureBase_sAttributes[31] = a;
     }
     {

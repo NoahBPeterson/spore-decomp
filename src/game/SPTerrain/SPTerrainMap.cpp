@@ -2285,6 +2285,13 @@ static __forceinline void DirPtrToCube(const float* dir, SP::cCubeMapCoord* r)
 
 // ---- EASTL-compatible terrain vector & SP::cTerrainMap<T> ----
 #include "SPTerrain/cTerrainMap.h"
+namespace EA { namespace Swarm { class cITextureParticleRenderer_s00f7_8a60; }}
+namespace EA { namespace Swarm { class cParticlesEffect_s00f7_8a60; }}
+void Stream_Quad_V4F_N4F_C4B_T4B_Old(EA::Swarm::cParticlesEffect_s00f7_8a60 *, EA::Swarm::cITextureParticleRenderer_s00f7_8a60 *, unsigned char *);
+void * CopyVec12(void *, unsigned int, void const *);
+namespace EA { namespace Swarm { class cITextureParticleRenderer_s00f7_7940; }}
+namespace EA { namespace Swarm { class cParticlesEffect; }}
+void Stream_Quad_V4F_N4F_C4B_T2F_Old(EA::Swarm::cParticlesEffect *, EA::Swarm::cITextureParticleRenderer_s00f7_7940 *, unsigned char *);
 
 using SP::cCubeMapCoord;
 using SP::cCubeMapIndex;
@@ -4629,8 +4636,6 @@ struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
 };
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 extern "C" void __cdecl FUN_00f765a0(int, int, int);
-extern "C" void FUN_00f77940();
-extern "C" void FUN_00f78a60();
 
 // ---- items of slice s00f79bb0 begin ----
 namespace rw {
@@ -6721,8 +6726,8 @@ void FUN_00f79bb0(char init)
     if (init != 0) {
         memset(&gStreamGlobals, 0, sizeof(gStreamGlobals));
         gStreamGlobals.mVtable0 = (int)FUN_00f765a0;
-        gStreamGlobals.mFn8 = (int)FUN_00f77940;
-        gStreamGlobals.mFnC = (int)FUN_00f78a60;
+        gStreamGlobals.mFn8 = (int)Stream_Quad_V4F_N4F_C4B_T2F_Old;
+        gStreamGlobals.mFnC = (int)Stream_Quad_V4F_N4F_C4B_T4B_Old;
     }
 }
 
@@ -8866,7 +8871,6 @@ struct InsertElem_00f8f6d0
 struct InsertIter_00f8f6d0 { InsertElem_00f8f6d0* mpCurrent; InsertIter_00f8f6d0() : mpCurrent(0) {} };
 struct InsertTag_00f8f6d0 {};
 InsertIter_00f8f6d0 InsertUninitCopy_00f8f6d0(const InsertElem_00f8f6d0* first, const InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest, InsertTag_00f8f6d0);   // 0x004797a0
-void InsertUninitFillN_00f8f6d0(InsertElem_00f8f6d0* dest, unsigned int n, const InsertElem_00f8f6d0* value);   // 0x006a4100
 void InsertCopyBackward_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* destEnd);   // 0x00abced0
 static __forceinline InsertElem_00f8f6d0* UninitCopyTail_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest)
 {
@@ -8876,7 +8880,7 @@ static __forceinline InsertElem_00f8f6d0* UninitCopyTail_00f8f6d0(InsertElem_00f
 }
 static __forceinline void UninitFillTail_00f8f6d0(InsertElem_00f8f6d0* dest, unsigned int n, const InsertElem_00f8f6d0* value)
 {
-    InsertUninitFillN_00f8f6d0(dest, n, value);
+    CopyVec12(dest, n, value);
 }
 static __forceinline InsertElem_00f8f6d0* UninitMoveTail_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest)
 {

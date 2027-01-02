@@ -1416,12 +1416,11 @@ struct HashOwner {
 };
 
 struct C_005687d0_s00ad3e90 { int FUN_005687d0(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d4e0(...);
 struct C_00bc5040_s00ad3e90 { void FUN_00bc5040(unsigned int); };
 // @ 0x00ad3e90
 void HashOwner::FUN_00ad3e90()
 {
-    int t1016 = (int)FUN_00b3d4e0();
+    int t1016 = (int)SP::CinematicManager();
     int t1009 = *(int*)((char*)this + 20);
     int t1010 = *(int*)t1009;
     if (t1010 == 0) {

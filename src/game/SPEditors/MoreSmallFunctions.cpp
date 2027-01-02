@@ -3,6 +3,7 @@
 #include "EA/IO/IStream.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/Variant.h"
+#include "SP/cString.h"
 struct UIThing {  // defined in SPGonzago/SPUIGlobalUI.cpp
     void OnClick2();  // 0x00e02e80
 };
@@ -300,9 +301,8 @@ struct Panel { char pad[68]; M_00ed4b60_00e02e80* p; void FUN_00ed4b60(); };
 void Panel::FUN_00ed4b60() { ((::UIThing*)p)->OnClick2(); }
 
 // @ 0x00ef4470
-struct M_00ef4470_006b55c0 { void FUN_006b55c0(); };
-struct FeedList { char pad[28]; M_00ef4470_006b55c0 m; void FUN_00ef4470(); };
-void FeedList::FUN_00ef4470() { m.FUN_006b55c0(); }
+struct FeedList { char pad[28]; SP::cString m; void FUN_00ef4470(); };
+void FeedList::FUN_00ef4470() { m.c_str(); }
 
 // @ 0x00ef5da0
 struct cSPEditorVerbIconTray_s00ef_5da0 { char pad[104]; WStr s; void SetCaption(const wchar_t* p); };

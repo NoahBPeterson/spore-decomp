@@ -9,6 +9,7 @@
 #include <string.h>
 #include <math.h>
 #include <new>
+unsigned int * Memset32(unsigned int *, unsigned int, int);
 extern wchar_t gEmptyString16[];
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
@@ -26,7 +27,6 @@ void PostSoundMessage(unsigned int, unsigned int);  // 0x00572020
 using EA::Allocator::FixedAllocatorBase;
 
 // External runtime and engine helpers used by SPAudioAmbienceLayer.
-void  __cdecl Memset32(void* dst, int value, int count);
 extern "C" void  __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t handle,
                                  float x, float y, float z) throw(...);                         // 0x00571f80
 extern "C" void* __cdecl FUN_006abeb0(int size) throw(...);                                      // 0x006abeb0
@@ -502,7 +502,7 @@ void cAmbienceLayer::CalculateWeightedAveragePosition()
 
     AmbiencePosition positions[kMaxPositions];
     float weights[kMaxPositions];
-    Memset32(positions, 0, 8);   // retail clears eight words, not all eight positions
+    Memset32((unsigned int *)positions, 0, 8);   // retail clears eight words, not all eight positions
 
     const AmbVec3* listener = (const AmbVec3*)GetSystemAT()->GetListenerPosition(0);
     mDensity = (float)mTags.size() / mTotalTagWeight;

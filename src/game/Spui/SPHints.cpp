@@ -16,6 +16,10 @@
 #include "Spui/cUIHints.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/PropertyHelpers.h"
+class RefObj;
+RefObj * * AssignPtrsRev(RefObj * *, RefObj * *, RefObj * *);
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 struct AutoRefCount {  // defined in SPAudio/SPAudioMixMode.cpp
     AutoRefCount* AsPPTypeParam();  // 0x00a16f40
 };
@@ -726,8 +730,6 @@ struct CountedRefVec_67b370 {
   CountedRef_67b370** mpEnd;
   CountedRef_67b370** mpCapacity;
 };
-CountedRef_67b370** CopyBackwardCounted_67b370(
-    CountedRef_67b370** first, CountedRef_67b370** last, CountedRef_67b370** destEnd); // 0x00a690d0
 static __forceinline void ReleaseRef_67b370(CountedRef_67b370* o) {
   int n = (o->mnRefCount += -1);
   if (n == 0) {
@@ -748,7 +750,7 @@ static __forceinline void InsertCounted_67b370(
       if (t)
         t->mnRefCount += 1;
     }
-    CopyBackwardCounted_67b370(pos, v->mpEnd - 1, v->mpEnd);
+    AssignPtrsRev((RefObj **)pos, (RefObj **)(v->mpEnd - 1), (RefObj **)v->mpEnd);
     CountedRef_67b370* nv = *pVal;
     CountedRef_67b370* old = *pos;
     if (nv != old) {
@@ -1050,7 +1052,6 @@ void cUIHints::UpdateHints(char b, char c) {
   mCur = 0;
 }
 
-struct C_0067c350_s0067c3b0 { void FUN_0067c350(unsigned int, unsigned int); };
 // @ 0x0067c3b0
 void cUIHints::Next(int a, char b) {
     int t1006;
@@ -1078,7 +1079,7 @@ void cUIHints::Next(int a, char b) {
                 return;
             }
             if ((int)mCur == t1006) {
-                ((C_0067c350_s0067c3b0*)this)->FUN_0067c350(0, 1);
+                ((cUIHints*)this)->UpdateHints(0, 1);
             }
             *(int*)((char*)t1006 + 144) = 0;
         }
@@ -1212,11 +1213,10 @@ struct il2c_vc1_s0067c790 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
     virtual int s5(int, int, int);
 };
-extern "C" int __cdecl FUN_0067cac0(...);
 extern "C" int __cdecl FUN_0067dcc0(...);
 // @ 0x0067c790
 void __stdcall DisableAllHints(int /*unused*/) {
-    int t1002 = (int)FUN_0067cac0();
+    int t1002 = (int)SP::HintManager();
     if ((unsigned int)*(volatile int*)((char*)t1002 + 72) <= 2) {
         int t1007 = *(int*)((char*)t1002 + 76);
         unsigned char t1008 = 0;
@@ -1231,7 +1231,7 @@ void __stdcall DisableAllHints(int /*unused*/) {
         }
         *(int*)((char*)t1002 + 76) = 0;
     }
-    *(int*)((char*)FUN_0067cac0() + 72) = 3;
+    *(int*)((char*)SP::HintManager() + 72) = 3;
     ((il2c_vc0_s0067c790*)(int)SP::ConfigManager())->s11(82482891, 0);
     ((il2c_vc1_s0067c790*)FUN_0067dcc0())->s5(108063949, 0, 0);
 }

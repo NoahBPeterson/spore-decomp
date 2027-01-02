@@ -44,6 +44,7 @@ extern "C" float g_fHalf;
 #include "SP/cIConfigManager.h"
 #include "SP/cPollinator.h"
 #include "EA/ArgScript/cCommandBase.h"
+double iat_floor(double);
 
 // Definitions in other files that this module calls.
 struct IdVectorDecl;
@@ -3877,7 +3878,6 @@ unsigned int gZlibAllocatedBytes;
 
 // Retail callees (addresses in the names).
 extern "C" void __cdecl FUN_0067cf20(int a4, int a8, int a12);   // register-table callback for key 0x241
-extern "C" double ValidateDouble(double v);                      // 0x011e0906
 
 // Local stand-ins until canonical classes exist for these objects.
 // TODO: replace with the canonical D3D9 device class if one is added to src/game/include.
@@ -4127,7 +4127,7 @@ extern "C" void __cdecl FUN_0067d260(void* opaque, void* p)
 int FUN_0067fe30(float* color, float hue, float saturation, float value)
 {
     hue += 60.0f;
-    const float angle = hue - (float)ValidateDouble(hue / 360.0f) * 360.0f;
+    const float angle = hue - (float)iat_floor(hue / 360.0f) * 360.0f;
     int channel = SseFloorToInt(angle / 120.0f);
     const float position = (angle - channel * 120) / 60.0f;
     if (channel == 3)

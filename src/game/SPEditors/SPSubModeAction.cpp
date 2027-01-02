@@ -35,6 +35,7 @@
 #include "SP/cSPUIAssetBrowser.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include "nSPCreatureAnim/GaitDynamics.h"
+bool CreateDirectoryPath(wchar_t const *);
 namespace SP { class cAnimatingCreature_s0059_c4c0; }
 namespace SP { class cSPEditorAnimatedCreatureData_s0059_c4c0; }
 namespace nSPCreatureAnim { struct CreatureEffect; }
@@ -1199,7 +1200,6 @@ struct cSaveArea_s0063_9a10 {
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual const char* GetPath();                             // +0x28
 };
-bool CreateDirectoryPath(const char* path);                    // 0x00932960 (cdecl)
 namespace SP { extern cDirectPropertyList* sAppProperties; }   // 0x015FD918
 
 static __forceinline const char* GetGIFFolder()
@@ -1214,7 +1214,7 @@ static __forceinline const char* GetGIFFolder()
 void cSPPlayModeSubModeAction_s0063_9bd0::CaptureGIF()
 {
     if (!EA::IO::Directory::Exists((wchar_t const*)(GetGIFFolder()))) {
-        if (!CreateDirectoryPath(GetGIFFolder())) {
+        if (!CreateDirectoryPath((const wchar_t *)GetGIFFolder())) {
             ((SP::cSPPlayModeUI*)mPlayMode->mpUI)->SetEnabled(0x58b74e8, true);
             return;
         }

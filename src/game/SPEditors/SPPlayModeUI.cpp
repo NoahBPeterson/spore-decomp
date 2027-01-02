@@ -36,6 +36,9 @@ using SP::cString;
 #include "SP/Accessor.h"
 #include "EA/EAString.h"
 #include "SP/EditorBaseViews.h"
+#include "Spui/SPUIHelpers.h"
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 struct cSPPlayModeSubModePhoto_s0063_ece0 {  // defined in SPEditors/SmallFunctions.cpp
     void FlashPhotoIcon(bool);  // 0x0063ece0
 };
@@ -143,7 +146,6 @@ struct cAppProps { char pad[0x118]; int mFlag; };
 struct cAppPropsHolder { char pad[0x3c]; cAppProps* mpProps; };
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }    // 0x015FD918
 struct cYTMgr { };                                           // 0x0067C420
-cYTMgr* GetYTMgr();                                                                        // 0x0067CAC0
 struct IWinMgrLike { virtual void v0(); virtual void* GetCurrent(); };                     // slot 1
 static __forceinline IWinMgrLike* GetWindowManager() { return (IWinMgrLike*)SP::WindowManager(); }
 struct cWinOwnerSub { };                                                // 0x00802A30
@@ -1317,13 +1319,13 @@ __declspec(noinline) void cSPPlayModeUI_s0063_4490::SetSendEmailDialogVisibility
     ed->FindWindowByID(0x5b9cdb0)->SetFlag(1, v);
     UIWin* w = mApp->mEditorUI->FindWindowByID(0x3f67620);
     if (v) {
-        ((cUIHints*)GetYTMgr())->SetEnabled(0, 1);
+        ((cUIHints*)SP::HintManager())->SetEnabled(0, 1);
         BeginModal(w, 0, 0);
         void* p = ((WinMgr*)SP::WindowManager())->GetCurrent();
         WinMgrOwner* o = p ? (WinMgrOwner*)((char*)p - 4) : 0;
         ((Dbg_s0080_2a30*)o->mHandler)->Show(0);
     } else {
-        ((cUIHints*)GetYTMgr())->SetEnabled(1, 1);
+        ((cUIHints*)SP::HintManager())->SetEnabled(1, 1);
         EndModal((IWindow*)w, 0, 0);
     }
 }
@@ -1577,7 +1579,7 @@ void SP::cSPPlayModeUI_s0063_54c0::SetExpansionAnimButtonsEnabled(bool b)
 // @ 0x006360e0
 void SP::cSPPlayModeUI_s0063_54c0::ShowYouTubeLoginDialog()
 {
-    ((cUIHints*)GetYTMgr())->SetEnabled(false, true);
+    ((cUIHints*)SP::HintManager())->SetEnabled(false, true);
     IWindow* w = FindPlayModeUIWindow(0x5650630);
     if (w) w->SetFlag(1, true);
     w = FindPlayModeUIWindow(0x5650568);
@@ -1612,7 +1614,7 @@ void SP::cSPPlayModeUI_s0063_54c0::ShowYouTubeLoginDialog()
 // @ 0x00636260
 void SP::cSPPlayModeUI_s0063_54c0::HideYouTubeLoginDialog()
 {
-    ((cUIHints*)GetYTMgr())->SetEnabled(true, true);
+    ((cUIHints*)SP::HintManager())->SetEnabled(true, true);
     if (mpYouTubeDlg)
         SPUIHelpers::EndModal(mpYouTubeDlg, 0, 0);
     IWindow* w = FindPlayModeUIWindow(0x5650630);
@@ -1683,7 +1685,7 @@ void cSPPlayModeUI::EnablePhotoViewerButton(bool b)
 // @ 0x006364a0
 void cSPPlayModeUI::HideMovieSavedDialogCustom()
 {
-    ((cUIHints*)GetYTMgr())->SetEnabled(1, 1);
+    ((cUIHints*)SP::HintManager())->SetEnabled(1, 1);
 
     if (mpMovieSavedDialog)
         EndModal((IWindow*)mpMovieSavedDialog, 0, 0);
@@ -1946,7 +1948,7 @@ bool cSPPlayModeUI_s0063_73e0::Shutdown()
     w->SetFlag(1, 0);
 
     w = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
-    ((cUIHints*)GetYTMgr())->SetEnabled(1, 1);
+    ((cUIHints*)SP::HintManager())->SetEnabled(1, 1);
     EndModal((IWindow*)w, 0, 0);
 
     ((SP::cSPPlayModeUI_s0063_54c0*)this)->ResetSendEmailWindow();
@@ -2125,7 +2127,6 @@ struct IRelease_s0063_7860 {
 };
 
 int __cdecl FUN_006b8f00(const char* src, int* dst);                          // 0x006b8f00
-char __cdecl FUN_008068d0(void* w, int obj, int flag);                        // 0x008068d0
 static __forceinline void BeginModal(IWindow_s0063_73e0* w, int, int) { SPUIHelpers::BeginModal((EA::UTFWin::IWindow*)w, (EA::UTFWin::IModalWindowCallback*)0, false); }
 
 // @ 0x00637860
@@ -2133,12 +2134,12 @@ static __forceinline void BeginModal(IWindow_s0063_73e0* w, int, int) { SPUIHelp
 void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
 {
     (void)unused;
-    ((cUIHints*)GetYTMgr())->SetEnabled(0, 1);
+    ((cUIHints*)SP::HintManager())->SetEnabled(0, 1);
     cSPPlayModePhotoBrowser* const photos = (cSPPlayModePhotoBrowser*)((char*)mpPlayMode + 0x238);
     IWindow_s0063_73e0* w = mpEditor->mpEditorUI->FindWindowByID(0x3ffb8cc);
     if (w) {
         photos->GetPhotoAt(0, false);
-        FUN_008068d0(w, 0, -1);
+        SetWindowDrawableImage((UIWindowInterface *)w, 0, -1);
     }
     IAuthEmail_s0063_7860* const auth = (IAuthEmail_s0063_7860*)SP::Pollen::AuthManager();
     eastl::string16_s0063_73e0 yourEmail;
@@ -2184,7 +2185,7 @@ void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
     if (dlg) {
         IRelease_s0063_7860* result = 0;
         CreateImageFromKeyIds(0x2f7d0004, 0x40607300, (int)0xb563455a, (void**)&result, 0, -1, -1);
-        FUN_008068d0(dlg, (int)result, 0);
+        SetWindowDrawableImage((UIWindowInterface *)dlg, (void *)((int)result), 0);
         if (result)
             result->Release();
     }
@@ -2193,7 +2194,7 @@ void cSPPlayModeUI_s0063_73e0::ShowSendEmailDialog(int unused)
         w->SetFlag(1, 1);
         SetSendEmailDialogVisibility(true);
         BeginModal(w, 0, 0);
-        ((cUIHints*)GetYTMgr())->SetEnabled(0, 1);
+        ((cUIHints*)SP::HintManager())->SetEnabled(0, 1);
     }
 }
 
@@ -2244,7 +2245,7 @@ char cSPPlayModeUI_s0063_73e0::SendVideoURLInfoToServer()
         w = mpEditor->mpEditorUI->FindWindowByID(0x5b9cdb0);
         w->SetFlag(1, 0);
         IWindow_s0063_73e0* const dlg = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
-        ((cUIHints*)GetYTMgr())->SetEnabled(1, 1);
+        ((cUIHints*)SP::HintManager())->SetEnabled(1, 1);
         EndModal((IWindow*)dlg, 0, 0);
         ((SP::cSPPlayModeSubModePhoto*)((char*)mpPlayMode + 0x1e8))->ShowErrorDialog(0x4585f1f, L"*My email invalid*");
         bFailed = true;
@@ -2260,7 +2261,7 @@ char cSPPlayModeUI_s0063_73e0::SendVideoURLInfoToServer()
             w = mpEditor->mpEditorUI->FindWindowByID(0x5b9cdb0);
             w->SetFlag(1, 0);
             IWindow_s0063_73e0* const dlg = mpEditor->mpEditorUI->FindWindowByID(0x3f67620);
-            ((cUIHints*)GetYTMgr())->SetEnabled(1, 1);
+            ((cUIHints*)SP::HintManager())->SetEnabled(1, 1);
             EndModal((IWindow*)dlg, 0, 0);
             ((SP::cSPPlayModeSubModePhoto*)((char*)mpPlayMode + 0x1e8))->ShowErrorDialog(0x4585f49, L"*Recipients email invalid*");
             bFailed = true;
@@ -2285,7 +2286,7 @@ void SP::cSPPlayModeUI_s0063_7f80::ShowMovieSavedDialogCustom()
     mApp->mpPaintPalette->SetVisible(false);   // vcall +0x1c
     IWindow_s0063_7f80* w = (IWindow_s0063_7f80*)mApp->mpEditorUI->FindWindowByID(0x5a73030);
     if (w) { w->GetFlags(); w->SetFlag(2, false); }
-    ((cUIHints*)GetYTMgr())->SetEnabled(false, true);
+    ((cUIHints*)SP::HintManager())->SetEnabled(false, true);
     SP::cString str;
     str.Load(0x7518573e, 0x54c1e63, L"*Movie Saved*");
     IWindow_s0063_7f80* c = FindPlayModeUIWindow(0x5b5f5c8);

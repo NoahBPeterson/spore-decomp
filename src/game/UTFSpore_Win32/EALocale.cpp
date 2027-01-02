@@ -13,6 +13,10 @@
 #include <wchar.h>
 #include <stdlib.h>
 #include <new>
+namespace SP { void sPostBehaviorMessage(); }
+namespace SP { void sGotoCreature_Start(bool); }
+namespace SP { void sCinematicGoldy_Start(); }
+namespace SP { void sDeathFromBeingEaten_End(unsigned int); }
 
 using eastl::allocator;
 using eastl::basic_string;
@@ -2944,7 +2948,6 @@ extern char FUN_00e50f30();
 extern void FUN_00e50f60(int);
 extern void FUN_00e7d070(int, float);
 extern void FUN_00e7ce10(int, int);
-extern void FUN_00e629a0();
 extern void FUN_00e5da10();
 extern void FUN_00e61140();
 extern void FUN_00e72c80();
@@ -2957,9 +2960,6 @@ extern int  FUN_00e4cce0(int, int, float, float, int, int, int);
 extern void FUN_00e53250();
 extern char FUN_00e52b40(int);
 extern void FUN_00e5d7b0(int);
-extern void FUN_00e80660(int);
-extern void FUN_00e6e8c0(int);
-extern void FUN_00e79720();
 extern void FUN_00e53580();
 extern void FUN_00e63d10(int);
 extern void FUN_00e4fcd0(void*);
@@ -3006,15 +3006,15 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
         if (FUN_00e50f30() == 0 && (flags & 2) != 0) { FUN_00e7ce10(-0x32, 1); return 1; }
         break;
     case 0x30:
-        if (I(P(gCellGame, 0x5190), 0xc) == 1) { FUN_00e629a0(); return 1; }
+        if (I(P(gCellGame, 0x5190), 0xc) == 1) { SP::sPostBehaviorMessage(); return 1; }
         FUN_00e5da10();
         FUN_00e61140();
         return 1;
     case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36:
-        FUN_00e80660(msg - 0x31);
+        SP::sDeathFromBeingEaten_End(msg - 0x31);
         return 1;
     case 0x38:
-        FUN_00e6e8c0(1);
+        SP::sGotoCreature_Start(1);
         return 1;
     case 0x39: case 0x54:
         FUN_00e5da10();
@@ -3028,7 +3028,7 @@ char FUN_00e81120_s00e81120(int msg, uint8_s00e81120 flags)
         }
         break;
     case 0x43:
-        if ((flags & 6) == 6) { FUN_00e79720(); return 1; }
+        if ((flags & 6) == 6) { SP::sCinematicGoldy_Start(); return 1; }
         return 0;
     case 0x45:
         FUN_00e59800(1);

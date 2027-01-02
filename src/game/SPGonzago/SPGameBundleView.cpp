@@ -19,6 +19,7 @@ static const float kOneF = 1.0f;                // 0x01485720  1.0f
 #include "EA/UTFWin/Transform.h"
 #include "SP/cSPCreatureBase.h"
 #include "EA/ResourceMan/Key.h"
+#include "Simulator/cSpatialObjectView.h"
 struct cIVisualEffect_s00c3_5d10 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsInView();  // 0x00c35d10
 };
@@ -62,9 +63,6 @@ struct cGroundEditorRes_00ac79d0 {  // defined in SPGonzago/SPCityVisualizer.cpp
 void  FUN_00e92af0();              // 0x00e92af0
 struct cSPCreatureBase {  // defined in SPGonzago/SPCreatureCitizen.cpp
     void FUN_00c22870();                          // 0x00c22870
-};
-struct cEffectViewBase {                         // the view class cEffectView extends
-    void FUN_00e92ca0(int a, int b);              // 0x00e92ca0, its update handler
 };
 extern u32   kEffectViewVtbl;      // 0x01486518
 static u32 kFadeConstLit = 0xb4b1178d;
@@ -367,7 +365,7 @@ static inline bool SameKey(const EA::ResourceMan::Key& a, const EA::ResourceMan:
 // @ 0x00e8cf50
 void SP::cEffectView::HandleMessage(int a, int b)
 {
-    ((cEffectViewBase*)this)->FUN_00e92ca0(a, b);
+    ((Simulator::cSpatialObjectView*)this)->HandleSimulationUpdate(a, b);
 
     SP::cSpatialObject* object = (SP::cSpatialObject*)mpCreature;
     cIVisualEffect* fx = object ? (cIVisualEffect*)object->AsInterface((EA::COM::InterfaceId)0x4ffcdeda) : 0;

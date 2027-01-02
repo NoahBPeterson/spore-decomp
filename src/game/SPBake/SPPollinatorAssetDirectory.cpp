@@ -34,6 +34,8 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "eastl/vector_map.h"
+#include "SP/CreatureAbilityStandIns.h"
+namespace s00542980 { namespace SP { namespace Feed { unsigned __int64 ParseSporeAssetIDFromURI(char const *); }}}
 void LocaleStringToLower(void*);  // 0x006b8f40
 
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -112,7 +114,6 @@ namespace SP {
 EA::ResourceMan::Manager* ResourceManager();                          // 0x0067dcd0
 cIJobManager* GetJobManager();                                        // 0x0068f4d0
 extern "C" void InvokeJobCallback(void*, void*);                       // 0x0068f5a0
-uint64_t ParseAssetID(const char* text);                              // 0x005418c0
 extern cDirectPropertyList* sAppProperties;                           // 0x015fd918
 inline cDirectPropertyList* AppProperties() { return sAppProperties; }
 enum { kAppPropLegacyTimeDownloaded = 0x46 };
@@ -1362,7 +1363,7 @@ const wchar_t* SP::Pollen::PollinatorAssetMetadata::GetTag(uint32_t idx)
 // @ 0x00550a60
 uint32_t SP::Pollen::PollinatorAssetMetadata::GetConsequenceTrait(uint32_t idx)
 {
-    const U32VectorSet* v = &mConsequenceTraits;
+    const UIntVecOut* v = (const UIntVecOut *)&mConsequenceTraits;
     if (idx < (unsigned)(v->mpEnd - v->mpBegin))
         return mConsequenceTraits.mpBegin[idx];
     return 0;
@@ -1397,7 +1398,7 @@ inline const uint64_t& AssetIDForValidation(const SP::Pollen::cAssetMetadata* me
 bool SP::Pollen::cAssetMetadata::ParseSporeAssetIDInternal(const char* text)
 {
     bool result = false;
-    mnAssetID = SP::ParseAssetID(text);
+    mnAssetID = s00542980::SP::Feed::ParseSporeAssetIDFromURI(text);
     result = AssetIDForValidation(this) != static_cast<uint64_t>(-1)
         && AssetIDForValidation(this) != 0;
     return result;
@@ -1693,7 +1694,7 @@ bool PollinatorAssetMetadata::UpdateFromEntry(const PollenAtomEntry* pEntry, con
     bool bChanged = false;
     ScratchSlots<1>();
     if (pEntry) {
-        const uint64_t nAssetID = ParseAssetID(pEntry->mID.c_str());
+        const uint64_t nAssetID = s00542980::SP::Feed::ParseSporeAssetIDFromURI(pEntry->mID.c_str());
         if (nAssetID == mnAssetID) {
             if (FindValue(mFeedURITable.begin(), mFeedURITable.end(), feedURI) == mFeedURITable.end()) {
                 mFeedURITable.push_back(feedURI);
@@ -2914,7 +2915,7 @@ bool cAssetMetadata_s00551b60::UpdateFromEntry(const Feed::AtomEntry* pEntry, co
     bool bChanged = false;
     ScratchSlots<1>();
     if (pEntry) {
-        const uint64_t nAssetID = ::SP::ParseAssetID(pEntry->mID.c_str());
+        const uint64_t nAssetID = s00542980::SP::Feed::ParseSporeAssetIDFromURI(pEntry->mID.c_str());
         if (nAssetID == mnAssetID) {
             if (eastl::find(mFeedURITable.begin(), mFeedURITable.end(), feedURI) == mFeedURITable.end()) {
                 mFeedURITable.push_back(feedURI);

@@ -86,6 +86,8 @@ public:
 #include "cSPVector3.h"
 #include "cSPQuaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
+struct cShaderManager_s010414c0;
+void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0 *);
 extern const float kVectorEpsilon;   // 0x013ec4b8  1e-8f
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();              // 0x00cd7d10
@@ -804,7 +806,6 @@ struct ShaderMsgHandler {
 
 // 0x01041bc0 re-registers the handler; the original keeps the explicit non-null self test.
 void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self);
-void __fastcall RegisterShaderDataInfo(void* mgr);   // 0x010414c0
 
 extern const float g_1499ce8;   // 0x01499ce8  1.52587890625e-05f
 
@@ -833,7 +834,7 @@ void __fastcall ShaderMsgHandler_Init(ShaderMsgHandler* self)
 {
     self->mAuto.Remove();
     self->mAuto.Set(SP::MessageServer(), self, g_ShaderMsgIds, 1, 0);
-    RegisterShaderDataInfo(self);
+    RegisterShaderDataInfo((cShaderManager_s010414c0 *)self);
 }
 
 // @ 0x01041c30

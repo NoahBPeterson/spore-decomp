@@ -884,7 +884,6 @@ extern "C" unsigned char g_01654c05[];
 extern "C" unsigned char g_01654c10[];
 extern "C" unsigned char g_0168d064[];
 extern "C" unsigned char g_017f243b[];
-struct C_00421cf0_s00bfcdd0 { void FUN_00421cf0(); };
 extern "C" int __cdecl FUN_0067dcc0(...);
 struct C_00ff3d40_s00bfcdd0 { int FUN_00ff3d40(unsigned int); };
 extern "C" int __cdecl FUN_00ffbe50(...);
@@ -1037,7 +1036,7 @@ void __fastcall Combatant_TakeHit(cCombatant* self, int, float amount, void* sou
                             (v_l64[4]) = t1001;
                             ((il2c_vc13_s00bfcdd0*)(int)FUN_0067dcc0())->s5((int)g_01622184, ((int)&v_l64), 0);
                             ((void (__cdecl*)(void*, unsigned int))fn24b30)((void*)((il2c_vc14_s00bfcdd0*)(int)self)->s3(), (unsigned int)type);
-                            ((C_00421cf0_s00bfcdd0*)((int)&v_l64))->FUN_00421cf0();
+                            ((SlotMessage*)((int)&v_l64))->Destruct();
                         }
                     }
                   case 0:

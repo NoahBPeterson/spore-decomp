@@ -566,6 +566,7 @@ bool            __cdecl SPUIFrameCallbackA(void* p);       // 0x00e21700
 
 // ---- items of slice s00e22860 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "Spui/cVec2.h"
+namespace SP { void * TribeModeStrategy(); }
 struct cSPUIWindow;
 struct cSPUILayout_s00e2_2860 {
     u8           mPad0000[0x18];
@@ -860,7 +861,6 @@ struct EaVec8 {
 };
 extern "C" { char     DAT_01654c02; }              // 0x01654c02  game-mode tag compared by pointer
 float    gPosseBarMinSelectAllButtonWidth;             // 0x016ac288  minimum window height
-extern "C" void* TribeModeStrategy() throw(...);      // 0x00cd40b0
 void  FUN_00cca0a0();                        // 0x00cca0a0  thiscall
 char  FUN_00cca090();                        // 0x00cca090  thiscall, returns char
 extern "C" void  FUN_004c0530(void*, const wchar_t*, ...);   // 0x004c0530  swprintf-style helper
@@ -981,7 +981,6 @@ struct WindowScaleAnimData;
 class IWindowMethods;
 AnimationInstance<WindowScaleAnimData>* SPUICreateWindowAnimationTargetScale(
     AnimationInstance<WindowScaleAnimData>* out, IWindowMethods* win, float scale, float duration, float base, int type); // 0x007f81d0
-extern "C" void* __cdecl TribeModeStrategy() throw(...);                              // 0x00cd40b0
 extern "C" void  __cdecl FUN_00e26de0(void* a, void* b, void* fn) throw(...);    // 0x00e26de0
 struct COps
 {
@@ -4423,7 +4422,7 @@ struct cTribeModeStrategyObject {
     virtual cTribeDisplayStrategy* GetDisplayStrategy();                                  // +0x6c
 };
 
-static __forceinline cTribeModeStrategyObject* TribeStrategy() { return (cTribeModeStrategyObject*)TribeModeStrategy(); }
+static __forceinline cTribeModeStrategyObject* TribeStrategy() { return (cTribeModeStrategyObject*)SP::TribeModeStrategy(); }
 static __forceinline int ItemCount(const cVec8& items) { return items.mpEnd - items.mpBegin; }
 
 // Shows the "select all" button as pressed or not; the caption is refreshed only when that changes.

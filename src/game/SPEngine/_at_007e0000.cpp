@@ -789,7 +789,6 @@ struct EffectDesc_s007edd80 {
   int m30;
   int m34;
 };
-struct EffectString_s007edd80 { unsigned GetText(); };
 struct EffectHost_s007edd80 {
   bool Create(unsigned id, int a, int b, float scale, int* outIndex);   // 0x006f1770
 };
@@ -820,7 +819,7 @@ void EffectObject::Update() {
   EffectDesc_s007edd80* desc = *(EffectDesc_s007edd80**)&f44;
   unsigned id;
   if (desc == 0 && (desc = *(EffectDesc_s007edd80**)&f0c, desc->mMask != (unsigned __int64)-1))
-    id = ((EffectString_s007edd80*)cString)->GetText();
+    id = (unsigned int)(((SP::cString*)cString)->c_str());
   else
     id = desc->mTextID;
   EffectDesc_s007edd80* params = *(EffectDesc_s007edd80**)&f0c;

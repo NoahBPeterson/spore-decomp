@@ -28,6 +28,8 @@ extern char g_vtbl_cEditorResource[];               // 0x013eb938
 #include "SP/cPollinator.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cSPUIAssetVerbs.h"
+namespace SP { namespace Pollen { class IAuthManager; }}
+namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
 void operator delete[](void*);  // 0x00f47380
 extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
 extern "C" void FUN_0066a5e0();        // FlagKey::FlagKey(this, fill, value)              @ 0x66a5e0
@@ -72,7 +74,6 @@ struct cSPUIAssetComments_s0064_dbd0 : PBase1, PBase2 {
 
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern "C" void* __cdecl AuthManager();             // FUN_00607a60
 extern "C" int64_t __cdecl GetURL(uint32_t, void*) throw(...);    // FUN_006214c0
 
 // @ 0x0064e170
@@ -182,7 +183,7 @@ void SP::cSPUIAssetComments_s0064_dbd0::SetVisibility(int visible)
 // @ 0x0064e460
 bool SP::cSPUIAssetComments::LoadAssetComments(unsigned __int64 a1)
 {
-    void* am = AuthManager();
+    void* am = SP::Pollen::AuthManager();
     bool auth = ((bool(__thiscall*)(void*))VT(am)[0x24 / 4])(am);
     void* cw = mpContentWin;
     void* w = ((void*(__thiscall*)(void*, uint32_t, int))(*(void***)cw)[0xf0 / 4])(cw, 0x561dd60, 1);

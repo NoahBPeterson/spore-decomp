@@ -21,6 +21,9 @@ extern char  g_cachesEnd[]; // 0x1604118
 #include "SP/cAsyncResourceRequest.h"
 #include "SP/cJob.h"
 #include "SP/cJobManager.h"
+#include "EA/ArgScript/cMetaCommandBase.h"
+struct InsBE;
+InsBE * InsBCopyBackward(InsBE *, InsBE *, InsBE *);
 namespace SP { class cJob; }
 struct WaitingList {  // defined in SPEngine/SPJobManager.cpp
     void DoInsertValue(SP::cJob**, SP::cJob* const const&);  // 0x00690c90
@@ -665,7 +668,6 @@ struct Iterator {
 }
 
 namespace port_006ac7d0 {
-void __cdecl ReleaseEntry(int nFlags, void* pEntry);
 }
 
 namespace port_006ac7d0 {
@@ -700,7 +702,7 @@ bool Registry::ClearAll()
 {
     if (mbActive) {
         for (Iterator it = mEntries.begin(), itEnd = mEntries.end(); it != itEnd; ++it)
-            ReleaseEntry(0, it->second);
+            OnRegister(0, (IObj *)it->second);
         mbActive = false;
     }
     return true;
@@ -819,7 +821,6 @@ inline InsAE* InsAUMP(InsAE* first, InsAE* last, InsAE* result)
     const InsAIt<InsAE*> i(InsAUninitMove(InsAIt<InsAE*>(first), InsAIt<InsAE*>(last), InsAIt<InsAE*>(result), InsATag()));
     return i.mIterator;
 }
-InsAE* __cdecl InsACopyBackward(InsAE* first, InsAE* last, InsAE* resultEnd);      // 0x0073fe50
 extern "C" void __cdecl fill_pair8(InsAE* first, InsAE* last, const InsAE* value) throw(...);   // 0x00a52da0
 extern "C" InsAE* FUN_0099efa0(InsAE* first, InsAE* last, InsAE* dest) throw(...);   // 0x0099efa0
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
@@ -847,7 +848,7 @@ struct InsAVec {
                 if (n < nExtra) {
                     InsAUMP(pEnd - n, pEnd, pEnd);
                     mpEnd += n;
-                    InsACopyBackward(position, pEnd - n, pEnd);
+                    InsBCopyBackward((InsBE *)position, (InsBE *)(pEnd - n), (InsBE *)pEnd);
                     fill_pair8(position, position + n, &temp);
                 } else {
                     FUN_006ac440(pEnd, n - nExtra, &temp);

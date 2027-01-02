@@ -65,12 +65,6 @@ public:
     virtual void* Query(const void* pType);     // 0x0c
     virtual void v10();
 };
-class cEffectInfo : public IRefCounted {
-public:
-    void CreateEffectRef(uint32_t id, int a, uint32_t group);
-    void SetEffectScale(uint32_t id, float scale);
-    uint8_t mPad14[0x10];
-};
 class cSpatialObjectView : public IRefCounted {
 public:
     cSpatialObjectView() {}
@@ -85,7 +79,7 @@ public:
     void CreateEffect(uint32_t id, int a);          // wrapper over the effect list
 
     uint8_t mPad04[0x08];           // 0x04
-    cEffectInfo* mpEffect;          // 0x0c
+    Simulator::cSpatialObject* mpEffect;          // 0x0c
     uint8_t mPad10[0x04];           // 0x10
     void* mpObject;                 // 0x14
     uint8_t mPad18[0x1c];           // 0x18
@@ -93,7 +87,7 @@ public:
 class cDefaultBeamProjectileView : public cSpatialObjectView {
 public:
     cDefaultBeamProjectileView();
-    cEffectInfo* mpEffectInfo;      // 0x34
+    Simulator::cSpatialObject* mpEffectInfo;      // 0x34
     uint8_t mFlag38;                // 0x38
     uint8_t mFlag39;                // 0x39
     uint8_t mFlag3a;                // 0x3a
@@ -308,7 +302,7 @@ cSpatialObjectView* __stdcall MakeFlakProjectileView(void* pObject)
         uint32_t nEffectId = ((cProjectileQuery_s00c9_c2b0*)((FlakData*)pData)->mpEffect)->FUN_00c9c2b0();
         StartEffect_s00cc28f0((Simulator::cSpatialObject*)pView->mpEffect, nEffectId);
     }
-    pView->mpEffect->SetEffectScale(0, 2048.0f);
+    pView->mpEffect->F00(0, 2048.0f);
     return pView;
 }
 

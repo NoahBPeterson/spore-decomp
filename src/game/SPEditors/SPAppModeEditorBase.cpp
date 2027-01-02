@@ -538,10 +538,10 @@ namespace s004b8af0 { namespace SP { struct cSPEditorPhysicsWorld_s8af0 { void U
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     __declspec(noalias) void AllocateSelf(unsigned int);  // 0x00429760
 };
-struct Matrix3_s0044_8fa0;
+struct cSPMatrix3;
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
     void FUN_00449ce0();  // 0x00449ce0
-    void SetOrientationAndRefresh(const Matrix3_s0044_8fa0&, bool);  // 0x00449420
+    void SetOrientationAndRefresh(const cSPMatrix3&, bool);  // 0x00449420
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -20195,7 +20195,7 @@ struct cBlock {
     __forceinline void SetFlag(int flag, bool value) { ((::SP::cSPEditorBlock*)this)->SetFlag((::SP::cSPEditorBlock::eBlockFlags)flag, value); }
     __forceinline void Split(int type) { ((::cSPEditorBlock_s0044_f420*)this)->Split(type); }
     __forceinline void AddChildBlock(cBlock* child) { ((::SP::IMessageManager*)this)->AddChildBlock((::SP::IMessageManager*)child); }
-    __forceinline void SetOrientation(const void* m, bool flag) { ((::cSPEditorBlock_s0044_8fa0*)this)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)m, flag); }
+    __forceinline void SetOrientation(const void* m, bool flag) { ((::cSPEditorBlock_s0044_8fa0*)this)->SetOrientationAndRefresh(*(const cSPMatrix3*)m, flag); }
     __forceinline void SetPosition(const ::cSPVector3& position, bool flag) { ((::SP::cSPEditorBlock_s0044_8380*)this)->SetPosition(position, flag); }
     __forceinline float GetJointScale() { return ((::TransformSource*)this)->GetAnim(); }
     __forceinline void SetJointScale(float scale) { ((::SP::cSPEditorBlock_s004a_c610*)this)->F_43eb50(scale); }

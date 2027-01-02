@@ -21,6 +21,9 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+namespace nSPCreatureAnim { struct RetailBodyInstanceData; }
+namespace nSPCreatureAnim { struct RetailCreatureInstanceData; }
+void PlayFootstep(void *, nSPCreatureAnim::RetailCreatureInstanceData *, nSPCreatureAnim::RetailBodyInstanceData *, float);
 namespace EA { namespace Audio { namespace Eapd { extern t_symbol gBangSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { extern t_symbol gListSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { extern t_symbol s_float; } } }
@@ -462,8 +465,6 @@ void AssignCreatureRef(EA::AutoRefCount<nSPCreatureAnim::creature_instance_data>
                        nSPCreatureAnim::creature_instance_data* object);            // 0x0099cab0
 void HitCreatureBody(nSPCreatureAnim::creature_instance_data* creature, uint32_t bodyId,
                      const checkerlib::vector_3& impulse, uint32_t a, bool b, float scale); // 0x009bb680
-void PlayFootstep(void* manager, nSPCreatureAnim::creature_instance_data* creature,
-                  nSPCreatureAnim::creature_body_instance_data* body, float volume); // 0x009a6a00
 bool EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float* mat,
                        EA::Swarm::cIVisualEffect** outEffect);                      // 0x009fc050
 extern "C" void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance) throw(...);           // 0x009fbd50
@@ -597,7 +598,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
             return;
         const float volume = nSPCreatureAnim::GetEventDataAsFloat(
             eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx);
-        PlayFootstep(manager, posCreature, &posCreature->Bodies[posBodyIdx], volume);
+        PlayFootstep(manager, (nSPCreatureAnim::RetailCreatureInstanceData *)posCreature, (nSPCreatureAnim::RetailBodyInstanceData *)&posCreature->Bodies[posBodyIdx], volume);
         return;
     }
 

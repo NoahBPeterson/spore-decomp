@@ -205,19 +205,16 @@ namespace SP {
 struct Entity {                      // editor block
     bool HasAnyBlockFlag() { return ((m00435d40::Entity*)this)->HasAnyBlockFlag(); }          // 0x00435d40
     char pad0[0x28];
-    struct EditorModel* mpModel;     // +0x28 (when used via the request's block)
+    SP::cSPEditorModel* mpModel;     // +0x28 (when used via the request's block)
 };
 }
 namespace SP {
-struct EditorModel {
-    int GetBlockCount();             // 0x004accf0
-};
 }
 namespace SP {
 struct AnimRequest {
     char pad0[0x10];
     Entity* mpBlock;                 // +0x10
-    EditorModel* mpModel;            // +0x14
+    SP::cSPEditorModel* mpModel;            // +0x14
     uint32_t mAnimID;                // +0x18
     char pad1c[0x28 - 0x1c];
     uint32_t mForcedAnim;            // +0x28
@@ -395,7 +392,7 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                                 char zero = 0;
                                 found.push_back(zero);
                             }
-                            SP::EditorModel* model = req->mpModel ? req->mpModel : (req->mpBlock ? req->mpBlock->mpModel : 0);
+                            SP::cSPEditorModel* model = req->mpModel ? req->mpModel : (req->mpBlock ? req->mpBlock->mpModel : 0);
                             if (model) {
                                 for (int b = 0, numBlocks = model->GetBlockCount(); b < numBlocks; b++) {
                                     SP::Entity* blk = ((SP::Entity*)((SP::cSPEditorModel*)model)->GetBlock(b));

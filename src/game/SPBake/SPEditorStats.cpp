@@ -13,6 +13,7 @@
 #include "SP/cIPropertyManager.h"
 #include "SP/SpeciesTuningStandIns.h"
 #include "EA/Variant.h"
+#include "SP/cSPEditorModel.h"
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 namespace m00432f10 { struct Owner; }
@@ -20,9 +21,7 @@ namespace m00432f10 { struct WeightVector; }
 namespace m00432f10 { void ApplyOwnerEntries(m00432f10::Owner *, m00432f10::WeightVector *); }
 namespace SP { class cSPEditorBlock; }
 namespace SP {
-struct cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
-    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
-}; }
+ }
 struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
 };
@@ -287,9 +286,6 @@ struct VerbData {                   // per-verb record handed out by the owner
     uint32_t GetGroupID() const { return mGroupID; }
     uint32_t GetAbilityA() const { return mAbilityA; }
     uint32_t GetAbilityB() const { return mAbilityB; }
-};
-struct VerbOwner {
-    int GetCount();                 // 0x004accf0
 };
 extern "C" bool __cdecl IsCreatureVerbEnabled(VerbHost* self) throw(...);     // 0x004e57f0
 struct SpineRefVec {
@@ -915,11 +911,11 @@ void AccumulateVerbIconData(VerbObject2* host, int* existing, uint32_t* flags)
 #pragma optimize("", on)
 
 // @ 0x004e6720
-void Collect6720(VerbOwner* owner, IconVec* out)
+void Collect6720(SP::cSPEditorModel* owner, IconVec* out)
 {
     VerbFlags flags;
     IdVec seen((AllocTag()));
-    for (int i = 0, n = owner->GetCount(); i < n; ++i) {
+    for (int i = 0, n = owner->GetBlockCount(); i < n; ++i) {
         int verb = ((int)((SP::cSPEditorModel*)owner)->GetBlock(i));
         if (find(seen.begin(), seen.end(), verb) != seen.end())
             continue;

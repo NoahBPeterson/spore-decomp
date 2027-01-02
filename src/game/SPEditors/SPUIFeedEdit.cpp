@@ -60,6 +60,9 @@ extern void* g_vt_13fff2c;
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SPEditors/FeedEditCallees.h"
+#include "Spui/SPUIHelpers.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); }
 extern wchar_t gEmptyString16[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" char vtbl_cEditorResource[];
@@ -110,7 +113,7 @@ struct cEffectRecord;
 extern "C" cEffectRecord* FUN_00e99140(cEffectRecord*, cEffectRecord*, cEffectRecord*) throw(...);  // 0x00e99140
 namespace EA { namespace Allocator { class ICoreAllocator; } }
 void* AllocAligned(unsigned int, unsigned int, char const*, EA::Allocator::ICoreAllocator*);  // 0x009512d0
-namespace SPUIHelpers { float GetElapsedSeconds(); }  // 0x00805080
+namespace SPUIHelpers {  }  // 0x00805080
 bool ShowSettingsWindow(int);  // 0x006035d0
 extern "C" void ShowContextSensitiveSporepedia(void*) throw(...);  // 0x00e02040
 extern "C" char FUN_00809db0(void*, void const*) throw(...);  // 0x00809db0
@@ -171,7 +174,6 @@ bool __fastcall FUN_00ec4320(void*);          // 0x00ec4320
 void CreateOptionsDialog(void*);              // 0x00e02430
 
 // ---- items of slice s0065bf20 begin (TODO(rewrite): local stubs, replace by canonical classes)
-    void GetElapsedSeconds(...); // 0x00805080
 typedef void(__thiscall* FnP)(void*);
 typedef void(__thiscall* FnP2)(void*, int, int);
 typedef void(__thiscall* FnPv)(void*, void*);
@@ -1109,10 +1111,9 @@ virtual void v6();
 virtual void v7();
     virtual cNotifyTarget* GetTarget();              // +0x20
 };
-struct cText { const wchar_t* GetText(); };          // 0x006b55c0
 struct cUIHint {
     char pad[0x78];
-    cText mText;                                     // +0x78
+    SP::cString mText;                                     // +0x78
 };
 class cUIHints { public:
     cUIHint* FindByID(uint32_t id);                  // 0x0067aee0
@@ -3303,7 +3304,7 @@ bool cSPUIFeedEdit_s0065_d050::ShowAsset(int a, int b)
       } while (it != end);
       if (it != end) {
         cSPUIFeedEditAssetView_s0065_d050* view = *it;
-        view->mfBlinkStart = ((float (__cdecl *)(void))GetElapsedSeconds)();
+        view->mfBlinkStart = ((float (__cdecl *)(void))SPUIHelpers::GetElapsedSeconds)();
         view->mpAssetWin->SetFlag(1, true);
         view->mpBackdropWin->SetFlag(1, true);
         view->mpGlowWin->SetFlag(1, true);
@@ -4773,7 +4774,6 @@ typedef void* (__thiscall* FV_pp2)(void*, void*);
 struct CSpuiLayout;
 struct LayoutStreamRefOps { CSpuiLayout* p; LayoutStreamRefOps& assign(CSpuiLayout* q); };   // 0x00572620
 extern "C" bool __fastcall FUN_00ecdb80(int) throw(...);           // 0x00ecdb80
-void  __cdecl eastl_RBTreeErase(void*, void*);                     // 0x00921880
 extern "C" void  __cdecl RBTreeInsert_009216a0(void*, void*, void*, int) throw(...); // 0x009216a0
 RBNode* RBTreeIncrement(RBNode*);                                  // 0x00921580
 void* __stdcall FUN_00ed1f00(void*, int);                          // 0x00ed1f00
@@ -5296,7 +5296,7 @@ void RefMap::Erase(void** result, RBNode* node)
     RBNode* n = node;
     mSize--;
     next = (void*)RBTreeIncrement(n);
-    eastl_RBTreeErase(n, &mAnchor);
+    eastl::RBTreeErase((eastl::rbtree_node_base *)n, (eastl::rbtree_node_base *)&mAnchor);
     if (RefObj* v = (RefObj*)n->mpValue)
         v->mpVtbl->mSlot0c(v);
     operator delete[](n);
@@ -8736,7 +8736,7 @@ void Panel::FUN_00ed76e0(int mode)
     }
     if (key.a != 0) {
         cUIHint* h = ((cUIHints*)::SP::HintManager())->FindByID(hint);
-        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.c_str(), 0);
         else        StatusDisplay()->GetTarget()->SetText(kEmptyString16, 0);
         FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &key);
         mCallout.mKey = key.a;
@@ -8784,7 +8784,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
                         p->ShowCallout();
                     } else if (key.a != 0) {
                         cUIHint* h = ((cUIHints*)::SP::HintManager())->FindByID(hint);
-                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.c_str(), 0);
                         else        StatusDisplay()->GetTarget()->SetText(kEmptyString16, 0);
                         FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
                         p->mCallout.mKey = key.a;
@@ -8819,7 +8819,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
                         p->ShowCallout();
                     } else if (key.a != 0) {
                         cUIHint* h = ((cUIHints*)::SP::HintManager())->FindByID(hint);
-                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.c_str(), 0);
                         else        StatusDisplay()->GetTarget()->SetText(kEmptyString16, 0);
                         FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
                         p->mCallout.mKey = key.a;
@@ -8855,7 +8855,7 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
                         p->ShowCallout();
                     } else if (key.a != 0) {
                         cUIHint* h = ((cUIHints*)::SP::HintManager())->FindByID(hint);
-                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+                        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.c_str(), 0);
                         else        StatusDisplay()->GetTarget()->SetText(kEmptyString16, 0);
                         FUN_00809db0(static_cast<Base0c*>((Deriv0c*)p), &key);
                         p->mCallout.mKey = key.a;

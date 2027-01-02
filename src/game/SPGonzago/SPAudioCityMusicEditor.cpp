@@ -209,7 +209,6 @@ extern "C" char vtbl_cEditorResource[];
 extern "C" char DAT_015a8ba8;                // layout resource key 0x015a8ba8
 typedef unsigned int u32;
 typedef unsigned char u8;
-struct ReloadArgs { int a, b, c; };
 struct IWinNode {
 virtual void  v00();
 virtual void  v04();
@@ -360,7 +359,7 @@ struct cPlayerCityMusicConfig {
     int   mField2c;
 
     cPlayerCityMusicConfig();                                       // 0x00eb19e0
-    bool  Reload(ReloadArgs v);                                     // 0x00eb14c0 (12-byte arg)
+    bool  Reload(EA::ResourceMan::Key v);                                     // 0x00eb14c0 (12-byte arg)
 };
 struct cPlayerCityMusic_s00ea_0910 {
     char* mpNotesBegin;        // +0x08 (note vector begin)
@@ -1209,10 +1208,10 @@ char cCityMusicHandler::HandleMessage(int id, Message* msg)
     bool handled = false;
     switch (id) {
     case 0xf62def: {
-        ReloadArgs v;
-        v.a = msg->mField18;
-        v.b = msg->mType;
-        v.c = msg->mField10;
+        EA::ResourceMan::Key v;
+        v.mInstance = msg->mField18;
+        v.mType = msg->mType;
+        v.mGroup = msg->mField10;
         handled = Config()->Reload(v);
         if (handled)
             FUN_00ea1570(Editor());

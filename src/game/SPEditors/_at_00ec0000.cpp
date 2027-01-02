@@ -34,6 +34,8 @@
 #include "EA/Messaging/Server.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Message.h"
+namespace EA { namespace ResourceMan { class Key; }}
+void sort(EA::ResourceMan::Key *, EA::ResourceMan::Key *);
 namespace SP {
 class cAchievementsController {
 public:
@@ -532,14 +534,6 @@ struct S1_00ec0f70 {
     int f_0;
     int f_4;
 };
-struct S2_00ec0f70 {
-    void FUN_00d997e0();
-    int f_0;
-    int f_4;
-    int f_8;
-    char pad_c[12];
-    int f_18;
-};
 struct S3_00ec0f70 {
     unsigned char f_0;
 };
@@ -591,14 +585,14 @@ double __cdecl FUN_00ec0f70(void* self_, void* a2, void* a3, void* a5, void* sti
             }
             int n1 = (int)&buf1;
             if ((unsigned char)((int(__cdecl*)(...))&FUN_00c7d090)(((il2c_vc1_s00ec0f70*)r1)->s3(), n1) != 0) {
-                if (((S2_00ec0f70*)stimuli) != 0) {
-                    ((S2_00ec0f70*)stimuli)->FUN_00d997e0();
+                if (((behavior_stimuli*)stimuli) != 0) {
+                    ((behavior_stimuli*)stimuli)->GetAny();
                 }
                 ((S3_00ec0f70*)out)->f_0 = 1;
-                ((S2_00ec0f70*)stimuli)->f_4 = r1;
-                ((S2_00ec0f70*)stimuli)->f_18 = 0;
-                ((S2_00ec0f70*)stimuli)->f_8 = 0;
-                ((S2_00ec0f70*)stimuli)->f_0 = 0;
+                ((behavior_stimuli*)stimuli)->mField04 = (void *)r1;
+                ((behavior_stimuli*)stimuli)->mField18 = 0;
+                ((behavior_stimuli*)stimuli)->mDuration = 0;
+                ((behavior_stimuli*)stimuli)->mStimulusID = 0;
                 int n2 = (int)self_ + 1672;
                 memcpy((void*)n2, (void*)obj2, 32);
                 return (double)((float)1);
@@ -641,11 +635,11 @@ double __cdecl FUN_00ec0f70(void* self_, void* a2, void* a3, void* a5, void* sti
         n3 += 4;
     }
     if (il2c_f1b != 0) {
-        if (((S2_00ec0f70*)stimuli) != 0) {
-            ((S2_00ec0f70*)stimuli)->FUN_00d997e0();
+        if (((behavior_stimuli*)stimuli) != 0) {
+            ((behavior_stimuli*)stimuli)->GetAny();
         }
         ((S3_00ec0f70*)out)->f_0 = 1;
-        ((S2_00ec0f70*)stimuli)->f_4 = (int)obj1;
+        ((behavior_stimuli*)stimuli)->mField04 = (void *)((int)obj1);
         memcpy((void*)((int)self_ + 1672), (void*)obj2, 32);
         return (double)((float)1);
     }
@@ -8868,7 +8862,6 @@ void* __cdecl FUN_00f2b690(void* self, int n);
 
 
 
-void* __cdecl FUN_004f6b70(void* a, void* b);
 
 
 void  __cdecl FUN_00ec5160();
@@ -9150,7 +9143,7 @@ void cTestScript::Dispatch()
                 M_00ec46c0();
                 mKeys.clear();
                 ((PropBaseA22*)mpAuth)->FUN_00f2b4f0((KeyVec_s2b3d0*)&mKeys, 2);
-                FUN_004f6b70(uniq.begin, uniq.end);
+                sort((EA::ResourceMan::Key *)uniq.begin, (EA::ResourceMan::Key *)uniq.end);
                 ((Vec12*)&uniq)->erase((T12*)unique((EA::ResourceMan::Key *)uniq.begin, (EA::ResourceMan::Key *)uniq.end), uniq.end);
             }
             if (mKeys.begin != mKeys.end) {
