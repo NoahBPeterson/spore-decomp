@@ -162,3 +162,4 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007368a0@@YAXPAH@Z  007368a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?Build@MeshBuild@@QAEXXZ$0  01210aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?FUN_007361e0@s007361e0@@YAHAAUcMeshData@SP@@@Z$0  01211590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007361e0@s007361e0@@YAHAAUcMeshData@SP@@@Z  007361e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
