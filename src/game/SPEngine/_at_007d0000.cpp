@@ -930,19 +930,6 @@ class RandomLinearCongruential_s007d_f780 { public:
 };
 }
 }
-namespace EA {
-namespace ArgScript {
-class cArguments_s007d_f780 { public:
-};
-}
-}
-namespace EA {
-namespace Swarm {
-class cEffectsParser { public:
-    void AddAnonDescription(void* args, int type, void* desc, int flag);     // 0x00a6fd40
-};
-}
-}
 struct cSafeDynamicKernelStorage {
     int mKernelType;            // +0x0
     void* mKernelData;          // +0x4
@@ -996,12 +983,6 @@ void cSafeDynamicKernelStorage::SetDirection(const Vector3& a, const Vector3& b)
     *(Vector3*)((char*)mKernelData + 0xc) = a;
     *(Vector3*)((char*)mKernelDataVariation + 0xc) = b;
 }
-struct cDescCtx {
-    char  mPad[0xc];
-    void* mParser;                       // +0xc
-
-    void FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args);
-};
 // ---- items of slice s007df780 end
 
 static inline void PutByteValue(void* s, uint8_t v) { EA::IO::StreamWrite((EA::IO::IStream*)s, &v, 1); }

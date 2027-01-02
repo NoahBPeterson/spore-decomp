@@ -25,6 +25,7 @@ extern float const kOne;
 #include "EA/Swarm/cVisualEffect.h"
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new; the one in <new> brings a placement delete, which adds unwinding code to 0x00aa1d70
 #include "EA/Swarm/cDistributeEffect.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "eastl/memory.h"
 extern EA::Random::RandomLinearCongruential sRandom;                     // 0x016778dc
 float* cConfigManagerUnnamedBE0(float*, void*);                          // 0x007cdbe0
@@ -1262,9 +1263,6 @@ extern float gEmitG_s00aa2f00;   // 0x0167915c
 extern float gEmitB_s00aa2f00;   // 0x01679160
 void* __cdecl operator new(unsigned int size, const char* name, int flags, int debugFlags,
                            const char* file, int line);
-struct cEffectsParser_s00a6_f110__g7 {
-    void AddDescription(EA::ArgScript::cArguments* args, const char* name, int flags, bool append);  // 0x00a6fc30
-};
 namespace EA { namespace Swarm {
 struct cEmittedParticleBase_s00aa2f00 { int mBase; cEmittedParticleBase_s00aa2f00() : mBase(0) {} };
 struct cIntField_s00aa2f00 {
@@ -1313,9 +1311,9 @@ struct cGroupParticlesCommand_s00aa2f00 {
     void* mpVtbl;                   // +0x00 (cICommand base vptr)
     void* mpParser;                 // +0x04
     int mRefCount;                  // +0x08
-    ::cEffectsParser_s00a6_f110__g7* mpEffectsParser;  // +0x0c
-    int mFlags;                     // +0x10
-    cGroupParticlesCommand_s00aa2f00(int flags) : mpVtbl(0), mpParser(0), mRefCount(0), mpEffectsParser(0), mFlags(flags) {}
+    cEffectsParser* mpEffectsParser;  // +0x0c
+    tFXComponentType mComponentType;  // +0x10
+    cGroupParticlesCommand_s00aa2f00(tFXComponentType type) : mpVtbl(0), mpParser(0), mRefCount(0), mpEffectsParser(0), mComponentType(type) {}
     void Execute(EA::ArgScript::cArguments* args);
 };
 } }
@@ -1337,8 +1335,8 @@ void SetKeywordName(int index, const char* name)
 // @ 0x00aa3280
 void EA::Swarm::cGroupParticlesCommand_s00aa2f00::Execute(EA::ArgScript::cArguments* args)
 {
-    const char** argv = (const char **)(args->MainArguments(1));
-    mpEffectsParser->AddDescription(args, argv[0], mFlags, false);
+    const char* const* argv = args->MainArguments(1);
+    mpEffectsParser->AddDescription(args, argv[0], mComponentType, false);
 }
 
 // globals this file uses, with the values the game starts with

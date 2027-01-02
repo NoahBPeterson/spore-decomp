@@ -614,29 +614,31 @@ void BuildOrthonormalBasis(const Vec3F* normal, Vec3F* outA, Vec3F* outB);   // 
 unsigned ResolveBlockIndex(SP::cSkinObject* skin, unsigned node);            // 0x00520110
 
 // Skin paint ArgScript command table (0x00525b40 / 0x00525ce0)
+namespace EA { namespace ArgScript { class cIBlockCommand; class cIParser; } }
 typedef void (*CommandFn)();
+typedef void (*AddCommandsFn)(EA::ArgScript::cIBlockCommand*, EA::ArgScript::cIParser*);
 // Retail 0x0052f6b0 / 0x00533ce0 are C-linkage command functions defined elsewhere.
 namespace ArgScript { struct cFormatParser; }
 namespace EA { namespace IO { class IStream; } }
 struct cSPSkinPaintClearDescription;
 struct cSPSkinPaintDistributeDescription;
-extern "C" void __cdecl SPSkinPaintDistributeAddCommands(); // 0x0052f6b0 (SPBake/SPSkinPaintDistributeDescription.cpp)
+extern "C" void SPSkinPaintDistributeAddCommands(EA::ArgScript::cIBlockCommand*, EA::ArgScript::cIParser*) throw(...); // 0x0052f6b0 (SPBake/SPSkinPaintDistributeDescription.cpp)
 extern "C" void __cdecl CreateSwarmObject();                // 0x00533ce0 (SPBake/_at_00530000.cpp)
 #define SPSkinPaintCmdB1 SPSkinPaintDistributeAddCommands
 #define SPSkinPaintCmdD2 CreateSwarmObject
 void SPSkinPaintCmdA2(); 
 void SPSkinPaintCmdB2(); void SPSkinPaintCmdB3(); 
 void SWARM_SPSkinPaintClearAddCommands(ArgScript::cFormatParser*);
-#define SPSkinPaintCmdA1 ((CommandFn)SWARM_SPSkinPaintClearAddCommands)
+#define SPSkinPaintCmdA1 ((AddCommandsFn)SWARM_SPSkinPaintClearAddCommands)
 cSPSkinPaintClearDescription* ReadClearDescriptionCommand(EA::IO::IStream*, int);
 #define SPSkinPaintCmdA3 ((CommandFn)ReadClearDescriptionCommand)
 void WriteClearDescriptionCommand(cSPSkinPaintClearDescription*, EA::IO::IStream*);
 #define SPSkinPaintCmdA4 ((CommandFn)WriteClearDescriptionCommand)
 void WriteDistributeDescriptionCommand(cSPSkinPaintDistributeDescription*, EA::IO::IStream*);
 #define SPSkinPaintCmdB4 ((CommandFn)WriteDistributeDescriptionCommand)
-extern "C" void SWARM_SPSkinPaintParticleAddCommands();
+void SWARM_SPSkinPaintParticleAddCommands(EA::ArgScript::cIBlockCommand*, EA::ArgScript::cIParser*);  // 0x00539ed0
 void SPSkinPaintCmdC2(); void SPSkinPaintCmdC3(); void SPSkinPaintCmdC4();
-void SWARM_SPSkinPaintFloodAddCommands();
+void SWARM_SPSkinPaintFloodAddCommands(EA::ArgScript::cIBlockCommand*, EA::ArgScript::cIParser*);     // 0x00535720
 namespace EA { namespace IO { class IStream; } }
 namespace nSPSkinner { struct cSPSkinPaintFloodDescription_s0053_4cf0 {
     static cSPSkinPaintFloodDescription_s0053_4cf0* Create(EA::IO::IStream* stream, int version);      // 0x005354a0
@@ -651,7 +653,7 @@ struct CommandKey {
 CommandKey kSkinPaintKeyA, kSkinPaintKeyB, kSkinPaintKeyC, kSkinPaintKeyD;
 struct CommandDesc {
     void* mpOwner;
-    CommandFn mpAdd;
+    AddCommandsFn mpAdd;
     CommandFn mpParse;
     CommandFn mpExecute;
     CommandFn mpDestroy;
@@ -659,7 +661,7 @@ struct CommandDesc {
     uint32_t mType;
     uint32_t mGroup;
     CommandDesc() {}
-    CommandDesc(void* owner, CommandFn add, CommandFn parse, CommandFn execute, CommandFn destroy,
+    CommandDesc(void* owner, AddCommandsFn add, CommandFn parse, CommandFn execute, CommandFn destroy,
                 int flags, uint32_t type, uint32_t group)
         : mpOwner(owner), mpAdd(add), mpParse(parse), mpExecute(execute), mpDestroy(destroy),
           mFlags(flags), mType(type), mGroup(group)

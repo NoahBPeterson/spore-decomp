@@ -8,6 +8,7 @@
 #include "nSPSkinner/cPaintBrushDescription.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cIBlockCommand.h"
@@ -20,6 +21,7 @@
 #include "EA/AutoRefCount.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "EA/Swarm/cIEffectsManager.h"
 #include "eastl/allocator.h"
 #include "eastl/string.h"
@@ -27,6 +29,7 @@
 #include "SP/Accessor.h"
 #include "sse_helpers.h"
 #include "SP/CreatureAbilityStandIns.h"
+#include "nSPSkinner/PaintVarCommands.h"
 extern "C" void* const kRefCountBaseVtbl[];
 extern const float g_zero;
 extern float const kOne;
@@ -34,9 +37,6 @@ extern wchar_t gEmptyString16[];
 namespace eastl { template <typename T> struct vector_s004c_d1b0 { void resize(unsigned int); }; }
 struct FloatVec { FloatVec& operator=(const FloatVec&); };  // 0x0050d4e0 (UTFSpore_Win32/instantiate.cpp)
 struct AutoRefVector { void Resize4F(unsigned int n); };      // 0x004afc80 (SPBake/_at_004a0000.cpp)
-struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
-    void AddDescription(EA::ArgScript::cArguments* args, const char* name, int type, bool flag);  // 0x00a6fc30
-};
 namespace ns535d00 {  // defined in SPBake/SPSkinPaintFloodDescription.cpp
 struct cPaintVarEvalList_s53x { struct Modifier; };
 template <typename T> struct sp_vector { void resize(unsigned int n, const T& value); };  // 0x005370b0
@@ -50,11 +50,6 @@ struct D_00455ae0 {  // defined in SPBake/_at_00455ae0.cpp
 struct D_00548690 {  // defined in SPBake/_at_00548690.cpp
     int FUN_00548690(int, int);  // 0x00548690
 };
-namespace EA {
-namespace Swarm {
-struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
-}; } }
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 
 using EA::Audio::Allocator;
@@ -70,17 +65,8 @@ extern "C" size_t __cdecl strlen(const char*);
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 
 extern const char* kAlphaNames[];                                           // 0x013f2ed0
-extern const char* kInheritNames[];                                         // 0x013f2e78 (19)
 extern const char* const kPaintVarNames[14];                                // 0x013f2e44
 extern const char* kParticleKeyword;                                        // 0x013f2ec8
-extern void* g_vtbl_PaintCommandInit;                                       // 0x013f1ffc
-extern void* g_vtbl_PaintAddDescCommand;                                    // 0x013f332c
-extern void* g_vtbl_PaintCompatCommand;                                     // 0x013f2424
-extern void* g_vtbl_PaintVariableCommand;                                   // 0x013f340c
-extern void* g_vtbl_PaintVarModifierCommand;                                // 0x013f33e8
-extern void* g_vtbl_CompareNormalCommand;                                   // 0x013f33d0
-extern void* g_vtbl_ComparePositionCommand;                                 // 0x013f33b8
-extern void* g_vtbl_PaintVarModifierBase;                                   // 0x013f3f10
 
 void* operator new[](size_t);
 void operator delete[](void*);                                              // 0x00f47380
@@ -91,55 +77,25 @@ inline void* operator new(size_t n, const char* name, int f, unsigned d, const c
 }
 inline void* operator new(size_t, void* p) { return p; }
 
+template <int N>
+static __forceinline void ScratchSlots() { uint32_t s[N]; }
+
 inline float Sqrt(float x) { volatile float r = static_cast<float>(sqrt(x)); return r; }
-inline const float& Vec3Component(const cSPVector3& v, int index) { return (&v.x)[index]; }
+inline const float& Vec3Component(const rw::math::fpu::Vector3Template<float, 0>& v, int index) { return (&v.x)[index]; }
 void Vector3Divide(cSPVector3* out, const cSPVector3* in, const float* scalar); // 0x00453880
-extern "C" cSPVector3* normalized_00539440(cSPVector3* out, const cSPVector3& in) throw(...);              // 0x00539440
-
-// ---- Retail ArgScript parser interface ----
-// Note: retail cIParser has one slot more than the dev PDB, at slot 19 (+0x4c, ParseStreamNoThrow), so
-// every later slot is one higher than in the dev vtable: StartBlock slot 35 (+0x8c), StartMetaBlock slot 36
-// (+0x90), ParseFloat slot 38 (+0x98), ParseVector3 slot 42 (+0xa8). EA/ArgScript/cIParser.h has the same
-// slots; this local copy predates that and could be replaced with the header.
-struct ArgScriptParserRetail {
-    virtual void Slot00(); virtual void Slot01(); virtual void Slot02(); virtual void Slot03();
-    virtual void Slot04(); virtual void AddBlock(const char* name, void* cmd); // slot 5 (+0x14)
-    virtual void Slot06(); virtual void Slot07(); virtual void Slot08(); virtual void Slot09();
-    virtual void Slot10(); virtual void Slot11(); virtual void Slot12(); virtual void Slot13();
-    virtual void Slot14(); virtual void Slot15(); virtual void Slot16(); virtual void Slot17();
-    virtual void Slot18(); virtual void Slot19(); virtual void Slot20(); virtual void Slot21();
-    virtual void Slot22(); virtual void Slot23(); virtual void Slot24(); virtual void Slot25();
-    virtual void Slot26(); virtual void Slot27(); virtual void Slot28(); virtual void Slot29();
-    virtual void Slot30(); virtual void Slot31(); virtual void Slot32(); virtual void Slot33();
-    virtual void Slot34();
-    virtual void StartBlock(void* cmd);                                     // slot 35 (+0x8c)
-    virtual void StartMetaBlock(void* cmd, const char* end);                // slot 36 (+0x90)
-    virtual void Slot37();
-    virtual float ParseFloat(const char* text);                             // slot 38 (+0x98)
-    virtual void Slot39(); virtual void Slot40(); virtual void Slot41();
-    virtual cSPVector3 ParseVector3(const char* text);                      // slot 42 (+0xa8)
-};
-
-struct ArgScriptCommandBase : public EA::ArgScript::cICommand {
-    ArgScriptParserRetail* mParser;                                         // +0x04
-    int mRefCount;                                                          // +0x08
-};
+extern "C" cSPVector3* normalized_00539440(cSPVector3* out, const rw::math::fpu::Vector3Template<float, 0>& in) throw(...);              // 0x00539440
 
 namespace EA {
 namespace ArgScript {
-// No generated header exists for cBlockCommandBase yet.
-class cBlockCommandBase : public cICommand {
-public:
-    ArgScriptParserRetail* mParser;                                         // +0x04
-    int mRefCount;                                                          // +0x08
-    cState* mChildState;                                                    // +0x0c
-    char mCommands[0x20];                                                   // +0x10
-    ~cBlockCommandBase();                                                   // 0x0083cd90
-    void OnRegister(cIParser* parser, cState* state);                       // 0x0083c780
-};
-
 template <class T>
 class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
+ public:
+    cBlockCommandT() { ScratchSlots<1>(); }
+};
+template <class T>
+class cCommandT : public cCommandStateT<T, cCommandBase> {
+ public:
+    cCommandT() {}
 };
 }  // namespace ArgScript
 }  // namespace EA
@@ -147,15 +103,7 @@ class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
 namespace EA {
 namespace Swarm {
 extern "C" uint8_t ParseEnum(const char* value, const char** nameTable) throw(...);
-float ParseRangedFloat(ArgScriptParserRetail* parser, const char* text, float lo, float hi);
-
-// No generated header exists for cEffectsParser yet.
-class cEffectsParser : public EA::ArgScript::cCommandBase {
-public:
-    void AddDescription(EA::ArgScript::cArguments& args, const char* name, int type, int flags);            // 0x00a6fc30
-    void AddComponentDescription(int type, cSPSkinPaintParticleDescription* desc);                          // 0x00a6f9c0
-    int FindComponent(const char* name, int type);                                                          // 0x00a6eb60
-};
+extern "C" float ParseRangedFloat(EA::ArgScript::cIParser* parser, const char* text, float lo, float hi) throw(...);  // 0x00840d50
 }  // namespace Swarm
 }  // namespace EA
 
@@ -201,7 +149,10 @@ struct ParticleDescRef : public EA::AutoRefCount<cSPSkinPaintParticleDescription
 };
 
 struct StringStorage : public eastl::basic_string<char, eastl::allocator> {
-    StringStorage() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    StringStorage() {
+        mpBegin = 0; mpEnd = 0; mpCapacity = 0;
+        mpBegin = (char*)gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1;
+    }
     static __forceinline void Deallocate(char* p, size_t) {
         if (p) {
             void* q = p;
@@ -219,114 +170,83 @@ class cSPSkinPaintParticleEffectBlockCommand
     : public EA::ArgScript::cBlockCommandT<EA::Swarm::cEffectsParser>,
       public EA::ArgScript::cState {
 public:
+    enum { kStateID = 0x2c96c27 };
     StringStorage mName;                                                    // +0x38
     ParticleDescRef mpDesc;                                                 // +0x48
     int mCurrentModifier;                                                   // +0x4c
     nSPSkinner::cPaintVarEvalList* mpEvalList;                              // +0x50
 
     cSPSkinPaintParticleEffectBlockCommand();                               // 0x00539f90
-    void Parse(EA::ArgScript::cArguments& args);                            // 0x0053a030
-    void SetChild(int b);                                                   // 0x0053a1a0
-    void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x00538440
+    virtual void Execute(EA::ArgScript::cArguments* args);
+    virtual void OnEndBlock(bool failed);
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
 };
 typedef char sizeof_check_EffectBlockCommand[(sizeof(cSPSkinPaintParticleEffectBlockCommand) == 0x54) ? 1 : -1];
 
 namespace {
-struct cSPSkinPaintParticlebrushCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+using nSPSkinner::cPaintCommandT;
+
+struct cSPSkinPaintParticlebrushCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticlechainCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticlechainCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticledelayCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticledelayCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticlelifeCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticlelifeCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticlecurveCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticlecurveCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticlealignCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticlealignCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticleinitDirCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticleinitDirCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticleattractCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticleattractCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticlerestrictCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticlerestrictCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticlediffuseColorCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticlediffuseColorCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
-struct cSPSkinPaintParticlespecularColorCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticlediffuseBlendCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
+};
+struct cSPSkinPaintParticlespecularBlendCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
+};
+struct cSPSkinPaintParticlebumpBlendCommand : public cPaintCommandT<cSPSkinPaintParticleEffectBlockCommand> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
+};
+
+// The base of the last one: here retail calls the constructor of EA::ArgScript::cCommandT instead of expanding it.
+struct cPaintInheritState : public EA::ArgScript::cCommandBase {
+    __forceinline cPaintInheritState() {}
+    virtual void Execute(EA::ArgScript::cArguments* args) = 0;
+};
+struct cPaintInheritBase : public cPaintInheritState {
+    cPaintInheritBase();                                                    // 0x0053b1c0
+    virtual void Execute(EA::ArgScript::cArguments* args) = 0;
+    cSPSkinPaintParticleEffectBlockCommand* mState;                         // +0x0c
+};
+struct cSPSkinPaintParticleinheritCommand : public cPaintInheritBase {
+    cSPSkinPaintParticleinheritCommand() {}
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
 }  // namespace
 
-struct cSPSkinPaintParticlebumpColorCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
+struct cSPSkinPaintParticleEffectCommand : public EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
+    virtual void Execute(EA::ArgScript::cArguments* args);
 };
 
-struct cSPSkinPaintParticleinheritCommand
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, EA::ArgScript::cCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
-};
-
-struct cSPSkinPaintParticleAddDescCommand
-    : public EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cCommandBase> {
-    void AddDesc(EA::ArgScript::cArguments& args);
-};
-
-// ---- Paint eval command registration helpers ----
-struct PaintCommandObject {
-    void* mpVtbl;
-    uint32_t mBaseWords[3];
-    int mVariableIndex;
-    PaintCommandObject* Construct();                                        // 0x0053b1f0
-    // the object is an ArgScript command: its vtable is a cICommand vtable
-    EA::ArgScript::cICommand* AsCommand() { return reinterpret_cast<EA::ArgScript::cICommand*>(this); }
-};
-
-struct PaintCompatA {
-    void* mpVtbl;
-    PaintCompatA* ConstructDouble();                                        // 0x0053b1c0
-};
-
-
-namespace EA {
-namespace ArgScript {
-}} using namespace ::EA::ArgScript; class PaintVarModifierBase : public cICommand {
-public:
-    ArgScriptParserRetail* mParser;                                         // +0x04
-    int mRefCount;                                                          // +0x08
-    cState* mChildState;                                                    // +0x0c
-    char mCommands[0x20];                                                   // +0x10
-    PaintVarModifierBase();                                                 // 0x0083cdd0
-}; namespace EA { namespace ArgScript { using ::PaintVarModifierBase;
-
-class PaintVarModifier : public PaintVarModifierBase {
-public:
-    int mVariableIndex;                                                     // +0x30 (0x34 total)
-    PaintVarModifier();                                                     // 0x0053cca0
-};
-}  // namespace ArgScript
-}  // namespace EA
+using namespace ::EA::ArgScript;
 
 // ---- Eval list vector resize/insert helpers ----
 static inline void ResizeStackSlots() { uint32_t unused[6]; }
@@ -446,16 +366,7 @@ struct Desc538_s538200 {                                                    // 0
 };
 extern "C" void __cdecl FUN_0053acc0(int a4, int a8, int a12);       // 0x0053acc0
 
-struct il2c_vc0_s539ed0 {
-    virtual void s0(); virtual void s1(); virtual void s2();
-    virtual void s3(); virtual void s4(); virtual void s5(int, int);
-};
-struct il2c_vc1_s539ed0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual int s6(int, int);
-};
 #pragma pack(push, 1)
-struct Fr0_00539ed0 { int v_l36; int v_l32; int dead0[4]; int v_l12; int v_l8; };
 #pragma pack(pop)
 
 extern "C" void __cdecl FUN_00537a40(...);                                  // 0x00537a40
@@ -473,20 +384,13 @@ struct Fr0_0053bc90 { int* v_l44; int dead0[7]; int v_l12; int v_l8; };
 // ---- Byte-exact lifts moved here from match/slices (s00539f90 .. s0053d230) ----
 // Machine-shaped stand-ins keep the slices' spelling so the lifted code compiles to retail's bytes.
 // gEmptyString16 (0x01667bac) is the same byte block the file declares above as ((char*)gEmptyString16).
-extern "C" unsigned char g_013f25d0[];                                       // 0x013f25d0
-extern "C" unsigned char g_013f3394[];                                       // 0x013f3394
 extern "C" unsigned char g_01485378[];                                       // 0x01485378
-extern "C" unsigned char g_013f2c34[];                                       // 0x013f2c34
 
-struct C_0083cdd0 { void FUN_0083cdd0(); };                                 // 0x0083cdd0
-struct DescInstaller { void InstallA(char const *, int, int); }; // 0x00a6f9c0
 
 extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream*, int);                   // 0x0053bc90
 
 template <class T> __forceinline T il2c_k(T v) { return v; }
 
-struct D_00539f90 { int FUN_00539f90(); };                                  // 0x00539f90
-struct D_0053a1a0 { void FUN_0053a1a0(int a4); };                           // 0x0053a1a0
 struct D_0053a530 { void FUN_0053a530(); };                                 // 0x0053a530
 
 struct il2c_vc0_s53acc0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(int, int); };
@@ -499,18 +403,8 @@ struct il2c_vc1_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(
 struct il2c_vc2_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
 struct il2c_vc3_s53aea0 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual int s14(int, int); };
 
-struct il2c_vc0_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
-struct il2c_vc1_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
-struct il2c_vc2_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
-struct il2c_vc3_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
-struct il2c_vc4_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
-struct il2c_vc5_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
-struct il2c_vc6_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(int, int); };
-struct il2c_vc7_s53b930 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual int s6(int, int); };
 
 #pragma pack(push, 1)
-struct Fr0_00539f90 { int v_l20; int v_l16; int v_l12; int dead0[1]; };
-struct Fr0_0053a1a0 { int dead0[1]; int v_l12; int v_l8; };
 struct Fr0_0053a530 { int v_l20; int v_l16; int v_l12; int v_l8; };
 struct Fr0_0053acc0 { int dead0[3]; };
 struct Fr0_0053a930 {
@@ -588,11 +482,6 @@ struct Fr0_0053aea0 {
     int dead0[5];
 };
 struct Fr1_0053aea0 { char dead0; char dead1; unsigned char v_l102; unsigned char v_l101; };
-struct Fr0_0053b930 {
-    int v_l68; int v_l64; int v_l60; int v_l56; int v_l52; int v_l48; int v_l44; int v_l40;
-    int v_l36; int v_l32; int v_l28; int v_l24; int v_l20; int v_l16; int v_l12; int v_l8;
-};
-struct Fr1_0053b930 { int v_l72; };
 struct Fr0_0053d230 { int v_l20; int v_l16; int v_l12; int v_l8; };
 struct S5_s53d230 { int m0; int m1; int m2; int m3; int m4; };
 #pragma pack(pop)
@@ -678,47 +567,6 @@ void Wrapper538420(int a, int b)
     FUN_0053aea0(b, a);
 }
 
-// The command objects OnRegister creates are 0x10 bytes: vtable, parser, reference count, state.  Their
-// constructors are inline and call the out-of-line base constructors, so they are declared as views here.
-struct __declspec(novtable) CommandRoot_s538440 {
-    virtual void ParseLine(EA::ArgScript::cArguments& args);
-    ArgScriptParserRetail* mParser;
-    int mRefCount;
-    CommandRoot_s538440() { reinterpret_cast<PaintCommandObject*>(this)->Construct(); }   // 0x0053b1f0
-};
-struct __declspec(novtable) InheritRoot_s538440 {
-    virtual void ParseLine(EA::ArgScript::cArguments& args);
-    ArgScriptParserRetail* mParser;
-    int mRefCount;
-    InheritRoot_s538440() { reinterpret_cast<PaintCompatA*>(this)->ConstructDouble(); }   // 0x0053b1c0
-};
-struct PaintCompat_s538440 : CommandRoot_s538440 {
-    void* mState;
-    PaintCompat_s538440() {}
-    virtual void ParseLine(EA::ArgScript::cArguments& args);
-};
-#define PAINT_COMMAND_S538440(N) \
-    struct N : PaintCompat_s538440 { N() {} virtual void ParseLine(EA::ArgScript::cArguments& args); };
-PAINT_COMMAND_S538440(BrushCommand_s538440)
-PAINT_COMMAND_S538440(CurveCommand_s538440)
-PAINT_COMMAND_S538440(ChainCommand_s538440)
-PAINT_COMMAND_S538440(AlignCommand_s538440)
-PAINT_COMMAND_S538440(InitDirCommand_s538440)
-PAINT_COMMAND_S538440(AttractCommand_s538440)
-PAINT_COMMAND_S538440(RestrictCommand_s538440)
-PAINT_COMMAND_S538440(DelayCommand_s538440)
-PAINT_COMMAND_S538440(LifeCommand_s538440)
-PAINT_COMMAND_S538440(DiffuseColorCommand_s538440)
-PAINT_COMMAND_S538440(DiffuseBlendCommand_s538440)
-PAINT_COMMAND_S538440(SpecularBlendCommand_s538440)
-PAINT_COMMAND_S538440(BumpBlendCommand_s538440)
-struct InheritCommand_s538440 : InheritRoot_s538440 {
-    void* mState;
-    InheritCommand_s538440() {}
-    virtual void ParseLine(EA::ArgScript::cArguments& args);
-};
-struct EffectsParser_s538440 : EA::ArgScript::cCommandBase, EA::ArgScript::cState {};
-
 // Command-name strings (pointer globals).
 extern const char* kNameBrush;          // 0x013f2ecc
 extern const char* kNameCurve;          // 0x013f2f20
@@ -734,37 +582,32 @@ extern const char* kNameDiffuseBlend;   // 0x013f2f34
 extern const char* kNameSpecularBlend;  // 0x013f2f38
 extern const char* kNameBumpBlend;      // 0x013f2f3c
 extern const char* kNameInherit;        // 0x013f2f40
-extern "C" void __cdecl FUN_0053b930(int a4);                                 // 0x0053b930
-
-#define ADD_PAINT_COMMAND_S538440(name, type, allocName) \
-    reinterpret_cast<EA::ArgScript::cIBlockCommand*>(this)->RegisterCommand(name, \
-        reinterpret_cast<EA::ArgScript::cICommand*>(new(allocName, 0, 0, 0, 0) type()))
 
 // @ 0x00538440
 void cSPSkinPaintParticleEffectBlockCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = reinterpret_cast<EA::Swarm::cEffectsParser*>(static_cast<EffectsParser_s538440*>(state));
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     cBlockCommandBase::OnRegister(parser, state);
-    reinterpret_cast<EA::Text::Font*>(this)->EA::Text::Font::SetUserData(static_cast<EA::ArgScript::cState*>(this));
-    ADD_PAINT_COMMAND_S538440(kNameBrush, BrushCommand_s538440, "ArgScript/SPSkinPaintParticlebrush");
-    ADD_PAINT_COMMAND_S538440(kNameCurve, CurveCommand_s538440, "ArgScript/SPSkinPaintParticlecurve");
-    ADD_PAINT_COMMAND_S538440(kNameChain, ChainCommand_s538440, "ArgScript/SPSkinPaintParticlechain");
-    ADD_PAINT_COMMAND_S538440(kNameAlign, AlignCommand_s538440, "ArgScript/SPSkinPaintParticlealign");
-    ADD_PAINT_COMMAND_S538440(kNameInitDir, InitDirCommand_s538440, "ArgScript/SPSkinPaintParticleinitDir");
-    ADD_PAINT_COMMAND_S538440(kNameAttract, AttractCommand_s538440, "ArgScript/SPSkinPaintParticleattract");
-    ADD_PAINT_COMMAND_S538440(kNameRestrict, RestrictCommand_s538440, "ArgScript/SPSkinPaintParticlerestrict");
-    ADD_PAINT_COMMAND_S538440(kNameDelay, DelayCommand_s538440, "ArgScript/SPSkinPaintParticledelay");
-    ADD_PAINT_COMMAND_S538440(kNameLife, LifeCommand_s538440, "ArgScript/SPSkinPaintParticlelife");
-    ADD_PAINT_COMMAND_S538440(kNameDiffuseColor, DiffuseColorCommand_s538440, "ArgScript/SPSkinPaintParticlediffuseColor");
-    ADD_PAINT_COMMAND_S538440(kNameDiffuseBlend, DiffuseBlendCommand_s538440, "ArgScript/SPSkinPaintParticlediffuseBlend");
-    ADD_PAINT_COMMAND_S538440(kNameSpecularBlend, SpecularBlendCommand_s538440, "ArgScript/SPSkinPaintParticlespecularBlend");
-    ADD_PAINT_COMMAND_S538440(kNameBumpBlend, BumpBlendCommand_s538440, "ArgScript/SPSkinPaintParticlebumpBlend");
-    ADD_PAINT_COMMAND_S538440(kNameInherit, InheritCommand_s538440, "ArgScript/SPSkinPaintParticleinherit");
-    FUN_0053b930((int)this);
+    SetChildState(static_cast<EA::ArgScript::cState*>(this));
+    RegisterCommand(kNameBrush, new("ArgScript/SPSkinPaintParticlebrush", 0, 0, 0, 0) cSPSkinPaintParticlebrushCommand());
+    RegisterCommand(kNameCurve, new("ArgScript/SPSkinPaintParticlecurve", 0, 0, 0, 0) cSPSkinPaintParticlecurveCommand());
+    RegisterCommand(kNameChain, new("ArgScript/SPSkinPaintParticlechain", 0, 0, 0, 0) cSPSkinPaintParticlechainCommand());
+    RegisterCommand(kNameAlign, new("ArgScript/SPSkinPaintParticlealign", 0, 0, 0, 0) cSPSkinPaintParticlealignCommand());
+    RegisterCommand(kNameInitDir, new("ArgScript/SPSkinPaintParticleinitDir", 0, 0, 0, 0) cSPSkinPaintParticleinitDirCommand());
+    RegisterCommand(kNameAttract, new("ArgScript/SPSkinPaintParticleattract", 0, 0, 0, 0) cSPSkinPaintParticleattractCommand());
+    RegisterCommand(kNameRestrict, new("ArgScript/SPSkinPaintParticlerestrict", 0, 0, 0, 0) cSPSkinPaintParticlerestrictCommand());
+    RegisterCommand(kNameDelay, new("ArgScript/SPSkinPaintParticledelay", 0, 0, 0, 0) cSPSkinPaintParticledelayCommand());
+    RegisterCommand(kNameLife, new("ArgScript/SPSkinPaintParticlelife", 0, 0, 0, 0) cSPSkinPaintParticlelifeCommand());
+    RegisterCommand(kNameDiffuseColor, new("ArgScript/SPSkinPaintParticlediffuseColor", 0, 0, 0, 0) cSPSkinPaintParticlediffuseColorCommand());
+    RegisterCommand(kNameDiffuseBlend, new("ArgScript/SPSkinPaintParticlediffuseBlend", 0, 0, 0, 0) cSPSkinPaintParticlediffuseBlendCommand());
+    RegisterCommand(kNameSpecularBlend, new("ArgScript/SPSkinPaintParticlespecularBlend", 0, 0, 0, 0) cSPSkinPaintParticlespecularBlendCommand());
+    RegisterCommand(kNameBumpBlend, new("ArgScript/SPSkinPaintParticlebumpBlend", 0, 0, 0, 0) cSPSkinPaintParticlebumpBlendCommand());
+    RegisterCommand(kNameInherit, new("ArgScript/SPSkinPaintParticleinherit", 0, 0, 0, 0) cSPSkinPaintParticleinheritCommand());
+    nSPSkinner::RegisterPaintEvalCommands(this);
 }
 
 // @ 0x00538a00
-void cSPSkinPaintParticlebrushCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlebrushCommand::Execute(EA::ArgScript::cArguments* args)
 {
     struct Locals {
         uint32_t hash;
@@ -777,42 +620,42 @@ void cSPSkinPaintParticlebrushCommand::Execute(EA::ArgScript::cArguments& args)
     struct Pad { static __forceinline void N2() { uint32_t s[2]; } };
     Pad::N2();
     L.count = 0;
-    L.argv = args.MainArguments(&L.count, 0, 100);
+    L.argv = args->MainArguments(&L.count, 0, 100);
     for (L.i = 0; L.i < L.count; ++L.i) {
         L.hash = EA::Hash::FNV1_String8(L.argv[L.i], 0x811c9dc5, 1);
         reinterpret_cast<UIntVecOut*>(&L.brush->mBrushHashes)->push_back(L.hash);
     }
-    if (args.HasFlag("random"))
+    if (args->HasFlag("random"))
         L.brush->mFlags |= 1;
-    else if (args.HasFlag("randomStart"))
+    else if (args->HasFlag("randomStart"))
         L.brush->mFlags |= 2;
 }
 
 // @ 0x00538af0
-void cSPSkinPaintParticlechainCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlechainCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* obj = mState->mpDesc;
     int desc = 0;                                   // argument count (these names give retail's slot order)
-    const char* const* other = args.MainArguments(&desc, 1, 1);
+    const char* const* other = args->MainArguments(&desc, 1, 1);
     EA::Swarm::cEffectsParser* src = mState->mState;
-    obj->mChainId = src->FindComponent(other[0], 0x26);
+    obj->mChainId = src->GetComponentDescriptionIndex(other[0], kSPCmptSkinPaintParticle);
     if (obj->mChainId < 0)
         do {} while (0);
 }
 
 // @ 0x00538e90
-void cSPSkinPaintParticledelayCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticledelayCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 2);
+    const char* const* argv = args->MainArguments(&count, 1, 2);
     if (count == 2) {
         brush->mDelayMin = mParser->ParseFloat(argv[0]);
         brush->mDelayMax = mParser->ParseFloat(argv[1]);
     } else {
         float val = mParser->ParseFloat(argv[0]);
         float vary = 0.0f;
-        argv = args.OptionArguments("vary", 1);
+        argv = args->OptionArguments("vary", 1);
         if (argv != 0)
             vary = mParser->ParseFloat(argv[0]);
         brush->mDelayMin = (1.0f - vary) * val;
@@ -821,18 +664,18 @@ void cSPSkinPaintParticledelayCommand::Execute(EA::ArgScript::cArguments& args)
 }
 
 // @ 0x00538fe0
-void cSPSkinPaintParticlelifeCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlelifeCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 2);
+    const char* const* argv = args->MainArguments(&count, 1, 2);
     if (count == 2) {
         brush->mLifeMin = mParser->ParseFloat(argv[0]);
         brush->mLifeMax = mParser->ParseFloat(argv[1]);
     } else {
         float val = mParser->ParseFloat(argv[0]);
         float vary = 0.0f;
-        argv = args.OptionArguments("vary", 1);
+        argv = args->OptionArguments("vary", 1);
         if (argv != 0)
             vary = mParser->ParseFloat(argv[0]);
         brush->mLifeMin = (1.0f - vary) * val;
@@ -841,20 +684,20 @@ void cSPSkinPaintParticlelifeCommand::Execute(EA::ArgScript::cArguments& args)
 }
 
 // @ 0x00539130
-void cSPSkinPaintParticlecurveCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlecurveCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 0, 500);
+    const char* const* argv = args->MainArguments(&count, 0, 500);
     (void)argv;
-    if (args.HasFlag("random"))
+    if (args->HasFlag("random"))
         brush->mFlags |= 4;
     else
         do {} while (0);
 }
 
 // @ 0x005391c0
-void cSPSkinPaintParticlealignCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlealignCommand::Execute(EA::ArgScript::cArguments* args)
 {
     struct H {
         static __forceinline void Pad() { unsigned int s[2]; }
@@ -871,7 +714,7 @@ void cSPSkinPaintParticlealignCommand::Execute(EA::ArgScript::cArguments& args)
     };
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 1);
+    const char* const* argv = args->MainArguments(&count, 1, 1);
     if (_stricmp(argv[0], "inherit") == 0) {
         brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetUnspecified;
     } else if (_stricmp(argv[0], "move") == 0 || _stricmp(argv[0], "dir") == 0) {
@@ -891,28 +734,28 @@ void cSPSkinPaintParticlealignCommand::Execute(EA::ArgScript::cArguments& args)
     } else {
         H::Pad();
         H::Copy(&brush->mAlignTarget, normalized_00539440(&cSPVector3(), mParser->ParseVector3(argv[0])));
-        if (args.HasFlag("bone"))
+        if (args->HasFlag("bone"))
             brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
             brush->mAlignment = nSPSkinner::cPaintBrushDescription::kTargetFixed;
     }
-    if (args.HasFlag("reverse"))
+    if (args->HasFlag("reverse"))
         brush->mFlags |= 0x40;
 }
 
 // @ 0x00539440
-extern "C" cSPVector3* normalized_00539440(cSPVector3* out, const cSPVector3& in) throw(...)
+extern "C" cSPVector3* normalized_00539440(cSPVector3* out, const rw::math::fpu::Vector3Template<float, 0>& in) throw(...)
 {
     float len = Vec3Component(in, 0) * Vec3Component(in, 0) +
                 Vec3Component(in, 1) * Vec3Component(in, 1) +
                 Vec3Component(in, 2) * Vec3Component(in, 2);
     float d = Sqrt(len);
-    Vector3Divide(out, &in, &d);
+    Vector3Divide(out, &static_cast<const cSPVector3&>(in), &d);
     return out;
 }
 
 // @ 0x005394e0
-void cSPSkinPaintParticleinitDirCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticleinitDirCommand::Execute(EA::ArgScript::cArguments* args)
 {    struct H {
         static __forceinline void Pad() { unsigned int s[2]; }
         static __forceinline void SetUp(cSPVector3* d) {
@@ -929,7 +772,7 @@ void cSPSkinPaintParticleinitDirCommand::Execute(EA::ArgScript::cArguments& args
 
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 1);
+    const char* const* argv = args->MainArguments(&count, 1, 1);
     if (_stricmp(argv[0], "inherit") == 0) {
         brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetUnspecified;
     } else if (_stricmp(argv[0], "attract") == 0) {
@@ -947,12 +790,12 @@ void cSPSkinPaintParticleinitDirCommand::Execute(EA::ArgScript::cArguments& args
     } else {
         H::Pad();
         H::Copy(&brush->mInitialDirTarget, normalized_00539440(&cSPVector3(), mParser->ParseVector3(argv[0])));
-        if (args.HasFlag("bone"))
+        if (args->HasFlag("bone"))
             brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
             brush->mInitialDirection = nSPSkinner::cPaintBrushDescription::kTargetFixed;
     }
-    if (args.HasFlag("reverse"))
+    if (args->HasFlag("reverse"))
         brush->mFlags |= 0x20;
 }
 
@@ -970,15 +813,13 @@ static __forceinline void CopyVector3(cSPVector3* out, const cSPVector3* in)
     out->z = in->z;
 }
 
-template <int N>
-static __forceinline void ScratchSlots() { uint32_t s[N]; }
 
 // @ 0x00539720
-void cSPSkinPaintParticleattractCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticleattractCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 2);
+    const char* const* argv = args->MainArguments(&count, 1, 2);
     if (_stricmp(argv[0], "inherit") == 0) {
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetUnspecified;
     } else if (_stricmp(argv[0], "aroundbone") == 0) {
@@ -994,7 +835,7 @@ void cSPSkinPaintParticleattractCommand::Execute(EA::ArgScript::cArguments& args
     } else {
         ScratchSlots<2>();
         CopyVector3(&brush->mAttractTarget, normalized_00539440(&cSPVector3(), mParser->ParseVector3(argv[0])));
-        if (args.HasFlag("bone"))
+        if (args->HasFlag("bone"))
             brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
             brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetFixed;
@@ -1003,16 +844,16 @@ void cSPSkinPaintParticleattractCommand::Execute(EA::ArgScript::cArguments& args
         brush->mAttractStrength = 1.0f;
     else
         brush->mAttractStrength = EA::Swarm::ParseRangedFloat(mParser, argv[1], 0.0f, 1.0f);
-    if (args.HasFlag("reverse"))
+    if (args->HasFlag("reverse"))
         brush->mFlags |= 0x10;
 }
 
 // @ 0x00539980
-void cSPSkinPaintParticlerestrictCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlerestrictCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 2);
+    const char* const* argv = args->MainArguments(&count, 1, 2);
     brush->mFlags |= 8;
     if (_stricmp(argv[0], "inherit") == 0) {
         brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetUnspecified;
@@ -1029,7 +870,7 @@ void cSPSkinPaintParticlerestrictCommand::Execute(EA::ArgScript::cArguments& arg
     } else {
         ScratchSlots<2>();
         CopyVector3(&brush->mAttractTarget, normalized_00539440(&cSPVector3(), mParser->ParseVector3(argv[0])));
-        if (args.HasFlag("bone"))
+        if (args->HasFlag("bone"))
             brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetBoneRelative;
         else
             brush->mAttraction = nSPSkinner::cPaintBrushDescription::kTargetFixed;
@@ -1038,7 +879,7 @@ void cSPSkinPaintParticlerestrictCommand::Execute(EA::ArgScript::cArguments& arg
         brush->mAttractStrength = 1.0f;
     else
         brush->mAttractStrength = EA::Swarm::ParseRangedFloat(mParser, argv[1], 0.0f, 1.0f);
-    if (args.HasFlag("reverse"))
+    if (args->HasFlag("reverse"))
         brush->mFlags |= 0x10;
 }
 
@@ -1056,17 +897,12 @@ struct PaintColor_s00538b80 {
     void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
 };
 extern "C" PaintColor_s00538b80 __cdecl RGBtoHSV(PaintColor_s00538b80 rgb); // 0x00529d30
-struct cSPSkinPaintParticleCommand_s00538b80
-    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
-    void Execute(EA::ArgScript::cArguments& args);
-};
-
 // @ 0x00538b80
-void cSPSkinPaintParticleCommand_s00538b80::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlediffuseColorCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 1);
+    const char* const* argv = args->MainArguments(&count, 1, 1);
     if (_strnicmp(argv[0], "color", 5) == 0 && isdigit((unsigned char)argv[0][5])) {
         uint32_t index = atol(argv[0] + 5) - 1;
         if (index >= 3) do { return; } while (0);
@@ -1076,50 +912,50 @@ void cSPSkinPaintParticleCommand_s00538b80::Execute(EA::ArgScript::cArguments& a
         brush->mUserColorIndex = -2;
         ((PaintColor_s00538b80&)brush->mUserColorHSV).Set(0.0f, 0.0f, 1.0f);
     } else {
-        PaintColor_s00538b80 color = reinterpret_cast<EA::ArgScript::cIParser*>(mParser)->ParseRGB(argv[0]);
+        PaintColor_s00538b80 color = mParser->ParseRGB(argv[0]);
         color[0] = SseClamp01(color[0]);
         color[1] = SseClamp01(color[1]);
         color[2] = SseClamp01(color[2]);
         brush->mUserColorIndex = -1;
         (PaintColor_s00538b80&)brush->mUserColorHSV = RGBtoHSV(color);
     }
-    if (args.HasFlag("identity"))
+    if (args->HasFlag("identity"))
         brush->mFlags |= 0x80;
 }
 
 // @ 0x00539bf0
-void cSPSkinPaintParticlediffuseColorCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlediffuseBlendCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* obj = mState->mpDesc;
     int count = 0;
-    const char* const* list = args.MainArguments(&count, 1, 1);
+    const char* const* list = args->MainArguments(&count, 1, 1);
     obj->mDiffuseBlend = EA::Swarm::ParseEnum(list[0], kAlphaNames);
 }
 
 // @ 0x00539c70
-void cSPSkinPaintParticlespecularColorCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlespecularBlendCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* obj = mState->mpDesc;
     int count = 0;
-    const char* const* list = args.MainArguments(&count, 1, 1);
+    const char* const* list = args->MainArguments(&count, 1, 1);
     obj->mSpecularBlend = EA::Swarm::ParseEnum(list[0], kAlphaNames);
 }
 
 // @ 0x00539cf0
-void cSPSkinPaintParticlebumpColorCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticlebumpBlendCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* obj = mState->mpDesc;
     int count = 0;
-    const char* const* list = args.MainArguments(&count, 1, 1);
+    const char* const* list = args->MainArguments(&count, 1, 1);
     obj->mBumpBlend = EA::Swarm::ParseEnum(list[0], kAlphaNames);
 }
 
 // @ 0x00539d70
-void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments* args)
 {
     nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
     int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 0x32);
+    const char* const* argv = args->MainArguments(&count, 1, 0x32);
     for (int i = 0; i < count; ++i) {
         if (_stricmp(argv[i], "diffuseColor") == 0) {
             brush->mInheritMask |= 0x80;
@@ -1128,7 +964,7 @@ void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments& args
         } else {
             int j;
             for (j = 0; j < 0x13; ++j) {
-                if (_stricmp(argv[i], kInheritNames[j]) == 0) {
+                if (_stricmp(argv[i], nSPSkinner::kPaintVariableNames[j]) == 0) {
                     brush->mInheritMask |= 1u << j;
                     break;
                 }
@@ -1141,79 +977,16 @@ void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments& args
 }
 
 // @ 0x00539ed0
-extern "C" void __cdecl SWARM_SPSkinPaintParticleAddCommands(int a4, int a8)
+void SWARM_SPSkinPaintParticleAddCommands(EA::ArgScript::cIBlockCommand* groupCommands, EA::ArgScript::cIParser* parser)
 {
-    Fr0_00539ed0 fb;
-    fb.v_l8 = (int)(int)operator new[](84, "ArgScript/SPSkinPaintParticleEffectBlock", 0, 0, 0, 0);
-    if (fb.v_l8 != 0) {
-        fb.v_l32 = ((D_00539f90*)fb.v_l8)->FUN_00539f90();
-    } else {
-        fb.v_l32 = 0;
-    }
-    ((il2c_vc0_s539ed0*)a8)->s5((int)kParticleKeyword, fb.v_l32);
-    fb.v_l12 = (int)(int)operator new[](16, "ArgScript/SPSkinPaintParticleEffect", 0, 0, 0, 0);
-    if (fb.v_l12 != 0) {
-        ((EA::ArgScript::cCommandBase*)fb.v_l12)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintCommandInit;
-        *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintCommandInit;
-        *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintAddDescCommand;
-        fb.v_l36 = fb.v_l12;
-    } else {
-        fb.v_l36 = 0;
-    }
-    ((il2c_vc1_s539ed0*)a4)->s6((int)kParticleKeyword, fb.v_l36);
-    return;
-}
-
-// 0x00539ed0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00539ed0/s00539ed0.cpp
-void SWARM_SPSkinPaintParticleAddCommands(EA::ArgScript::cIBlockCommand* blockReg, ArgScriptParserRetail* parserReg)
-{
-    void* mem = operator new[](0x54, "ArgScript/SPSkinPaintParticleEffectBlock", 0, 0, 0, 0);
-    cSPSkinPaintParticleEffectBlockCommand* block =
-        mem ? new (mem) cSPSkinPaintParticleEffectBlockCommand() : 0;
-    parserReg->AddBlock(kParticleKeyword, block);
-
-    PaintCommandObject* addCmd = static_cast<PaintCommandObject*>(
-        operator new[](0x10, "ArgScript/SPSkinPaintParticleEffect", 0, 0, 0, 0));
-    if (addCmd) {
-        new (addCmd) EA::ArgScript::cCommandBase();
-        addCmd->mpVtbl = &g_vtbl_PaintCommandInit;
-        addCmd->mpVtbl = &g_vtbl_PaintCommandInit;
-        addCmd->mpVtbl = &g_vtbl_PaintAddDescCommand;
-    }
-    blockReg->RegisterCommand(kParticleKeyword, addCmd->AsCommand());
-}
-
-// 0x00539f90: not byte-exact; the byte-exact version is the lifted one in match/slices/s00539f90/s00539f90.cpp
-cSPSkinPaintParticleEffectBlockCommand::cSPSkinPaintParticleEffectBlockCommand()
-    : EA::ArgScript::cState(0x2c96c27), mCurrentModifier(0), mpEvalList(0)
-{
-    mName.mpBegin = ((char*)gEmptyString16);
-    mName.mpEnd = mName.mpBegin;
-    mName.mpCapacity = mName.mpBegin + 1;
-    mpDesc = 0;
+    parser->RegisterCommand(kParticleKeyword, new("ArgScript/SPSkinPaintParticleEffectBlock", 0, 0, 0, 0) cSPSkinPaintParticleEffectBlockCommand());
+    groupCommands->RegisterCommand(kParticleKeyword, new("ArgScript/SPSkinPaintParticleEffect", 0, 0, 0, 0) cSPSkinPaintParticleEffectCommand());
+    ScratchSlots<4>();
 }
 
 // @ 0x00539f90
-int D_00539f90::FUN_00539f90()
+cSPSkinPaintParticleEffectBlockCommand::cSPSkinPaintParticleEffectBlockCommand() : EA::ArgScript::cState(kStateID)
 {
-    Fr0_00539f90 fb;
-    ((C_0083cdd0*)(int)this)->FUN_0083cdd0();
-    *(int*)(char*)(int)this = (int)g_013f25d0;
-    *(int*)(char*)(int)this = (int)g_013f25d0;
-    fb.v_l12 = (int)this + 52;
-    *(int*)(char*)fb.v_l12 = 46754855;
-    *(int*)(char*)(int)this = (int)g_013f3394;
-    fb.v_l16 = (int)this + 56;
-    *(int*)(char*)fb.v_l16 = 0;
-    *(int*)((char*)fb.v_l16 + 4) = 0;
-    *(int*)((char*)fb.v_l16 + 8) = 0;
-    *(int*)(char*)fb.v_l16 = (int)gEmptyString16;
-    *(int*)((char*)fb.v_l16 + 4) = (int)(int)*(int*)(char*)fb.v_l16;
-    *(int*)((char*)fb.v_l16 + 8) = (int)(int)((int)*(int*)(char*)fb.v_l16 + 1);
-    fb.v_l20 = (int)this + 72;
-    *(int*)(char*)fb.v_l20 = 0;
-    return (int)this;
 }
 
 #pragma intrinsic(strlen)
@@ -1224,17 +997,17 @@ static inline void AssignString(StringStorage& dst, const char* p)
 }
 
 static __forceinline void CopyInherited(cSPSkinPaintParticleDescription* dst,
-                                          const cSPSkinPaintParticleDescription* src)
+                                        const cSPSkinPaintParticleDescription& src)
 {
-    dst->nSPSkinner::cPaintBrushDescription::operator=(*src);
-    dst->mRuntimeComponentId = src->mRuntimeComponentId;
+    dst->nSPSkinner::cPaintBrushDescription::operator=(src);
+    dst->mRuntimeComponentId = src.mRuntimeComponentId;
 }
 
 // @ 0x0053a030
-void cSPSkinPaintParticleEffectBlockCommand::Parse(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticleEffectBlockCommand::Execute(EA::ArgScript::cArguments* args)
 {
     int count;
-    const char* const* argv = args.MainArguments(&count, 1, 3);
+    const char* const* argv = args->MainArguments(&count, 1, 3);
     AssignString(mName, argv[0]);
     ScratchSlots<1>();
 
@@ -1244,32 +1017,20 @@ void cSPSkinPaintParticleEffectBlockCommand::Parse(EA::ArgScript::cArguments& ar
     mpEvalList = &mpDesc->mEvalList;
 
     if (count > 1) {
-        cSPSkinPaintParticleDescription* inh = ((cSPSkinPaintParticleDescription*)((EA::Swarm::cEffectsParser_s535880*)mState)->GetInheritedDescription((int)(argv), count, (void*)(0x26)));
-        if (inh)
-            CopyInherited(mpDesc, inh);
+        EA::Swarm::cDescription* inherited = mState->GetInheritedDescription(argv, count, kSPCmptSkinPaintParticle);
+        if (inherited)
+            CopyInherited(mpDesc, static_cast<const cSPSkinPaintParticleDescription&>(*inherited));
     }
     mParser->StartBlock(this);
 }
 
-// 0x0053a1a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053a1a0/s0053a1a0.cpp
-void cSPSkinPaintParticleEffectBlockCommand::SetChild(int b)
-{
-    if (b == 0)
-        mState->AddComponentDescription(0x26, mpDesc.mpObject);
-    mpDesc = 0;
-}
-
 // @ 0x0053a1a0
-void D_0053a1a0::FUN_0053a1a0(int a4)
+void cSPSkinPaintParticleEffectBlockCommand::OnEndBlock(bool failed)
 {
-    Fr0_0053a1a0 fb;
-    if ((int)(unsigned char)a4 == 0) {
-        fb.v_l8 = (int)(int)*(int*)((char*)(int)this + 72);
-        fb.v_l12 = (int)(int)*(int*)((char*)(int)this + 56);
-        ((DescInstaller*)(int)*(int*)((char*)(int)this + 48))->InstallA((const char *)((unsigned int)fb.v_l12), (unsigned int)38, (unsigned int)fb.v_l8);
-    }
-    ((ParticleDescRef*)((int)this + 72))->Assign((cSPSkinPaintParticleDescription*)0);
-    return;
+    if (!failed)
+        mState->AddComponentDescription(mName.c_str(), kSPCmptSkinPaintParticle, mpDesc);
+    mpDesc = 0;
+    ScratchSlots<1>();
 }
 
 // @ 0x0053a220
@@ -1314,10 +1075,10 @@ __declspec(noinline) nSPSkinner::cPaintVarEvalList& nSPSkinner::cPaintVarEvalLis
 }
 
 // @ 0x0053a460
-void cSPSkinPaintParticleAddDescCommand::AddDesc(EA::ArgScript::cArguments& args)
+void cSPSkinPaintParticleEffectCommand::Execute(EA::ArgScript::cArguments* args)
 {
-    const char* const* argv = args.MainArguments(1);
-    ((cEffectsParser_s00a6_f110__g7*)mState)->AddDescription(&args, argv[0], 0x26, false);
+    const char* const* argv = args->MainArguments(1);
+    mState->AddDescription(args, argv[0], kSPCmptSkinPaintParticle, false);
 }
 
 // @ 0x0053a4a0
@@ -1739,20 +1500,13 @@ ParticleDescRef* ParticleDescRef::Assign(cSPSkinPaintParticleDescription* p)
 }
 
 // @ 0x0053b1c0
-PaintCompatA* PaintCompatA::ConstructDouble()
+cPaintInheritBase::cPaintInheritBase()
 {
-    ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase();   // MSVC: run the constructor on this
-    mpVtbl = &g_vtbl_PaintCompatCommand;
-    mpVtbl = &g_vtbl_PaintCompatCommand;
-    return this;
 }
 
 // @ 0x0053b1f0
-PaintCommandObject* PaintCommandObject::Construct()
+nSPSkinner::cPaintCommandBase::cPaintCommandBase()
 {
-    ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase();   // MSVC: run the constructor on this
-    mpVtbl = &g_vtbl_PaintCompatCommand;
-    return this;
 }
 
 // @ 0x0053b210
@@ -1977,151 +1731,8 @@ void ModifierVector::Resize20(unsigned n)
     }
 }
 
-// 0x0053b930: not byte-exact; the byte-exact version is the lifted one in match/slices/s0053b930/s0053b930_lifted.cpp
-void RegisterPaintEvalCommands(EA::ArgScript::cIBlockCommand* cmds)
-{
-    for (int i = 0; i < 0x13; ++i) {
-        PaintCommandObject* mem = static_cast<PaintCommandObject*>(
-            operator new[](0x14, "ArgScript/PaintVariable", 0, 0, 0, 0));
-        PaintCommandObject* cmd = mem ? mem->Construct() : 0;
-        if (cmd) {
-            cmd->mpVtbl = &g_vtbl_PaintVariableCommand;
-            cmd->mVariableIndex = i;
-        }
-        cmds->RegisterCommand(kInheritNames[i], cmd->AsCommand());
-    }
-    PaintCommandObject* mod = static_cast<PaintCommandObject*>(
-        operator new[](0x34, "ArgScript/PaintVarModifier", 0, 0, 0, 0));
-    if (mod) {
-        new (mod) EA::ArgScript::PaintVarModifier();
-        mod->mpVtbl = &g_vtbl_PaintVarModifierCommand;
-    }
-    cmds->RegisterCommand("modifier", mod->AsCommand());
-
-    static const struct { const char* name; int var; } extras[] = {
-        { "rotate", 2 }, { "varyHue", 7 }, { "varySat", 8 }, { "varyVal", 9 },
-    };
-    for (int i = 0; i < 4; ++i) {
-        PaintCommandObject* mem = static_cast<PaintCommandObject*>(
-            operator new[](0x14, "ArgScript/PaintVariable", 0, 0, 0, 0));
-        PaintCommandObject* cmd = mem ? mem->Construct() : 0;
-        if (cmd) {
-            cmd->mpVtbl = &g_vtbl_PaintVariableCommand;
-            cmd->mVariableIndex = extras[i].var;
-        }
-        cmds->RegisterCommand(extras[i].name, cmd->AsCommand());
-    }
-    PaintCommandObject* cmpNormal = static_cast<PaintCommandObject*>(
-        operator new[](0x10, "ArgScript/PaintCompat", 0, 0, 0, 0));
-    if (cmpNormal) {
-        cmpNormal->Construct();
-        cmpNormal->mpVtbl = &g_vtbl_CompareNormalCommand;
-    }
-    cmds->RegisterCommand("compareNormal", cmpNormal->AsCommand());
-    PaintCommandObject* cmpPos = static_cast<PaintCommandObject*>(
-        operator new[](0x10, "ArgScript/PaintCompat", 0, 0, 0, 0));
-    if (cmpPos) {
-        cmpPos->Construct();
-        cmpPos->mpVtbl = &g_vtbl_ComparePositionCommand;
-    }
-    cmds->RegisterCommand("comparePosition", cmpPos->AsCommand());
-}
-
 // @ 0x0053b930
-extern "C" void __cdecl FUN_0053b930(int a4)
-{
-    Fr0_0053b930 fb;
-    Fr1_0053b930 fa;
-    fb.v_l8 = 0;
-    for (; fb.v_l8 < 19; fb.v_l8 = fb.v_l8 + 1) {
-        fb.v_l12 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
-        if (fb.v_l12 != 0) {
-            ((PaintCommandObject*)fb.v_l12)->Construct();
-            *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintCompatCommand;
-            *(int*)(char*)fb.v_l12 = (int)&g_vtbl_PaintVariableCommand;
-            *(int*)((char*)fb.v_l12 + 16) = fb.v_l8;
-            fb.v_l44 = fb.v_l12;
-        } else {
-            fb.v_l44 = 0;
-        }
-        ((il2c_vc0_s53b930*)a4)->s6((int)(int)*(int*)((char*)(fb.v_l8 * 4) + (int)kInheritNames), fb.v_l44);
-    }
-    fb.v_l16 = (int)(int)operator new[](52, "ArgScript/PaintVarModifier", 0, 0, 0, 0);
-    if (fb.v_l16 != 0) {
-        ((EA::ArgScript::PaintVarModifier*)fb.v_l16)->EA::ArgScript::PaintVarModifier::PaintVarModifier();
-        *(int*)(char*)fb.v_l16 = (int)g_013f2c34;
-        *(int*)(char*)fb.v_l16 = (int)&g_vtbl_PaintVarModifierCommand;
-        fb.v_l48 = fb.v_l16;
-    } else {
-        fb.v_l48 = 0;
-    }
-    ((il2c_vc1_s53b930*)a4)->s6((int)"modifier", fb.v_l48);
-    fb.v_l20 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
-    if (fb.v_l20 != 0) {
-        ((PaintCommandObject*)fb.v_l20)->Construct();
-        *(int*)(char*)fb.v_l20 = (int)&g_vtbl_PaintCompatCommand;
-        *(int*)(char*)fb.v_l20 = (int)&g_vtbl_PaintVariableCommand;
-        *(int*)((char*)fb.v_l20 + 16) = 2;
-        fb.v_l52 = fb.v_l20;
-    } else {
-        fb.v_l52 = 0;
-    }
-    ((il2c_vc2_s53b930*)a4)->s6((int)"rotate", fb.v_l52);
-    fb.v_l24 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
-    if (fb.v_l24 != 0) {
-        ((PaintCommandObject*)fb.v_l24)->Construct();
-        *(int*)(char*)fb.v_l24 = (int)&g_vtbl_PaintCompatCommand;
-        *(int*)(char*)fb.v_l24 = (int)&g_vtbl_PaintVariableCommand;
-        *(int*)((char*)fb.v_l24 + 16) = 7;
-        fb.v_l56 = fb.v_l24;
-    } else {
-        fb.v_l56 = 0;
-    }
-    ((il2c_vc3_s53b930*)a4)->s6((int)"varyHue", fb.v_l56);
-    fb.v_l28 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
-    if (fb.v_l28 != 0) {
-        ((PaintCommandObject*)fb.v_l28)->Construct();
-        *(int*)(char*)fb.v_l28 = (int)&g_vtbl_PaintCompatCommand;
-        *(int*)(char*)fb.v_l28 = (int)&g_vtbl_PaintVariableCommand;
-        *(int*)((char*)fb.v_l28 + 16) = 8;
-        fb.v_l60 = fb.v_l28;
-    } else {
-        fb.v_l60 = 0;
-    }
-    ((il2c_vc4_s53b930*)a4)->s6((int)"varySat", fb.v_l60);
-    fb.v_l32 = (int)(int)operator new[](20, "ArgScript/PaintVariable", 0, 0, 0, 0);
-    if (fb.v_l32 != 0) {
-        ((PaintCommandObject*)fb.v_l32)->Construct();
-        *(int*)(char*)fb.v_l32 = (int)&g_vtbl_PaintCompatCommand;
-        *(int*)(char*)fb.v_l32 = (int)&g_vtbl_PaintVariableCommand;
-        *(int*)((char*)fb.v_l32 + 16) = 9;
-        fb.v_l64 = fb.v_l32;
-    } else {
-        fb.v_l64 = 0;
-    }
-    ((il2c_vc5_s53b930*)a4)->s6((int)"varyVal", fb.v_l64);
-    fb.v_l36 = (int)(int)operator new[](16, "ArgScript/PaintCompat", 0, 0, 0, 0);
-    if (fb.v_l36 != 0) {
-        ((PaintCommandObject*)fb.v_l36)->Construct();
-        *(int*)(char*)fb.v_l36 = (int)&g_vtbl_PaintCompatCommand;
-        *(int*)(char*)fb.v_l36 = (int)&g_vtbl_CompareNormalCommand;
-        fb.v_l68 = fb.v_l36;
-    } else {
-        fb.v_l68 = 0;
-    }
-    ((il2c_vc6_s53b930*)a4)->s6((int)"compareNormal", fb.v_l68);
-    fb.v_l40 = (int)(int)operator new[](16, "ArgScript/PaintCompat", 0, 0, 0, 0);
-    if (fb.v_l40 != 0) {
-        ((PaintCommandObject*)fb.v_l40)->Construct();
-        *(int*)(char*)fb.v_l40 = (int)&g_vtbl_PaintCompatCommand;
-        *(int*)(char*)fb.v_l40 = (int)&g_vtbl_ComparePositionCommand;
-        fa.v_l72 = fb.v_l40;
-    } else {
-        fa.v_l72 = 0;
-    }
-    ((il2c_vc7_s53b930*)a4)->s6((int)"comparePosition", fa.v_l72);
-    return;
-}
+template void nSPSkinner::RegisterPaintEvalCommands<cSPSkinPaintParticleEffectBlockCommand>(cSPSkinPaintParticleEffectBlockCommand* commands);
 
 // @ 0x0053bc90
 extern "C" int __cdecl FUN_0053bc90(EA::IO::IStream* a4, int a8)
@@ -2447,7 +2058,7 @@ void PaintVarModifierCommand::Execute(::EA::ArgScript::cArguments& args)
             }
         } else {
             for (int j = 0; j < modifier.mVarModIdx; ++j) {
-                if (_stricmp(argv[0], kInheritNames[j]) == 0) {
+                if (_stricmp(argv[0], nSPSkinner::kPaintVariableNames[j]) == 0) {
                     modifier.mModType = (uint8_t)i;
                     modifier.mVarModIdx = (uint8_t)j;
                 }
@@ -2650,7 +2261,7 @@ void cPaintAddVary::Execute(::EA::ArgScript::cArguments& args, const char* const
 } // namespace ns53c6f0
 
 // @ 0x0053cca0
-EA::ArgScript::PaintVarModifier::PaintVarModifier()
+nSPSkinner::cPaintBlockCommandBase::cPaintBlockCommandBase()
 {
 }
 

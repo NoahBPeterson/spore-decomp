@@ -1042,10 +1042,10 @@ void cDistributeWorldExt_00a92d90::CreateComponentFromDescription(cVisualEffectD
         }
         if (slot->mComponent != 0) {
             slot->mComponent->Init(reinterpret_cast<cIEffectsWorld*>(this), reinterpret_cast<cIEffectsManager*>(mManager), params);
-            if (TestFlag(*reinterpret_cast<const uint32_t*>(desc->mFlags), cVisualEffectDescription::kDRChainComponent)) {
+            if (TestFlag(desc->mFlags, cVisualEffectDescription::kDRChainComponent)) {
                 if (*out != 0)
                     (*out)->SetChainEffect(slot->mComponent);
-                if (TestFlag(*reinterpret_cast<const uint32_t*>(desc->mFlags), cVisualEffectDescription::kDREndChainComponent))
+                if (TestFlag(desc->mFlags, cVisualEffectDescription::kDREndChainComponent))
                     *out = 0;
                 else
                     *out = slot->mComponent;
@@ -1054,7 +1054,7 @@ void cDistributeWorldExt_00a92d90::CreateComponentFromDescription(cVisualEffectD
             }
         }
     }
-    memcpy(slot->mFlags, desc->mFlags, sizeof(slot->mFlags));
+    memcpy(slot->mFlags, &desc->mFlags, sizeof(slot->mFlags));
 }
 
 // @ 0x00a711c0
@@ -1458,7 +1458,7 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                         prevThresh = def->mSelectionGroup;
                     }
                     anyCreated = 1;
-                    bool bit3 = BitTest(Bits(def->mFlags), 3);
+                    bool bit3 = BitTest(def->mFlags, 3);
                     if (alreadyCreated == 0) {
                         cRecStorage out;
                         cVisualEffect::cComponentRec& rec = out.Rec();
@@ -1508,7 +1508,7 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                         } else {
                             v.DoInsertValue(e, idx);
                         }
-                        alreadyCreated = !BitTest(Bits(def->mFlags), 4);
+                        alreadyCreated = !BitTest(def->mFlags, 4);
                     }
                 }
             } while (++idx < defCount);

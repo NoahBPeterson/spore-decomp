@@ -19,7 +19,10 @@ extern "C" char g_0148e910[];            // 0x0148e910 (cCloudDescription's vtab
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/IO/IStream.h"
+#include "EA/Swarm/cEffectsParser.h"
+#include "EA/Swarm/cMaterialDescription.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Swarm/cEffectsParserViews.h"
 #include "eastl/string.h"
 #include <xmmintrin.h>
 #include <string.h>
@@ -34,16 +37,6 @@ struct Vec3Vec;
 void ScaleVec3Vec(float, Vec3Vec *);
 namespace EA { namespace Swarm { void RegisterPathCommand(EA::ArgScript::cBlockCommandBase *, int, bool *, int); }}
 void * Elem1C_write_vector(void *, Elem1CVec *);
-namespace EA {
-namespace Swarm {
-struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
-}; } }
-struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
-    BasicString* assign(char const*, char const*);  // 0x00454cb0
-};
-namespace eastl { struct string8_s0084_0250; }
-extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream*, unsigned short*, unsigned int, int); } }  // 0x0093a700
 namespace EA { namespace Swarm { struct cAttractor; } }
@@ -314,7 +307,6 @@ inline void PushBackInline(Vec3Vec* v, Vector3* value) {
     }
 }
 
-namespace EA { namespace Swarm { class cEffectsParser; } }
 struct ScreenEffect {
     uint32_t m00[12];
     float    mTextureSize;   // +0x30
@@ -323,103 +315,6 @@ struct ScreenEffect {
     uint32_t m40[18];
     EA::Swarm::cEffectsParser* mEffectsParser; // +0x88
 };
-
-// eastl::hash_map<string, int>: effect names and their indices
-struct EffectNameNode {
-    uint8_t mKey[0x10];
-    int     mValue;     // +0x10
-};
-struct HT_007e2ea0 {
-    uint32_t         mHash;              // +0x00
-    EffectNameNode** mpBucketArray;      // +0x04
-    uint32_t         mnBucketCount;      // +0x08
-    uint32_t         mRehash[5];         // +0x0c
-    struct iterator {
-        EffectNameNode*  mpNode;
-        EffectNameNode** mpBucket;
-        iterator() {}
-    };
-    HT_007e2ea0::iterator find(char const *const &key);   // 0x007e2ea0
-};
-struct NameMapVector {
-    HT_007e2ea0* mpBegin;       // +0x00
-    HT_007e2ea0* mpEnd;         // +0x04
-    HT_007e2ea0* mpCapacity;    // +0x08
-    uint32_t     mAllocator[2]; // +0x0c
-    HT_007e2ea0& operator[](uint32_t i) { return *(mpBegin + i); }
-};
-// eastl::hash_map<string, uint64_t>: resource names and their IDs
-struct HT_00a6e9e0 {
-    struct node { const char* key; unsigned int pad[3]; long long mValue; node* mpNext; };
-    struct iterator { node* mpNode; node** mpBucket; iterator() {} };
-    uint32_t mHash;
-    node**   mpBucketArray;
-    uint32_t mnBucketCount;
-    uint32_t mRehash[5];
-    iterator find(const char* const& k);                        // 0x00a6e9e0
-};
-struct DescInstaller { void InstallA(const char*, int, int); };  // Swarm/EffectsParser.cpp
-namespace EA {
-namespace Swarm {
-struct EString {
-    char* mpBegin;      // +0x00
-    char* mpEnd;        // +0x04
-    char* mpCapacity;   // +0x08
-    void* mpAlloc;      // +0x0c
-};
-
-static __forceinline void SetLowerCase(EString& name, const char* first, const char* last)
-{
-    ((BasicString*)&name)->assign(first, last);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-}
-
-struct ResourceNameIterator {
-    void* mpNode;
-    ResourceNameIterator() {}
-};
-struct ResourceNameInsertion {
-    ResourceNameIterator first;
-    bool                 second;
-    ResourceNameInsertion() {}
-};
-// eastl::set<string>: the names of one kind that no collection has
-struct MissingNameSet {
-    int   mCompare;         // +0x00
-    void* mAnchor[6];       // +0x04
-    ResourceNameIterator  Find(const EString& name);      // 0x00b20930
-    ResourceNameInsertion Insert(const EString& name);    // 0x00a6ea80
-};
-class cEffectsParser {
-public:
-    char      _pad00[0x10];
-    unsigned  mFlags;               // +0x10
-    char      _pad14[0x0c];
-    void*     mpColl;               // +0x20
-    HT_007e2ea0  mEffectNames;      // +0x24
-    NameMapVector mComponentNames;  // +0x44 (one map for each kind of component)
-    char      _pad58[0x20];
-    NameMapVector mResourceNames;   // +0x78 (one map for each kind of resource)
-    void*     mpSaveColl;           // +0x8c
-    char      _pad90[0x28];
-    HT_00a6e9e0 mResourceIDs[0x13]; // +0xb8
-    char      _pad318[0xac];         // +0x318 .. +0x3c3
-    EString   mName;                 // +0x3c4
-    MissingNameSet mMissingNames[0x13]; // +0x3d4
-
-    long long EffectsMapID(const char* s);                                              // 0x00a6e600
-    int       MapFindA(const char* s);                                                  // 0x00a6eaf0
-    int       FindComponent(const char* s, int idx);                                         // 0x00a6eb60
-    int       MapFindC(const char* s, int idx);                                         // 0x00a6ebd0
-    __declspec(noinline) long long LookupRes(int idx, const char* s);                                        // 0x00a6ec40
-    void      ParseDrawInfoOptions(EA::ArgScript::cArguments* args, void* obj, void* t);// 0x00a6ed80
-    void*     GetInheritedDescription(const char* const* args, int count, int type) {   // 0x00a6f090
-        return (void*)((cEffectsParser_s535880*)this)->GetInheritedDescription((int)args, count, (void*)type);
-    }
-    void      Set(const char* name, int a, void* obj) { ((::DescInstaller*)this)->InstallA(name, a, (int)obj); }  // 0x00a6f9c0
-};
-}
-}
 
 struct RecVec {                       // Swarm/ParticlesDescription.cpp
     void*    mpBegin;       // +0x00
@@ -498,19 +393,10 @@ struct cDescriptionHeader {
 };
 
 // How the cloud is drawn (the layout of EA::Swarm::cIRenderer::cDrawInfo).
-struct cCloudDrawInfo {
-    uint64_t mResourceID;                       // +0x00
-    uint8_t  mFormat;                           // +0x08
-    uint8_t  mDrawMode;                         // +0x09
-    uint8_t  mDrawFlags;                        // +0x0a
-    uint8_t  mBuffer;                           // +0x0b
-    int16_t  mLayer;                            // +0x0c
-    float    mSortOffset;                       // +0x10
-    uint64_t mResourceID2;                      // +0x18
-    cCloudDrawInfo()
-        : mResourceID(0xffffffffffffffffULL), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0),
-          mSortOffset(0.0f), mResourceID2(0xffffffffffffffffULL) {}
-};
+inline EA::Swarm::cIRenderer::cDrawInfo::cDrawInfo()
+    : mResourceID(~uint64_t(0)), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0), mLayer(0), mSortOffset(0.0f), mResourceID2(~uint64_t(0))
+{
+}
 
 // Random-walk steering (the layout of EA::Swarm::cRandomWalk, whose header vector has no inline constructor).
 struct cCloudRandomWalk {
@@ -662,7 +548,7 @@ struct cCloudDescription : cDescriptionHeader {
     cSPVector3   mColorVary;                    // +0x0e4
     SP::SimpleVector<float> mAlphaCurve;        // +0x0f0
     float        mAlphaVary;                    // +0x104
-    cCloudDrawInfo mDrawInfo;                   // +0x108
+    EA::Swarm::cIRenderer::cDrawInfo mDrawInfo;  // +0x108
     uint8_t      mPhysicsType;                          // +0x128
     uint8_t      mOverrideSet;                  // +0x129
     uint8_t      mTileX;                        // +0x12a
@@ -764,7 +650,7 @@ struct cCloudState : EA::ArgScript::cState {
 // "cloud ... end"
 struct cCloudEffectCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cBlockCommandBase> {  // vtable 0x0148e914
     cCloudState mCloud;                 // +0x38
-    EA::Swarm::EString mName;           // +0x2b0
+    eastl::string8 mName;              // +0x2b0
     uint8_t  mFlag2c0;                  // +0x2c0
     uint8_t  mFlag2c1;                  // +0x2c1
 
@@ -848,7 +734,7 @@ struct cScreenFilterTextureCommand : EA::ArgScript::cCommandBase {
 void cScreenFilterTextureCommand::Execute(EA::ArgScript::cArguments* args)
 {
     const char* const* arguments = args->MainArguments(1);
-    mEffect->mTextureID = mEffect->mEffectsParser->LookupRes(0x101, *arguments);
+    mEffect->mTextureID = mEffect->mEffectsParser->ResourceIDFromName(tFXResourceType(0x101), *arguments);
     const char* const* size = args->OptionArguments("size", 1);
     if (size)
         mEffect->mTextureSize = reinterpret_cast<cArgParser*>(mParser)->ToFloat(*size);
@@ -937,7 +823,7 @@ void cSphereSurface::ParseExtraOptions(EA::ArgScript::cArguments* args)
     ((eastl::basic_string<wchar_t, eastl::allocator>*)((int)mState + 20))->sprintf((const wchar_t*)g_013f3da0, (unsigned int)(((int)(*(int*)t1006))));
     int t1016 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013fc890, 1);
     if (t1016 != 0) {
-        t13 = (__int64)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)mState + 136)))))->LookupRes(256, (char const *)(((int)(*(int*)t1016))));
+        t13 = (__int64)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)mState + 136)))))->ResourceIDFromName(kFXUserResourceTypesStart, (char const *)(((int)(*(int*)t1016))));
         *(__int64*)((char*)(*(int*)&mState) + 40) = t13;
     }
     int t1027 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013f293c, 1);
@@ -1209,24 +1095,25 @@ extern "C" void ReadEffect(EA::IO::IStream* reader, void* unused, char* dst)
 
 // @ 0x00a6e600
 namespace EA { namespace Swarm {
-long long cEffectsParser::EffectsMapID(const char* s)
+uint64_t cEffectsParser::EffectsMapID(const char* name)
 {
-    const char* end = s + strlen(s);
-    SetLowerCase(mName, s, end);
-    if (strcmp(kTerrain, s) == 0)
+    const char* end = name + strlen(name);
+    SetLowerCase(mLCName, name, end);
+    if (strcmp(kTerrain, name) == 0)
         return 0;
-    if (strcmp(kWater, s) == 0)
+    if (strcmp(kWater, name) == 0)
         return 1;
-    void* coll = mpSaveColl;
-    if (coll != 0) {
-        long long v = (*(long long(__thiscall**)(void*, const char*))(*((char**)coll) + 0x1c))(coll, s);
-        if (v != -1)
-            return v;
+    cIResourceInfo* info = mResourceInfo;
+    if (info != 0) {
+        // GetMapID, one slot earlier than in the dev build
+        uint64_t id = (*(uint64_t(__thiscall**)(void*, const char*))(*((char**)info) + 0x1c))(info, name);
+        if (id != -1)
+            return id;
     }
-    union { long long id; struct { unsigned int lo, hi; } half; } r;
-    r.half.lo = 0xFFFFFFFFu;
-    r.half.hi = 0xFFFFFFFFu;
-    return r.id;
+    union { uint64_t id; struct { uint32_t lo, hi; } half; } none;
+    none.half.lo = 0xFFFFFFFFu;
+    none.half.hi = 0xFFFFFFFFu;
+    return none.id;
 }
 
 }}  // namespace EA::Swarm
@@ -1339,76 +1226,70 @@ template Rec84* eastl::uninitialized_copy_ptr<Rec84>(Rec84*, Rec84*, Rec84*);
 namespace EA {
 namespace Swarm {
 // @ 0x00a6eaf0
-int cEffectsParser::MapFindA(const char* s)
+int cEffectsParser::GetEffectDescriptionIndex(const char* name)
 {
-    const char* end = s + strlen(s);
-    EString& name = mName;
-    ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-    HT_007e2ea0& names = mEffectNames;
-    HT_007e2ea0::iterator it = names.find(name.mpBegin);
+    const char* end = name + strlen(name);
+    eastl::string8& lowerCase = mLCName;
+    SetLowerCase(lowerCase, name, end);
+    HT_007e2ea0& names = static_cast<HT_007e2ea0&>(mEffectNameMap);
+    HT_007e2ea0::iterator it = static_cast<HT_007e2ea0&>(mEffectNameMap).find(lowerCase.mpBegin);
     if (it.mpNode != names.mpBucketArray[names.mnBucketCount])
-        return it.mpNode->mValue;
+        return it.mpNode->mValue.second;
     return -1;
 }
 
 // @ 0x00a6eb60
-int cEffectsParser::FindComponent(const char* s, int idx)
+int cEffectsParser::GetComponentDescriptionIndex(const char* name, tFXComponentType type)
 {
-    const char* end = s + strlen(s);
-    EString& name = mName;
-    ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-    HT_007e2ea0& names = mComponentNames[idx];
-    HT_007e2ea0::iterator it = mComponentNames[idx].find(name.mpBegin);
+    const char* end = name + strlen(name);
+    eastl::string8& lowerCase = mLCName;
+    SetLowerCase(lowerCase, name, end);
+    HT_007e2ea0& names = static_cast<HT_007e2ea0&>(mCmptNameMap[type]);
+    HT_007e2ea0::iterator it = static_cast<HT_007e2ea0&>(mCmptNameMap[type]).find(lowerCase.mpBegin);
     if (it.mpNode != names.mpBucketArray[names.mnBucketCount])
-        return it.mpNode->mValue;
+        return it.mpNode->mValue.second;
     return -1;
 }
 
 // @ 0x00a6ebd0
-int cEffectsParser::MapFindC(const char* s, int idx)
+int cEffectsParser::GetAuxDescriptionIndex(const char* name, tFXAuxiliaryType type)
 {
-    const char* end = s + strlen(s);
-    EString& name = mName;
-    ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-    HT_007e2ea0& names = mResourceNames[idx];
-    HT_007e2ea0::iterator it = mResourceNames[idx].find(name.mpBegin);
+    const char* end = name + strlen(name);
+    eastl::string8& lowerCase = mLCName;
+    SetLowerCase(lowerCase, name, end);
+    HT_007e2ea0& names = static_cast<HT_007e2ea0&>(mAuxNameMap[type]);
+    HT_007e2ea0::iterator it = static_cast<HT_007e2ea0&>(mAuxNameMap[type]).find(lowerCase.mpBegin);
     if (it.mpNode != names.mpBucketArray[names.mnBucketCount])
-        return it.mpNode->mValue;
+        return it.mpNode->mValue.second;
     return -1;
 }
 
 // @ 0x00a6ec40
-long long cEffectsParser::LookupRes(int idx, const char* s)
+__declspec(noinline) uint64_t cEffectsParser::ResourceIDFromName(tFXResourceType type, const char* name)
 {
-    SetLowerCase(mName, s, s + strlen(s));
-    if (idx < 0x13) {
-        HT_00a6e9e0& ids = mResourceIDs[idx];
-        HT_00a6e9e0::iterator found = ids.find(mName.mpBegin);
+    SetLowerCase(mLCName, name, name + strlen(name));
+    if (type < kMaxResourceTypes) {
+        HT_00a6e9e0& ids = static_cast<HT_00a6e9e0&>(mResourceIDs[type]);
+        HT_00a6e9e0::iterator found = ids.find(mLCName.mpBegin);
         if (found.mpNode != ids.mpBucketArray[ids.mnBucketCount])
-            return found.mpNode->mValue;
+            return found.mpNode->mValue.second;
     }
-    if (idx == 1) {
-        const char* text = mName.mpBegin;
-        int a = MapFindC(text, idx);
-        if (a >= 0) {
-            char* r = (char*)(*(void*(__thiscall**)(void*, int, int))(*((char**)mpColl) + 0x28))(mpColl, a, 1);
-            return *(long long*)(r + 8);
-        }
+    if (type == kFXMaterialResource) {
+        const char* text = mLCName.mpBegin;
+        int index = GetAuxDescriptionIndex(text, kFXAuxMaterial);
+        if (index >= 0)
+            return static_cast<cMaterialDescription*>(mCollection->GetAuxDescription(index, kFXAuxMaterial))->mMaterialID;
     }
-    if (void* saved = mpSaveColl) {
-        long long key;
-        if ((*(bool(__thiscall**)(void*, int, const char*, void*))(*((char**)saved) + 8))(saved, idx, s, &key))
-            return key;
+    if (cIResourceInfo* info = mResourceInfo) {
+        uint64_t id;
+        if (info->ResourceIDFromName(type, name, &id))
+            return id;
         if (!(bool)((mFlags >> 1) & 1)) {
-            ResourceNameIterator found = mMissingNames[idx].Find(mName);
-            if (found.mpNode == mMissingNames[idx].mAnchor)
-                mMissingNames[idx].Insert(mName);
+            if (static_cast<MissingNameSet&>(mMissingResources[type]).Find(mLCName) == mMissingResources[type].anchor())
+                static_cast<MissingNameSet&>(mMissingResources[type]).Insert(mLCName);
         }
     }
-    union { long long id; struct { unsigned int lo, hi; } half; } none;
+    union { uint64_t id; struct { uint32_t lo, hi; } half; } none;
     none.half.lo = 0xFFFFFFFFu;
     none.half.hi = 0xFFFFFFFFu;
     return none.id;
@@ -1468,6 +1349,13 @@ void ParseEffectLifetimeOptions(EA::ArgScript::cArguments* args, cCloudDescripti
     range = args->OptionArguments("trigger", &count, 1, 0x7fffffff);
     if (range != 0)
         out.mTrigger = ParseDelayRange(&parser, range, count);
+}
+
+// @ 0x00f52dc0
+void cGroupCloudCommand::Execute(EA::ArgScript::cArguments* args)
+{
+    const char* const* main = args->MainArguments(1);
+    mState->AddDescription(args, main[0], kSPCmptCloud, false);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1913,7 +1801,7 @@ void cCloudMaterialCommand::Execute(EA::ArgScript::cArguments* args)
     int count;
     const char* const* main = args->MainArguments(&count, 0, 1);
     if (count > 0)
-        mState->mDesc.mDrawInfo.mResourceID = mState->mpEffectsParser->LookupRes(1, main[0]);
+        mState->mDesc.mDrawInfo.mResourceID = mState->mpEffectsParser->ResourceIDFromName(kFXMaterialResource, main[0]);
     mState->mDesc.mDrawInfo.mDrawMode = 0x0f;
     const char* const* overrideSet = args->OptionArguments("overrideSet", 1);
     if (overrideSet)
@@ -1929,7 +1817,7 @@ void cCloudTextureCommand::Execute(EA::ArgScript::cArguments* args)
     int count;
     const char* const* main = args->MainArguments(&count, 0, 1);
     if (count > 0)
-        mState->mDesc.mDrawInfo.mResourceID = mState->mpEffectsParser->LookupRes(0, main[0]);
+        mState->mDesc.mDrawInfo.mResourceID = mState->mpEffectsParser->ResourceIDFromName(kFXTextureResource, main[0]);
     const char* const* tile = args->OptionArguments("tile", &count, 1, 2);
     if (tile) {
         mState->mDesc.mTileX = mParser->ParseUint(tile[0]);
@@ -1958,11 +1846,11 @@ void cCloudModelCommand::Execute(EA::ArgScript::cArguments* args)
     int count;
     const char* const* main = args->MainArguments(&count, 0, 1);
     if (count > 0)
-        mState->mDesc.mDrawInfo.mResourceID = mState->mpEffectsParser->LookupRes(2, main[0]);
+        mState->mDesc.mDrawInfo.mResourceID = mState->mpEffectsParser->ResourceIDFromName(kFXModelResource, main[0]);
     mState->mDesc.mFlags |= 0x200000u;
     const char* const* material = args->OptionArguments("material", 1);
     if (material) {
-        mState->mDesc.mDrawInfo.mResourceID2 = mState->mpEffectsParser->LookupRes(1, material[0]);
+        mState->mDesc.mDrawInfo.mResourceID2 = mState->mpEffectsParser->ResourceIDFromName(kFXMaterialResource, material[0]);
         mState->mDesc.mDrawInfo.mDrawMode = 0x0f;
     }
     const char* const* overrideSet = args->OptionArguments("overrideSet", 1);
@@ -2190,7 +2078,7 @@ void cCloudPhysicsCommand::Execute(EA::ArgScript::cArguments* args)
 // @ 0x00f54ef0
 void cCloudEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
     SetChildState(&mCloud);
     mCloud.mpEffectsParser = mState;
@@ -2257,15 +2145,17 @@ void cCloudColorCommand::Execute(EA::ArgScript::cArguments* args)
 void cCloudEffectCommand::OnEndBlock(bool failed)
 {
     if (!failed) {
+        FlagSet32& flags = reinterpret_cast<FlagSet32&>(mCloud.mDesc.mFlags);
         if (mFlag2c0 != 0)
-            ((FlagSet32*)&mCloud.mDesc.mFlags)->set(31);
+            flags.set(31);
         if (mCloud.mDesc.mPhysicsType == 0) {
             if (mFlag2c0 != 0)
                 mCloud.mDesc.mPhysicsType = 2;
-            else if ((*(FlagSet32*)&mCloud.mDesc.mFlags & kSimulatedCloudFlags).any())
+            else if ((flags & kSimulatedCloudFlags).any())
                 mCloud.mDesc.mPhysicsType = 1;
         }
-        mState->Set(mName.mpBegin, 0x2b, new ("Swarm", 0, 0, 0, 0) cCloudDescription(mCloud.mDesc));
+        mState->AddComponentDescription(mName.mpBegin, kSPCmptCloud,
+            &reinterpret_cast<EA::Swarm::cDescription&>(*new ("Swarm", 0, 0, 0, 0) cCloudDescription(mCloud.mDesc)));
     }
     if (mName.mpBegin != mName.mpEnd) {
         *mName.mpBegin = 0;
@@ -2760,7 +2650,7 @@ void cCloudEffectCommand::Execute(EA::ArgScript::cArguments* args)
     mFlag2c0 = 0;
     mFlag2c1 = 0;
     if (count > 1) {
-        const void* parent = mState->GetInheritedDescription(main, count, 0x2b);
+        const void* parent = mState->GetInheritedDescription(main, count, kSPCmptCloud);
         if (parent)
             mCloud.mDesc = *(const cCloudDescription*)parent;
     }

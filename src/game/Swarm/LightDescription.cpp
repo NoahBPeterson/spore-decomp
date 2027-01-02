@@ -13,6 +13,7 @@
 #include "EA/ArgScript/cState.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "EA/Swarm/cLightDescription.h"
 #include "eastl/cleared_string8.h"
 #include "tFXComponentType.h"
@@ -29,23 +30,7 @@ extern "C" void ReadIntVector(void* stream, void* curve) throw(...);            
 void* Ser250(EA::IO::IStream* stream, const eastl::vector<float>* curve);                 // 0x007d0250
 extern "C" unsigned char __cdecl ParseEnum(const char* text, const void* table) throw(...);   // 0x00840bb0
 struct BasicString { BasicString* assign(const char* first, const char* last); };         // 0x00454cb0
-struct DescInstaller { void InstallA(const char* name, int type, int description); };     // 0x00a6f9c0, cEffectsParser::AddComponentDescription
-namespace EA { namespace Swarm {
-struct cEffectsParser_s535880 { int GetInheritedDescription(int arguments, int count, void* type); };   // 0x00a6f090
-} }
-
 typedef EA::Swarm::cLightDescription cLightDescription;
-
-struct cEffectsParserView {
-    EA::Swarm::cLightDescription* GetInheritedDescription(const char* const* names, int count)
-    {
-        return (cLightDescription*)((EA::Swarm::cEffectsParser_s535880*)this)->GetInheritedDescription((int)names, count, (void*)kFXCmptLight);
-    }
-    void AddComponentDescription(const char* name, cLightDescription* description)
-    {
-        ((DescInstaller*)this)->InstallA(name, kFXCmptLight, (int)description);
-    }
-};
 
 struct cLightState : public EA::ArgScript::cState {
     enum { kStateID = 0xcd338355 };
@@ -61,11 +46,11 @@ struct cLightStrengthCommand : public cLightCommand { virtual void Execute(EA::A
 struct cLightSizeCommand : public cLightCommand { virtual void Execute(EA::ArgScript::cArguments* arguments); };
 struct cLightSpotWidthCommand : public cLightCommand { virtual void Execute(EA::ArgScript::cArguments* arguments); };
 // "light" inside an effect
-struct cLightGroupCommand : public EA::ArgScript::cCommandStateT<EA::ArgScript::cState, EA::ArgScript::cCommandBase> {
+struct cLightGroupCommand : public EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cCommandBase> {
     virtual void Execute(EA::ArgScript::cArguments* arguments);                           // 0x00a98570
 };
 
-struct cLightEffectCommand : public EA::ArgScript::cCommandStateT<cEffectsParserView, EA::ArgScript::cBlockCommandBase> {
+struct cLightEffectCommand : public EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cBlockCommandBase> {
     cLightEffectCommand();
     virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
     virtual void Execute(EA::ArgScript::cArguments* arguments);
@@ -81,6 +66,13 @@ const EA::ArgScript::cEnumParseInfo kLightTypeNames[] = {            // 0x015652
     { "ambient", 0 }, { "dir", 1 }, { "directional", 1 }, { "point", 2 }, { "spot", 3 }, { "area", 4 }, { 0, 0 } };
 
 // @ 0x00a98520  cLightDescription::~cLightDescription (implicit; emitted through the vtable)
+
+// @ 0x00a98570
+void cLightGroupCommand::Execute(EA::ArgScript::cArguments* args)
+{
+    const char* const* main = args->MainArguments(1);
+    mState->AddDescription(args, main[0], kFXCmptLight, false);
+}
 
 // @ 0x00a985c0
 void WriteLightDescription(EA::IO::IStream* stream, const cLightDescription* description)
@@ -151,7 +143,7 @@ void cLightLifeCommand::Execute(EA::ArgScript::cArguments* arguments)
 // @ 0x00a987c0
 void cLightEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = state ? (cEffectsParserView*)((char*)state - 0xc) : 0;
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
     SetChildState(&mLightState);
     RegisterCommand(gLightScriptKeywords[1], new ("ArgScript/LightType", 0, 0, 0, 0) cLightTypeCommand);
@@ -256,8 +248,8 @@ void cLightEffectCommand::Execute(EA::ArgScript::cArguments* arguments)
     const char* name = names[0];
     mName.assign(name, name + strlen(name));
     if (count > 1) {
-        if (const cLightDescription* inherited = mState->GetInheritedDescription(names, count))
-            mLightState.mDescription = *inherited;
+        if (const EA::Swarm::cDescription* inherited = mState->GetInheritedDescription(names, count, kFXCmptLight))
+            mLightState.mDescription = static_cast<const cLightDescription&>(*inherited);
     }
     mParser->StartBlock((EA::ArgScript::cIBlockCommand*)this);
 }
@@ -266,7 +258,7 @@ void cLightEffectCommand::Execute(EA::ArgScript::cArguments* arguments)
 void cLightEffectCommand::OnEndBlock(bool aborted)
 {
     if (!aborted)
-        mState->AddComponentDescription(mName.mpBegin, new ("Swarm", 0, 0, 0, 0) cLightDescription(mLightState.mDescription));
+        mState->AddComponentDescription(mName.mpBegin, kFXCmptLight, new ("Swarm", 0, 0, 0, 0) cLightDescription(mLightState.mDescription));
     mName.clear();
 }
 

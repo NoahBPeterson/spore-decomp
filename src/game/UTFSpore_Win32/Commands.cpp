@@ -17,8 +17,10 @@
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cOptionsSpec.h"
 #include "EA/ArgScript/cCommandStateT.h"
+#include "EA/ArgScript/cMetaCommandBase.h"
 #include "EA/ArgScript/cState.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "cSPVector3.h"
 #include "nSPSkinner/cPaintVarEvalList.h"
 void operator delete[](void*) throw();  // 0x00f47380
@@ -27,20 +29,11 @@ namespace EA { namespace ArgScript { inline cICommand::cICommand() {} inline cIB
 // unnamed retail callees and globals (address in the comment)
 #include <string.h>
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
-extern void* vtbl_SPSkinPaintClear[];
-extern void* vtbl_SPSkinPaintDistributeParticles[];
 #pragma intrinsic(strlen)
 
 // ---- items of slice s0083b810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern wchar_t gEmptyString16[];
 static __forceinline char* EmptyText() { return (char*)gEmptyString16; }
-extern void* vtbl_SPSkinPaintClear[];
-extern void* vtbl_SPSkinPaintDistributeParticles[];
-struct cMetaCommandBase {
-    void** vtbl; void* mParser; int mRefCount;
-    cMetaCommandBase(); // 0x0083c840
-    int Release();      // 0x0083c7d0
-};
 // ---- items of slice s0083b810 end
 
 // ---- items of slice s0083c900 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -48,7 +41,6 @@ typedef unsigned int   uint32;
 static const char g_allocFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
 static const char g_allocName[] = "ArgScript";
-struct DescInstaller { void InstallA(const char* name, int index, int arg); };  // 0x00a6f9c0, in Swarm/EffectsParser.cpp
 // ---- items of slice s0083c900 end
 
 // ---- support for the flood-effect command functions moved from slice s00534cf0 ----
@@ -59,15 +51,6 @@ inline void* operator new(size_t size, const char* name, int flags, unsigned deb
 
 
 struct cSPSkinPaintFloodDescription_s535880;
-namespace EA { namespace Swarm { struct cEffectsParser_s535880 {
-    virtual ~cEffectsParser_s535880();
-    unsigned char mData[8];
-    int GetInheritedDescription(int args, int numArgs, void* type);  // 0x00a6f090
-    cSPSkinPaintFloodDescription_s535880* GetInheritedDescription(const char* const* args, unsigned numArgs, int type) {
-        return (cSPSkinPaintFloodDescription_s535880*)GetInheritedDescription((int)args, (int)numArgs, (void*)type);
-    }
-}; }} using ::EA::Swarm::cEffectsParser_s535880;
-
 struct cRefCounted_s535500 {
     virtual ~cRefCounted_s535500() {}                 // +0x00 vptr
     int mnRefCount;                                   // +0x04
@@ -118,7 +101,7 @@ struct SPSkinString_s535880 {
     SPSkinString_s535880& assign(const char* p) { return assign(p, p + strlen(p)); }
 };
 
-struct cBlockCommandT_s535500 : public EA::ArgScript::cCommandStateT<cEffectsParser_s535880, EA::ArgScript::cBlockCommandBase> {
+struct cBlockCommandT_s535500 : public EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cBlockCommandBase> {
     cBlockCommandT_s535500() {}
 };
 
@@ -203,8 +186,8 @@ void cSPSkinPaintFloodEffectBlockCommand_s535880::ParseLine(const EA::ArgScript:
     int numArgs;
     const char* const* argv = args.MainArguments(&numArgs, 1, 3);
     if (numArgs > 1) {
-        cSPSkinPaintFloodDescription_s535880* parent =
-            (cSPSkinPaintFloodDescription_s535880*)mState->GetInheritedDescription((int)argv, numArgs, (void*)0x27);
+        cSPSkinPaintFloodDescription_s535880* parent = &reinterpret_cast<cSPSkinPaintFloodDescription_s535880&>(
+            *mState->GetInheritedDescription(argv, numArgs, kSPCmptSkinPaintFlood));
         mpDesc = new("Skinner", 0, 0, 0, 0) cSPSkinPaintFloodDescription_s535880(*parent);
     } else
         mpDesc = new("Skinner", 0, 0, 0, 0) cSPSkinPaintFloodDescription_s535880();
@@ -220,7 +203,7 @@ void cSPSkinPaintFloodEffectBlockCommand_s535880::OnEndBlock(bool cancelled)
     if (!cancelled) {
         cSPSkinPaintFloodDescription_s535880* desc = mpDesc.mpObject;
         const char* name = mName.c_str();
-        ((DescInstaller*)mState)->InstallA(name, 0x27, (int)desc);
+        mState->AddComponentDescription(name, kSPCmptSkinPaintFlood, &reinterpret_cast<EA::Swarm::cDescription&>(*desc));
     }
     mpDesc = 0;
     mpEvalList = 0;
@@ -263,11 +246,11 @@ int EA::ArgScript::cBlockCommandBase::Release()
 }
 
 // @ 0x0083c7d0
-int cMetaCommandBase::Release()
+int EA::ArgScript::cMetaCommandBase::Release()
 {
     int n = --mRefCount;
     if (mRefCount == 0) {
-        ((void(__thiscall*)(void*, int))vtbl[0x1c / 4])(this, 1);
+        delete this;
         n = 0;
     }
     return n;
@@ -283,11 +266,15 @@ cCommandBase::cCommandBase()
 } }
 
 // @ 0x0083c840
-cMetaCommandBase::cMetaCommandBase()
+EA::ArgScript::cMetaCommandBase::cMetaCommandBase()
 {
-    vtbl = vtbl_SPSkinPaintDistributeParticles;
     mParser = 0;
     mRefCount = 0;
+}
+
+// @ 0x0083c7c0
+EA::ArgScript::cMetaCommandBase::~cMetaCommandBase()
+{
 }
 
 extern "C" void _ReadWriteBarrier();
@@ -597,6 +584,21 @@ int EA::ArgScript::cCommandBase::AddRef()
 }
 
 const char* EA::ArgScript::cCommandBase::Description(EA::ArgScript::tHelpType) const
+{
+    return 0;
+}
+
+void EA::ArgScript::cMetaCommandBase::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState*)
+{
+    mParser = parser;
+}
+
+int EA::ArgScript::cMetaCommandBase::AddRef()
+{
+    return ++mRefCount;
+}
+
+const char* EA::ArgScript::cMetaCommandBase::Description(EA::ArgScript::tHelpType) const
 {
     return 0;
 }

@@ -10,6 +10,8 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cState.h"
+#include "EA/Swarm/cDescription.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include <intrin.h>
@@ -383,16 +385,14 @@ SimpleVectorTail::~SimpleVectorTail()
         operator delete[](mpBegin);
 }
 
-struct GmeRefCount {
-    virtual void Cast();
-    GmeRefCount() : mRefCount(0) {}
-    __declspec(nothrow) ~GmeRefCount() {}
-    int mRefCount;
-};
+// every component description starts with the reference count; retail has these two only inlined
+inline EA::Swarm::cDescription::cDescription() {}
+inline EA::Swarm::cDescription::~cDescription() {}
 
 static inline Vec3 Vec3Of(float x, float y, float z) { Vec3 v; v.x = x; v.y = y; v.z = z; return v; }
 struct cEffectRange : Vec2 {
     cEffectRange(float first, float second) { x = first; y = second; }
+    float& operator[](int i) { return (&x)[i]; }
 };
 static inline Vec2 MakePair(float x, float y) { Vec2 v; v.x = x; v.y = y; return v; }
 
@@ -423,18 +423,13 @@ struct cParticleBBox {
     inline void Inflate(const Vec3& e, float s);
 };
 
-struct ParticleDrawInfo {
-    uint64_t mTexture;
-    uint8_t mFormat, mDrawMode, mDrawFlags, mBuffer;
-    uint16_t mLayer;
-    float mSortOffset;
-    uint64_t mMaterial;
-    ParticleDrawInfo()
-        : mTexture(0xffffffffffffffffULL), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0),
-          mLayer(0), mSortOffset(0.0f), mMaterial(0xffffffffffffffffULL) {}
-};
+inline cIRenderer::cDrawInfo::cDrawInfo()
+    : mResourceID(0xffffffffffffffffULL), mFormat(0), mDrawMode(0), mDrawFlags(0), mBuffer(0),
+      mLayer(0), mSortOffset(0.0f), mResourceID2(0xffffffffffffffffULL)
+{
+}
 
-struct cParticlesDescription : GmeRefCount {
+struct cParticlesDescription : EA::Swarm::cDescription {
     uint32_t         mFlags;                // +0x008
     uint32_t         mFlags2;               // +0x00c
     cEffectRange     mLife;                 // +0x010
@@ -460,7 +455,8 @@ struct cParticlesDescription : GmeRefCount {
     cPoint3          mColorVary;            // +0x0e8
     SimpleVectorF    mAlphaCurve;           // +0x0f4
     float            mAlphaVary;            // +0x108
-    ParticleDrawInfo mDrawInfo;             // +0x110
+    int              mPad10c;               // +0x10c (alignment of mDrawInfo)
+    cIRenderer::cDrawInfo mDrawInfo;        // +0x110
     uint8_t          mB130;                 // +0x130
     uint8_t          mOverrideSet;          // +0x131
     uint8_t          mTileX;                // +0x132
@@ -519,21 +515,6 @@ struct cParticlesDescription : GmeRefCount {
     cParticlesDescription();
     virtual ~cParticlesDescription();
     cParticlesDescription& operator=(const cParticlesDescription& other);
-};
-
-struct cEffectsParserBase {
-    uint32_t mHeader[3];                    // +0x00..+0x0c
-};
-
-struct cEffectsParser : cEffectsParserBase, EA::ArgScript::cState {
-    unsigned long long GetResourceInstance(int kind, const char* name);
-    unsigned long long LookupSurface(const char* name);
-    void ParseDrawInfoOptions(EA::ArgScript::cArguments& args,
-                              EA::ArgScript::cArgScriptParser* parser,
-                              unsigned long long* pResource);
-    int64_t EffectsMapID(const char* name);                         // 0x00a6e600
-    cParticlesDescription* GetInheritedDescription(const char* const* args, int count,
-                                                   void* extra);    // 0x00a6f090
 };
 
 struct cParticleParseState {
@@ -634,7 +615,7 @@ struct cParticleCmdT : EA::ArgScript::cCommandT<EA::Swarm::cEffectsParser> {
 };
 
 struct cParticleEffectCommand : EA::ArgScript::cBlockCommandT<EA::Swarm::cEffectsParser> {
-    void*                   mUserData;              // +0x34
+    tFXComponentType        mComponentType;         // +0x34
     cParticleParseState     mChildState;            // +0x38..+0x2b8 (mDesc at +0x40, mpParser at +0x2b0)
     cEastlString            mName;                  // +0x2b8..+0x2c8
     char                    mPathFlagA;             // +0x2c8
@@ -2207,7 +2188,7 @@ void cParticleMaterialCommand::Execute(EA::ArgScript::cArguments& args)
     int n;
     const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mDesc.mDrawInfo.mTexture = mState->mpParser->GetResourceInstance(1, a[0]);
+        mState->mDesc.mDrawInfo.mResourceID = mState->mpParser->ResourceIDFromName(kFXMaterialResource, a[0]);
 
     const char* const* p = args.OptionArguments("overrideSet", 1);
     if (p != 0)
@@ -2215,7 +2196,7 @@ void cParticleMaterialCommand::Execute(EA::ArgScript::cArguments& args)
     else
         mState->mDesc.mOverrideSet = 0;
 
-    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mDrawInfo.mTexture);
+    mState->mpParser->ParseDrawInfoOptions(&args, mParser, &mState->mDesc.mDrawInfo);
 }
 
 // @ 0x00aa45a0
@@ -2227,7 +2208,7 @@ void cParticleTextureCommand::Execute(EA::ArgScript::cArguments& args)
     int n;
     const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mDesc.mDrawInfo.mTexture = mState->mpParser->GetResourceInstance(0, a[0]);
+        mState->mDesc.mDrawInfo.mResourceID = mState->mpParser->ResourceIDFromName(kFXTextureResource, a[0]);
 
     const char* const* t = args.OptionArguments("tile", &n, 1, 2);
     if (t != 0) {
@@ -2238,7 +2219,7 @@ void cParticleTextureCommand::Execute(EA::ArgScript::cArguments& args)
             mState->mDesc.mTileY = 1;
     }
 
-    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mDrawInfo.mTexture);
+    mState->mpParser->ParseDrawInfoOptions(&args, mParser, &mState->mDesc.mDrawInfo);
 
     const char* const* p = args.OptionArguments("overrideSet", 1);
     if (p != 0)
@@ -2263,11 +2244,11 @@ void cParticleModelCommand::Execute(EA::ArgScript::cArguments& args)
     int n;
     const char* const* a = args.MainArguments(&n, 0, 1);
     if (n > 0)
-        mState->mDesc.mDrawInfo.mTexture = mState->mpParser->GetResourceInstance(2, a[0]);
+        mState->mDesc.mDrawInfo.mResourceID = mState->mpParser->ResourceIDFromName(kFXModelResource, a[0]);
 
     const char* const* p = args.OptionArguments("material", 1);
     if (p != 0) {
-        mState->mDesc.mDrawInfo.mMaterial = mState->mpParser->GetResourceInstance(1, p[0]);
+        mState->mDesc.mDrawInfo.mResourceID2 = mState->mpParser->ResourceIDFromName(kFXMaterialResource, p[0]);
         mState->mDesc.mDrawInfo.mDrawMode = 0xf;
     }
 
@@ -2278,7 +2259,7 @@ void cParticleModelCommand::Execute(EA::ArgScript::cArguments& args)
         mState->mDesc.mOverrideSet = 0;
 
     mState->mDesc.mDrawInfo.mDrawFlags |= 8;
-    mState->mpParser->ParseDrawInfoOptions(args, Parser(), &mState->mDesc.mDrawInfo.mTexture);
+    mState->mpParser->ParseDrawInfoOptions(&args, mParser, &mState->mDesc.mDrawInfo);
 }
 
 // @ 0x00aa47e0
@@ -2303,126 +2284,33 @@ void cParticleFramesCommand::Execute(EA::ArgScript::cArguments& args)
         mState->mDesc.mRandom = Parser()->ParseUInt(p[0]);
 }
 
-struct il2c_vc0_s00aa48e0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void s35(); virtual void s36(); virtual void s37();
-    virtual float s38(int);
-};
-struct il2c_vc1_s00aa48e0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void s35(); virtual void s36(); virtual void s37();
-    virtual float s38(int);
-};
-struct il2c_vc2_s00aa48e0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void s35(); virtual void s36(); virtual void s37();
-    virtual float s38(int);
-};
-struct il2c_vc3_s00aa48e0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void s35(); virtual void s36(); virtual void s37();
-    virtual float s38(int);
-};
-extern "C" unsigned char g_0145620c[];
-extern "C" unsigned char g_014581ec[];
-extern "C" unsigned char g_01458274[];
-extern "C" unsigned char g_01458284[];
-extern "C" unsigned char g_01458290[];
-struct C_008380b0_s00aa48e0 { int FUN_008380b0(unsigned int); };
 // @ 0x00aa48e0
 void cParticleSurfaceCommand::Execute(EA::ArgScript::cArguments& args)
 {
-    int t1006, t1007, t1008, t1011, t1012;
-    __int64 t5;
-    int t1014;
-    __int64 t6;
-    int t1016, t1017, t1018, t1019, t1022, t1023, t1024, t1027, t1031, t1033;
-    float t16;
-    int t1037, t1038, t1045, t1047;
-    float t23;
-    int t1051, t1052, t1055, t1060, t1062;
-    float t30;
-    int t1069, t1071;
-    float t33;
-    int t1075, t1076, t1079;
-    t1006 = (int)(this);
-    t1007 = (int)((int)&args);
-    t1008 = (int)((EA::ArgScript::cArguments*)(t1007))->MainArguments(1);
-    t1011 = *(int*)t1008;
-    t1012 = *(int*)&mState;
-    t5 = (__int64)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)t1012 + 632)))))->EffectsMapID((char const *)t1011);
-    t1017 = *(int*)&mState;
-    *(__int64*)((char*)t1017 + 504) = t5;
-    t1018 = (int)((int)&args);
-    t1019 = (int)((EA::ArgScript::cArguments*)((C_008380b0_s00aa48e0*)(t1018)))->HasFlag((char const *)g_01458274);
-    if ((unsigned char)(t1019) != (unsigned char)0) {
-        t1022 = *(int*)&mState;
-        *(int*)((char*)t1022 + 16) |= 32;
+    const char* const* argv = args.MainArguments(1);
+    mState->mDesc.mSurface = mState->mpParser->EffectsMapID(argv[0]);
+
+    if (args.HasFlag("pinToSurface"))
+        mState->mDesc.mFlags |= 0x20;
+
+    const char* const* option = args.OptionArguments("belowHeight", 1);
+    if (option != 0) {
+        mState->mDesc.mFlags |= 0x40;
+        mState->mDesc.mHeightRange[1] = Parser()->ParseFloat(option[0]);
     }
-    t1023 = (int)((int)&args);
-    t1024 = (int)((EA::ArgScript::cArguments*)(t1023))->OptionArguments((char const *)g_01458290, 1);
-    if (t1024 != 0) {
-        t1027 = *(int*)&mState;
-        *(int*)((char*)t1027 + 16) |= 64;
-        t1031 = *(int*)&mState;
-        t1033 = t1031 + 488;
-        t16 = (float)((il2c_vc0_s00aa48e0*)(((int)(mParser))))->s38((int)(((int)(*(int*)t1024))));
-        *(float*)t1033 = (float)(t16);
+    option = args.OptionArguments("aboveHeight", 1);
+    if (option != 0) {
+        mState->mDesc.mFlags |= 0x40;
+        mState->mDesc.mHeightRange[0] = Parser()->ParseFloat(option[0]);
     }
-    t1037 = (int)((int)&args);
-    t1038 = (int)((EA::ArgScript::cArguments*)(t1037))->OptionArguments((char const *)g_01458284, 1);
-    if (t1038 != 0) {
-        *(int*)((char*)(((int)(mState))) + 16) |= 64;
-        t1045 = *(int*)&mState;
-        t1047 = t1045 + 484;
-        t23 = (float)((il2c_vc1_s00aa48e0*)(((int)(mParser))))->s38((int)(((int)(*(int*)t1038))));
-        *(float*)t1047 = (float)(t23);
+    option = args.OptionArguments("heightRange", 2);
+    if (option != 0) {
+        mState->mDesc.mFlags |= 0x40;
+        mState->mDesc.mHeightRange[0] = Parser()->ParseFloat(option[0]);
+        mState->mDesc.mHeightRange[1] = Parser()->ParseFloat(option[1]);
     }
-    t1051 = (int)((int)&args);
-    t1052 = (int)((EA::ArgScript::cArguments*)(t1051))->OptionArguments((char const *)g_0145620c, 2);
-    t1055 = t1052;
-    if (t1055 != 0) {
-        *(int*)((char*)(((int)(mState))) + 16) |= 64;
-        t1060 = *(int*)&mState;
-        t1062 = t1060 + 484;
-        t30 = (float)((il2c_vc2_s00aa48e0*)(((int)(mParser))))->s38((int)(((int)(*(int*)t1055))));
-        *(float*)t1062 = (float)(t30);
-        t1069 = *(int*)&mState;
-        t1071 = t1069 + 488;
-        t33 = (float)((il2c_vc3_s00aa48e0*)(((int)(mParser))))->s38((int)(((int)(*(int*)((char*)t1055 + 4)))));
-        *(float*)t1071 = (float)(t33);
-    }
-    t1075 = (int)((int)&args);
-    t1076 = (int)((EA::ArgScript::cArguments*)((C_008380b0_s00aa48e0*)(t1075)))->HasFlag((char const *)g_014581ec);
-    if ((unsigned char)(t1076) != (unsigned char)0) {
-        t1079 = *(int*)&mState;
-        *(int*)((char*)t1079 + 16) |= 128;
-    }
-    return;
+    if (args.HasFlag("density"))
+        mState->mDesc.mFlags |= 0x80;
 }
 
 // @ 0x00aa4a10
@@ -3010,7 +2898,6 @@ template <class T> struct SpVector {
 void FUN_004aa350(int n, int vec);
 void FUN_004afc80(int n);
 void FUN_007ecc30(uint32_t scale, int vec);
-struct DescInstaller { void InstallA(const char* name, int index, int arg); };
 uint32_t g_descKeep1 = 0xff1e599d;   // 0x01679394
 uint32_t g_descKeep2 = 0xff1a579e;   // 0x01679398
 void FUN_006f50f0(void*);
@@ -3459,8 +3346,8 @@ inline ParticleFlags operator&(const ParticleFlags& a, const ParticleFlags& b) {
 // The particles command while its block is parsed.
 struct ParticlesCommandState {
   uint8_t              mPad000[0x30];
-  DescInstaller*       mpCollection;          // +0x030
-  int                  mComponentType;        // +0x034
+  EA::Swarm::cEffectsParser* mState;          // +0x030
+  tFXComponentType     mComponentType;        // +0x034
   uint8_t              mPad038[0x08];
   ParticlesDescription mDesc;                 // +0x040
   uint8_t              mPad2b0[0x08];
@@ -3485,7 +3372,7 @@ void cCommand::BuildDescription(bool force)
     }
     ParticlesDescription* desc = (ParticlesDescription*)operator new[](0x270, "Swarm/ParticlesDescription", 0, 0, 0, 0);
     desc = ::new (desc) ParticlesDescription(self->mDesc);
-    self->mpCollection->InstallA(self->mNameBegin, self->mComponentType, (int)desc);
+    self->mState->AddComponentDescription(self->mNameBegin, self->mComponentType, &reinterpret_cast<EA::Swarm::cDescription&>(*desc));
   }
   if (self->mNameBegin != self->mNameEnd) {
     *self->mNameBegin = 0;
@@ -3847,9 +3734,9 @@ void cParticleEffectCommand::Execute(EA::ArgScript::cArguments& args)
     mPathFlagB = 0;
 
     if (count > 1) {
-        cParticlesDescription* inherited = mState->GetInheritedDescription(mainArgs, count, mUserData);
+        EA::Swarm::cDescription* inherited = mState->GetInheritedDescription(mainArgs, count, mComponentType);
         if (inherited != 0)
-            mChildState.mDesc = *inherited;
+            mChildState.mDesc = static_cast<const cParticlesDescription&>(*inherited);
     }
 
     EA::ArgScript::RetailParser(mParser)->StartBlock(this);

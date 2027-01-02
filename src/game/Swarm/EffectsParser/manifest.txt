@@ -1,10 +1,10 @@
 # source  symbol  va  flags
-../src/game/Swarm/EffectsParser.cpp  ?InstallA@DescInstaller@@QAEXPBDHH@Z  00a6f9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsParser.cpp  ?GetInheritedDescription@cEffectsParser_s535880@Swarm@EA@@QAEHHHPAX@Z  00a6f090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsParser.cpp  ?GetInheritedB@cEffectsParser_s535880@Swarm@EA@@QAEHHHPAX@Z  00a6f0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsParser.cpp  ?AddAnonDescription@cEffectsParser_s00a6_f110__g7@@QAEXPAVcArguments@ArgScript@EA@@HH_N@Z  00a6fd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsParser.cpp  ?AddDescription@cEffectsParser_s00a6_f110__g7@@QAEXPAVcArguments@ArgScript@EA@@PBDH_N@Z  00a6fc30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsParser.cpp  ?InstallB@DescInstaller@@QAEXPBDHH@Z  00a6fa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/Swarm/EffectsParser.cpp  ?ParseDrawInfoOptions@cEffectsParser_s535880@Swarm@EA@@QAEXPAVcArguments@ArgScript@3@PAXPAUDrawInfoTarget@23@@Z  00a6ed80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/Swarm/EffectsParser.cpp  ?FindOrInsert@HashTable@@QAEPAPAXPBUEString_s00a6_f110__g7@@@Z  00a6f930  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/Swarm/EffectsParser.cpp  ?ParseDescRecOptions@cEffectsParser@@QAEXPAVcArguments@ArgScript@EA@@PAUDescRec@@@Z  00a6f110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?AddComponentDescription@cEffectsParser@Swarm@EA@@QAEXPBDW4tFXComponentType@@PAVcDescription@23@@Z  00a6f9c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?GetInheritedDescription@cEffectsParser@Swarm@EA@@QAEPAVcDescription@23@PBQBDHW4tFXComponentType@@@Z  00a6f090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?GetInheritedDescription@cEffectsParser@Swarm@EA@@QAEPAVcDescription@23@PBQBDHW4tFXAuxiliaryType@@@Z  00a6f0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?AddAnonDescription@cEffectsParser@Swarm@EA@@QAEXPAVcArguments@ArgScript@3@W4tFXComponentType@@PAVcDescription@23@_N@Z  00a6fd40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?AddDescription@cEffectsParser@Swarm@EA@@QAEXPAVcArguments@ArgScript@3@PBDW4tFXComponentType@@_N@Z  00a6fc30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?AddAuxDescription@cEffectsParser@Swarm@EA@@QAEXPBDW4tFXAuxiliaryType@@PAVcDescription@23@@Z  00a6fa50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?ParseDrawInfoOptions@cEffectsParser@Swarm@EA@@QAEXPAVcArguments@ArgScript@3@PAVcIParser@53@PAUcDrawInfo@cIRenderer@23@@Z  00a6ed80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ??A?$hash_map@V?$basic_string@DVallocator@eastl@@@eastl@@HU?$hash@V?$basic_string@DVallocator@eastl@@@eastl@@@2@U?$equal_to@V?$basic_string@DVallocator@eastl@@@eastl@@@2@Vallocator@2@$0A@@eastl@@QAEAAHABV?$basic_string@DVallocator@eastl@@@1@@Z  00a6f930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/EffectsParser.cpp  ?ParseDescRecOptions@cEffectsParser@Swarm@EA@@QAEXPAVcArguments@ArgScript@3@AAUcDescriptionRec@cVisualEffectDescription@23@@Z  00a6f110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

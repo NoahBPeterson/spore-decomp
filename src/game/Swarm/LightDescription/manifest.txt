@@ -16,3 +16,4 @@
 ../src/game/Swarm/LightDescription.cpp  ?OnEndBlock@cLightEffectCommand@@UAEX_N@Z  00a98fd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/LightDescription.cpp  ?ReadLightDescription@@YAXPAVIStream@IO@EA@@HPAVcLightDescription@Swarm@3@@Z  00a99040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/LightDescription.cpp  ?CreateLightDescription@@YAPAVcLightDescription@Swarm@EA@@PAVIStream@IO@3@H@Z  00a990d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/LightDescription.cpp  ?Execute@cLightGroupCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a98570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

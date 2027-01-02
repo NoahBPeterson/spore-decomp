@@ -1,203 +1,66 @@
-// src/game/Swarm/_at_00a60000.cpp -- migrated from slice(s) s00a6dfc0 by tools/migrate/rewrite.py
-// Object file: Swarm/_at_00a60000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
-// canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
+// src/game/Swarm/_at_00a60000.cpp -- two functions of Swarm/EffectsParser.obj: the constructor of an effect's description
+// record, and eastl::vector<Vector3>'s DoInsertValues.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "EA/ArgScript/cArguments.h"
+#include "EA/Swarm/cTransform.h"
+#include "EA/Swarm/cVisualEffectDescription.h"
 #include "rw/math/fpu/VectorTemplates.h"
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* v00898b80(void* out, void* a, void* b, void* c, void* d);  // 0x898b80 uninitialized_copy
 extern "C" void* v00abced0(void* a, void* b, void* c);                      // 0xabced0 copy_backward
 extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0xa177f0 fill
-extern "C" void* v007e2ea0(void* out, void* ht);                            // 0x7e2ea0 hashtable find
-extern "C" void  v00a6e570(void* out, void* node, void* key, int side);     // 0xa6e570 map insert-node
 extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
 extern const char  kEaAllocFile[];  // 0x13ebb38 EASTL allocator.h
-extern const float kOne;            // 0x1485720 1.0f
-extern const float gFloatA;         // 0x1676a0c
-extern const float gFloatB;         // 0x1676a10
-extern const float gFloatC;         // 0x1676a14
-#include <string.h>
-namespace eastl { int Compare(char const*, char const*, unsigned int); }  // 0x005f7870
 void operator delete[](void*);  // 0x00f47380
-struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
-    BasicString* assign(char const*, char const*);  // 0x00454cb0
-};
 namespace rw { namespace audio { namespace core { struct PlugInConfig; } } }
 rw::audio::core::PlugInConfig* CopyPlugInConfigs(rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig const*, rw::audio::core::PlugInConfig*);  // 0x00a11310
-namespace eastl { struct rbtree_node_base; }
-namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
-struct StringSlice;
-extern "C" bool CompareStringSlices(StringSlice const*, StringSlice const*) throw(...);  // 0x00812210
 struct Float3;
 extern "C" void FillFloat3N(Float3*, unsigned int, Float3 const*) throw(...);  // 0x006e5760
-namespace eastl { struct string8_s0084_0250; }
-extern "C" void MakeCaseInsensitive_008409b0(eastl::string8_s0084_0250*) throw(...);  // 0x008409b0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
-// ---- items of slice s00a6dfc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* v00898b80(void* out, void* a, void* b, void* c, void* d);  // 0x898b80 uninitialized_copy
-extern "C" void* v00abced0(void* a, void* b, void* c);                      // 0xabced0 copy_backward
-extern "C" void* v00a177f0(void* a, void* b, const void* v);                // 0xa177f0 fill
-extern "C" void* v007e2ea0(void* out, void* ht);                            // 0x7e2ea0 hashtable find
-extern "C" void  v00a6e570(void* out, void* node, void* key, int side);     // 0xa6e570 map insert-node
-extern const char  kEaStlName[];    // 0x13f2150 "EASTL"
-extern const char  kEaAllocFile[];  // 0x13ebb38 EASTL allocator.h
 extern const float kOne;            // 0x1485720 1.0f
-extern const float gFloatA;         // 0x1676a0c
-extern const float gFloatB;         // 0x1676a10
-extern const float gFloatC;         // 0x1676a14
-namespace EA {
-namespace Swarm {
-struct EString {
-    char* mpBegin;      // +0x00
-    char* mpEnd;        // +0x04
-    char* mpCapacity;   // +0x08
-    void* mpAlloc;      // +0x0c
-};
-}
-}
-namespace EA {
-namespace Swarm {
-struct DrawInfoTarget;
-}
-}
-namespace EA {
-namespace Swarm {
-class cEffectsParser { public:
-    char      _pad00[0x10];
-    unsigned  mFlags;               // +0x10
-    char      _pad14[0x0c];
-    void*     mpColl;               // +0x20
-    char      _pad24[0x20];
-    int       m44;                  // +0x44
-    char      _pad48[0x30];
-    int       m78;                  // +0x78
-    char      _pad7c[0x10];
-    void*     mpSaveColl;           // +0x8c
-    char      _pad90[0x28];
-    char      mEditors[0x13 * 0x20]; // +0xb8
-    char      mName[0x10];          // +0x3c4
-
-    long long EffectsMapID(const char* s);                          // 00a6e600
-    int MapFindA(const char* s);                                    // 00a6eaf0
-    int MapFindB(const char* s, int idx);                           // 00a6eb60
-    long long MapFindC(const char* s, int idx);                     // 00a6ebd0
-    long long LookupRes(int idx, const char* s);                    // 00a6ec40
-    void      ParseDrawInfoOptions(void* args, void* obj, DrawInfoTarget* t); // 00a6ed80
-    int       GetInheritedA(int a, int depth, void* c);             // 00a6f090
-    int       GetInheritedB(int a, int depth, void* c);             // 00a6f0d0
-};
-}
-}
-namespace EA {
-namespace Swarm {
-struct DrawInfoTarget {
-    int      m00;               // +0x00
-    int      m04;               // +0x04
-    char     m08;               // +0x08
-    char     mType;             // +0x09 (0xf = text; else decal)
-    char     mFlags;            // +0x0a
-    char     mBuffer;           // +0x0b
-    short    mLayer;            // +0x0c
-    char     _pad0e[2];
-    float    mSortOffset;       // +0x10
-    char     _pad14[4];
-    unsigned mResA;             // +0x18
-    unsigned mResB;             // +0x1c
-};
-}
-}
-namespace EA {
-namespace Swarm {
-extern const rw::math::fpu::Matrix33Template<float, 0> gMatIdent = {};   // 0x1676ab8 identity matrix block
-}
-}
-namespace EA {
-namespace Swarm {
-struct VecBase {
-    char*  mpBegin;         // +0x00
-    char*  mpEnd;           // +0x04
-    char*  mpCapacity;      // +0x08
-    char*  Append(void* first, void* last);          // 0xa6d8c0
-    void   FixTail(char* p);                         // 0x7e2be0
-};
-}
-}
-namespace EA {
-namespace Swarm {
-class cEffectsManager { public:
-    char      _pad00[0x2c];
-    void**    mpCollBegin;          // +0x2c (vector of ICollection*)
-    void**    mpCollEnd;            // +0x30
-    void**    mpCollCapacity;       // +0x34
-    char      _pad38[0x224 - 0x38];
-    void*     mpHashF0;             // +0x224
-    void**    mpBuckets;            // +0x228 (HashTable.mpBucketArray)
-    int       mnBucketCount;        // +0x22c
-    int       mnElementCount;       // +0x230
-    void      FUN_00a6dfc0(void* vec);      // 00a6dfc0
-    bool      FUN_00a6e050(void* p);        // 00a6e050
-    void      FUN_00a6e320(VecBase* vec, void* b, void* c);  // 00a6e320
-    void      FUN_00a6e3e0(VecBase* vec, void* b);           // 00a6e3e0
-    void*     FUN_00a6e4b0();                                // 00a6e4b0
-};
-}
-}
-// ---- items of slice s00a6dfc0 end
-
-namespace EA { namespace Swarm {
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
-struct Vec_e4b0 { float x, y, z; Vec_e4b0() {} Vec_e4b0(const Vec_e4b0& o) : x(o.x), y(o.y), z(o.z) {} void operator=(const Vec_e4b0& o) { x = o.x; y = o.y; z = o.z; } };
-extern const Vec_e4b0 kZero_e4b0;             // 0x01676a0c
-struct Transform_e4b0 {
-    uint16_t mFlags; uint16_t mRevision; Vec_e4b0 mPos; float mScale; rw::math::fpu::Matrix33Template<float, 0> mRot;
-    Transform_e4b0() : mFlags(0), mRevision(0), mPos(kZero_e4b0), mScale(kOne) { mRot.Assign(gMatIdent); }
-};
-struct Half2_e4b0 { uint16_t a; uint16_t b;  };
-struct Instance_e4b0 {
-    int m00; int m04; Transform_e4b0 mTransform; bool m40, m41; int m44, m48, m4c, m50, m54;
-    float m58, m5c, m60, m64, m68, m6c; int m70, m74; uint16_t m78, m7a; float m7c; int m80;
-    Instance_e4b0();
-};
+
+namespace EA { namespace Swarm {
+extern const Vector3 kZero_e4b0;             // 0x01676a0c
+extern const Matrix3 gMatIdent = {};         // 0x1676ab8 identity matrix block
+
+inline cTransform::cTransform() : mFlags(0), mModificationCount(0)
+{
+    mTranslation.x = kZero_e4b0.x; mTranslation.y = kZero_e4b0.y; mTranslation.z = kZero_e4b0.z;
+    mScale = kOne;
+    mRotation.Assign(gMatIdent);
+}
 
 // @ 0x00a6e4b0
-Instance_e4b0::Instance_e4b0()
-    : m00(0x40), m04(0)
+cVisualEffectDescription::cDescriptionRec::cDescriptionRec()
+    : mCmptType(kMaxFXComponentTypes), mFlags(0)
 {
     const float one = kOne;
-    m40 = false;
-    m41 = false;
-    m44 = 0;
-    m48 = 0;
-    m4c = 0;
+    mLODBegin = 0;
+    mLODEnd = 0;
+    mLODScales.mpBegin = 0;
+    mLODScales.mpEnd = 0;
+    mLODScales.mpCapacity = 0;
     _ReadWriteBarrier();
-    m70 = 0;
-    m74 = 0;
-    m58 = one;
-    m5c = one;
-    m60 = one;
-    m64 = one;
-    m68 = one;
-    m6c = one;
-    m78 = 0;
-    m7a = 0;
-    m7c = one;
-    m80 = -1;
+    mAppFlags = 0;
+    mAppFlagsMask = 0;
+    mEmitScaleBegin = one;
+    mEmitScaleEnd = one;
+    mSizeScaleBegin = one;
+    mSizeScaleEnd = one;
+    mAlphaScaleBegin = one;
+    mAlphaScaleEnd = one;
+    mSelectionGroup = 0;
+    mSelectionChance = 0;
+    mTimeScale = one;
+    mDescIndex = -1;
 }
-}}  // namespace EA::Swarm
-
-namespace EA { namespace Swarm {
-// An eastl::map<string, T> tree: the anchor node starts at +0x04, the node count follows it.
-struct StringMapTree {
-    void __thiscall FUN_00a6e6e0(void* out, int* key, int unused);                        // 0x00a6e6e0
-    void __thiscall InsertNode(void* out, void* node, void* key, int side);                // 0x00a6e570
-};
-}}  // namespace EA::Swarm
-
-namespace EA { namespace Swarm {
 }}  // namespace EA::Swarm
 
 // @ 0x00a6e7e0
@@ -257,70 +120,4 @@ void __thiscall Vec12::FUN_00a6e7e0(char* dst, unsigned count, void* val)
     *(char**)(esiSelf + 4) = fin;
     *(char**)(esiSelf + 8) = (char*)newBuf + cap2 * 0xc;
 }
-}}  // namespace EA::Swarm
-
-// Rec84: the 0x84-byte description record whose out-of-line copy constructor is 0x00a6a2f0.
-// Only the constructor is declared here: uninitialized_copy_ptr calls it, it is not inlined.
-struct M33_s00a6a2f0 { float m[9]; M33_s00a6a2f0(const M33_s00a6a2f0& o); };   // 0x24
-struct Slot20_s00a6a2f0 {                                                       // 0x14
-    int* b; int* e; int* cap;
-    unsigned d10; unsigned d14;
-    Slot20_s00a6a2f0(const Slot20_s00a6a2f0& o);   // 0x00a3d5b0
-};
-struct Rec84 {                                                                  // 0x84
-    int i00, i04;
-    uint16_t w08; int16_t w0a;
-    float f0c, f10, f14, f18;
-    M33_s00a6a2f0 mMat;                 // +0x1c
-    uint8_t c40, c41;
-    Slot20_s00a6a2f0 mSlot;             // +0x44
-    float f58, f5c, f60, f64, f68, f6c;
-    int i70, i74;
-    int16_t w78; uint16_t w7a;
-    float f7c;
-    int i80;
-    Rec84(const Rec84& o);              // 0x00a6a2f0
-};
-
-inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
-#include "eastl/memory.h"
-
-// eastl::hash_map<string, int> of effect names (node value at +0x10)
-struct EffectNameNode {
-    uint8_t mKey[0x10];
-    int     mValue;     // +0x10
-};
-struct EffectNameMap {
-    uint32_t         mHash;              // +0x00
-    EffectNameNode** mpBucketArray;      // +0x04
-    uint32_t         mnBucketCount;      // +0x08
-    struct iterator {
-        EffectNameNode*  mpNode;
-        EffectNameNode** mpBucket;
-        iterator() {}
-    };
-    iterator find(const EA::Swarm::EString& key);   // 0x007e2ea0
-};
-
-namespace EA { namespace Swarm {
-}}  // namespace EA::Swarm
-
-struct EffectNameNode_00a6eb60 {
-    uint8_t mKey[0x10];
-    int     mValue;     // +0x10
-};
-struct EffectNameMap_00a6eb60 {
-    uint32_t                  mHash;             // +0x00
-    EffectNameNode_00a6eb60** mpBucketArray;     // +0x04
-    uint32_t                  mnBucketCount;     // +0x08
-    uint32_t                  mPad0c[5];         // +0x0c .. +0x1f
-    struct iterator {
-        EffectNameNode_00a6eb60*  mpNode;
-        EffectNameNode_00a6eb60** mpBucket;
-        iterator() {}
-    };
-    iterator find(const EA::Swarm::EString& key); // 0x007e2ea0
-};
-
-namespace EA { namespace Swarm {
 }}  // namespace EA::Swarm

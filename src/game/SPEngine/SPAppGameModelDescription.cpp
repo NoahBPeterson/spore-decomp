@@ -12,12 +12,14 @@
 #include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/IO/IStream.h"
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Swarm/cEffectParams.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
@@ -36,14 +38,6 @@ struct V_006a40a0 {  // defined in SPEngine/MoreSmallFunctions.cpp
 struct Vec8 {  // defined in SPEngine/_at_007cf310_b.cpp
     void resize(unsigned int);  // 0x007cf630
 };
-struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
-    void InstallA(char const*, int, int);  // 0x00a6f9c0
-};
-namespace EA { namespace ArgScript { class cArguments; } }
-struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
-    void AddAnonDescription(EA::ArgScript::cArguments*, int, int, bool);  // 0x00a6fd40
-    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
-};
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
@@ -51,18 +45,6 @@ namespace eastl { struct rbtree_node_base; }
 struct MatX {  // defined in SPEngine/_at_006b0000.cpp
     void Rotate(float);  // 0x006b9050
 };
-namespace EA { namespace Swarm {
-struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
-};
-struct cEffectsParser : cEffectsParser_s535880 {  // defined in Swarm/_at_00a60000.cpp
-    int FindComponent(char const*, int);  // 0x00a6eb60
-    int MapFindC(char const*, int);  // 0x00a6ebd0
-    void* GetInheritedA(char const* const* av, int count, int which)  // 0x00a6f090
-    {
-        return (void*)GetInheritedDescription((int)av, count, (void*)which);
-    }
-}; } }
 struct T_007d0b80 {  // the tree copy assignment, defined in SPEngine/MoreSmallFunctions.cpp
     T_007d0b80& operator=(const T_007d0b80&);  // 0x007d0b80
 };
@@ -395,7 +377,7 @@ struct ObjV {
 struct GameModelState : EA::ArgScript::cState {
     enum { kStateID = 0x30bac64 };
     cGameModelDescription mDesc;  // +0x04
-    ::EA::Swarm::cEffectsParser* mKernelParser; // +0x90
+    EA::Swarm::cEffectsParser* mKernelParser;   // +0x90
     GameModelState() : EA::ArgScript::cState(kStateID), mKernelParser(0) {}
     GameModelState& operator=(const GameModelState& x)
     {
@@ -410,13 +392,9 @@ struct ModelCommandBase : cCommandBase {
     GameModelState* mState;       // +0x0c
 };
 
-enum { kGameModelComponent = 0x25 };
-struct cGroupGameModelCommand {
-    void* mVtbl;
-    ArgParser* mParser;
-    int mRefCount;
-    cEffectsParser_s00a6_f110__g7* mpEffectsParser;
-    void Execute(cArguments* args);
+// "gameModel" inside an effect
+struct cGroupGameModelCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, cCommandBase> {
+    virtual void Execute(cArguments* args);
 };
 struct DeletableDescription { virtual ~DeletableDescription(); };   // the description's vtable: slot 0 is its deleting destructor
 struct DescriptionRef {   // counted pointer to a new model description
@@ -481,9 +459,8 @@ struct cGameModelSplitCommand : ModelCommandBase {
     void Execute(cArguments& args);
 };
 
-struct cGameModelEffectCommand : EA::ArgScript::cBlockCommandBase {   // vtable 0x01411f48
+struct cGameModelEffectCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cBlockCommandBase> {   // vtable 0x01411f48
     cGameModelEffectCommand();    // 0x007d18c0
-    void* mField30;               // +0x30
     GameModelState mGameModelState; // +0x34
     eastl::cleared_string8 mDescName; // +0xc8
     virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x007d1f20
@@ -1233,7 +1210,7 @@ void cGroupGameModelCommand::Execute(cArguments* args)
 
             a = args->OptionArguments("color", 1);
             if (a != 0)
-                *(ColorTriple*)&desc->mCX = mParser->ParseRGB(a[0]);
+                reinterpret_cast<Vector3&>(desc->mCX) = mParser->ParseRGB(a[0]);
 
             a = args->OptionArguments("alpha", 1);
             if (a != 0)
@@ -1261,12 +1238,12 @@ void cGroupGameModelCommand::Execute(cArguments* args)
                 desc->mFlags |= 4;
             }
 
-            mpEffectsParser->AddAnonDescription(args, kGameModelComponent, (int)desc.mpObject, false);
+            mState->AddAnonDescription(args, kSPCmptGameModel, &reinterpret_cast<EA::Swarm::cDescription&>(*desc.mpObject), false);
             return;
         }
         throw EA::ArgScript::cError("Need at least -name for anonymous modelEffect");
     }
-    mpEffectsParser->AddDescription(args, argv[0], kGameModelComponent, false);
+    mState->AddDescription(args, argv[0], kSPCmptGameModel, false);
 }
 
 // @ 0x007d18c0
@@ -1386,7 +1363,7 @@ void cGameModelWorldCommand::Execute(cArguments& args)
 // @ 0x007d1f20
 void cGameModelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mField30 = state ? (char*)state - 0xc : 0;
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
     SetChildState(&mGameModelState);
     RegisterCommand(g_cmdName, new ("ArgScript/GameModelName", 0, 0, 0, 0) cGameModelNameCommand());
@@ -1438,7 +1415,7 @@ void cGameModelSplitterCommand::Execute(cArguments& args)
     int v_l16[4];
     int t1004 = (int)this;
     int t1006 = (int)((EA::ArgScript::cArguments*)((int)((int)&args)))->MainArguments(3);
-    int t1013 = (int)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)mState + 144)))))->MapFindC((char const *)(((int)(*(int*)t1006))), 16);
+    int t1013 = mState->mKernelParser->GetAuxDescriptionIndex((char const *)(((int)(*(int*)t1006))), kSPAuxSplitModelKernel);
     (v_l16[0]) = t1013;
     if (t1013 < 0) {
         ErrorStringCtor((unsigned int)(((int)((int)&v_l16))), g_014121fc, (unsigned int)(((int)(*(int*)t1006))));
@@ -1871,14 +1848,12 @@ template <> void ModelVec<SplitCtrl>::DoInsertValues(SplitCtrl* pos, unsigned n,
         (SplitInsertTemp_007d2c70*)pos, n, *(const SplitInsertTemp_007d2c70*)&value);
 }
 
-struct GMDescInstaller { };  // 0x00a6f9c0
-
 // @ 0x007d2ee0
 void cGameModelEffectCommand::OnEndBlock(bool failed)
 {
     if (!failed) {
         cGameModelDescription* s = new ("Swarm", 0, 0, 0, 0) cGameModelDescription(&mGameModelState.mDesc);
-        ((::DescInstaller*)mField30)->InstallA(mDescName.mpBegin, 0x25, (int)(s));
+        mState->AddComponentDescription(mDescName.mpBegin, kSPCmptGameModel, &reinterpret_cast<EA::Swarm::cDescription&>(*s));
     }
     if (mDescName.mpBegin != mDescName.mpEnd) {
         *mDescName.mpBegin = 0;
@@ -2172,7 +2147,7 @@ void cGameModelSplitCommand::Execute(cArguments& args)
     case 1:
         if (count < 3)
             throw EA::ArgScript::cError("Either meta particle or at least one split index unspecified");
-        txf.mCount = ((EA::Swarm::cEffectsParser*)mState->mKernelParser)->FindComponent(av[1], 2);
+        txf.mCount = mState->mKernelParser->GetComponentDescriptionIndex(av[1], kFXCmptMetaParticles);
         if (txf.mCount < 0)
             throw EA::ArgScript::cError("Unknown meta particle: %s", av[1]);
         for (i = 2; i < count; ++i) {
@@ -2249,11 +2224,11 @@ void cGameModelEffectCommand::Execute(cArguments* args)
     mDescName.assign(s, s + strlen(s));
 
     mGameModelState = GameModelState();
-    mGameModelState.mKernelParser = (::EA::Swarm::cEffectsParser*)mField30;
+    mGameModelState.mKernelParser = mState;
     if (count > 1) {
-        cGameModelDescription* inh = (cGameModelDescription*)((::EA::Swarm::cEffectsParser*)mField30)->GetInheritedA(av, count, 0x25);
+        EA::Swarm::cDescription* inh = mState->GetInheritedDescription(av, count, kSPCmptGameModel);
         if (inh)
-            mGameModelState.mDesc.Assign(inh);
+            mGameModelState.mDesc.Assign(&reinterpret_cast<cGameModelDescription&>(*inh));
     }
     ((ArgParser*)mParser)->StartBlock(this);
 }
