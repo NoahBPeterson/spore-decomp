@@ -86,6 +86,7 @@ extern float g_f168df30;         // 0x0168df30
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/string.h"
 #include "SP/cInteractionAgent.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x0059c190
 namespace ba5650 { struct cEmpire; void* FUN_00ba5bc0(cEmpire* empire, int n); }  // 0x00ba5bc0
@@ -186,7 +187,6 @@ using SP::cVarListSerializer;
 // ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" uint32_t __cdecl FUN_00ac8730(void* p) throw(...);              // 0x00ac8730
 struct C_00baf630 { void FUN_00baf630(int, void*); };           // 0x00baf630
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);  // 0x00bba790
 // eastl::vector as the empire and star records hold it
 template <class T> struct RecordVector_s00c35810 {
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -759,13 +759,13 @@ bool cEmpire::Remove(void* planet)
     if (mEmpireId == SP::GetPlayerEmpireID())
         ((BgSimMgr*)DAT_016dda8c)->RemovePlayerColony(planet);
 
-    void* const star = (void*)((SP::cPlanetRecord*)planet)->GetStarRecord();
+    SP::cStarRecord* const star = ((SP::cPlanetRecord*)planet)->GetStarRecord();
     void* otherPlanet = 0;
-    const RecordVector_s00c35810<void*>& planets = *((RecordVector_s00c35810<void*>* (__thiscall*)(void*))FUN_00bba790)(star);
+    const SP::PlanetRecords& planets = star->GetPlanetRecords();
     const int planetCount = planets.size();
     for (int i = 0; i < planetCount; ++i)
     {
-        void* const candidate = planets[i];
+        SP::cPlanetRecord* const candidate = planets[i];
         if (candidate != planet && candidate != 0 && SP::HasColony(candidate, this, 0))
         {
             otherPlanet = candidate;

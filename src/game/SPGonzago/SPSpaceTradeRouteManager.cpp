@@ -14,6 +14,7 @@
 #include "EA/ResourceMan/Record.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cStarRecord.h"
 #include <math.h>
 #include <stddef.h>
@@ -47,7 +48,6 @@ struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v);  // 0x00436ce0
 extern "C" void FUN_00ac88f0();  // 0x00ac88f0
 extern "C" int __fastcall FUN_00ba6d80(char* self, int edx_unused, int a4);  // 0x00ba6d80
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);  // 0x00bba790
 struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int id); };  // 0x00ba9370
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };  // 0x00ce6950
 namespace n00bb59b0 {
@@ -100,20 +100,13 @@ struct cStarRecord_s01038410 {
     uint32_t mKey;                                    // +0x70
     uint32_t GetPoliticalID();                        // 0xb1fdb0
     const Vector3_s01038410& GetPosition();            // 0x5c65e0
-    struct CommEntry {
-        int GetType();                                // 0xb8dab0
-        int GetCommContext()                          // 0xce6950
-        {
-            return (int)((cStarRecordRef_s00ce_6950*)this)->GetCommContext();
-        }
-    };
-    struct CommVector { CommEntry** mpBegin; CommEntry** mpEnd; };
-    CommVector& GetCommEntries()                      // 0xbba790
-    {
-        return *((CommVector* (__thiscall*)(cStarRecord_s01038410*))&FUN_00bba790)(this);
-    }
+    const SP::PlanetRecords& GetPlanetRecords() { return ((SP::cStarRecord*)this)->GetPlanetRecords(); }
 };
 
+static __forceinline int PlanetCommContext(SP::cPlanetRecord* planet)
+{
+    return (int)((cStarRecordRef_s00ce_6950*)planet)->GetCommContext();
+}
 static __forceinline unsigned int GetStarKey(SP::cStarRecord* star)
 {
     return ((cStarRecord_s01038410*)star)->mKey;
@@ -992,11 +985,11 @@ void cSpaceTradeRouteManager_s01038410::Update(uint32_t deltaMS)
                     Mission* empire = starMgr->GetEmpire(other->GetPoliticalID());
                     ((cSpaceTokenTranslator_s01038410*)g_pTokenTranslator)->mpEmpire = empire;
                     int commContext = -1;
-                    cStarRecord_s01038410::CommVector& entries = other->GetCommEntries();
-                    int count = entries.mpEnd - entries.mpBegin;
+                    const SP::PlanetRecords& planets = other->GetPlanetRecords();
+                    int count = planets.size();
                     for (int i = 0; i < count; i++) {
-                        if (entries.mpBegin[i]->GetType() == 5)
-                            commContext = entries.mpBegin[i]->GetCommContext();
+                        if (planets[i]->GetTechLevel() == SP::kTechLevelSpace)
+                            commContext = PlanetCommContext(planets[i]);
                     }
                     ((cCommManager_s01038410*)::SP::GetCommManager())->ShowCommEvent(empire->mPoliticalID, other, commContext, 0x95bbbbfc, 0xdd33319c, 1, 0, 0);
                 }
