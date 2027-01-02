@@ -15,3 +15,5 @@
 ../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?ff_glyph_StrokeGlyph@@YAPAUGlyphClass@@PAU1@HHHH@Z  008cb070  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?BuildGlyphT2KS@@YAPAUGlyphClass@@PAUT2KSFont@@PAU1@HPAGPAFHH@Z  008cb7f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?GetGlyphStream@@YAPAUInputStream@@PAUT2KSFont@@HPAH@Z  008cb5e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?IsIntersection@@YAHFFFFFFFFPAF0@Z  008c9ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/t2kstrk1.cpp  ?lineJoin@@YAXPAUStrokeState_s008c_9e00@@HHHHHHHHHH@Z  008c9e00  /O2 /MD /Gy /TP /Isrc/game/include

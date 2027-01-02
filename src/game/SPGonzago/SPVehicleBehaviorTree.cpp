@@ -10924,7 +10924,7 @@ inline Vec3Template operator+(const Vec3Template& a, const Vec3Template& b)
     r.z = a.GetZ() + b.GetZ();
     return r;
 }
-inline Vec3Template operator*(const Vec3Template& v, float s)
+inline Vec3Template operator*(const Vec3Template& v, const float& s)
 {
     Vec3Template r;
     r.x = v.GetX() * s;
@@ -11086,74 +11086,189 @@ __declspec(noinline) bool __cdecl FUN_00dc8f30(cVehicle_s8f30* v, Vec3* pOut)
     return false;
 }
 
-// @ 0x00dc9770
-struct Raw3_s9770 { float x, y, z; };
-struct Waypoint_s9770 { Raw3_s9770 pos; float speed; int i10; float rest[9]; uint8_t flag; };
-struct WaypointVector_s9770 {
-  Waypoint_s9770* mpBegin; Waypoint_s9770* mpEnd; Waypoint_s9770* mpCapacity;
-  const Raw3_s9770* Back();
-  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-};
-struct cTarget_s9770 {
-  const Vector3& GetPosition();
-  void* IsType(const void* key);
-};
-struct cSpatial_s9770 {
-  const Vector3& GetPosition();
-  Vector3 GetVelocity();
-  float GetSpeed();
-  WaypointVector_s9770* GetPath();
-  void MoveTo(const Vector3& dst, float speed);
-};
-struct cVehicle_s9770 {
-  cSpatial_s9770 mLoco;
-  cGameData mGameData;
-  float mfSpeedRef;
-  __forceinline cTarget_s9770* GetTarget() { return (cTarget_s9770*)((::CStub*)this)->GetChaseTarget(); }
-  void SetStrafeDistance(float f);
-};
-struct cPlanetModel_s9770 { Raw3_s9770 ToSurface(const Raw3_s9770& p); };
-cPlanetModel_s9770* __cdecl PlanetModel();
-extern Raw3_s9770 __cdecl normalized_safe_s9770(const Raw3_s9770& v);
-namespace SP { namespace VehicleTree {
-bool AirAttack_Tick(cVehicle_s9770* self, int, int, int, int, int* pState)
+// ---- the air attack of 0x00dc9770
+extern "C" const float g_16a006c;   // 0x016a006c
+inline Vec3& operator/=(Vec3& v, float s)
 {
-  cTarget_s9770* target = self->GetTarget();
-  if (!target) { self->SetStrafeDistance(0.0f); *pState = 0; }
-  switch (*pState) {
-  case 0:
-    if (target) {
-      Vector3 tp = target->GetPosition();
-      const Vector3& sp = self->mLoco.GetPosition();
-      float dx = tp.x - sp.x, dy = tp.y - sp.y, dz = tp.z - sp.z;
-      float len = (float)sqrt(dx * dx + dy * dy + dz * dz);
-      float inv = 1.0f / len;
-      Vector3 away(tp.x - dx * inv * 120.0f, tp.y - dy * inv * 120.0f, tp.z - dz * inv * 120.0f);
-      self->mLoco.MoveTo(away, 1.0f);
-      *pState = 1;
-    }
-    break;
-  case 1:
-    if (self->mLoco.GetPath()->size() < 4) *pState = 2;
-    break;
-  case 2:
-    if (target) {
-      Vector3 me = self->mLoco.GetPosition();
-      Vector3 tp = target->GetPosition();
-      float dx = tp.x - me.x, dy = tp.y - me.y, dz = tp.z - me.z;
-      float len = (float)sqrt(dx * dx + dy * dy + dz * dz);
-      float inv = 1.0f / len;
-      Vector3 vel = self->mLoco.GetVelocity();
-      float dot = vel.z * (dz * inv) + vel.y * (dy * inv) + (dx * inv) * vel.x;
-      if (dot < 0.1f) self->mGameData.SetAttackTarget(0);
-      else self->mGameData.SetAttackTarget((::cGameData*)target->IsType(0));
-      if (len < 100.0f) self->SetStrafeDistance(self->mLoco.GetSpeed() * 0.5f);
-    }
-    break;
-  }
-  return true;
+    float inv = 1.0f / s;
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+    return v;
 }
-}}
+inline Vec3& operator*=(Vec3& v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+struct Waypoint {              // _at_00ac12f0_b.cpp
+    Vec3 mPosition;            // +0x00
+    float mSpeed;              // +0x0c
+    int mField10;              // +0x10
+    float mPad14[9];
+    bool mField38;             // +0x38
+    Waypoint(const Vec3& position, float speed = 1.0f, int field10 = 0, bool field38 = false) : mPosition(position), mSpeed(speed), mField10(field10), mField38(field38) {}
+    Waypoint(const Waypoint& other);                                   // 0x00ac1ff0
+};
+struct T3c;
+struct Vec3c { void DoInsertValue(T3c* position, const T3c& value); };   // _at_00ac0000.cpp, 0x00ac45e0
+struct cRoadTail;
+int* __fastcall FUN_00c423c0(cRoadTail* path);                         // SPLocomotiveObject.cpp, 0x00c423c0, the last waypoint
+namespace SP {
+// 0x00449c20. The body stands here so that cl sees that the address of its argument does not escape.
+inline __declspec(noinline) rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v)
+{
+    const float inverse = 1.0f / sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + 1e-8f);
+    out->x = v->x * inverse;
+    out->y = v->y * inverse;
+    out->z = v->z * inverse;
+    return out;
+}
+}
+namespace air_attack {
+struct cPath {                 // the waypoints the vehicle still has to fly to
+    Waypoint* mpBegin;
+    Waypoint* mpEnd;
+    Waypoint* mpCapacity;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoInsertValue(Waypoint* position, const Waypoint& value) { ((::Vec3c*)this)->DoInsertValue((::T3c*)position, (const ::T3c&)value); }
+    void push_back(const Waypoint& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) Waypoint(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+};
+struct cLocomotive {
+    PAD8_8F30 PAD1_8F30 PAD1_8F30 PAD1_8F30
+    virtual const Vec3& GetPosition();                 // +0x2c
+    PAD8_8F30 PAD1_8F30 PAD1_8F30 PAD1_8F30
+    virtual Vec3 GetVelocity();                        // +0x5c
+    PAD16_8F30 PAD8_8F30 PAD1_8F30 PAD1_8F30 PAD1_8F30
+    virtual float GetSpeed();                          // +0xcc
+    PAD4_8F30 PAD1_8F30
+    virtual void MoveTo(const Vec3& position, float speed);   // +0xe4
+    char mPad04[0x1e8 - 4];
+    float mSpeedScale;                                 // +0x1e8, +0x21c in the vehicle
+    char mPad1ec[0x4d4 - 0x1ec];
+    cPath* GetPath() { return (cPath*)((::Spatial*)this)->GetContext(); }
+    const Vec3& GetLastPathPosition() { return *(const Vec3*)::FUN_00c423c0((::cRoadTail*)((::Spatial*)this)->GetContext()); }
+    __forceinline void AddWaypoint(const Vec3& position) { GetPath()->push_back(Waypoint(position)); }
+};
+struct cTarget {
+    PAD8_8F30 PAD1_8F30 PAD1_8F30 PAD1_8F30
+    virtual const Vec3& GetPosition();                 // +0x2c
+    PAD16_8F30 PAD16_8F30 PAD1_8F30 PAD1_8F30
+    virtual void* AsInterface(unsigned type);          // +0xb8
+};
+struct cVehicleHead {
+    PAD1_8F30
+    char mPad04[0x30];
+};
+struct cVehicle : cVehicleHead, cLocomotive /* +0x34 */, ::SP::cCombatant /* +0x508 */ {
+    cTarget* GetTarget() { return (cTarget*)((::CStub*)this)->GetChaseTarget(); }
+    void SetStrafeDistance(float distance) { ((::CmdObj_s00c9_ee70*)this)->SetParam(distance); }
+    float GetModeRadius() { return ((::cVehicle*)this)->GetModeRadius(); }
+};
+inline Vec3 Cross(const Vec3Template& a, const Vec3Template& b)
+{
+    Vec3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3f;
+inline const Vec3& Normalize(Vec3* out, const Vec3& v) { return *(const Vec3*)::SP::normalized_safe((Vector3f*)out, (const Vector3f*)&v); }
+}  // namespace air_attack
+
+namespace SP { namespace VehicleTree {
+// An aircraft flies away from its target first, then makes strafing runs: each run gets three points on the planet's surface.
+// @ 0x00dc9770
+bool AirAttack_Tick(air_attack::cVehicle* self, int, int, int, int, int* pState)
+{
+    air_attack::cTarget* target = self->GetTarget();
+    if (!target) {
+        self->SetStrafeDistance(0.0f);
+        *pState = 0;
+    }
+
+    switch (*pState) {
+    case 0:   // fly away from the target
+        if (target) {
+            ::Vec3 targetPosition = target->GetPosition();
+            ::Vec3 offset = targetPosition - self->GetPosition();
+            offset /= Magnitude(offset);
+            ::Vec3 away = targetPosition - offset * 120.0f;
+            self->MoveTo(away, 1.0f);
+            *pState = 1;
+        }
+        break;
+
+    case 1:   // until only a few waypoints are left
+        if (self->GetPath()->size() < 4)
+            *pState = 2;
+        break;
+
+    case 2: {   // strafe: fire only while flying towards the target
+        ::Vec3 position = self->GetPosition();
+        ::Vec3 targetPosition = target->GetPosition();
+        ::Vec3 direction = targetPosition - position;
+        float distance = Magnitude(direction);
+        direction /= distance;
+        if (Dot(self->GetVelocity(), direction) < 0.1f)
+            self->FireAtTarget(0);
+        else {
+            ::SP::cCombatant* attackTarget = (::SP::cCombatant*)target->AsInterface((unsigned)g_013f94d4);
+            self->FireAtTarget(attackTarget);
+        }
+        if (distance < 100.0f)
+            self->SetStrafeDistance(self->GetSpeed() * 0.5f);
+
+        if (self->GetPath()->size() < 4) {
+            ::Vec3 last = self->GetLastPathPosition();
+            direction = targetPosition - last;
+            distance = Magnitude(direction);
+            direction *= 1.0f / distance;
+
+            // over the target
+            ::Vec3 spot = last + direction * distance;
+            spot = *(const ::Vec3*)&::SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(*(const ::cSPVector3*)&spot);
+            float radius = self->GetModeRadius();
+            spot = air_attack::Normalize(&::Vec3(), spot) * radius + spot;
+            self->AddWaypoint(spot);
+
+            // 2.1 seconds past it
+            const float speedScale = self->mSpeedScale;
+            spot = last + direction * (self->GetSpeed() * (1.0f / g_16a006c * (g_16a006c / speedScale)) * 2.1f + distance);
+            spot = *(const ::Vec3*)&::SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(*(const ::cSPVector3*)&spot);
+            radius = self->GetModeRadius();
+            spot = air_attack::Normalize(&::Vec3(), spot) * radius + spot;
+            self->AddWaypoint(spot);
+
+            // then off to a random side
+            ::Vec3 up;
+            air_attack::Normalize(&up, targetPosition);
+            ::Vec3 side = air_attack::Cross(up, direction);
+            if ((float)::SP::sMathRandom.RandomDoubleUniform() < 0.5f)
+                side *= -1.0f;
+            ::Vec3 toSide = direction * (float)::SP::sMathRandom.RandomDoubleUniform() + side;
+            side = air_attack::Normalize(&::Vec3(), toSide);
+            ::Vec3 sideSpot = side * 90.0f + targetPosition;
+            sideSpot = *(const ::Vec3*)&::SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(*(const ::cSPVector3*)&sideSpot);
+            radius = self->GetModeRadius();
+            sideSpot = air_attack::Normalize(&::Vec3(), sideSpot) * radius + sideSpot;
+            self->AddWaypoint(sideSpot);
+        }
+        break;
+    }
+    }
+    return true;
+}
+}}  // namespace SP::VehicleTree
 
 namespace port_dcd930 {
 #define PVS(n) virtual void pad##n();

@@ -28,7 +28,7 @@ void tsi_FreeFastMemBlocks(int);
 namespace s008cef90 { struct sfntClass; }
 namespace s008cef90 { int GetNumGlyphs_sfntClass(s008cef90::sfntClass *); }
 struct T2K;
-void T2K_RenderGlyphInternal(T2K *, int, unsigned int, char, char, unsigned char, unsigned int);
+void T2K_RenderGlyphInternal(T2K *, int, int, char, char, unsigned char, unsigned short);
 struct tsiScanConv;
 void tsi_DeleteScanConv(tsiScanConv*);  // 0x008c9a70
 struct T2KTTClass;
@@ -227,7 +227,7 @@ struct GlyphData {
     int colorPlaneCount;           // +0x0c
     int myGlyph;                   // +0x10
     unsigned char inlineContours[0x20]; // +0x14
-    char curveType;                // +0x34
+    unsigned char curveType;       // +0x34
     short contourCount;            // +0x36
     short pointCount;              // +0x38
     unsigned short* sp;            // +0x3c
@@ -377,24 +377,9 @@ void ApplyHints_FFT1HintClass(FFT1HintClass* hint, short n, short four, GlyphCla
 tsiScanConv* tsi_NewScanConv(tsiMemObject* mem, short contourCount, short* sp, short* ep, long* x, long* y, char* onCurve,
                              unsigned char greyScaleLevel, char curveType, char xDropOutControl, char yDropOutControl,
                              int smartDropout, int includeStubs, int maxError, int forceXEdges);                                          // 0x008c8c30
-inline ScanConv* tsi_NewScanConv(tsiMemObject* mem, unsigned short numContours, unsigned short* sp, short* ep,
-                                 int* xs, int* ys, unsigned char* onCurve, int greyScaleLevel, char curveType,
-                                 int doDropX, int doDropY, int doDropCtrl, int hintFallback,
-                                 int oneHalfFUnit, int scanMode)
-{
-    return (ScanConv*)tsi_NewScanConv(mem, (short)numContours, (short*)sp, ep, (long*)xs, (long*)ys, (char*)onCurve,
-                                      (unsigned char)greyScaleLevel, curveType, (char)doDropX, (char)doDropY, doDropCtrl,
-                                      hintFallback, oneHalfFUnit, scanMode);
-}
 typedef unsigned char* (*FF_GetCacheMemoryPtr)(void* theCache, long size);
 void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMemoryPtr funcptr, void* theCache,
               int bitRange255, unsigned char* remapBits, int emboldenDir);                                    // 0x008c9000
-inline void MakeBits(ScanConv* bmp, int doGridFit, int doFlip, int filterB, int filterA,
-                     int lcdMode, int lcdFilter, int subpixelMode)
-{
-    MakeBits((tsiScanConv*)bmp, (char)doGridFit, (char)doFlip, (FF_GetCacheMemoryPtr)filterB, (void*)filterA,
-             lcdMode, (unsigned char*)lcdFilter, subpixelMode);
-}
 
 // Raw-offset accessors used by the T2K top-level API (addresses below are the slice's).
 #define I32(p, o) (*(int*)((char*)(p) + (o)))
@@ -939,363 +924,340 @@ void T2K_PurgeMemory(T2K* t, int level, int* errOut)
     tsi_EmergencyShutDown(t->mem);
 }
 
-// @ 0x008c0760
-void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char yOffset, unsigned char greyScaleLevel, unsigned flags)
+// Font units to 26.6 pixels at the given size, rounded.
+static __forceinline int ScaleFUnits(int value, int ppem, short upem)
 {
-    unsigned short advX;
-    unsigned short advY[2];
-    SfntFont* sfnt;
-    GlyphData* g;
-    int pointCount;
-    int* pX;
-    int* pY;
-    int upemVal;
-    int invScaleY;
-    int doDropY = 0;
-    int doDropX = 0;
-    int hintFallback = 0;
-    int hasTtHints = 0;
-    unsigned hasT1Hints = 0;
-    unsigned hasPfrHints = 0;
-    unsigned useGridFit = flags & 0x80;
-    unsigned doDropCtrl = 1;
-    unsigned newFlags = flags;
+    return (value * ppem * 64 + (upem >> 1)) / upem;
+}
 
-    if (useGridFit != 0) {
-        SfntFont* curSfnt = t->font;
-        TTHeadTable* head = curSfnt->head;
-        if (head == 0 || ((1999 < head->unitsPerEmFlag && head->unitsPerEmFlag < 0x7d3) || (hasTtHints = 1, curSfnt->noHinting != 0))) {
-            hasTtHints = 0;
-        }
-        hasT1Hints = curSfnt->t1 != 0;
-        hasPfrHints = curSfnt->pfr != 0;
-        newFlags = flags & 0xfffe;
-        if (hasTtHints == 0) {
-            if (hasT1Hints != 0 || hasPfrHints != 0) {
-                hintFallback = 1;
-            } else {
-                useGridFit = 0;
-                newFlags = flags & 0xff7e;
+// Scales one coordinate of every point by 3, for the three colour stripes of an LCD pixel.
+static __forceinline void TripleCoordinates(GlyphData* glyph, int* coordinates)
+{
+    int n = glyph->ep[glyph->contourCount - 1] + 1;
+    for (int i = 0; i < n; i++)
+        coordinates[i] *= 3;
+}
+
+// @ 0x008c0760
+void T2K_RenderGlyphInternal(T2K* t, int code, int depth, char xOffset, char yOffset, unsigned char greyScaleLevel, unsigned short cmd)
+{
+    unsigned short aw, vaw;
+    GlyphData* glyph;
+    int pointCount;
+    int* x;
+    int* y;
+    int doXDropoutControl = 1;
+    int includeStubs = 0;
+    int hasTTHints = 0;
+    int hasT1Hints = 0;
+    int hasPFRHints = 0;
+    int useHints = cmd & 0x80;
+
+    if (useHints) {
+        TTHeadTable* head = t->font->head;
+        if (head != 0 && (head->unitsPerEmFlag < 2000 || head->unitsPerEmFlag > 2002))
+            hasTTHints = 1;
+        if (t->font->noHinting)
+            hasTTHints = 0;
+        hasT1Hints = t->font->t1 != 0;
+        hasPFRHints = t->font->pfr != 0;
+        // A font with the flag value 2002 is singled out, but both cases do the same.
+        int isFlag2002 = head != 0 && head->unitsPerEmFlag == 2002;
+        cmd &= 0xfffe;
+        if (hasTTHints) {
+            if (t->xPixelsPerEm < head->lowestRecPPEM || t->yPixelsPerEm < head->lowestRecPPEM) {
+                useHints = 0;
+                cmd &= 0xff7f;
+                includeStubs = 1;
             }
-        } else if (t->xPixelsPerEm < head->lowestRecPPEM || t->yPixelsPerEm < head->lowestRecPPEM) {
-            useGridFit = 0;
-            newFlags = flags & 0xff7e;
-            hintFallback = 1;
-        }
-    }
-    flags = newFlags;
-    if (5 < greyScaleLevel) {
-        tsi_Error(t->mem, 0x2713);
-    }
-    upemVal = t->upem;
-    Delete_GlyphClass((GlyphClass*)t->glyph);
-    void* oldBaseAddr = t->baseAddr;
-    t->glyph = 0;
-    if (oldBaseAddr != 0 && t->ownsBaseAddr != 0) {
-        tsiMemObject* mem = t->mem;
-        if (oldBaseAddr == mem->fast_base[5]) {
-            mem->fast_free[5] = 1;
+        } else if (isFlag2002) {
+            if (hasT1Hints || hasPFRHints) {
+                includeStubs = 1;
+            } else {
+                useHints = 0;
+                cmd &= 0xff7f;
+            }
+        } else if (hasT1Hints || hasPFRHints) {
+            includeStubs = 1;
         } else {
-            tsi_DeAllocMem(mem, oldBaseAddr);
+            useHints = 0;
+            cmd &= 0xff7f;
         }
+    }
+    if (greyScaleLevel > 5)
+        tsi_Error(t->mem, 0x2713);
+    int upem = t->upem;
+    Delete_GlyphClass((GlyphClass*)t->glyph);
+    t->glyph = 0;
+    if (t->baseAddr != 0 && t->ownsBaseAddr != 0) {
+        if (t->baseAddr == t->mem->fast_base[5])
+            t->mem->fast_free[5] = 1;
+        else
+            tsi_DeAllocMem(t->mem, t->baseAddr);
         t->baseAddr = 0;
     }
     if (t->baseARGB != 0 && t->ownsBaseARGB != 0) {
         tsi_DeAllocMem(t->mem, t->baseARGB);
         t->baseARGB = 0;
     }
-    sfnt = t->font;
-    sfnt->xScaleFixed = t->xScale.fixedScale;
+    t->font->xScaleFixed = t->xScale.fixedScale;
     t->font->yScaleFixed = t->yScale.fixedScale;
-    if ((flags & 8) == 0) {
-        g = GetGlyphByIndex(t->font, GetSfntClassGlyphIndex(t->font, ch), useGridFit, &advX, advY);
+    if (cmd & 8) {
+        glyph = GetGlyphByIndex(t->font, code, useHints, &aw, &vaw);
+        s008cfd50::IsFigure((s008cfd50::sfntClass*)t->font, code);
         if (depth == 0) {
-            t->glyphIndex = g->myGlyphIndex;
-            if (greyScaleLevel == 0) {
+            t->glyphIndex = code;
+            if (greyScaleLevel == 0)
                 t->greyScaleLevel = 1;
-            } else {
+            else
                 t->greyScaleLevel = (t->lcdMode != 0) + 7;
-            }
         }
     } else {
-        g = GetGlyphByIndex(t->font, ch, useGridFit, &advX, advY);
-        s008cfd50::IsFigure((s008cfd50::sfntClass *)t->font, ch);
+        glyph = (GlyphData*)s008cef90::GetGlyphByIndex((s008cef90::sfntClass*)t->font, s008cfd50::GetSfntClassGlyphIndex((s008cfd50::sfntClass*)t->font, code), useHints, &aw, &vaw);
         if (depth == 0) {
-            t->glyphIndex = static_cast<unsigned short>(ch);
-            if (greyScaleLevel == 0) {
+            t->glyphIndex = glyph->myGlyphIndex;
+            if (greyScaleLevel == 0)
                 t->greyScaleLevel = 1;
-            } else {
+            else
                 t->greyScaleLevel = (t->lcdMode != 0) + 7;
-            }
         }
     }
-    if (g == 0) {
+    if (glyph == 0)
         tsi_Error(t->mem, 0x2715);
-    }
-    t->glyph = g;
-    if (g->contourCount < 0) {
-        // composite glyph
-        void* savedHintFrag = g->hintFragment;
-        int* savedHintLen = g->hintLength;
-        unsigned short* comp = g->componentData;
-        g->componentData = 0;
-        g->hintFragment = 0;
-        g->hintLength = 0;
+    t->glyph = glyph;
+    if (glyph->contourCount < 0) {
+        // A composite glyph: render every component and merge its outline into one glyph.
+        void* savedHintFragment = glyph->hintFragment;
+        int* savedHintLength = glyph->hintLength;
+        unsigned short* componentData = glyph->componentData;
+        glyph->componentData = 0;
+        glyph->hintFragment = 0;
+        glyph->hintLength = 0;
         int savedT00 = t->t00;
-        int savedT10 = t->t10;
-        int savedXppem = t->xPixelsPerEm;
         int savedT01 = t->t01;
+        int savedT10 = t->t10;
         int savedT11 = t->t11;
+        int savedXppem = t->xPixelsPerEm;
         int savedYppem = t->yPixelsPerEm;
-        unsigned recFlags = (static_cast<unsigned char>(flags) & 0x9d) | 0xc;
         GlyphData* newGlyph = 0;
-        unsigned accCompFlags = 0;
-        if (t->fontCategory == 2) {
-            recFlags &= 0xfdfe;
-        }
-        unsigned subDepth = depth + 1;
-        unsigned short* compBase = comp;
-        unsigned curCompFlags;
+        int allFlags = 0;
+        unsigned short compCmd = (unsigned char)((cmd & 0x9d) | 0xc);
+        if (t->fontCategory == 2)
+            compCmd &= 0xfdfe;
+        int compFlags;
+        unsigned short* comp = componentData;
         do {
-            unsigned short cf = *comp;
-            curCompFlags = cf;
-            int compGlyphIdx = comp[1];
-            accCompFlags |= curCompFlags;
-            int arg1 = static_cast<short>(comp[2]);
+            compFlags = *comp++;
+            int compGlyph = *comp++;
+            int arg1 = (short)*comp++;
             int arg2;
-            unsigned short* nextComp = comp + 3;
-            if ((cf & 1) == 0) {
-                if ((cf & 2) == 0) {
-                    arg2 = arg1 & 0xff;
-                    arg1 = (arg1 >> 8) & 0xff;
-                    comp = nextComp;
-                } else {
-                    arg2 = static_cast<char>(comp[2]);
-                    arg1 = arg1 >> 8;
-                    comp = nextComp;
-                }
+            allFlags |= compFlags;
+            if (compFlags & 1) {
+                arg2 = (short)*comp++;
+            } else if (compFlags & 2) {
+                arg2 = (char)arg1;
+                arg1 >>= 8;
             } else {
-                arg2 = static_cast<short>(*nextComp);
-                comp = comp + 4;
+                arg2 = arg1 & 0xff;
+                arg1 = (arg1 >> 8) & 0xff;
             }
-            if ((cf & 2) != 0) {
-                short upemShort = static_cast<short>(t->upem);
-                arg1 = (t->xPixelsPerEm * arg1 * 0x40 + (upemShort >> 1)) / upemShort;
-                arg2 = (t->yPixelsPerEm * arg2 * 0x40 + (upemShort >> 1)) / upemShort;
+            if (compFlags & 2) {
+                arg1 = ScaleFUnits(arg1, t->xPixelsPerEm, t->upem);
+                arg2 = ScaleFUnits(arg2, t->yPixelsPerEm, t->upem);
             }
             int m00, m01, m10, m11;
-            if ((cf & 8) != 0) {
-                m00 = static_cast<short>(*comp) * 4;
-                comp = comp + 1;
-                m10 = 0;
+            if (compFlags & 8) {
+                m00 = (short)*comp * 4;
                 m01 = 0;
+                m10 = 0;
+                comp++;
                 m11 = m00;
-            } else if ((cf & 0x40) != 0) {
-                m00 = static_cast<short>(comp[0]) * 4;
+            } else if (compFlags & 0x40) {
+                m00 = (short)*comp++ * 4;
                 m01 = 0;
                 m10 = 0;
-                m11 = static_cast<short>(comp[1]) * 4;
-                comp = comp + 2;
-            } else if (static_cast<char>(cf) < 0) {
-                m00 = static_cast<short>(comp[0]) * 4;
-                m10 = static_cast<short>(comp[1]) * 4;
-                m01 = static_cast<short>(comp[2]) * 4;
-                m11 = static_cast<short>(comp[3]) * 4;
-                comp = comp + 4;
+                m11 = (short)*comp++ * 4;
+            } else if (compFlags & 0x80) {
+                m00 = (short)*comp++ * 4;
+                m10 = (short)*comp++ * 4;
+                m01 = (short)*comp++ * 4;
+                m11 = (short)*comp++ * 4;
             } else {
                 m00 = 0x10000;
-                m10 = 0;
                 m01 = 0;
+                m10 = 0;
                 m11 = m00;
             }
             t->t00 = m00;
             t->t01 = m01;
             t->t10 = m10;
             t->t11 = m11;
-            t->isIdentity = (m00 == 0x10000 && m01 == 0 && m10 == 0 && m11 == 0x10000) ? 1 : 0;
-            T2K_RenderGlyphInternal(t, compGlyphIdx, subDepth, xOffset, yOffset, 0, recFlags);
+            t->isIdentity = m00 == 0x10000 && m01 == 0 && m10 == 0 && m11 == 0x10000;
+            T2K_RenderGlyphInternal(t, compGlyph, depth + 1, xOffset, yOffset, 0, compCmd);
             t->t00 = savedT00;
             t->t01 = savedT01;
             t->t10 = savedT10;
             t->t11 = savedT11;
-            t->isIdentity = (savedT00 == 0x10000 && savedT01 == 0 && savedT10 == 0 && savedT11 == 0x10000) ? 1 : 0;
+            t->isIdentity = savedT00 == 0x10000 && savedT01 == 0 && savedT10 == 0 && savedT11 == 0x10000;
             t->xPixelsPerEm = savedXppem;
             t->yPixelsPerEm = savedYppem;
-            Add_GlyphClass((GlyphClass**)&newGlyph, (GlyphClass*)t->glyph, curCompFlags, arg1, arg2);
-            if (newGlyph != t->glyph) {
+            Add_GlyphClass((GlyphClass**)&newGlyph, (GlyphClass*)t->glyph, compFlags, arg1, arg2);
+            if (newGlyph != t->glyph)
                 Delete_GlyphClass((GlyphClass*)t->glyph);
-            }
-            g = newGlyph;
             t->glyph = 0;
-        } while ((curCompFlags & 0x20) != 0);
-        tsiMemObject* mem = t->mem;
-        t->glyph = newGlyph;
-        void* curHint = newGlyph->hintFragment;
-        if (curHint == mem->fast_base[3]) {
-            mem->fast_free[3] = 1;
-        } else {
-            tsi_DeAllocMem(mem, curHint);
-        }
-        newGlyph->hintFragment = savedHintFrag;
-        g->hintLength = savedHintLen;
-        tsi_DeAllocMem(t->mem, compBase);
-        pX = g->x;
-        pY = g->y;
-        pointCount = g->pointCount;
-        if ((accCompFlags & 0x200) == 0) {
-            g->oox[pointCount] = 0;
-            g->oox[g->pointCount + 1] = g->oox[t->glyph->pointCount] + static_cast<short>(advX);
-            short upemShort = static_cast<short>(t->upem);
-            g->x[g->pointCount + 1] =
-                (g->oox[g->pointCount + 1] * t->xPixelsPerEm * 0x40 + (upemShort >> 1)) / upemShort;
-            if ((flags & 0x81) != 0) {
-                int& advPt = g->x[g->pointCount + 1];
-                advPt = (advPt + 0x20) & ~0x3f;
+        } while (compFlags & 0x20);
+        glyph = t->glyph = newGlyph;
+        if (glyph->hintFragment == t->mem->fast_base[3])
+            t->mem->fast_free[3] = 1;
+        else
+            tsi_DeAllocMem(t->mem, glyph->hintFragment);
+        glyph->hintFragment = savedHintFragment;
+        glyph->hintLength = savedHintLength;
+        tsi_DeAllocMem(t->mem, componentData);
+        x = glyph->x;
+        y = glyph->y;
+        pointCount = glyph->pointCount;
+        if ((allFlags & 0x200) == 0) {
+            glyph->oox[pointCount] = 0;
+            glyph->oox[glyph->pointCount + 1] = glyph->oox[t->glyph->pointCount] + aw;
+            glyph->x[glyph->pointCount + 1] = ScaleFUnits(glyph->oox[glyph->pointCount + 1], t->xPixelsPerEm, t->upem);
+            if (cmd & 0x81) {
+                glyph->x[glyph->pointCount + 1] += 32;
+                glyph->x[glyph->pointCount + 1] &= ~63;
             }
-            g->x[g->pointCount] = 0;
+            glyph->x[glyph->pointCount] = 0;
         }
-        if ((flags & 0x80) != 0) {
-            unsigned upemU = upemVal & 0xffff;
-            int invScaleX = util_FixDiv(upemU, t->xPixelsPerEm << 6);
-            invScaleY = util_FixDiv(upemU, t->yPixelsPerEm << 6);
-            pointCount = g->pointCount;
+        if (cmd & 0x80) {
+            int xInverse = util_FixDiv((unsigned short)upem, t->xPixelsPerEm << 6);
+            int yInverse = util_FixDiv((unsigned short)upem, t->yPixelsPerEm << 6);
+            pointCount = glyph->pointCount;
             for (int i = 0; i < pointCount + 4; i++) {
-                int sx = util_FixMul(pX[i], invScaleX);
-                short sy = static_cast<short>(util_FixMul(pY[i], invScaleY));
-                g->oox[i] = static_cast<short>(sx);
-                g->ooy[i] = sy;
+                int px = x[i];
+                int py = y[i];
+                px = util_FixMul(px, xInverse);
+                py = util_FixMul(py, yInverse);
+                glyph->oox[i] = px;
+                glyph->ooy[i] = py;
             }
-            if (useGridFit != 0 && hasTtHints != 0) {
-                GridOutline_T2KTTClass((T2KTTClass*)t->font->tt, (GlyphClass*)g);
-            }
+            if (useHints && hasTTHints)
+                GridOutline_T2KTTClass((T2KTTClass*)t->font->tt, (GlyphClass*)glyph);
         }
     } else {
-        pX = g->x;
-        pY = g->y;
-        pointCount = g->pointCount;
-        if (useGridFit == 0 || (flags & 0x10) != 0 || pointCount < 1) {
-            scalePoints(&t->xScale, pointCount + 4, g->oox, pX);
-            scalePoints(&t->yScale, pointCount + 4, g->ooy, pY);
-            if ((flags & 0x10) != 0) {
-                if (xOffset != 0) {
-                    for (int i = 0; i < pointCount; i++) {
-                        pX[i] += xOffset;
-                    }
-                }
-                if (yOffset != 0) {
-                    for (int i = 0; i < pointCount; i++) {
-                        pY[i] -= yOffset;
-                    }
-                }
+        x = glyph->x;
+        y = glyph->y;
+        pointCount = glyph->pointCount;
+        if (useHints && (cmd & 0x10) == 0 && pointCount > 0) {
+            if (hasTTHints) {
+                scalePoints(&t->xScale, pointCount + 4, glyph->oox, x);
+                scalePoints(&t->yScale, pointCount + 4, glyph->ooy, y);
+                GridOutline_T2KTTClass((T2KTTClass*)t->font->tt, (GlyphClass*)glyph);
             }
-        } else {
-            if (hasTtHints != 0) {
-                scalePoints(&t->xScale, pointCount + 4, g->oox, pX);
-                scalePoints(&t->yScale, pointCount + 4, g->ooy, pY);
-                GridOutline_T2KTTClass((T2KTTClass*)t->font->tt, (GlyphClass*)g);
-            }
-            if (hasT1Hints != 0) {
+            if (hasT1Hints) {
                 SetScale_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, t->xPixelsPerEm, t->yPixelsPerEm);
                 T1Font* t1 = t->font->t1;
                 SetupGlobalHints(t->font->fft1Hint, t1->blueScale, t1->blueShift, t1->stdHW,
                                  t1->blueFuzz, t1->blueValues, t1->languageGroup, t1->forceBold,
                                  t1->stemSnapV, t1->stemSnapH, t1->numStemSnapV, t1->numStemSnapH);
-                ApplyHints_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, (short)pointCount, 4, (GlyphClass*)g);
+                ApplyHints_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, (short)pointCount, 4, (GlyphClass*)glyph);
             }
-            if (hasPfrHints != 0) {
+            if (hasPFRHints) {
                 SetScale_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, t->xPixelsPerEm, t->yPixelsPerEm);
                 PFRFont* pfr = t->font->pfr;
                 SetupGlobalHints(t->font->fft1Hint, pfr->blueScale, pfr->blueShift, pfr->stdHW,
                                  pfr->blueFuzz, pfr->blueValues, pfr->languageGroup, pfr->forceBold,
                                  pfr->stemSnapV, pfr->stemSnapH, pfr->numStemSnapV, pfr->numStemSnapH);
-                ApplyHints_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, (short)pointCount, 4, (GlyphClass*)g);
+                ApplyHints_FFT1HintClass((FFT1HintClass*)t->font->fft1Hint, (short)pointCount, 4, (GlyphClass*)glyph);
+            }
+        } else {
+            scalePoints(&t->xScale, pointCount + 4, glyph->oox, x);
+            scalePoints(&t->yScale, pointCount + 4, glyph->ooy, y);
+            if (cmd & 0x10) {
+                if (xOffset != 0) {
+                    for (int i = 0; i < pointCount; i++)
+                        x[i] += xOffset;
+                }
+                if (yOffset != 0) {
+                    for (int i = 0; i < pointCount; i++)
+                        y[i] -= yOffset;
+                }
             }
         }
     }
 
-    t->xLinearAdvanceWidth16Dot16 = advX << 16;
+    t->xLinearAdvanceWidth16Dot16 = aw << 16;
     t->yLinearAdvanceWidth16Dot16 = 0;
-    t->vert_yLinearAdvanceWidth16Dot16 = advY[0] << 16;
+    t->vert_yLinearAdvanceWidth16Dot16 = vaw << 16;
     t->vert_xLinearAdvanceWidth16Dot16 = 0;
     if (depth == 0) {
-        int centre = ((flags & 0x140) != 0 && useGridFit == 0) ? 1 : 0;
-        int shiftX = pX[pointCount];
-        if (shiftX != 0) {
-            for (int i = 0; i < pointCount + 4; i++) {
-                pX[i] -= shiftX;
-            }
+        int centre = (cmd & 0x140) != 0 && useHints == 0;
+        int shift = x[pointCount];
+        if (shift != 0) {
+            for (int i = 0; i < pointCount + 4; i++)
+                x[i] -= shift;
         }
-        int shiftY = pY[pointCount];
-        if (shiftY != 0) {
-            for (int i = 0; i < pointCount + 4; i++) {
-                pY[i] -= shiftY;
-            }
+        int yShift = y[pointCount];
+        if (yShift != 0) {
+            for (int i = 0; i < pointCount + 4; i++)
+                y[i] -= yShift;
         }
-        if ((flags & 0x10) == 0) {
-            int lsb = pX[pointCount];
-            int adv = pX[pointCount + 1];
-            int roundedLsb = (lsb + 0x20) & ~0x3f;
-            int widthRounded = (((adv - lsb) + 0x20) & ~0x3f) + roundedLsb;
-            pX[pointCount] = roundedLsb;
-            pX[pointCount + 1] = widthRounded;
-            if (centre != 0 && 0 < pointCount) {
-                int sft = ((widthRounded - adv) - lsb + roundedLsb) >> 1;
-                if (sft != 0) {
-                    for (int i = 0; i < pointCount; i++) {
-                        pX[i] += sft;
-                    }
+        if ((cmd & 0x10) == 0) {
+            int lsb = x[pointCount];
+            int rsb = x[pointCount + 1];
+            int lsbRounded = (lsb + 32) & ~63;
+            int rsbRounded = ((rsb - lsb + 32) & ~63) + lsbRounded;
+            x[pointCount] = lsbRounded;
+            x[pointCount + 1] = rsbRounded;
+            if (centre && pointCount > 0) {
+                // Spread the rounding error over both sides of the glyph.
+                int delta = (rsbRounded - rsb - lsb + lsbRounded) >> 1;
+                if (delta != 0) {
+                    for (int i = 0; i < pointCount; i++)
+                        x[i] += delta;
                 }
             }
         }
     }
     t->xLinearAdvanceWidth16Dot16 = util_FixMul(t->xLinearAdvanceWidth16Dot16, t->xMul);
     t->vert_yLinearAdvanceWidth16Dot16 = util_FixMul(t->vert_yLinearAdvanceWidth16Dot16, t->yMul);
-    pX[pointCount] <<= 10;
-    pY[pointCount] <<= 10;
-    pX[pointCount + 1] <<= 10;
-    pY[pointCount + 1] <<= 10;
-    pX[pointCount + 2] <<= 10;
-    pY[pointCount + 2] <<= 10;
-    pX[pointCount + 3] <<= 10;
-    pY[pointCount + 3] <<= 10;
-    if (t->isIdentity == 0) {
+    for (int i = 0; i < 4; i++) {
+        x[pointCount + i] <<= 10;
+        y[pointCount + i] <<= 10;
+    }
+    if (!t->isIdentity) {
         int m00 = t->t00;
         int m01 = t->t01;
-        int m11 = t->t11;
         int m10 = t->t10;
+        int m11 = t->t11;
         if (m01 == 0 && m10 == 0) {
             for (int i = 0; i < pointCount + 4; i++) {
-                pX[i] = util_FixMul(m00, pX[i]);
-                pY[i] = util_FixMul(m11, pY[i]);
+                int px = x[i];
+                int py = y[i];
+                x[i] = util_FixMul(m00, px);
+                y[i] = util_FixMul(m11, py);
             }
         } else {
             for (int i = 0; i < pointCount + 4; i++) {
-                int px = pX[i];
-                int py = pY[i];
-                pX[i] = util_FixMul(m01, py) + util_FixMul(m00, px);
-                pY[i] = util_FixMul(m11, py) + util_FixMul(m10, px);
+                int px = x[i];
+                int py = y[i];
+                x[i] = util_FixMul(m00, px) + util_FixMul(m01, py);
+                y[i] = util_FixMul(m10, px) + util_FixMul(m11, py);
             }
         }
-        int linAdvX = t->xLinearAdvanceWidth16Dot16;
-        t->xLinearAdvanceWidth16Dot16 = util_FixMul(m00, linAdvX);
-        t->yLinearAdvanceWidth16Dot16 = util_FixMul(m10, linAdvX);
-        int linAdvY = t->vert_yLinearAdvanceWidth16Dot16;
-        t->vert_xLinearAdvanceWidth16Dot16 = util_FixMul(m01, linAdvY);
-        t->vert_yLinearAdvanceWidth16Dot16 = util_FixMul(m11, linAdvY);
+        int advance = t->xLinearAdvanceWidth16Dot16;
+        t->xLinearAdvanceWidth16Dot16 = util_FixMul(m00, advance);
+        t->yLinearAdvanceWidth16Dot16 = util_FixMul(m10, advance);
+        advance = t->vert_yLinearAdvanceWidth16Dot16;
+        t->vert_xLinearAdvanceWidth16Dot16 = util_FixMul(m01, advance);
+        t->vert_yLinearAdvanceWidth16Dot16 = util_FixMul(m11, advance);
     }
-    t->xAdvanceWidth16Dot16 = pX[pointCount + 1] - pX[pointCount];
-    unsigned dropoutThreshold = 0xff;
-    t->yAdvanceWidth16Dot16 = pY[pointCount + 1] - pY[pointCount];
-    t->vert_xAdvanceWidth16Dot16 = pX[pointCount + 2] - pX[pointCount + 3];
-    t->vert_yAdvanceWidth16Dot16 = pY[pointCount + 2] - pY[pointCount + 3];
-    pX[pointCount] >>= 10;
-    pY[pointCount] >>= 10;
-    pX[pointCount + 1] >>= 10;
-    pY[pointCount + 1] >>= 10;
-    pX[pointCount + 2] >>= 10;
-    pY[pointCount + 2] >>= 10;
-    pX[pointCount + 3] >>= 10;
-    pY[pointCount + 3] >>= 10;
+    t->xAdvanceWidth16Dot16 = x[pointCount + 1] - x[pointCount];
+    t->yAdvanceWidth16Dot16 = y[pointCount + 1] - y[pointCount];
+    t->vert_xAdvanceWidth16Dot16 = x[pointCount + 2] - x[pointCount + 3];
+    t->vert_yAdvanceWidth16Dot16 = y[pointCount + 2] - y[pointCount + 3];
+    for (int i = 0; i < 4; i++) {
+        x[pointCount + i] >>= 10;
+        y[pointCount + i] >>= 10;
+    }
     t->baseARGB = 0;
     t->baseAddr = 0;
     t->rowBytes = 0;
@@ -1305,123 +1267,99 @@ void T2K_RenderGlyphInternal(T2K* t, int ch, unsigned depth, char xOffset, char 
     t->fLeft26Dot6 = 0;
     t->vert_fTop26Dot6 = 0;
     t->vert_fLeft26Dot6 = 0;
-    g->dropOutControl = 1;
-    if (useGridFit != 0 && hasTtHints != 0) {
-        if (t->isIdentity != 0) {
-            unsigned scanCtrl = t->font->tt->scanControl;
-            unsigned lo = scanCtrl & 0xff;
-            if (lo != 0xff) {
-                dropoutThreshold = lo;
-            }
-            if ((scanCtrl & 0x2000) != 0) {
-                dropoutThreshold = 0;
-            }
+    int dropoutLimit = 0xff;
+    glyph->dropOutControl = 1;
+    if (useHints && hasTTHints) {
+        if (t->isIdentity) {
+            int scanControl = t->font->tt->scanControl;
+            int ppem = scanControl & 0xff;
+            if (ppem != 0xff)
+                dropoutLimit = ppem;
+            if (scanControl & 0x2000)
+                dropoutLimit = 0;
         }
-        unsigned scanCtrl = t->font->tt->scanControl;
-        doDropCtrl = (scanCtrl >> 17) & 1;
-        hintFallback = (scanCtrl >> 18) & 1;
-        g->dropOutControl = static_cast<char>((scanCtrl >> 16) & 1);
+        doXDropoutControl = (t->font->tt->scanControl >> 17) & 1;
+        includeStubs = (t->font->tt->scanControl >> 18) & 1;
+        glyph->dropOutControl = (t->font->tt->scanControl >> 16) & 1;
     }
-    if (static_cast<int>(dropoutThreshold) < t->xPixelsPerEm) {
-        g->dropOutControl = 0;
-    }
-    if ((flags & 2) != 0 && g->pointCount >= 1) {
-        ScanConv* bmp = 0;
-        int doGridFit = 0;
-        if (t->ag_valid != 0 && (flags & 1) != 0 && t->ag_xPixelsPerEm <= 0x18) {
-            doGridFit = 1;
-        }
-        if (g->colorPlaneCount < 1) {
-            unsigned short gid = t->glyphIndex;
-            unsigned char vis = static_cast<unsigned char>(g->dropOutControl);
-            doDropY = vis;
-            doDropX = vis;
-            if (greyScaleLevel == 0 && t->isIdentity != 0 && vis != 0 && gid < 0x800) {
-                unsigned char bit = static_cast<unsigned char>(1 << (gid & 7));
-                if ((t->dropout->dropX[gid >> 3] & bit) != 0) {
-                    doDropX = 0;
-                }
-                if ((t->dropout->dropY[gid >> 3] & bit) != 0) {
-                    doDropY = 0;
-                }
+    if (t->xPixelsPerEm > dropoutLimit)
+        glyph->dropOutControl = 0;
+    if ((cmd & 2) && glyph->pointCount > 0) {
+        ScanConv* sc = 0;
+        char xWeightIsOne = t->ag_valid && (cmd & 1) && t->ag_xPixelsPerEm <= 24;
+        if (glyph->colorPlaneCount <= 0) {
+            unsigned short gIndex = t->glyphIndex;
+            char xDropout = glyph->dropOutControl;
+            char yDropout = xDropout;
+            if (greyScaleLevel == 0 && t->isIdentity && xDropout && gIndex < 0x800) {
+                if (t->dropout->dropX[gIndex >> 3] & (1 << (gIndex & 7)))
+                    xDropout = 0;
+                if (t->dropout->dropY[gIndex >> 3] & (1 << (gIndex & 7)))
+                    yDropout = 0;
             }
-            int subpixelMode = 0;
-            if ((flags & 0xc000) != 0) {
-                subpixelMode = 2;
-            } else if ((flags & 0x100) != 0) {
-                subpixelMode = 1;
-            }
-            if ((flags & 0x3000) == 0) {
-                if ((flags & 0xc000) != 0) {
-                    int cnt = g->ep[g->contourCount - 1] + 1;
-                    for (int i = 0; i < cnt; i++) {
-                        pY[i] *= 3;
-                    }
+            int emboldenDir = 0;
+            if ((cmd & 0x100) && !(cmd & 0x4000) && !(cmd & 0x8000))
+                emboldenDir = 1;
+            else if ((cmd & 0x4000) == 0x4000 || (cmd & 0x8000))
+                emboldenDir = 2;
+            if ((cmd & 0x4000) != 0x4000 && !(cmd & 0x8000) && (cmd & 0x100))
+                emboldenDir = 1;
+            if ((cmd & 0x3000) == 0) {
+                if ((cmd & 0x4000) == 0x4000 || (cmd & 0x8000)) {
+                    TripleCoordinates(glyph, y);
                     t->fTop26Dot6 *= 3;
                     t->vert_fTop26Dot6 *= 3;
                 }
             } else {
-                int cnt = g->ep[g->contourCount - 1] + 1;
-                for (int i = 0; i < cnt; i++) {
-                    pX[i] *= 3;
-                }
+                TripleCoordinates(glyph, x);
                 t->fLeft26Dot6 *= 3;
                 t->vert_fLeft26Dot6 *= 3;
             }
             if (t->subpixelX == 1) {
-                int cnt = g->ep[g->contourCount - 1] + 1;
-                for (int i = 0; i < cnt; i++) {
-                    pX[i] *= 3;
-                }
+                TripleCoordinates(glyph, x);
             } else if (t->subpixelY == 1) {
-                int cnt = g->ep[g->contourCount - 1] + 1;
-                for (int i = 0; i < cnt; i++) {
-                    pY[i] *= 3;
-                }
+                TripleCoordinates(glyph, y);
             }
-            bmp = tsi_NewScanConv(t->mem, static_cast<unsigned short>(g->contourCount), g->sp, g->ep, pX, pY,
-                                  g->onCurve, greyScaleLevel, g->curveType, doDropX, doDropY, doDropCtrl,
-                                  hintFallback, t->oneHalfFUnit, t->scanMode);
-            int filterA = (t->useFilter != 0) ? t->filterParam0 : 0;
-            int filterB = (t->useFilter != 0) ? t->filterParam1 : 0;
-            MakeBits(bmp, doGridFit, static_cast<unsigned char>(flags) & 0x20, filterB, filterA,
-                     t->lcdMode, t->lcdFilter, subpixelMode);
-            t->ownsBaseAddr = bmp->internalBaseAddr;
-            t->width = bmp->right - bmp->left;
-            t->height = bmp->bottom - bmp->top;
-            t->fTop26Dot6 = bmp->fTop26Dot6;
-            t->fLeft26Dot6 = bmp->fLeft26Dot6;
-            t->vert_fTop26Dot6 = bmp->fTop26Dot6;
-            t->vert_fLeft26Dot6 = bmp->fLeft26Dot6;
-            t->rowBytes = bmp->rowBytes;
-            if (greyScaleLevel == 0 && t->isIdentity != 0 && (flags & 0x20) == 0 && gid < 0x800) {
-                unsigned char bit = static_cast<unsigned char>(1 << (gid & 7));
-                if (bmp->dropoutX == 0) {
-                    t->dropout->dropX[gid >> 3] |= bit;
-                }
-                if (bmp->dropoutY == 0) {
-                    t->dropout->dropY[gid >> 3] |= bit;
-                }
+            sc = (ScanConv*)tsi_NewScanConv(t->mem, glyph->contourCount, (short*)glyph->sp, glyph->ep, (long*)x, (long*)y,
+                                            (char*)glyph->onCurve, greyScaleLevel, glyph->curveType, xDropout, yDropout,
+                                            doXDropoutControl, includeStubs, t->oneHalfFUnit, t->scanMode);
+            if (t->useFilter)
+                MakeBits((tsiScanConv*)sc, xWeightIsOne, cmd & 0x20, (FF_GetCacheMemoryPtr)t->filterParam1,
+                         (void*)t->filterParam0, t->lcdMode, (unsigned char*)t->lcdFilter, emboldenDir);
+            else
+                MakeBits((tsiScanConv*)sc, xWeightIsOne, cmd & 0x20, 0, 0, t->lcdMode, (unsigned char*)t->lcdFilter,
+                         emboldenDir);
+            t->ownsBaseAddr = sc->internalBaseAddr;
+            t->width = sc->right - sc->left;
+            t->height = sc->bottom - sc->top;
+            t->fTop26Dot6 = sc->fTop26Dot6;
+            t->fLeft26Dot6 = sc->fLeft26Dot6;
+            t->vert_fTop26Dot6 = sc->fTop26Dot6;
+            t->vert_fLeft26Dot6 = sc->fLeft26Dot6;
+            t->rowBytes = sc->rowBytes;
+            if (greyScaleLevel == 0 && t->isIdentity && !(cmd & 0x20)) {
+                if (sc->dropoutX == 0 && gIndex < 0x800)
+                    t->dropout->dropX[gIndex >> 3] |= 1 << (gIndex & 7);
+                if (sc->dropoutY == 0 && gIndex < 0x800)
+                    t->dropout->dropY[gIndex >> 3] |= 1 << (gIndex & 7);
             }
         }
-        t->vert_fLeft26Dot6 -= pX[pointCount + 2];
-        t->vert_fTop26Dot6 -= pY[pointCount + 2];
-        if (g->colorPlaneCount < 1) {
-            t->baseAddr = bmp->baseAddr;
-            bmp->baseAddr = 0;
+        t->vert_fLeft26Dot6 -= x[pointCount + 2];
+        t->vert_fTop26Dot6 -= y[pointCount + 2];
+        if (glyph->colorPlaneCount <= 0) {
+            t->baseAddr = sc->baseAddr;
+            sc->baseAddr = 0;
             t->baseARGB = 0;
         }
-        if (pX[pointCount] != 0) {
-            t->fLeft26Dot6 -= pX[pointCount];
-        }
-        if (pY[pointCount] != 0) {
-            t->fTop26Dot6 -= pY[pointCount];
-        }
-        t->fLeft26Dot6 &= ~0x3f;
-        t->fTop26Dot6 &= ~0x3f;
-        tsi_DeleteScanConv((tsiScanConv*)bmp);
+        if (x[pointCount] != 0)
+            t->fLeft26Dot6 -= x[pointCount];
+        if (y[pointCount] != 0)
+            t->fTop26Dot6 -= y[pointCount];
+        t->fLeft26Dot6 &= ~63;
+        t->fTop26Dot6 &= ~63;
+        tsi_DeleteScanConv((tsiScanConv*)sc);
     }
-    if ((static_cast<unsigned char>(flags) & 4) == 0) {
+    if ((cmd & 4) == 0) {
         Delete_GlyphClass((GlyphClass*)t->glyph);
         t->glyph = 0;
     }

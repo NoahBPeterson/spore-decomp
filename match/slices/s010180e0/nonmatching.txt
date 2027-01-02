@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-010180e0  1472 regalloc: ConeClip::Clip (returns Vector3; point, dir by value): logic complete, frame 0x50 as retail, 94% close; retail keeps dir.z and dir.z*inv in x87 (fld st0; fmul st1), stores the result after the first compare, and is 1749 bytes (ours 1728). In-place/const-ref Normalize and ScaleAdd vs operator*/+ all tried

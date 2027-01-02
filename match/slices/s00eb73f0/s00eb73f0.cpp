@@ -1,16 +1,20 @@
-// slice s00eb73f0 -- camera controller (spline-based "pull back"/zoom transition):
+// slice s00eb73f0 -- SP::cGameCinematicsCameraController, the camera of the cinematics:
 //   0x00eb73f0  builds the position/zoom/orientation Hermite tracks for the current transition
-//   0x00eb7b30  message handler (target position, orientation, zoom messages)
+//   0x00eb7b30  message handler (subject position, orientation, zoom, field of view and clip messages)
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc), same module as s00eb4420.
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_1488718[];
-extern "C" char g_1488728[];
-
+#define RW_MATH_CONSTRUCTORS    // the vector and quaternion constructors of the original (rw/math/fpu/VectorTemplates.h)
 #include "types.h"
 #include "sse_helpers.h"
+#include "cSPVector3.h"
+#include "cSPQuaternion.h"
+#include "SP/cICameraController.h"
 #include <math.h>
 #pragma intrinsic(acos, fabs)
+
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
+typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 
 struct Vec3 {
     float x, y, z;
@@ -88,10 +92,6 @@ Grid*  __cdecl DebugDrawGrid();       // 0x00f48aa0
 
 extern Vec3 gZeroVec;                 // 0x016c7284
 extern Quat gZeroQuat;                // 0x016c7290
-extern float gAxisX;                  // 0x015a9424
-extern float gAxisY;                  // 0x015a9428
-extern float gAxisZ;                  // 0x015a942c
-extern Vec3  gAltAxis;                // 0x015a940c
 extern float gTwo;                   // 0x015a93f8
 extern float gMaxVal;               // 0x015a93fc
 
@@ -233,214 +233,262 @@ void CamBlend::Build()
     }
 }
 
+inline cSPVector3& cSPVector3::operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
 
-// ---------------------------------------------------------------------------------------------
-// Message handler. `this` is the IMessageHandler subobject at camera+4 (offsets below are
-// relative to that subobject; Build() above uses the camera's own offsets, +4).
-// ---------------------------------------------------------------------------------------------
-float  __cdecl VectorLength(const Vec3* v);                                  // 0x0040ae50
-Vec3*  __cdecl normalized_safe(Vec3* out, const Vec3* in);                   // 0x00449c20
-char   __cdecl Vector3Equal(const Vec3* a, const Vec3* b);                   // 0x004232c0
-Quat*  __cdecl QuaternionFromFacingAndUp(Quat* out, const Vec3* f, const Vec3* up);  // 0x0069b600
-Quat*  __cdecl QuaternionFromMatrix33(Quat* out, const void* m, float eps);  // 0x00472b80
-float* __cdecl QuatToMatrixRow(float* out, const Quat* q);                   // 0x007d9a50
-struct QuatCopy { float x, y, z, w; QuatCopy& Assign(const Quat& q); };      // 0x00572600 (thiscall operator=)
-
-enum {
-    kMsgTargetPos      = 0x101b534,
-    kMsgTargetPosSnap  = 0x101b537,
-    kMsgOrientA        = 0x101b543,
-    kMsgInitialZoom    = 0x101d445,
-    kMsgZoom           = 0x101d4c7,
-    kMsgOrientAll      = 0x101d51f,
-    kMsgOrientB        = 0x101d576,
-    kMsgDist1          = 0x109d174,
-    kMsgDistFC_A       = 0x109d1aa,
-    kMsgDist100_A      = 0x109d1af,
-    kMsgDistAll        = 0x109d352,
-    kMsgDistFC_B       = 0x109d372,
-    kMsgDist100_B      = 0x109d375,
+// What the vector operators return: unlike cSPVector3 it has no copy constructor.
+struct VectorValue : Vector3 {
+    VectorValue() {}
+    VectorValue(float px, float py, float pz) { x = px; y = py; z = pz; }
 };
-
-struct CamMsg {
-    char  pad00[0x10];
-    int   mMode;                 // +0x10
-    float mF14, mF18, mF1C;
-    char  pad20[0x28 - 0x20];
-    float mF28, mF2C, mF30;
-    char  pad34[0x3c - 0x34];
-    float mF3C, mF40, mF44;
-    char  pad48[0x50 - 0x48];
-    Vec3  mCur;                  // +0x50
-    Vec3  mTarget;               // +0x5c
-    Vec3  mPrev;                 // +0x68
-    char  mbDone;                // +0x74
-    char  pad75[0x88 - 0x75];
-    Vec3  mDirCur;               // +0x88
-    Vec3  mDirTarget;            // +0x94
-    Vec3  mDirPrev;              // +0xa0
-    char  padac[0xc0 - 0xac];
-    float mLenC0, mLenC4, mLenC8;
-    char  padcc[0xd4 - 0xcc];
-    float mD4, mD8, mDC;
-    char  pade0[0xe8 - 0xe0];
-    float mZoomE8, mZoomEC, mZoomF0;
-    char  padf4[0xfc - 0xf4];
-    float mFC;
-    float m100;
-    char  pad104[0x107 - 0x104];
-    char  mbSnap;                // +0x107
-    char  pad108[0x114 - 0x108];
-    float mUpX, mUpY, mUpZ;      // +0x114
-    char  pad120[0x12c - 0x120];
-    QuatCopy mQSaved;            // +0x12c
-    QuatCopy mQ1;                // +0x13c
-    Quat  mQOut;                 // +0x14c
-    char  pad15c[0x184 - 0x15c];
-    float mMat[9];               // +0x184
-
-    bool HandleMessage(uint32_t id, void* data);   // @ 0x00eb7b30
-};
-
-static inline Vec3 MakeVec3(float x, float y, float z)
+__forceinline VectorValue operator-(const Vector3& v) { return VectorValue(-v.x, -v.y, -v.z); }
+__forceinline VectorValue operator*(const Vector3& v, const float& s) { return VectorValue(v.x * s, v.y * s, v.z * s); }
+__forceinline cSPVector3 Cross(const Vector3& a, const Vector3& b)
 {
-    Vec3 v;
-    v.x = x; v.y = y; v.z = z;
-    return v;
+    cSPVector3 result(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+    return result;
 }
+__forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// The inline functions and templates the original's headers bring into this file. The compiler keeps their calls and
+// knows from their bodies what they read and write, which decides the slots of the temporaries below.
+// 0x00453880
+inline __declspec(noinline) cSPVector3 operator/(const cSPVector3& v, const float& s) { return cSPVector3(v.x / s, v.y / s, v.z / s); }
+// 0x00449c20
+inline __declspec(noinline) cSPVector3 normalized_safe(const cSPVector3& v)
+{
+    float length = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    cSPVector3 r = v / length;
+    return r;
+}
+// 0x004232c0
+inline __declspec(noinline) bool operator==(const cSPVector3& a, const cSPVector3& b)
+{
+    int equal;
+    if (a.x == b.x && a.y == b.y && a.z == b.z)
+        equal = true;
+    else
+        equal = false;
+    return equal;
+}
+// 0x00472b80: a rotation matrix as a quaternion, by the trace and then the largest diagonal element
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned>
+__declspec(noinline) QuaternionTemplate<T, Aligned> QuaternionFromMatrix33(const Matrix33Template<T, Aligned>& m, T epsilon)
+{
+    const T trace = m.xAxis.x + m.yAxis.y + m.zAxis.z;
+    if (trace > epsilon) {
+        const T s = sqrtf(trace + 1.0f);
+        const T inv = 0.5f / s;
+        return QuaternionTemplate<T, Aligned>((m.yAxis.z - m.zAxis.y) * inv, (m.zAxis.x - m.xAxis.z) * inv,
+                                              (m.xAxis.y - m.yAxis.x) * inv, 0.5f * s);
+    } else if (m.xAxis.x > m.yAxis.y && m.xAxis.x > m.zAxis.z) {
+        const T s = sqrtf((m.xAxis.x - (m.yAxis.y + m.zAxis.z)) + 1.0f);
+        const T inv = 0.5f / s;
+        return QuaternionTemplate<T, Aligned>(0.5f * s, (m.yAxis.x + m.xAxis.y) * inv, (m.xAxis.z + m.zAxis.x) * inv,
+                                              (m.yAxis.z - m.zAxis.y) * inv);
+    } else if (m.yAxis.y > m.zAxis.z) {
+        const T s = sqrtf((m.yAxis.y - (m.zAxis.z + m.xAxis.x)) + 1.0f);
+        const T inv = 0.5f / s;
+        return QuaternionTemplate<T, Aligned>((m.yAxis.x + m.xAxis.y) * inv, 0.5f * s, (m.zAxis.y + m.yAxis.z) * inv,
+                                              (m.zAxis.x - m.xAxis.z) * inv);
+    } else {
+        const T s = sqrtf((m.zAxis.z - (m.xAxis.x + m.yAxis.y)) + 1.0f);
+        const T inv = 0.5f / s;
+        return QuaternionTemplate<T, Aligned>((m.xAxis.z + m.zAxis.x) * inv, (m.zAxis.y + m.yAxis.z) * inv, 0.5f * s,
+                                              (m.xAxis.y - m.yAxis.x) * inv);
+    }
+}
+} } }  // namespace rw::math::fpu
+
+// A quaternion whose assignment from the math library's type stays a call (0x00572600).
+struct cOrientation : Quaternion {
+    __declspec(noinline) cOrientation& operator=(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+};
+
+float VectorLength(const cSPVector3& v);                                            // 0x0040ae50
+cSPQuaternion QuaternionFromFacingAndUp(const cSPVector3& facing, const cSPVector3& up);   // 0x0069b600
+cSPVector3 EulerFromQuaternion(const cSPQuaternion& q);                              // 0x007d9a50
+
+extern const cSPVector3 kAxes[3];     // 0x015a940c
+extern const cSPVector3 kZeroVector;  // 0x016c7284
+
+struct tELerpScalar { float mOrig, mCurrent, mTarget, mCurrentTime, mVelocity; };
+struct tSLerpVector3 {
+    cSPVector3 mCurrent, mTarget, mOrig;
+    bool  mOnSphere;
+    float mCurrentTime;
+    cSPVector3 mVelocity;
+};
+struct tELerpQuaternion {
+    cOrientation mOrig, mCurrent;
+    Quaternion mTarget;
+    float mCurrentTime;
+    Quaternion mVelocity;
+};
+
+namespace SP {
+
+enum tCameraMessage {
+    kMsgSetSubjectTarget      = 0x101b534,
+    kMsgSetSubject            = 0x101b537,
+    kMsgSetOrientationTarget  = 0x101b543,
+    kMsgSetZoom               = 0x101d445,
+    kMsgSetZoomTarget         = 0x101d4c7,
+    kMsgSetOrientation        = 0x101d51f,
+    kMsgSetOrientationTarget2 = 0x101d576,
+    kMsgSetFieldOfViewTarget  = 0x109d174,
+    kMsgSetNearClip           = 0x109d1aa,
+    kMsgSetFarClip            = 0x109d1af,
+    kMsgSetFieldOfView        = 0x109d352,
+    kMsgSetNearClip2          = 0x109d372,
+    kMsgSetFarClip2           = 0x109d375,
+};
+
+class cGameCinematicsCameraController : public cICameraController {
+public:
+    enum tMode { kModeFollow, kModePlanet, kModeFixed, kModeLookAt, kModeOrbit };
+
+    virtual bool HandleMessage(unsigned int id, void* data);
+
+    int   mnRefCount;                  // +0x008
+    void* mpConfig;                    // +0x00c
+    void* mpOwner;                     // +0x010
+    int   mMode;                       // +0x014
+    tELerpScalar mCameraTheta;         // +0x018
+    tELerpScalar mCameraPhi;           // +0x02c
+    tELerpScalar mCameraRoll;          // +0x040
+    tSLerpVector3 mSubjectPosition;    // +0x054
+    tSLerpVector3 mSubjectDirection;   // +0x08c
+    tELerpScalar mSubjectRadius;       // +0x0c4
+    tELerpScalar mFieldOfView;         // +0x0d8
+    tELerpScalar mCamOffset;           // +0x0ec
+    float mNearClip;                   // +0x100
+    float mFarClip;                    // +0x104
+    bool  mbFlags[3];                  // +0x108
+    bool  mbRestart;                   // +0x10b
+    float mDurations[3];               // +0x10c
+    cSPVector3 mFacing;                // +0x118
+    cSPVector3 mUp;                    // +0x124
+    tELerpQuaternion mOrientation;     // +0x130
+    uint16_t mTransformFlags;          // +0x174
+    uint16_t mTransformModificationCount;
+    cSPVector3 mTransformOffset;       // +0x178
+    float mTransformScale;             // +0x184
+    Matrix33 mTransformRotation;       // +0x188
+};
 
 // @ 0x00eb7b30
-bool CamMsg::HandleMessage(uint32_t id, void* data)
+bool cGameCinematicsCameraController::HandleMessage(unsigned int id, void* data)
 {
-    float* p = (float*)data;
     switch (id) {
-    case kMsgTargetPos: {
-        mTarget = *(Vec3*)p;
-        if (mbSnap) {
-            mZoomE8 = mZoomEC;
-            mPrev = mCur;
+    case kMsgSetSubjectTarget:
+        mSubjectPosition.mTarget = *(const cSPVector3*)data;
+        if (mbRestart) {
+            mSubjectPosition.mOrig = mSubjectPosition.mCurrent;
+            mCamOffset.mOrig = mCamOffset.mCurrent;
         }
-        int mode = mMode;
-        if (mode == 1) {
-            if (!DebugDrawGrid()) {
+        if (mMode == 1) {
+            if (DebugDrawGrid()) {
+                float radius = VectorLength(mSubjectPosition.mTarget);
+                mSubjectRadius.mTarget = radius;
+                mSubjectRadius.mOrig = mSubjectRadius.mCurrent = VectorLength(mSubjectPosition.mCurrent);
+                mSubjectDirection.mTarget = mSubjectPosition.mTarget * (1.0f / radius);
+                mSubjectDirection.mCurrent = mSubjectPosition.mCurrent * (1.0f / mSubjectRadius.mCurrent);
+                mSubjectDirection.mOrig = mSubjectDirection.mCurrent;
+                ((CamBlend*)this)->Build();
+            } else {
                 mMode = 4;
-                mbDone = 1;
-                return true;
+                mSubjectPosition.mOnSphere = true;
             }
-            float lenT = VectorLength(&mTarget);
-            mLenC8 = lenT;
-            float lenC = VectorLength(&mCur);
-            mLenC4 = lenC;
-            mLenC0 = lenC;
-            float inv = 1.0f / lenT;
-            mDirTarget.x = mTarget.x * inv;
-            mDirTarget.y = mTarget.y * inv;
-            mDirTarget.z = mTarget.z * inv;
-            float inv2 = 1.0f / mLenC4;
-            mDirCur.x = inv2 * mCur.x;
-            mDirCur.y = mCur.y * inv2;
-            mDirCur.z = mCur.z * inv2;
-            mDirPrev = mDirCur;
-            ((CamBlend*)((char*)this - 4))->Build();
-            return true;
-        }
-        if (mode == 2) {
-            Quat q;
-            mQ1.Assign(*QuaternionFromMatrix33(&q, mMat, 0.0f));
-            *(Quat*)&mQSaved = *(Quat*)&mQ1;
-            Vec3 neg = MakeVec3(-mTarget.x, -mTarget.y, -mTarget.z);
-            Vec3 f;
-            normalized_safe(&f, &neg);
-            if (Vector3Equal(&f, &gZeroVec))
-                f = MakeVec3(1.0f, 0.0f, 0.0f);
-            Vec3 ax = MakeVec3(gAxisX, gAxisY, gAxisZ);
-            if ((float)fabs(mUpZ * gAxisZ + mUpY * gAxisY + mUpX * gAxisX) - 1.0f < 0.01f)
-                ax = gAltAxis;
-            Vec3 c = MakeVec3(f.z * ax.y - f.y * ax.z, ax.z * f.x - f.z * ax.x, f.y * ax.x - ax.y * f.x);
-            Vec3 r;
-            normalized_safe(&r, &c);
-            c = MakeVec3(r.z * f.y - r.y * f.z, f.z * r.x - r.z * f.x, r.y * f.x - f.y * r.x);
-            Vec3 u;
-            Vec3 up = *normalized_safe(&u, &c);
-            Quat qo;
-            mQOut = *QuaternionFromFacingAndUp(&qo, &f, &up);
-            return true;
-        }
-        if (mode == 3) {
-            mCur.x = mTarget.x; mPrev.x = mTarget.x;
-            mCur.y = mTarget.y; mPrev.y = mTarget.y;
-            mCur.z = mTarget.z; mPrev.z = mTarget.z;
+        } else if (mMode == 2) {
+            mOrientation.mCurrent = rw::math::fpu::QuaternionFromMatrix33(mTransformRotation, 0.0f);
+            mOrientation.mOrig = mOrientation.mCurrent;
+            cSPVector3 facing = normalized_safe(-mSubjectPosition.mTarget);
+            if (facing == kZeroVector)
+                facing = cSPVector3(1.0f, 0.0f, 0.0f);
+            cSPVector3 up(kAxes[2]);
+            if (fabsf(Dot(mFacing, kAxes[2])) - 1.0f < 0.01f)
+                up = kAxes[0];
+            cSPVector3 right = normalized_safe(Cross(up, facing));
+            up = normalized_safe(Cross(facing, right));
+            mOrientation.mTarget = QuaternionFromFacingAndUp(facing, up);
+        } else if (mMode == 3) {
+            mSubjectPosition.mOrig = mSubjectPosition.mCurrent = mSubjectPosition.mTarget;
         }
         return true;
-    }
-    case kMsgTargetPosSnap: {
-        Vec3 v = *(Vec3*)p;
-        mTarget = v;
-        mCur = v;
-        mPrev = v;
-        float z = mZoomF0;
-        mZoomEC = z;
-        mZoomE8 = z;
-        int mode = mMode;
-        if (mode == 1 || mode == 2 || mode == 3) {
+    case kMsgSetSubject:
+        mSubjectPosition.mTarget = *(const cSPVector3*)data;
+        mSubjectPosition.mCurrent = *(const cSPVector3*)data;
+        mSubjectPosition.mOrig = *(const cSPVector3*)data;
+        mCamOffset.mOrig = mCamOffset.mCurrent = mCamOffset.mTarget;
+        if (mMode == 1 || mMode == 2 || mMode == 3) {
             mMode = 4;
-            mbDone = 1;
+            mSubjectPosition.mOnSphere = true;
+        }
+        return true;
+    case kMsgSetOrientationTarget: {
+        const cSPQuaternion q = *(const cSPQuaternion*)data;
+        const Vector3 angles(EulerFromQuaternion(q));
+        mCameraPhi.mTarget = -angles.x;
+        mCameraTheta.mTarget = -angles.z;
+        mCameraRoll.mTarget = -angles.y;
+        if (mbRestart) {
+            mCameraPhi.mOrig = mCameraPhi.mCurrent;
+            mCameraTheta.mOrig = mCameraTheta.mCurrent;
+            mCameraRoll.mOrig = mCameraRoll.mCurrent;
         }
         return true;
     }
-    case kMsgOrientA:
-    case kMsgOrientB: {
-        float q4[4] = { p[0], p[1], p[2], p[3] };
-        float m9[9];
-        float* r = QuatToMatrixRow(m9, (Quat*)q4);
-        mF30 = -r[0];
-        mF1C = -r[2];
-        mF44 = -r[1];
-        if (mbSnap) {
-            mF28 = mF2C;
-            mF14 = mF18;
-            mF3C = mF40;
+    case kMsgSetZoom: {
+        float offset = *(const float*)data;
+        mCamOffset.mTarget = mCamOffset.mCurrent = offset;
+        mCamOffset.mOrig = mCamOffset.mCurrent;
+        return true;
+    }
+    case kMsgSetZoomTarget:
+        mCamOffset.mTarget = *(const float*)data;
+        if (mbRestart)
+            mCamOffset.mOrig = mCamOffset.mCurrent;
+        return true;
+    case kMsgSetOrientation: {
+        const cSPQuaternion q = *(const cSPQuaternion*)data;
+        const Vector3 angles(EulerFromQuaternion(q));
+        mCameraPhi.mOrig = mCameraPhi.mCurrent = mCameraPhi.mTarget = -angles.x;
+        mCameraTheta.mOrig = mCameraTheta.mCurrent = mCameraTheta.mTarget = -angles.z;
+        mCameraRoll.mOrig = mCameraRoll.mCurrent = mCameraRoll.mTarget = -angles.y;
+        return true;
+    }
+    case kMsgSetOrientationTarget2: {
+        const cSPQuaternion q = *(const cSPQuaternion*)data;
+        const Vector3 angles(EulerFromQuaternion(q));
+        mCameraPhi.mTarget = -angles.x;
+        mCameraTheta.mTarget = -angles.z;
+        mCameraRoll.mTarget = -angles.y;
+        if (mbRestart) {
+            mCameraPhi.mOrig = mCameraPhi.mCurrent;
+            mCameraTheta.mOrig = mCameraTheta.mCurrent;
+            mCameraRoll.mOrig = mCameraRoll.mCurrent;
         }
         return true;
     }
-    case kMsgOrientAll: {
-        float q4[4] = { p[0], p[1], p[2], p[3] };
-        float m9[9];
-        float* r = QuatToMatrixRow(m9, (Quat*)q4);
-        float x = -r[0], z = -r[2], y = -r[1];
-        mF30 = x; mF2C = x; mF28 = x;
-        mF1C = z; mF18 = z; mF14 = z;
-        mF44 = y; mF40 = y; mF3C = y;
+    case kMsgSetFieldOfViewTarget:
+        mFieldOfView.mTarget = *(const float*)data;
+        if (mbRestart)
+            mFieldOfView.mOrig = mFieldOfView.mCurrent;
         return true;
-    }
-    case kMsgInitialZoom: {
-        float z = p[0];
-        mZoomEC = z;
-        mZoomE8 = mZoomEC;
-        mZoomF0 = z;
+    case kMsgSetFieldOfView:
+        mFieldOfView.mOrig = mFieldOfView.mCurrent = mFieldOfView.mTarget = *(const float*)data;
         return true;
-    }
-    case kMsgZoom:
-        mZoomF0 = p[0];
-        if (mbSnap) mZoomE8 = mZoomEC;
+    case kMsgSetNearClip:
+    case kMsgSetNearClip2:
+        mNearClip = *(const float*)data;
         return true;
-    case kMsgDist1:
-        mDC = p[0];
-        if (mbSnap) mD4 = mD8;
-        return true;
-    case kMsgDistAll: {
-        float z = p[0];
-        mDC = z; mD8 = z; mD4 = z;
-        return true;
-    }
-    case kMsgDistFC_A:
-    case kMsgDistFC_B:
-        mFC = p[0];
-        return true;
-    case kMsgDist100_A:
-    case kMsgDist100_B:
-        m100 = p[0];
+    case kMsgSetFarClip:
+    case kMsgSetFarClip2:
+        mFarClip = *(const float*)data;
         return true;
     }
     return false;
 }
+
+}  // namespace SP

@@ -165,3 +165,4 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ??0AgentPointerVector_s00dc8d10@@QAE@ABU0@@Z  00b0d5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dcc0a0@@YA_NPAUVehicle@vehicle_patrol@@HHHHPAUPatrolState@2@HM@Z  00dcc0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z  00dcfc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?AirAttack_Tick@VehicleTree@SP@@YA_NPAUcVehicle@air_attack@@HHHHPAH@Z  00dc9770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
