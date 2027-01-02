@@ -16,7 +16,7 @@
 
 // unnamed retail callees and globals (address in the comment)
 static const float kFloatMax = 3.402823466e+38f;      // 0x0147bd98  FLT_MAX
-static const float kOneF = 2.0f;          // 0x01470f1c  1.0f
+static const float kSecondPointWeight = 2.0f;   // 0x01470f1c
 static const float kSqEps = 1e-08f;         // 0x013ec4b8  1e-8f
 static const float kHundredF = 100.0f;      // 0x013ec4d0  100.0f
 static const float kEatBoostF = 0.07f;     // 0x013ec4bc  0.07f
@@ -918,6 +918,7 @@ static inline float LenSqAccum_d727(const SP::cSPVector3& v)
     s += v.x * v.x;
     return s;
 }
+// Finds the unused cell nearest to the two points, with the second one weighted twice, and marks it as used.
 // @ 0x00d727b0
 extern "C" bool SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out) throw(...)
 {
@@ -928,7 +929,7 @@ extern "C" bool SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSu
         const SP::Cell& cell = ((const SP::Cell*)s->mCells.mpBegin)[i];
         if (!cell.mFlag) {
             const SP::cSPVector3& point = cell.mPoint;
-            const float d = LenSq_d727(Minus_d727(point, *a)) + LenSqAccum_d727(Minus_d727(point, *b)) * kOneF;
+            const float d = LenSq_d727(Minus_d727(point, *a)) + LenSqAccum_d727(Minus_d727(point, *b)) * kSecondPointWeight;
             if (d < best) {
                 best = d;
                 *out = i;
