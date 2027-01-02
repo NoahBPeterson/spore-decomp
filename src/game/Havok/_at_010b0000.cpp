@@ -750,7 +750,7 @@ static HK_FORCE_INLINE float getStabilizedRelVel(const hk2AngJacobian_s010b8b30&
 	return vSum3(vel);
 }
 
-// Apply an impulse along the angular parts (the masses are already scaled by the impulse).
+// Angular-limit error: the target velocity (tau * rhs) less the stabilised relative velocity.
 static HK_FORCE_INLINE float getStabilizedError(const hk2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
                                         const hkVelocityAccumulator_s010b8b30& b, float tau, float invIntegrate, const float& kVel)
 {
@@ -758,6 +758,7 @@ static HK_FORCE_INLINE float getStabilizedError(const hk2AngJacobian_s010b8b30& 
 	return tau * j.getRhs() - vel;
 }
 
+// Apply an impulse along the angular parts (the masses are already scaled by the impulse).
 static HK_FORCE_INLINE void applyAngular(hkVelocityAccumulator_s010b8b30& a, hkVelocityAccumulator_s010b8b30& b,
                                 hkVector4& massA, hkVector4& massB, const hkVector4& angA, const hkVector4& angB)
 {
@@ -835,7 +836,11 @@ static HK_FORCE_INLINE void solvePairContact(const hkJacobianSchema_s010b8b30* s
 	else
 	{
 		float x1 = r.y * j[1].getInvJacDiag();
-		if (x1 > 0.0f)
+		if (x1 <= 0.0f)
+		{
+			// contact 1 alone pushes the wrong way: solve contact 0 alone, below
+		}
+		else
 		{
 			applyImpulse(j[1], a, b, x1);
 			tmp[1].m_impulseApplied = x1 + tmp[1].m_impulseApplied;
