@@ -1,1 +1,1 @@
-005400a0  363  complete; /Od refcount/init schedule differs b71 lead: 81% of retail's instruction order, 93 of 111 instructions; next is the value types, temporaries and order of locals.
+005400a0  363  complete; /Od refcount/init schedule differs
