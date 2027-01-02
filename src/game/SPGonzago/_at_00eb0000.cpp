@@ -44,7 +44,7 @@ extern "C" char g_1488828[];
 #include "SP/cPlanetModel.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 
-#include "SP/cAppModeEditorBase.h"
+#include "SPGonzago/PlayerInventory.h"
 #include "SPGonzago/BadgeImageCallees.h"
 #include "SP/cObjectPool.h"
 #include "SP/SPUILayoutHelpers.h"
@@ -6370,7 +6370,7 @@ struct SceneData_ebf5b0 { char mPad00[0x2c10]; SceneNodes_ebf5b0 mNodes; };
 struct Scene_ebf5b0 {                                                  // cScenarioData; the callees keep the names they are defined under
     char mPad00[0x10];
     SceneData_ebf5b0* mpData;
-    int* GetAvatar() { return (int*)((SP::cAppModeEditorBase*)this)->GetPhysicsWorld(); }   // 0x00ff3f00, the folded getter of +0x8c
+    int* GetAvatar() { return (int*)((::cSPPlayerInventory*)this)->GetActiveTool(); }   // 0x00ff3f00, the folded getter of +0x8c
     const Vec3i* GetAvatarKey() { return (const Vec3i*)((cScenarioData_s00f3_bcb0*)this)->GetKey(); }   // 0x00f3bcb0
 };
 struct GlobalUI_ebf5b0 { char mPad00[0x74]; Scene_ebf5b0* mpScene; };

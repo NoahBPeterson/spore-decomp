@@ -269,10 +269,7 @@ struct CommunityEditor_s00d0_9660 {  // defined in SPGonzago/SmallFunctions.cpp
 struct ISpaceModeManager_s00e3_6fa0 {  // defined in SPGonzago/SmallFunctions.cpp
     bool IsReady();  // 0x00e36fa0
 };
-namespace SP {
-struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
-}; }
+#include "SPGonzago/PlayerInventory.h"
 struct cGameNounManager_s0100_3480 {  // defined in SPGonzago/SmallFunctions.cpp
     void Fn3480();  // 0x01003480
 };
@@ -4114,7 +4111,7 @@ bool __thiscall cAppModeSpace::OnMouseUp(int button, float x, float y, int flags
                     }
                 }
                 if ((unsigned char)((V18c*)SP::GameInputManager())->Query(-572662307) == 0) {
-                    IRefView_s00fd9f70* tool = (IRefView_s00fd9f70*)((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)mpSpaceState)->GetPlayerInventory())->GetPhysicsWorld();
+                    IRefView_s00fd9f70* tool = (IRefView_s00fd9f70*)((SP::cSPSimulatorSpaceGame*)mpSpaceState)->GetPlayerInventory()->GetActiveTool();
                     if (tool != 0) {
                         tool->AddRef();
                         if ((unsigned char)((SP::cSPSpaceToolData_s0104_bcc0*)tool)->IsInUse()) {
@@ -4192,7 +4189,7 @@ bool __thiscall cAppModeSpace::PlanetOnMouseDownOverTerrain(void* v)
         return true;
 
     void* tool = ((cSelf*)mpSpaceState)->FUN_00a1ad60();
-    tool = ((SP::cAppModeEditorBase*)tool)->GetPhysicsWorld();
+    tool = ((::cSPPlayerInventory*)tool)->GetActiveTool();
     if (tool != 0) {
         if (((cSelf*)tool)->FUN_0104f930() != 0) {
             ((uint32_t*)tool)[0x170 / 4] = 0;
@@ -5433,7 +5430,6 @@ namespace mig_006755c0 {
     bool __fastcall FUN_00675e80(SortedListOwner*, int, unsigned int);
 }
 struct cFillEntry { uint32_t id, flags, count; };
-struct cSPPlayerInventory { void FUN_00ff45e0(cFillEntry*); };
 
 // @ 0x00fdbf90
 __declspec(noinline) void AwardSpaceAchievements()

@@ -21,7 +21,6 @@
 #include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
 #include "SP/cSPEditorVerbIcon.h"
 #include "SP/cCityData.h"
-#include "SP/cAppModeEditorBase.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/cSPUIFeedListItem.h"
 #include "SP/cSPEditorPaintTheme.h"
@@ -164,12 +163,6 @@ unsigned int SP::cCityData::GetCaptureID() const
 SP::eTribeToolType SP::cSPCreatureCitizen::GetSpecializedTool() const
 {
     return mSpecializedTool;
-}
-
-// @ 0x00ff3f00
-SP::cSPEditorPhysicsWorld * SP::cAppModeEditorBase::GetPhysicsWorld()
-{
-    return mPhysicsWorld;
 }
 
 // @ 0x00c00650

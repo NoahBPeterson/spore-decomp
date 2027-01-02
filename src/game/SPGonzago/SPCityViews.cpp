@@ -86,10 +86,7 @@ namespace SP { void* CastingManager(); }  // 0x00b3d480
 struct ILink;
 namespace SP { class cSPEditorPhysicsWorld; }
 namespace Simulator { struct SpatialEffect; }
-namespace SP {
-struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
-}; }
+#include "SPGonzago/PlayerInventory.h"
 namespace SP {
 namespace Pollen {
 struct AssetIdSetFreeTable {  // defined in SPBake/SPPollinatorAssetDirectory.cpp
@@ -1836,7 +1833,7 @@ void cCityTerritoryView::UpdateSelection()
                 created->AddRef();
                 ring = created;
             }
-            ((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetPhysicsWorld();
+            ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()->GetActiveTool();
             if (obj->mbHasInventoryEffect) {
                 second = mpObject->CreateEffect(effectKey, 0, 0x243a1dd);
                 second.mp->Start(0);
