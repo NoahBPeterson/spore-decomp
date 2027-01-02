@@ -40,8 +40,9 @@ extern "C" char g_145b80c[];
 #define RW_MATH_CONSTRUCTORS
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
-cSPVector3 gCinematicNoPosition;          // 0x0167a4bc
+cSPVector3 gDefaultPos;                   // 0x0167a4bc: zero until the game sets it
 cSPVector3 g_Vector3Zero;                 // 0x0167a548
+float gNoDistanceLimit = FLT_MAX;         // 0x0145a5c8
 extern const char* const kEffectPositionType = "effect";   // 0x015662e0
 struct ResKey;
 bool SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b);
@@ -92,7 +93,6 @@ inline int FUN_00ad7170(unsigned int* q);
 int FUN_00ad7200(const char* s);
 void** FUN_00ad7400(void* first, void* last, void** dest);
 void FUN_00ad6f40();
-float gDefaultPosX, gDefaultPosY, gDefaultPosZ;   // 0x0167a4bc: zero until the game sets them
 float DAT_0167a548, DAT_0167a54c, DAT_0167a550;
 
 namespace s00ad33d0 { struct cAction; }
@@ -544,7 +544,7 @@ __forceinline Vector3_s0059aed0 AddComponents(const Vector3_s0059aed0& a, const 
     return Vector3_s0059aed0(x, y, z);
 }
 
-#define kInvalidPosition (*(Vector3_s0059aed0*)&::gCinematicNoPosition)
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gDefaultPos)
 
 #define V(n) virtual void v##n()
 
@@ -824,7 +824,7 @@ struct Manager {
 };
 
 Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v);  // 0x00449C20
-#define kZeroVector (*(Vector3_s0059aed0*)&::gCinematicNoPosition)
+#define kZeroVector (*(Vector3_s0059aed0*)&::gDefaultPos)
 
 // @ 0x00AD3190
 int FUN_00ad3190(Component* c) {
@@ -908,7 +908,7 @@ struct cQuat {
     __forceinline cQuat(const cQuat& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 
-#define kInvalidPosition (*(Vector3_s0059aed0*)&::gCinematicNoPosition)
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gDefaultPos)
 extern float kEpsilon;             // 0x0145A5CC (1.5258789e-05)
 
 inline bool Vector3_s00ad0000_NotEqual(const Vector3_s0059aed0* a, const Vector3_s0059aed0* b) { return ::rw::math::fpu::operator!=(*(const ::rw::math::fpu::Vector3Template<float, 0>*)a, *(const ::rw::math::fpu::Vector3Template<float, 0>*)b); }         // 0x0041DD30 (cdecl)
@@ -1463,7 +1463,7 @@ struct Vector3_s0059aed0
     Vector3_s0059aed0(const Vector3_s0059aed0& v) : x(v.x), y(v.y), z(v.z) {}
 };
 struct cQuat { float x, y, z, w; };
-#define kInvalidPosition (*(Vector3_s0059aed0*)&::gCinematicNoPosition)
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gDefaultPos)
 struct Sub005687d0
 {
     int m00; int m04; int m08; int m0c;
@@ -1708,7 +1708,7 @@ int FUN_00ad4550(int* param_1, char param_2)
                         order.mAnim = r;
                         order.mTargetID = targetID;
                         order.m08 = 0;
-                        ((cAgentOrderManager*)tgt->mB48)->Activate(4, 0, (IRefCount_s00bc_a040*)tgt, FLT_MAX, &order, (IRefCount_s00bc_a040*)noun);
+                        ((cAgentOrderManager*)tgt->mB48)->Activate(4, 0, (IRefCount_s00bc_a040*)tgt, gNoDistanceLimit, &order, (IRefCount_s00bc_a040*)noun);
                     }
                     target2.m_00ad7ad0();
                 }
@@ -1746,7 +1746,7 @@ int* FUN_00ad4a10(void)
     float fStack_14;
     int* local_10 = 0;
     Vector3_s0059aed0 vec = *((cInv*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory())->mSub.m_2c();
-    fStack_14 = FLT_MAX;
+    fStack_14 = gNoDistanceLimit;
     ObjVec* v = (ObjVec*)FUN_00b3d300()->m_00b21340(
         (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ad48b0,
         (void*)FUN_00b1e500, 0x18ebadc);
@@ -1871,11 +1871,11 @@ struct CmdObjP : CmdBase {
 void CmdActor::Execute(void* args) {
     char* self = (char*)this;
     *(char**)(self + 0xd8) = 0;
-    *(int*)(self + 0xdc) = gDefaultPosX; *(int*)(self + 0xe0) = gDefaultPosY; *(int*)(self + 0xe4) = gDefaultPosZ;
+    *(int*)(self + 0xdc) = gDefaultPos.x; *(int*)(self + 0xe0) = gDefaultPos.y; *(int*)(self + 0xe4) = gDefaultPos.z;
     *(float*)(self + 0xe8) = 0.0f;
     *(int*)(self + 0xf0) = 0; *(int*)(self + 0xf4) = 0; *(int*)(self + 0xf8) = 0;
     *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = gDefaultPosX; *(int*)(self + 0x100) = gDefaultPosY; *(int*)(self + 0x104) = gDefaultPosZ;
+    *(int*)(self + 0xfc) = gDefaultPos.x; *(int*)(self + 0x100) = gDefaultPos.y; *(int*)(self + 0x104) = gDefaultPos.z;
     mSpec.ParseThrowing(*(int*)&args, mParser);
     ActorInfo* info;
     ActorInfo* tmp = (ActorInfo*)operator new[](0x50, "Simulator", 0, 0, 0, 0);
@@ -2102,8 +2102,8 @@ VigInfo* __fastcall FUN_00ad6320(VigInfo* p) {
     *(void**)self = (void*)&vtbl_VigInfo;
     *(void**)(self + 4) = (void*)&vtbl_RefCountV;
     *(int*)(self + 0x14) = 0; *(int*)(self + 0x18) = 0; *(int*)(self + 0x1c) = 0;
-    *(float*)(self + 0x20) = gDefaultPosX; *(float*)(self + 0x24) = gDefaultPosY; *(float*)(self + 0x28) = gDefaultPosZ;
-    *(float*)(self + 0x2c) = gDefaultPosX; *(float*)(self + 0x30) = gDefaultPosY; *(float*)(self + 0x34) = gDefaultPosZ;
+    *(float*)(self + 0x20) = gDefaultPos.x; *(float*)(self + 0x24) = gDefaultPos.y; *(float*)(self + 0x28) = gDefaultPos.z;
+    *(float*)(self + 0x2c) = gDefaultPos.x; *(float*)(self + 0x30) = gDefaultPos.y; *(float*)(self + 0x34) = gDefaultPos.z;
     *(int*)(self + 0x38) = 1; *(int*)(self + 0x3c) = 0; *(int*)(self + 0x40) = 0; *(int*)(self + 0x44) = 0;
     *(byte*)(self + 0x48) = 0; *(int*)(self + 0x4c) = 3; *(int*)(self + 0x50) = -1;
     return p;
@@ -2113,9 +2113,9 @@ VigInfo* __fastcall FUN_00ad6320(VigInfo* p) {
 void CmdVig::Execute(void* args) {
     char* self = (char*)this;
     *(char**)(self + 0xd8) = 0; *(char**)(self + 0xdc) = 0;
-    *(int*)(self + 0xe0) = gDefaultPosX; *(int*)(self + 0xe4) = gDefaultPosY; *(int*)(self + 0xe8) = gDefaultPosZ;
+    *(int*)(self + 0xe0) = gDefaultPos.x; *(int*)(self + 0xe4) = gDefaultPos.y; *(int*)(self + 0xe8) = gDefaultPos.z;
     *(int*)(self + 0xf0) = 0; *(int*)(self + 0xf4) = 0; *(int*)(self + 0xf8) = 0; *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = gDefaultPosX; *(int*)(self + 0x100) = gDefaultPosY; *(int*)(self + 0x104) = gDefaultPosZ;
+    *(int*)(self + 0xfc) = gDefaultPos.x; *(int*)(self + 0x100) = gDefaultPos.y; *(int*)(self + 0x104) = gDefaultPos.z;
     mSpec.ParseThrowing(*(int*)&args, mParser);
     VigInfo* info;
     VigInfo* tmp = (VigInfo*)operator new[](0x54, "Simulator", 0, 0, 0, 0);
@@ -2254,7 +2254,7 @@ struct SimCommand {
         mVt0 = g_145aff4; mVt1 = g_149bad8;
         mActorType = 0; mNameHash = 0; mArchetypeHash = 0; mTribeHash = 0;
         mPosType = 0; mKind = 3;
-        mPosition.x = gDefaultPosX; mPosition.y = gDefaultPosY; mPosition.z = gDefaultPosZ;
+        mPosition.x = gDefaultPos.x; mPosition.y = gDefaultPos.y; mPosition.z = gDefaultPos.z;
         mHighLOD = 0;
     }
 };
@@ -2378,12 +2378,12 @@ CmdMoveActor::CmdMoveActor()
 ActorInfo::ActorInfo()
 {
     mHash = 0;
-    mPos.x = gDefaultPosX; mPos.y = gDefaultPosY; mPos.z = gDefaultPosZ;
-    mPos2.x = gDefaultPosX; mPos2.y = gDefaultPosY; mPos2.z = gDefaultPosZ;
+    mPos.x = gDefaultPos.x; mPos.y = gDefaultPos.y; mPos.z = gDefaultPos.z;
+    mPos2.x = gDefaultPos.x; mPos2.y = gDefaultPos.y; mPos2.z = gDefaultPos.z;
     mZero = 0.0f; mMode = 1;
     mP30 = 0; mP34 = 0; mP38 = 0; mB3c = 0; mB3d = 0;
     mKind = 3;
-    mBasis.x = gDefaultPosX; mBasis.y = gDefaultPosY; mBasis.z = gDefaultPosZ;
+    mBasis.x = gDefaultPos.x; mBasis.y = gDefaultPos.y; mBasis.z = gDefaultPos.z;
 }
 } // namespace s00ad4b60
 
@@ -2620,14 +2620,14 @@ static inline CSummActor* SummActorInit(CSummActor* s)
     s->mHashName = 0;
     s->mPosType = 0;
     s->mFacingState = 3;
-    s->mInitialPos[0] = gDefaultPosX;
-    s->mInitialPos[1] = gDefaultPosY;
-    s->mInitialPos[2] = gDefaultPosZ;
+    s->mInitialPos[0] = gDefaultPos.x;
+    s->mInitialPos[1] = gDefaultPos.y;
+    s->mInitialPos[2] = gDefaultPos.z;
     s->mFaceKind = 0;
     s->mHashFace = 0;
-    s->mFaceOffset[0] = gDefaultPosX;
-    s->mFaceOffset[1] = gDefaultPosY;
-    s->mFaceOffset[2] = gDefaultPosZ;
+    s->mFaceOffset[0] = gDefaultPos.x;
+    s->mFaceOffset[1] = gDefaultPos.y;
+    s->mFaceOffset[2] = gDefaultPos.z;
     return s;
 }
 static inline CBehavMsg* BehavMsgInit(CBehavMsg* m)
@@ -2644,10 +2644,10 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
 {
     SimCmd* c = (SimCmd*)this;
     c->mObjectName = 0;
-    *(SimV3*)c->mInitialPos = *(SimV3*)&gDefaultPosX;
+    *(SimV3*)c->mInitialPos = *(SimV3*)&gDefaultPos;
     c->mFaceState = 0;
     c->mFaceName = 0;
-    *(SimV3*)c->mFaceOffset = *(SimV3*)&gDefaultPosX;
+    *(SimV3*)c->mFaceOffset = *(SimV3*)&gDefaultPos;
     c->mSpec.Parse((EA::ArgScript::cArguments *)a, (EA::ArgScript::cIParser *)c->mParser);
 
     void* ps = operator new[](0x3c, "Simulator", 0, 0, 0, 0);
@@ -2774,7 +2774,7 @@ struct cSPQuaternion_s00ad3f70 {
 };
 
 #undef kInvalidPosition
-#define kInvalidPosition (*(cSPVector3_s00ad3f70*)&::gCinematicNoPosition)
+#define kInvalidPosition (*(cSPVector3_s00ad3f70*)&::gDefaultPos)
 cSPVector3_s00ad3f70 g_167a53c;   // 0x0167a53c
 extern char g_145a6f4[];
 
