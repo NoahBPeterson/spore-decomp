@@ -408,15 +408,14 @@ void __cdecl toggle(int control, bool value);               // 0x00e53660
 // @ 0x00e7f140
 void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
 {
-    Entity* pa = a;
+    Handle handleA;
+    Entity* pb = b;   // b's own slot holds the second handle below
 
-    if (a->id == b->id)
+    if (a->id == pb->id)
         return;
 
-    Entity* pb = b;
-
-    FUN_00743b50((Handle*)&a);
-    Entity* ea = FUN_00e4cc40(pa->u108, (Handle*)&a);
+    FUN_00743b50(&handleA);
+    Entity* ea = FUN_00e4cc40(a->u108, &handleA);
 
     FUN_00743b50((Handle*)&b);
     Entity* eb = FUN_00e4cc40(pb->u108, (Handle*)&b);
@@ -432,23 +431,23 @@ void __cdecl FUN_00e7f140(Entity* a, Entity* b, float dt)
             r.a3 = zero;
             r.a4 = zero;
             *(uint32_t*)&r.f14 = zero;
-            FUN_00e73dd0(&r, pa, pb, ea, eb);
-            FUN_00e73dd0(&r, pb, pa, eb, ea);
+            FUN_00e73dd0(&r, a, pb, ea, eb);
+            FUN_00e73dd0(&r, pb, a, eb, ea);
             execute = (r.type != 0 && r.type != 0x16);
             if (execute)
                 sExecuteCollisionResult(&r, dt);
         }
         if (execute) {
             FUN_00e82130((Handle*)&b);
-            FUN_00e82130((Handle*)&a);
+            FUN_00e82130(&handleA);
             return;
         }
         FUN_00e82130((Handle*)&b);
-        FUN_00e82130((Handle*)&a);
+        FUN_00e82130(&handleA);
         return;
     }
     FUN_00e82130((Handle*)&b);
-    FUN_00e82130((Handle*)&a);
+    FUN_00e82130(&handleA);
 }
 // ---------------------------------------------------------------------------
 // The per-frame cell-game update (00e7f3a0).

@@ -4,3 +4,4 @@ slices/s00ce33b0/s00ce33b0.cpp  ?DeactivatePlanThunk0@@YAXPAXHHHHPAUPlanArgs@SP@
 slices/s00ce33b0/s00ce33b0.cpp  ?RaidingDeactivate@@YAXPAXHHHHPAUPlanArgs@SP@@@Z  00ce3e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ce33b0/s00ce33b0.cpp  ?FUN_00ce34d0@@YANPAXHHHPAUcStimuli@SP@@PAE@Z  00ce34d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00ce33b0/s00ce33b0.cpp  ?FUN_00ce33b0@@YANPAXHHHPAUPlanStim@@PAE@Z  00ce33b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00ce33b0/s00ce33b0.cpp  ?PLANNER_BABY_Tick@port_00ce3780@@YA_NPAUcTribePlannerContext@1@HHIHPAUcPlanKey@1@HM@Z  00ce3780  /O2 /MD /Gy /TP /arch:SSE /fp:fast

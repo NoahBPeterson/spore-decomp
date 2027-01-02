@@ -14,6 +14,9 @@
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cIAppStateManager.h"
 #include "eastl/allocator.h"
+#include "eastl/cleared_hash_map.h"
+#include "eastl/cleared_string8.h"
+#include "eastl/cleared_vector.h"
 #include "eastl/hash_map.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
@@ -135,7 +138,7 @@ class cAppStateManager : public SP::cIAppStateManager /* +0x0 */, public EA::Mes
 
  public:  // data (retail offsets)
   SP::cAppStateManager::eDipatchMethod mDispatchMethod;        // 0x014 relaid
-  eastl::basic_string<char,eastl::allocator> mCurrentName;     // 0x018 relaid
+  eastl::cleared_string8 mCurrentName;                         // 0x018 relaid
   unsigned int mCurrentStateID;                                // 0x028 relaid
   SP::cAppStateManager::cActions mCurrentActions;              // 0x02c relaid
   unsigned int mChainState;                                    // 0x07c (dev 0x070) relaid
@@ -144,19 +147,19 @@ class cAppStateManager : public SP::cIAppStateManager /* +0x0 */, public EA::Mes
   char* mCheatName;                                            // 0x084 (dev 0x078) relaid
   unsigned int mCurrentState;                                  // 0x088 (dev 0x07c) relaid
   unsigned int mNextState;                                     // 0x08c (dev 0x080) relaid
-  eastl::vector<unsigned int,eastl::sp_vector_allocator> mPreviousStates; // 0x090 (dev 0x084) relaid
-  eastl::vector<SP::cAppStateManager::cActions,eastl::sp_vector_allocator> mActionsList; // 0x0a4 (dev 0x094) relaid
-  eastl::hash_map<unsigned int,int,eastl::hash<unsigned int>,eastl::equal_to<unsigned int>,eastl::allocator,0> mStateActionsMap; // 0x0b8 (dev 0x0a4) relaid
-  eastl::hash_map<eastl::pair<unsigned int,unsigned int>,unsigned int,SP::cAppStateManager::cTransitionHash,eastl::equal_to<eastl::pair<unsigned int,unsigned int> >,eastl::allocator,0> mTransitionActionsMap; // 0x0d8 (dev 0x0c4) relaid
-  eastl::hash_map<eastl::basic_string<char,eastl::allocator>,unsigned int,eastl::hash<eastl::basic_string<char,eastl::allocator> >,eastl::equal_to<eastl::basic_string<char,eastl::allocator> >,eastl::allocator,0> mStateNameMap; // 0x0f8 (dev 0x0e4) relaid
-  eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>,eastl::sp_vector_allocator> mStateEffects; // 0x118 (dev 0x104) relaid
-  eastl::vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect>,eastl::sp_vector_allocator> mSectionEffects; // 0x12c (dev 0x114) relaid
+  eastl::cleared_vector<unsigned int> mPreviousStates;         // 0x090 (dev 0x084) relaid
+  eastl::cleared_vector<SP::cAppStateManager::cActions> mActionsList;// 0x0a4 (dev 0x094) relaid
+  eastl::cleared_hash_map<unsigned int,int> mStateActionsMap;  // 0x0b8 (dev 0x0a4) relaid
+  eastl::cleared_hash_map<eastl::pair<unsigned int,unsigned int>,unsigned int,SP::cAppStateManager::cTransitionHash> mTransitionActionsMap;// 0x0d8 (dev 0x0c4) relaid
+  eastl::cleared_hash_map<eastl::basic_string<char,eastl::allocator>,unsigned int> mStateNameMap;// 0x0f8 (dev 0x0e4) relaid
+  eastl::cleared_vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect> > mStateEffects;// 0x118 (dev 0x104) relaid
+  eastl::cleared_vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect> > mSectionEffects;// 0x12c (dev 0x114) relaid
   EA::Messaging::AutoHandler mAutoMessages;                    // 0x140 (dev 0x124) relaid
   EA::AutoRefCount<EA::ArgScript::cIFileParser> mFileParser;   // 0x154 (dev 0x138) relaid
   EA::AutoRefCount<EA::ArgScript::cIParser> mParser;           // 0x158 (dev 0x13c) relaid
   EA::AutoRefCount<EA::ArgScript::cIBlockCommand> mStateCommand; // 0x15c (dev 0x140) relaid
   EA::AutoRefCount<EA::ArgScript::cIBlockCommand> mTransitionCommand; // 0x160 (dev 0x144) relaid
-  eastl::basic_string<char,eastl::allocator> mLCName;          // 0x164 (dev 0x148) relaid
+  eastl::cleared_string8 mLCName;                              // 0x164 (dev 0x148) relaid
 };
 #pragma pack(pop)
 // sizeof(cAppStateManager) expected 0x174 (unverified)

@@ -323,7 +323,8 @@ struct cPlannerHost { uint32_t mPad00[13]; cPositionView mPosition; };   // +0x3
 struct cPlannerUnit { uint32_t mPad00[48]; cPositionView mPosition; };   // +0xc0
 struct cVocalUnit { unsigned PlayVocal(const char* pName, int nMode, unsigned uId); };   // 0x00c1d640
 
-class cTribe {
+struct cGameBundleContainer { uint32_t mPad[9]; };
+class cTribeHead {
 public:
     virtual void v00();
     virtual void v04();
@@ -370,14 +371,17 @@ public:
     virtual void va8();
     virtual cPlannerHost* GetHome();
     char     mPad004[0x20c - 0x004];
-    char     mCommunity[0x550 - 0x20c];              // +0x20c
+};
+class cTribe : public cTribeHead, public cGameBundleContainer {
+public:
+    char     mPad230[0x550 - 0x230];
     uint32_t mPopulationSlot;                        // +0x550
     uint32_t GetPopulationSlot() const { return mPopulationSlot; }
     uint32_t GetAdultPopulation() const;             // 0x00c8f3a0
 };
 struct cBundleManager {
-    int   AddFood(float fAmount, void* pCommunity, int nKind);     // 0x00ac7ab0
-    float SpendFood(float fAmount, void* pCommunity, int nNode);   // 0x00ac7d10
+    int   AddFood(float fAmount, cGameBundleContainer* pCommunity, int nKind);     // 0x00ac7ab0
+    float SpendFood(float fAmount, cGameBundleContainer* pCommunity, int nNode);   // 0x00ac7d10
 };
 struct cTribePlanConfiguration {
     char     mPad00[0x1c];
@@ -446,7 +450,8 @@ bool __cdecl PLANNER_BABY_Tick(cTribePlannerContext* pContext, int, int, uint32_
         fGain *= fDeltaTime;
         pPlan->mFoodProgress += fGain;
         if (pPlan->mFoodProgress > 1.0f) {
-            BundleManager()->AddFood(pPlan->mFoodProgress, pTribe->mCommunity, GetFoodKind(pTribe));
+            const int nKind = GetFoodKind(pTribe);
+            BundleManager()->AddFood(pPlan->mFoodProgress, pTribe, nKind);
             pPlan->mFoodProgress = 0.0f;
         }
     }
@@ -457,7 +462,7 @@ bool __cdecl PLANNER_BABY_Tick(cTribePlannerContext* pContext, int, int, uint32_
         const int nCost = SseTruncToInt(fCost);
         if (pTribe->GetFood() >= nCost) {
             if (fCost > 1.0f / 65536.0f)
-                BundleManager()->SpendFood(fCost, pTribe->mCommunity, 0);
+                BundleManager()->SpendFood(fCost, pTribe, 0);
             cPlannerUnit* pBaby = pTribe->SpawnMember(0);
             if (pBaby) {
                 cPlannerHost* pHome = pTribe->GetHome();

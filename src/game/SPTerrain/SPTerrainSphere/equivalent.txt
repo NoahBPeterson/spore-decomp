@@ -1,6 +1,4 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddLightingRegion@cTerrainSphere_s00fa_6480@@QAEPAXPAX@Z  00fa6480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9b620@cTS142@@QAEXIIIPAM00@Z  00f9b620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildSurfaceNormalOrientation@cTerrainSphere_s00f9_d080@SP@@QBE?AUcSurfaceOrientation@@ABV?$Vector3Template@M$0A@@fpu@math@rw@@ABUQuaternion@2@M@Z  00f9d080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildPitchedSurfaceOrientation@cTS143@@QAE?AUcSurfaceOrientation@@ABUcSPVector3@@ABU2@M@Z  00f9cc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainSphere.cpp  ?Update@SkyState@@QAEXXZ  00f98970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

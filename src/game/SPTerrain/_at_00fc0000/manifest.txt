@@ -12,3 +12,4 @@
 ../src/game/SPTerrain/_at_00fc0000.cpp  ?TerraSmooth@@YAXPAMPAH0@Z  00fc2c70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fc0000.cpp  ?FUN_00fc10d0@@YIDPAUCCloudTypeStep@@HPAUcTerrainSphere141@@PAX@Z  00fc10d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fc0000.cpp  ?Step@cTerrainLoadStep@@QAE_NPAUcTerrainSphere141@@PAX@Z  00fc1290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fc0000.cpp  ?UpdateFootprintTextures@@YIDPAUCCloudTypeStep@@HPAUcTerrainSphere141@@PAX@Z  00fc14c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

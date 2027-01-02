@@ -61,3 +61,4 @@
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?TraceVaList@Server@Trace@EA@@UAEHABVTraceHelper@23@PBDPAD@Z  009234f0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?DoInsertValueImpl@RBTreeMap@Trace@EA@@QAE?AUNodeRef@123@PAURBNode@23@PBXD@Z  00923de0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ealog_imp.cpp  ?DoInsertValue@RBTreeMap@Trace@EA@@QAE?AUInsertResult@23@PBXUInsertTag@23@@Z  00924060  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ealog_imp.cpp  ?RefreshAsserts@TraceServer@Trace@EA@@QAEXXZ  00697bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

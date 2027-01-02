@@ -93,3 +93,4 @@
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?SampleNormal@TerrainHeightSampler@@QAE_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@1PAV?$QuaternionTemplate@M$0A@@345@PBUXform@@H@Z  00f73c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?UpdateNormalMapRegion@@YAXPAIPBGHHHHMMMMMMHHH@Z  00f7d9d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?ApplyEffect@cParticlesEffect_s00f7_caf0@Swarm@EA@@UAEXMMPAUcStats@23@@Z  00f7caf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainMap.cpp  ?QueryA@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00f708d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

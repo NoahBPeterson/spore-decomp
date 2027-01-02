@@ -294,8 +294,9 @@ struct ResourceCache {
     {
         AreaMapNode* node;
         ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&areaKey);
+        AreaMapNode* const last = map.End();
         AreaIterator it;
-        if (node == map.End())
+        if (node == last)
             it = end();
         else
             it = (AreaListNode*)node->mpValue;

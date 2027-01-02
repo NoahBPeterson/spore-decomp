@@ -8,3 +8,4 @@ slices/s0113dc00/s0113dc00.cpp  ?Dac_CmdB@@YAHH@Z  0113e200  /O2 /MD /Gy /TP /ar
 slices/s0113dc00/s0113dc00.cpp  ?PostCmd@Dac@@QAEXHPAX@Z  0113e340  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s0113dc00/s0113dc00.cpp  ?Thread@Dac@@QAEXXZ  0113dc00  /O2 /MD /Gy /TP /arch:SSE
 slices/s0113dc00/s0113dc00.cpp  ?AiffWriter_StopHandler@@YAHPAX@Z  0113e940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s0113dc00/s0113dc00.cpp  ?AiffWriter_IntToExtended@@YAXPAEI@Z  0113e770  /O2 /MD /Gy /TP /arch:SSE /fp:fast
