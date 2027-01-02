@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00f88090 263 regalloc: FaceTangentBasis returns its vector by value (the caller constructs it in place), helper TangentUnit inlined per face; size 716 vs 720. Left: registers and scheduling inside the faces; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00f88090 366 regalloc: FaceTangentBasis rewritten with small vector helpers (size 740 vs 720, frame 0x24 vs 0xc). Left: the normalized vector is kept in extra stack slots, other xmm registers. Returning the vector by value gives 716 bytes and the original frame but loses the exact match of the caller 0x00f922b0; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

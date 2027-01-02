@@ -1,2 +1,2 @@
 # <va>  <diff-bytes>  <reason>
-005400a0 138 complete; /Od, size 350 vs 363. Left: one more temporary with its reference count in the original; flags: /Od /Ob1 /MD /Gy /TP
+005400a0 138 complete; /Od, size 350 vs 363. Left: the block that sets MXCSR (registers do not advance over it in the original, so probably inline assembly there) and the stack slots; flags: /Od /Ob1 /MD /Gy /TP

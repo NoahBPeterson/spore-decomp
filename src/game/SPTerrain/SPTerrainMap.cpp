@@ -2212,7 +2212,7 @@ static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0
 Vec3f gDefaultNormal;                      // 0x016c99e0
 extern "C" Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
-extern cSPVector3 __cdecl FaceTangentBasis(int face, float t, float b, float u, float v); // 0x00f88090
+extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090
 
 extern "C" void  operator_new__(void* dst, const void* src, int len);               // 0x011e073e
 extern "C" void* eastl_fill(void* dst, const void* src, int nbytes);                // 0x011e0744
@@ -8076,7 +8076,7 @@ static __forceinline cSPVector3 TangentCross(const cSPVector3& l, const cSPVecto
 static __forceinline cSPVector3 TangentUnitV(cSPVector3 v) { const float x = v.x, y = v.y, z = v.z; const float s = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f); v.x = s * x; v.y = s * y; v.z = z * s; return v; }
 static __forceinline cSPVector3 TangentSum(const cSPVector3& l, const cSPVector3& r) { return cSPVector3(l.x + r.x, l.y + r.y, l.z + r.z); }
 static __forceinline cSPVector3 TangentScaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
-__declspec(noinline) inline cSPVector3 __cdecl FaceTangentBasis(int face, float t, float b, float u, float v)
+__declspec(noinline) inline void __cdecl FaceTangentBasis(float* out, int face, float t, float b, float u, float v)
 {
     cSPVector3 point;   // left as it is for a face above 5, as in retail
     switch (face)
@@ -8098,7 +8098,9 @@ __declspec(noinline) inline cSPVector3 __cdecl FaceTangentBasis(int face, float 
     result.x = x;
     result.y = y;
     result.z = z;
-    return result;
+    out[0] = result.x;
+    out[1] = result.y;
+    out[2] = result.z;
 }
 
 // @ 0x00f88360
@@ -9188,11 +9190,11 @@ bool __cdecl CubeMapBuild(CubeMapBuildTarget_s00f922b0* pBuf, const uint8_t* pTe
                 int row = g015b0ef0[face].mValues[1] * n + y - 1;
                 float* out = reinterpret_cast<float*>(pFace + ((b - 1) * n + a - 1) * 12);
                 const uint8_t* texel = pTexels + (row * stride + col) * 4;
-                new (out) cSPVector3(FaceTangentBasis(face,
+                FaceTangentBasis(out, face,
                                  static_cast<float>(texel[2]) * (2.0f / 255.0f) - 1.0f,
                                  static_cast<float>(texel[1]) * (2.0f / 255.0f) - 1.0f,
                                  static_cast<float>(col % n) * (2.0f / static_cast<float>(n - 1)) - 1.0f,
-                                 static_cast<float>(row % n) * (2.0f / static_cast<float>(n - 1)) - 1.0f));
+                                 static_cast<float>(row % n) * (2.0f / static_cast<float>(n - 1)) - 1.0f);
                 float alpha = static_cast<float>(texel[3]) * (2.0f / 255.0f);
                 out[0] *= alpha;
                 out[1] *= alpha;
