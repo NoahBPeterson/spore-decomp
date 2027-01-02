@@ -2092,7 +2092,6 @@ typedef char EffectsRendererMaterialOffset[(offsetof(EffectsRenderer, mMaterial)
 typedef char EffectsRendererCounterOffset[(offsetof(EffectsRenderer, mCounter370) == 0x370) ? 1 : -1];
 static inline Vector4 GetRow(const ModelInstance& m, int i) { return m.mRow[i]; }
 static inline const float& Max(const float& a, const float& b) { return (a < b) ? b : a; }
-struct Box3 { V3 mMin, mMax; };
 // ---- items of slice s006eae40 end
 
 // ---- items of slice s006ec0c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -5320,12 +5319,31 @@ void S6::mad40(int idx, void* xf)
     }
 }
 
+// The box an effect model is culled with; a model instance scales it by the length of its first row.
+struct CullBox_006eae40 { cSPVector3 mMin, mMax; };
+static __forceinline cSPVector3 Negate_006eae40(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+static __forceinline cSPVector3 Max_006eae40(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(Max(a.x, b.x), Max(a.y, b.y), Max(a.z, b.z));
+}
+static __forceinline cSPVector3 Extent_006eae40(CullBox_006eae40 box)
+{
+    return Max_006eae40(Negate_006eae40(box.mMin), box.mMax);
+}
+static __forceinline cSPVector3 Scale_006eae40(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Add_006eae40(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+}
+static __forceinline cSPVector3 Subtract_006eae40(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
 // @ 0x006eae40
 int EffectsRenderer::ReleaseAndDrawModelBuffer()
 {
     if (mBufferedCount != 0) {
-        int a2 = (int)(size_t)this;
-        int a3 = (int)(size_t)this;
         SetBlendMode(0x60005);
         g_renderStateDirty |= 0x60100;
         g_16f921c = 1;
@@ -5334,90 +5352,22 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
 
         if (mCurrentVDesc == 0 || mBufferedCount < mMinInstancingCount) {
             // Not enough instances to be worth hardware instancing: cull and draw each one.
-            const Box3* pBox = (const Box3*)&mModel->mBoxMin;
-            Box3 box = *pBox;
-            if ((size_t)this & 0x200) {
-                box.mMin.x = pBox->mMin.x;
-                box.mMin.y = pBox->mMin.y;
-                box.mMin.z = pBox->mMin.z;
-            } else {
-                box.mMin.x = pBox->mMin.x;
-                box.mMin.y = pBox->mMin.y;
-                box.mMin.z = pBox->mMin.z;
-            }
-            if ((size_t)this & 0x100) {
-                box.mMax.x = pBox->mMax.x;
-                box.mMax.y = pBox->mMax.y;
-                box.mMax.z = pBox->mMax.z;
-            } else {
-                box.mMax.x = pBox->mMax.x;
-                box.mMax.y = pBox->mMax.y;
-                box.mMax.z = pBox->mMax.z;
-            }
             if (mList != 0) {
-                V3 neg(-box.mMin.x, -box.mMin.y, -box.mMin.z);
-                V3 ext(Max(neg.x, box.mMax.x), Max(neg.y, box.mMax.y), Max(neg.z, box.mMax.z));
-                float minAlpha0 = AppProperties()->mConfig->mMinAlpha;
-                float minAlpha;
-                if ((size_t)this & 0x400) {
-                    minAlpha = minAlpha0;
-                } else {
-                    minAlpha = (&minAlpha0)[(a2 + a3) - 2 * (int)(size_t)this];
-                }
-                for (int i = 0; i < ((EffectsRenderer*)a3)->mBufferedCount; i++) {
-                    RenderCtx* g = RenderContext();
-                    const ModelInstance& inst = g->mInstances[i];
+                const cSPVector3 extent = Extent_006eae40(*(const CullBox_006eae40*)&mModel->mBoxMin);
+                float minAlpha = AppProperties()->mConfig->mMinAlpha;
+                for (int i = 0; i < mBufferedCount; i++) {
+                    const ModelInstance& inst = RenderContext()->mInstances[i];
                     if (*(float*)&inst.mColor[3] > minAlpha) {
-                        cSPVector3 t;
-                        float tx = inst.mRow[3].x;
-                        float ty = inst.mRow[3].y;
-                        float ty2;
-                        if ((size_t)g & 0x100) {
-                            ty2 = ty;
-                        } else {
-                            ty2 = (&ty)[(a2 + a3) - 2 * (int)(size_t)this];
-                        }
-                        float r0x = inst.mRow[0].x;
-                        float r0y = inst.mRow[0].y;
-                        float r0z = inst.mRow[0].z;
-                        float r = sqrtf(r0x * r0x + r0y * r0y + r0z * r0z);
-                        float tz = inst.mRow[3].z;
-                        t.z = tz;
-                        float r2;
-                        if ((size_t)g & 0x800) {
-                            r2 = r;
-                        } else {
-                            r2 = (&r)[(a2 + a3) - 2 * (int)(size_t)this];
-                        }
-                        float rx = ext.x * r2;
-                        float ry = ext.y * r2;
-                        float rz = ext.z * r2;
-                        float mnx = tx - rx;
-                        float mny = ty2 - ry;
-                        float mnz = tz - rz;
-                        cSPVector3 mn;
-                        cSPVector3 mx;
-                        if ((size_t)g & 0x200) {
-                            mx.x = rx + tx;
-                            mx.y = ry + ty;
-                        } else {
-                            mx.x = rx + tx;
-                            mx.y = ry + ty;
-                        }
-                        const cSPVector3* pt = &t;
-                        const cSPVector3*& rpt = pt;
-                        const float* pz = &rpt->z + ((a2 + a3) - 2 * (int)(size_t)this);
-                        mx.z = rz + *pz;
-                        mn.x = mnx;
-                        mn.y = mny;
-                        if ((size_t)g & 0x400) {
-                            mn.z = mnz;
-                        } else {
-                            mn.z = mnz;
-                        }
-                        if ((((const FrustumCull_006eae40*)&((EffectsRenderer*)a2)->mFrustum)->FrustumTestAABB(mn, mx, 0x200) & 0x40) == 0) {
-                            const ModelInstance& cur = RenderContext()->mInstances[i];
-                            EffectsDispatch((Matrix44f*)&cur, 2);
+                        cSPVector3 position(inst.mRow[3].x, inst.mRow[3].y, inst.mRow[3].z);
+                        float rowX = inst.mRow[0].x;
+                        float rowY = inst.mRow[0].y;
+                        float rowZ = inst.mRow[0].z;
+                        float scale = sqrtf(rowX * rowX + rowY * rowY + rowZ * rowZ);
+                        const rw::math::fpu::Vector3Template<float, 0> halfSize = Scale_006eae40(extent, scale);
+                        const rw::math::fpu::Vector3Template<float, 0> boxMin = Subtract_006eae40(position, halfSize);
+                        const rw::math::fpu::Vector3Template<float, 0> boxMax = Add_006eae40(position, halfSize);
+                        if ((((const FrustumCull_006eae40*)&mFrustum)->FrustumTestAABB(cSPVector3(boxMin), cSPVector3(boxMax), 0x200) & 0x40) == 0) {
+                            EffectsDispatch((Matrix44f*)&RenderContext()->mInstances[i], 2);
                             g_softStateDirty |= 0x10;
                             CurrentColor() = *(ColorRGBA*)&RenderContext()->mInstances[i].mColor;
                             mModel->DispatchList(mList, mMaterial);
@@ -5425,39 +5375,21 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                     }
                 }
             } else {
-                V3 neg(-box.mMin.x, -box.mMin.y, -box.mMin.z);
-                V3 ext(Max(neg.x, box.mMax.x), Max(neg.y, box.mMax.y), Max(neg.z, box.mMax.z));
+                const cSPVector3 extent = Extent_006eae40(*(const CullBox_006eae40*)&mModel->mBoxMin);
                 float minAlpha = AppProperties()->mConfig->mMinAlpha;
-                for (int i = 0; i < ((EffectsRenderer*)a3)->mBufferedCount; i++) {
-                    RenderCtx* g = RenderContext();
-                    const ModelInstance& inst = g->mInstances[i];
+                for (int i = 0; i < mBufferedCount; i++) {
+                    const ModelInstance& inst = RenderContext()->mInstances[i];
                     if (*(float*)&inst.mColor[3] > minAlpha) {
-                        float r0x = inst.mRow[0].x;
-                        float r0y = inst.mRow[0].y;
-                        float r0z = inst.mRow[0].z;
-                        float r = sqrtf(r0x * r0x + r0y * r0y + r0z * r0z);
-                        cSPVector3 t;
-                        float tx = inst.mRow[3].x;
-                        float ty = inst.mRow[3].y;
-                        float tz = inst.mRow[3].z;
-                        t.z = tz;
-                        float ty2;
-                        if ((size_t)g & 0x100) {
-                            ty2 = ty;
-                        } else {
-                            ty2 = (&ty)[(a2 + a3) - 2 * (int)(size_t)this];
-                        }
-                        float rx = ext.x * r;
-                        float ry = ext.y * r;
-                        float rz = ext.z * r;
-                        const cSPVector3* pt = &t;
-                        const cSPVector3*& rpt = pt;
-                        const float* pz = &rpt->z + ((a2 + a3) - 2 * (int)(size_t)this);
-                        cSPVector3 mn(tx - rx, ty2 - ry, tz - rz);
-                        cSPVector3 mx(rx + tx, ry + ty, rz + *pz);
-                        if ((((const FrustumCull_006eae40*)&((EffectsRenderer*)a2)->mFrustum)->FrustumTestAABB(mn, mx, 0x200) & 0x40) == 0) {
-                            const ModelInstance& cur = RenderContext()->mInstances[i];
-                            EffectsDispatch((Matrix44f*)&cur, 2);
+                        cSPVector3 position(inst.mRow[3].x, inst.mRow[3].y, inst.mRow[3].z);
+                        float rowX = inst.mRow[0].x;
+                        float rowY = inst.mRow[0].y;
+                        float rowZ = inst.mRow[0].z;
+                        float scale = sqrtf(rowX * rowX + rowY * rowY + rowZ * rowZ);
+                        const rw::math::fpu::Vector3Template<float, 0> halfSize = Scale_006eae40(extent, scale);
+                        const rw::math::fpu::Vector3Template<float, 0> boxMin = Subtract_006eae40(position, halfSize);
+                        const rw::math::fpu::Vector3Template<float, 0> boxMax = Add_006eae40(position, halfSize);
+                        if ((((const FrustumCull_006eae40*)&mFrustum)->FrustumTestAABB(cSPVector3(boxMin), cSPVector3(boxMax), 0x200) & 0x40) == 0) {
+                            EffectsDispatch((Matrix44f*)&RenderContext()->mInstances[i], 2);
                             g_softStateDirty |= 0x10;
                             CurrentColor() = *(ColorRGBA*)&RenderContext()->mInstances[i].mColor;
                             mModel->DispatchWithAdditionalMaterial(mMaterial);
@@ -5515,6 +5447,7 @@ int EffectsRenderer::ReleaseAndDrawModelBuffer()
                 RenderContext()->mState->SetC(0, (int)draw->mpField24);
 
                 Ident4x4_006eae40 ident;
+                // Both branches are equal; the second copy gives the matrix its place in the frame.
                 if ((size_t)draw & 0x100) {
                     ident.r[0].m = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
                     ident.r[1].m = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
