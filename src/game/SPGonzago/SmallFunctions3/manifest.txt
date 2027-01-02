@@ -72,7 +72,7 @@
 ../src/game/SPGonzago/SmallFunctions3.cpp  _FUN_00da5620  00da5620  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions3.cpp  ?FUN_00dba5f0@@YAPAUS_00dba5f0@@PAU1@00@Z  00dba5f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions3.cpp  ?FUN_00dc4cc0@@YAPAUS_00dc4cc0@@PAU1@00@Z  00dc4cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPGonzago/SmallFunctions3.cpp  ?AgentUninitCopy_s00dc8d10@@YAPAUAgentIter_s00dc8d10@@PAU1@U1@1PAUAgentTag_s00dc8d10@@@Z  00dc6730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions3.cpp  ?AgentUninitCopy_00dc6730@@YA?AUAgentIter_s00dc8d10@@U1@00UAgentTag_s00dc8d10@@@Z  00dc6730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions3.cpp  ?FUN_00dcec60@@YAPAUcMovingFormation@SP@@PAU12@00@Z  00dcec60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions3.cpp  _FUN_00de6070  00de6070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions3.cpp  _FUN_00dfa3c0  00dfa3c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

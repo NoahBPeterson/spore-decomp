@@ -87,3 +87,4 @@
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?OnSelectCommit@AssetGrid@@QAEXPAX0@Z  00654f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?RefreshAssetStates@cSPUIAssetGrid_s0065_53b0@@QAEXXZ  006553b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetGrid.cpp  ?ReloadCallback@@YAXPAUcSPUIAssetGrid@@PAX_N@Z  00650630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetGrid.cpp  ??0AssetGridEntryVector@@QAE@ABU0@@Z  00652580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

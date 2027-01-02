@@ -361,7 +361,6 @@ class  cStream;
 extern "C" void* __cdecl FUN_00c79ae0(void* first, void* last, void* out);  // 0x00c79ae0
 void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                                         // 0x00c79b20
 void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
-extern "C" void __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);  // 0x00bdaa40
 __declspec(noalias) void* __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670, defined in _at_00c70000.cpp
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
 void* __cdecl FUN_00ba4430(void* self, void* arg);                                                      // 0x00ba4430
@@ -6793,6 +6792,31 @@ struct BanRef {
     cBanRefObj* mpObject;
     ~BanRef() { if (mpObject) mpObject->Release(); }
 };
+
+struct V_00b93c60 {
+    __declspec(noalias) V_00b93c60* init(size_t count, int allocator);
+};
+struct BanRefIterator {
+    BanRef* current;
+    BanRefIterator(BanRef* p) : current(p) {}
+};
+struct BanRefCopyTag {};
+extern "C" BanRefIterator __cdecl FUN_00bdaa40(BanRefIterator first, BanRefIterator last,
+                                              BanRefIterator dest, BanRefCopyTag) throw(...);
+
+// @ 0x00c76fd0
+__declspec(noinline) cBanModeEntry_s00c7_c0c0::cBanModeEntry_s00c7_c0c0(const cBanModeEntry_s00c7_c0c0& source)
+{
+    const size_t count = static_cast<BanRef*>(source.mpEnd) - static_cast<BanRef*>(source.mpBegin);
+    reinterpret_cast<V_00b93c60*>(this)->init(count, reinterpret_cast<int>(&source.mField0C));
+    BanRefCopyTag tag;
+    BanRefIterator dest(static_cast<BanRef*>(mpBegin));
+    BanRefIterator last(static_cast<BanRef*>(source.mpEnd));
+    BanRefIterator first(static_cast<BanRef*>(source.mpBegin));
+    const BanRefIterator copied = FUN_00bdaa40(first, last, dest, tag);
+    mpEnd = copied.current;
+}
+
 struct BanInner {
     BanRef* mpBegin;
     BanRef* mpEnd;
@@ -6844,9 +6868,12 @@ void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
                 slot->mpBegin = mem;
                 slot->mpEnd = mem;
                 slot->mpCapacity = mem + n2;
-                BanRef* out;
-                FUN_00bdaa40(&out, tmp.mpBegin, tmp.mpEnd, mem, stream);
-                slot->mpEnd = out;
+                BanRefCopyTag tag;
+                BanRefIterator dest(mem);
+                BanRefIterator last(tmp.mpEnd);
+                BanRefIterator first(tmp.mpBegin);
+                const BanRefIterator copied = FUN_00bdaa40(first, last, dest, tag);
+                slot->mpEnd = copied.current;
             }
         } else {
             rows->DoInsertValue(slot, &tmp);

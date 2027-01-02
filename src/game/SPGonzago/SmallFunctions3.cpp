@@ -720,16 +720,34 @@ S_00dc4cc0* FUN_00dc4cc0(S_00dc4cc0* first, S_00dc4cc0* last, S_00dc4cc0* dest) 
     return dest;
 }
 
-// @ 0x00dc6730
-struct O00dc6730 { virtual void v0() throw(); virtual void v1() throw(); virtual void v2() throw(); virtual void v3() throw(); virtual void v4() throw(); virtual void v5() throw(); virtual void v6() throw(); virtual void v7() throw(); virtual void v8() throw(); virtual void v9() throw(); virtual void v10() throw(); virtual void v11() throw(); virtual void v12() throw(); virtual void v13() throw(); virtual void v14() throw(); virtual void v15() throw(); virtual void v16() throw(); virtual void v17() throw(); virtual void v18() throw(); virtual void v19() throw(); virtual void v20() throw(); virtual void v21() throw(); virtual void v22() throw(); virtual void v23() throw(); virtual void v24() throw(); };
-struct AgentTag_s00dc8d10 { O00dc6730* AppendVSprintf; AgentTag_s00dc8d10(const AgentTag_s00dc8d10& x) throw() : AppendVSprintf(x.AppendVSprintf) { if (AppendVSprintf) AppendVSprintf->v24(); } };
-struct AgentIter_s00dc8d10 { AgentTag_s00dc8d10* p;  public: AgentTag_s00dc8d10& operator*() const { return *p; } AgentIter_s00dc8d10& operator++() { ++p; return *this; }
-  bool operator!=(const AgentIter_s00dc8d10& o) const { return p != o.p; }
+struct IAgentObject_s00dc8d10 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void AddRef() throw();                                         // +0x60
+    virtual void Release();                                        // +0x64
 };
-AgentIter_s00dc8d10* AgentUninitCopy_s00dc8d10(AgentIter_s00dc8d10* r, AgentIter_s00dc8d10 first, AgentIter_s00dc8d10 last, AgentTag_s00dc8d10* init) {
-    r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) AgentTag_s00dc8d10(*first);
-    return r;
+struct AgentRef_s00dc8d10 {
+    IAgentObject_s00dc8d10* mpObject;
+    AgentRef_s00dc8d10(const AgentRef_s00dc8d10& o) throw() : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AgentRef_s00dc8d10() { if (mpObject) mpObject->Release(); }
+};
+struct AgentIter_s00dc8d10 {
+    AgentRef_s00dc8d10* mpCurrent;
+    AgentIter_s00dc8d10() : mpCurrent(0) {}
+    explicit AgentIter_s00dc8d10(AgentRef_s00dc8d10* p) : mpCurrent(p) {}
+};
+struct AgentTag_s00dc8d10 {};
+// @ 0x00dc6730
+AgentIter_s00dc8d10 __cdecl AgentUninitCopy_00dc6730(AgentIter_s00dc8d10 first, AgentIter_s00dc8d10 last, AgentIter_s00dc8d10 dest, AgentTag_s00dc8d10)
+{
+    AgentIter_s00dc8d10 result(dest);
+    for (; first.mpCurrent != last.mpCurrent; ++first.mpCurrent, ++result.mpCurrent)
+        new (result.mpCurrent) AgentRef_s00dc8d10(*first.mpCurrent);
+    return result;
 }
 
 // @ 0x00dcec60

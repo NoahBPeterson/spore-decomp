@@ -2519,8 +2519,20 @@ struct Vec8 {
 };
 struct GlyphInfo_s4060 { uint4060 a, b; };
 extern "C" void* __cdecl copy5_76ffd0(void** out, void* a, void* b, void* c, void* d); // 0x0076ffd0
-struct GlyphVec {
-    GlyphInfo_s4060* mpBegin; GlyphInfo_s4060* mpEnd; GlyphInfo_s4060* mpCapacity; int mAlloc; GlyphInfo_s4060* mpPool;
+struct GlyphAllocator {
+    int mAlloc;
+    GlyphInfo_s4060* mpPool;
+};
+struct GlyphStorage {
+    GlyphInfo_s4060* mpBegin;
+    GlyphInfo_s4060* mpEnd;
+    GlyphInfo_s4060* mpCapacity;
+    GlyphAllocator mAllocator;
+
+    GlyphStorage(unsigned count, const GlyphAllocator& allocator);  // 0x00ac20d0
+};
+struct GlyphVec : GlyphStorage {
+    GlyphVec(const GlyphVec& source);
     GlyphInfo_s4060* allocCopy(uint4060 n, GlyphInfo_s4060* f, GlyphInfo_s4060* l); // 0x00ac4000
     GlyphVec& assignVec(const GlyphVec& x);
 };
@@ -2585,14 +2597,28 @@ struct PairIteratorGlyph {
     GlyphInfo_s4060* mIterator;
     explicit PairIteratorGlyph(GlyphInfo_s4060* p) : mIterator(p) {}
 };
-PairIteratorGlyph __cdecl UninitializedMoveGlyph(PairIteratorGlyph first, PairIteratorGlyph last, PairIteratorGlyph dest, TrivialTagGlyph); // 0x0076ffd0
+extern "C" PairIteratorGlyph __cdecl copy8(PairIteratorGlyph first, PairIteratorGlyph last,
+                                            PairIteratorGlyph dest, TrivialTagGlyph) throw(...); // 0x0076ffd0
+
+// @ 0x00ac4310
+GlyphVec::GlyphVec(const GlyphVec& source)
+    : GlyphStorage(source.mpEnd - source.mpBegin, source.mAllocator)
+{
+    TrivialTagGlyph tag;
+    PairIteratorGlyph dest(mpBegin);
+    PairIteratorGlyph last(source.mpEnd);
+    PairIteratorGlyph first(source.mpBegin);
+    const PairIteratorGlyph end = copy8(first, last, dest, tag);
+    mpEnd = end.mIterator;
+}
+
 GlyphInfo_s4060* __cdecl CopyBackwardGlyph(GlyphInfo_s4060* first, GlyphInfo_s4060* last, GlyphInfo_s4060* resultEnd);      // 0x0073fe50
 void __cdecl FillGlyph(GlyphInfo_s4060* first, GlyphInfo_s4060* last, const GlyphInfo_s4060& value);             // 0x00a52da0
 void __cdecl UninitializedFillNGlyph(GlyphInfo_s4060* first, unsigned int n, const GlyphInfo_s4060& value); // 0x006ac440
 GlyphInfo_s4060* __cdecl UninitializedCopyGlyph(GlyphInfo_s4060* first, GlyphInfo_s4060* last, GlyphInfo_s4060* dest);      // 0x0099efa0
 inline GlyphInfo_s4060* UninitializedMovePtrGlyph(GlyphInfo_s4060* first, GlyphInfo_s4060* last, GlyphInfo_s4060* result)
 {
-    const PairIteratorGlyph i(UninitializedMoveGlyph(PairIteratorGlyph(first), PairIteratorGlyph(last), PairIteratorGlyph(result), TrivialTagGlyph()));
+    const PairIteratorGlyph i(copy8(PairIteratorGlyph(first), PairIteratorGlyph(last), PairIteratorGlyph(result), TrivialTagGlyph()));
     return i.mIterator;
 }
 inline void UninitializedFillNInlineGlyph(PairIteratorGlyph first, unsigned int n, const GlyphInfo_s4060& value, TrivialTagGlyph)
