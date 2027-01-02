@@ -20,6 +20,7 @@ extern "C" double __cdecl fabs(double);
 #include <xmmintrin.h>
 #include "sse_helpers.h"
 #include "SP/cSPEditorBlock.h"
+#include "SPEditors/BlockVector.h"
 #include "SP/SPEditorManipulationUtilities.h"
 #include "cSPBoundingBox.h"
 #include "SP/cSPEditorModel.h"
@@ -7602,7 +7603,7 @@ void cSPEditorLimbStructure_s0048_8600::MirrorCreation(cSPEditorLimbJoint_s0048_
 
 #pragma optimize("y", off)
 struct C_00435c80_s00489530 { int FUN_00435c80(); };
-struct C_00489530 { void FUN_00489530(unsigned int, unsigned int); };
+struct C_00453eb0_s004a2180 { void FUN_00453eb0(); };
 #pragma pack(push, 1)
 struct Fr0_00489530 {
     int v_l48;
@@ -7651,7 +7652,7 @@ void cSPEditorLimbStructure_s0048_9530::MirrorTargets(cSPEditorLimbJoint_s0048_9
     fb.v_l48 = (int)joint + 8;
     fb.v_l24 = *(int*)((char*)fb.v_l48 + 4) - *(int*)(char*)fb.v_l48 >> 2;
     for (; fb.v_l28 < fb.v_l24; fb.v_l28 = fb.v_l28 + 1) {
-        ((C_00489530*)this)->FUN_00489530((unsigned int)*(int*)((char*)*(int*)((char*)joint + 8) + fb.v_l28 * 4), (unsigned int)list);
+        ((SP::cSPEditorLimbStructure_s0048_9530*)this)->MirrorTargets((SP::cSPEditorLimbJoint_s0048_9530*)(unsigned int)*(int*)((char*)*(int*)((char*)joint + 8) + fb.v_l28 * 4), (vector_s0048_9530<SP::cSPEditorLimbJoint_s0048_9530*>*)(unsigned int)list);
     }
 }
 #pragma optimize("", on)
@@ -7672,10 +7673,6 @@ void cSPEditorLimbStructure_s0048_9530::MirrorTargetsOffset(cSPEditorLimbJoint_s
 }  // namespace SP
 
 // ---- items of slice s00489710 (lifted byte-exact) begin
-struct C_00489530_s00489710 { void FUN_00489530(unsigned int, unsigned int); };
-struct C_004893f0_s00489710 { void FUN_004893f0(unsigned int, float); };
-struct C_00489490_s00489710 { void FUN_00489490(unsigned int, float); };
-struct C_00488a50_s00489710 { int FUN_00488a50(); };
 extern "C" void __cdecl FUN_0049d1f0(unsigned int, float, unsigned int, unsigned int);
 template<class T> __forceinline T il2c_k_s00489710(T v) { return v; }
 struct D_00489710 { void FUN_00489710(int a4, int a8); };
@@ -7687,17 +7684,14 @@ void D_00489710::FUN_00489710(int a4, int a8)
     if ((int)(unsigned char)a8 == 0) {
         FUN_0049d1f0((unsigned int)*(int*)((char*)(int)this + 20), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s00489710(0) << 2) + 40), (unsigned int)0, (unsigned int)0);
     }
-    ((C_00489530_s00489710*)(int)this)->FUN_00489530((unsigned int)*(int*)((char*)(int)this + 24), (unsigned int)a4);
-    ((C_004893f0_s00489710*)(int)this)->FUN_004893f0((unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s00489710(0) << 2) + 40));
-    ((C_00489490_s00489710*)(int)this)->FUN_00489490((unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s00489710(0) << 2) + 52));
-    ((C_00488a50_s00489710*)(int)this)->FUN_00488a50();
+    ((SP::cSPEditorLimbStructure_s0048_9530*)(int)this)->MirrorTargets((SP::cSPEditorLimbJoint_s0048_9530*)(unsigned int)*(int*)((char*)(int)this + 24), (vector_s0048_9530<SP::cSPEditorLimbJoint_s0048_9530*>*)(unsigned int)a4);
+    ((SP::cSPEditorLimbStructure_s0048_8600*)(int)this)->MirrorOriginal((SP::cSPEditorLimbJoint_s0048_8600*)(unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s00489710(0) << 2) + 40));
+    ((SP::cSPEditorLimbStructure_s0048_8600*)(int)this)->MirrorCreation((SP::cSPEditorLimbJoint_s0048_8600*)(unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s00489710(0) << 2) + 52));
+    ((SP::cSPEditorLimbStructure_s0048_8600*)(int)this)->UpdateSymmetry();
     return;
 }
 
 // ---- items of slice s004897b0 (lifted byte-exact) begin
-struct C_00489640_s004897b0 { void FUN_00489640(unsigned int, float); };
-struct C_004893f0_s004897b0 { void FUN_004893f0(unsigned int, float); };
-struct C_00489490_s004897b0 { void FUN_00489490(unsigned int, float); };
 extern "C" int __cdecl FUN_004961d0(...);
 extern "C" void __cdecl FUN_0049d1f0(unsigned int, float, unsigned int, unsigned int);
 template<class T> __forceinline T il2c_k_s004897b0(T v) { return v; }
@@ -7717,9 +7711,9 @@ void EditorLimbStructure::FUN_004897b0(int a4, int a8)
             *(float*)&v_l16_i[2] = *(float*)((char*)v_l20 + 8);
             FUN_0049d1f0((unsigned int)*(int*)((char*)(int)this + 20), *(float*)((char*)(int)&v_l16_i + (il2c_k_s004897b0(0) << 2)), (unsigned int)0, (unsigned int)0);
         }
-        ((C_00489640_s004897b0*)(int)this)->FUN_00489640((unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s004897b0(0) << 2) + 28));
-        ((C_004893f0_s004897b0*)(int)this)->FUN_004893f0((unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s004897b0(0) << 2) + 40));
-        ((C_00489490_s004897b0*)(int)this)->FUN_00489490((unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s004897b0(0) << 2) + 52));
+        ((SP::cSPEditorLimbStructure_s0048_9530*)(int)this)->MirrorTargetsOffset((SP::cSPEditorLimbJoint_s0048_9530*)(unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s004897b0(0) << 2) + 28));
+        ((SP::cSPEditorLimbStructure_s0048_8600*)(int)this)->MirrorOriginal((SP::cSPEditorLimbJoint_s0048_8600*)(unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s004897b0(0) << 2) + 40));
+        ((SP::cSPEditorLimbStructure_s0048_8600*)(int)this)->MirrorCreation((SP::cSPEditorLimbJoint_s0048_8600*)(unsigned int)*(int*)((char*)(int)this + 24), *(float*)((char*)*(int*)((char*)(int)this + 24) + (il2c_k_s004897b0(0) << 2) + 52));
         FUN_004961d0((unsigned int)*(int*)((char*)(int)this + 20), (unsigned int)(int)this);
     }
     return;
@@ -7792,8 +7786,6 @@ void cSPEditorLimbStructure_s0048_9530::CollectBlocks(D_0044f240* block)
 }  // namespace SP
 
 // ---- items of slice s00489ae0 (lifted byte-exact) begin
-struct C_00489c60_s00489ae0 { int FUN_00489c60(unsigned int, unsigned int); };
-struct C_0048afc0_s00489ae0 { void FUN_0048afc0(unsigned int); };
 struct C_0048bdd0_s00489ae0 { void FUN_0048bdd0(); };
 #pragma pack(push, 1)
 struct Fr0_00489ae0 {
@@ -7817,16 +7809,16 @@ void D_00489ae0::FUN_00489ae0()
         fb.v_l24 = (int)((int)*(int*)((char*)(int)this + 24) + 8);
         fb.v_l12 = (*(int*)((char*)fb.v_l24 + 4) - *(int*)fb.v_l24) >> 2;
         for (; fb.v_l8 < fb.v_l12; fb.v_l8 = fb.v_l8 + 1) {
-            ((C_0048afc0_s00489ae0*)(int)this)->FUN_0048afc0((unsigned int)*(int*)((char*)*(int*)((char*)*(int*)((char*)(int)this + 24) + 8) + fb.v_l8 * 4));
+            ((SP::cSPEditorLimbStructure_s0048_a4e0*)(int)this)->FixJoint((SP::cSPEditorLimbJoint_s0048_a4e0*)(unsigned int)*(int*)((char*)*(int*)((char*)*(int*)((char*)(int)this + 24) + 8) + fb.v_l8 * 4));
         }
         ((C_0048bdd0_s00489ae0*)(int)this)->FUN_0048bdd0();
         fb.v_l16 = 0;
         fb.v_l28 = (int)((int)*(int*)((char*)(int)this + 24) + 8);
         fb.v_l20 = (*(int*)((char*)fb.v_l28 + 4) - *(int*)fb.v_l28) >> 2;
         for (; fb.v_l16 < fb.v_l20; fb.v_l16 = fb.v_l16 + 1) {
-            ((C_0048afc0_s00489ae0*)(int)this)->FUN_0048afc0((unsigned int)*(int*)((char*)*(int*)((char*)*(int*)((char*)(int)this + 24) + 8) + fb.v_l16 * 4));
+            ((SP::cSPEditorLimbStructure_s0048_a4e0*)(int)this)->FixJoint((SP::cSPEditorLimbJoint_s0048_a4e0*)(unsigned int)*(int*)((char*)*(int*)((char*)*(int*)((char*)(int)this + 24) + 8) + fb.v_l16 * 4));
         }
-        ((C_00489c60_s00489ae0*)(int)this)->FUN_00489c60((unsigned int)*(int*)((char*)(int)this + 24), (unsigned int)1);
+        ((SP::cSPEditorLimbStructure_s0048_9530*)(int)this)->FinalizeJoints((SP::cSPEditorLimbJoint_s0048_9530*)(unsigned int)*(int*)((char*)(int)this + 24), true);
     }
     return;
 }
@@ -8106,7 +8098,6 @@ void BuildPileList(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditor
 }  // namespace SP
 
 // ---- items of slice s0048c790 (lifted byte-exact) begin
-struct C_004541f0_s0048c790 { void FUN_004541f0(unsigned int); };
 struct C_00526430_s0048c790 { int FUN_00526430(); };
 
 namespace SP {
@@ -8376,7 +8367,7 @@ extern "C" void __cdecl FUN_0048c790(int a4, int a8, int a12)
         }
         v_l44 = (int)*(int*)((char*)a8 + 4);
         if (v_l40_w == v_l44) {
-            ((C_004541f0_s0048c790*)a8)->FUN_004541f0((unsigned int)(int)((int)*(int*)v_l12_40 + (v_l16_i << 2)));
+            ((eastl::BlockVector*)a8)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)(unsigned int)(int)((int)*(int*)v_l12_40 + (v_l16_i << 2)));
             v_l56_d = (int)((int)*(int*)v_l12_40 + (v_l16_i << 2));
             v_l60_b = (int)*(int*)v_l56_d;
             FUN_0048c790((unsigned int)v_l60_b, (unsigned int)a8, (unsigned int)(int)(unsigned char)a12);
@@ -9242,7 +9233,6 @@ struct il2c_vc1_s004904a0 {
 };
 struct il2c_w1_s004904a0 { il2c_vc1_s004904a0* p; __forceinline int c_s004904a0() { return p->s2(); } };
 struct C_00438440_s004904a0 { int FUN_00438440(unsigned int, unsigned int); };
-struct C_004541f0_s004904a0 { int FUN_004541f0(unsigned int); };
 // @ 0x004904a0
 void FUN_004904a0(cSPEditorBlock* self, void** vec, PtrBag* bag, int type)
 {
@@ -9281,7 +9271,7 @@ void FUN_004904a0(cSPEditorBlock* self, void** vec, PtrBag* bag, int type)
                             if (v_l24 != 0) {
                                 ((il2c_w0_s004904a0*)&v_l24)->c_s004904a0();
                             }
-                            ((C_004541f0_s004904a0*)bag)->FUN_004541f0((unsigned int)&v_l24);
+                            ((eastl::BlockVector*)bag)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)(unsigned int)&v_l24);
                             if (v_l24 != 0) {
                                 ((il2c_w1_s004904a0*)&v_l24)->c_s004904a0();
                             }
@@ -9305,7 +9295,6 @@ struct il2c_vc1_s004905d0 {
 };
 struct il2c_w1_s004905d0 { il2c_vc1_s004905d0* p; __forceinline int c_s004905d0() { return p->s2(); } };
 __forceinline bool HasRelevantPoints2_004905d0(void* self, int ctx);   // RWXform is defined further down
-struct C_004541f0_s004905d0 { int FUN_004541f0(unsigned int); };
 struct C_004accb0_s004905d0 { int FUN_004accb0(unsigned int); };
 struct C_004accf0_s004905d0 { int FUN_004accf0(); };
 // @ 0x004905d0
@@ -9345,7 +9334,7 @@ void FUN_004905d0(cSPEditorBlock* self, void** vec, PtrBag* bag)
                         if (v_l24 != 0) {
                             ((il2c_w0_s004905d0*)&v_l24)->c_s004905d0();
                         }
-                        ((C_004541f0_s004905d0*)bag)->FUN_004541f0((unsigned int)&v_l24);
+                        ((eastl::BlockVector*)bag)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)(unsigned int)&v_l24);
                         if (v_l24 != 0) {
                             ((il2c_w1_s004905d0*)&v_l24)->c_s004905d0();
                         }
@@ -9585,8 +9574,6 @@ struct il2c_vc5_s00491900 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
 struct il2c_w5_s00491900 { il2c_vc5_s00491900* p; __forceinline void c_s00491900() { p->s2(); } };
-struct C_004541f0_s00491900 { void FUN_004541f0(unsigned int); };
-struct C_00454280_s00491900 { void FUN_00454280(unsigned int, unsigned int); };
 // @ 0x00491900
 int FUN_00491900(Vec* p1, Vec* p2)
 {
@@ -9618,7 +9605,7 @@ int FUN_00491900(Vec* p1, Vec* p2)
     int v_l112_10;
     int v_l108;
     int dead_2[2];
-    ((C_00454280_s00491900*)p2)->FUN_00454280((unsigned int)p2->begin, (unsigned int)p2->end);
+    ((eastl::BlockVector*)p2)->erase((EA::AutoRefCount<SP::cSPEditorBlock>*)(unsigned int)p2->begin, (EA::AutoRefCount<SP::cSPEditorBlock>*)(unsigned int)p2->end);
     v_l12_40 = 0;
     v_l8 = (int)((int)((int)p1->end - (int)p1->begin) >> 2);
     for (; v_l12_40 < v_l8; v_l12_40 = v_l12_40 + 1) {
@@ -9631,7 +9618,7 @@ int FUN_00491900(Vec* p1, Vec* p2)
                 if (v_l20_q != 0) {
                     ((il2c_w0_s00491900*)&v_l20_q)->c_s00491900();
                 }
-                ((C_004541f0_s00491900*)p2)->FUN_004541f0((unsigned int)&v_l20_q);
+                ((eastl::BlockVector*)p2)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)(unsigned int)&v_l20_q);
                 if (v_l20_q != 0) {
                     ((il2c_w1_s00491900*)&v_l20_q)->c_s00491900();
                 }
@@ -9652,7 +9639,7 @@ int FUN_00491900(Vec* p1, Vec* p2)
                         if (v_l28_g != 0) {
                             ((il2c_w2_s00491900*)&v_l28_g)->c_s00491900();
                         }
-                        ((C_004541f0_s00491900*)p2)->FUN_004541f0((unsigned int)&v_l28_g);
+                        ((eastl::BlockVector*)p2)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)(unsigned int)&v_l28_g);
                         if (v_l28_g != 0) {
                             ((il2c_w3_s00491900*)&v_l28_g)->c_s00491900();
                         }
@@ -9674,7 +9661,7 @@ int FUN_00491900(Vec* p1, Vec* p2)
                             if (v_l36_c != 0) {
                                 ((il2c_w4_s00491900*)&v_l36_c)->c_s00491900();
                             }
-                            ((C_004541f0_s00491900*)p2)->FUN_004541f0((unsigned int)&v_l36_c);
+                            ((eastl::BlockVector*)p2)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)(unsigned int)&v_l36_c);
                             if (v_l36_c != 0) {
                                 ((il2c_w5_s00491900*)&v_l36_c)->c_s00491900();
                             }
@@ -10006,7 +9993,6 @@ struct C_00429360_s004a2180 { void FUN_00429360(unsigned int); };
 struct C_0043f050_s004a2180 { void FUN_0043f050(unsigned int); };
 struct C_0044ae00_s004a2180 { int FUN_0044ae00(unsigned int, unsigned int, unsigned int, unsigned int); };
 
-struct C_00453eb0_s004a2180 { void FUN_00453eb0(); };
 #pragma pack(push, 1)
 struct Fr0_004a2180 {
     int dead0[46];
@@ -13159,7 +13145,6 @@ void FUN_49de30(cSPEditorBlock_s0049_de30* block, float newScale, float oldScale
 struct R_s0049e6a0 {
     static int __cdecl FUN_0049dd20(...);
 };
-struct C_00453540_s0049e6a0 { int FUN_00453540(); };
 struct C_00453eb0_s0049e6a0 { int FUN_00453eb0(); };
 struct C_004accb0_s0049e6a0 { int FUN_004accb0(unsigned int); };
 struct C_004accf0_s0049e6a0 { int FUN_004accf0(); };
@@ -13229,7 +13214,7 @@ void SetBlockScale(cSPEditorBlock_s0049_de30* block, float scale, bool clamp, bo
     }
     ((C_00453eb0_s0049e6a0*)(int)&fb.v_l24)->FUN_00453eb0();
     if (fb.v_l28 != 0) {
-        ((C_00453540_s0049e6a0*)(fb.v_l28 + 4))->FUN_00453540();
+        ((EA::RefCountTemplate<int>*)(fb.v_l28 + 4))->Release();
     }
 }
 #pragma optimize("", on)
@@ -13522,8 +13507,6 @@ void RepinBlockToTorso(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 t
 struct C_00425990_s0049fee0 { __forceinline int FUN_00425990() { reinterpret_cast<mig_s00425240::ObjectVector*>(this)->Free(); return 0; } };
 struct C_00488850_s0049fee0 { void FUN_00488850(); };
 struct C_00488900_s0049fee0 { void FUN_00488900(); };
-struct C_00488980_s0049fee0 { void FUN_00488980(); };
-struct C_004891a0_s0049fee0 { void FUN_004891a0(unsigned int, unsigned int, unsigned int); };
 struct C_00489ae0_s0049fee0 { void FUN_00489ae0(); };
 extern "C" void __cdecl FUN_004a0020(...);
 // ---- items of slice s0049fee0 end
@@ -13561,9 +13544,9 @@ extern "C" void __cdecl FUN_0049fee0(int a4, int a8)
         }
         if ((int)v_l137_10 != 0) {
             ((C_00488850_s0049fee0*)(int)&v_l124_19)->FUN_00488850();
-            ((C_004891a0_s0049fee0*)(int)&v_l124_19)->FUN_004891a0((unsigned int)*(int*)((char*)v_l24 + v_l32 * 4), (unsigned int)0, (unsigned int)0);
+            ((SP::cSPEditorLimbStructure_s0048_8600*)(int)&v_l124_19)->BuildLimb((SP::cSPEditorBlock_s0048_8600*)(unsigned int)*(int*)((char*)v_l24 + v_l32 * 4), false, false);
             ((C_00489ae0_s0049fee0*)(int)&v_l124_19)->FUN_00489ae0();
-            ((C_00488980_s0049fee0*)(int)&v_l124_19)->FUN_00488980();
+            ((SP::cSPEditorLimbStructure_s0048_8600*)(int)&v_l124_19)->Clear();
             ((C_00488900_s0049fee0*)(int)&v_l124_19)->FUN_00488900();
         }
     }
@@ -17147,7 +17130,6 @@ hkWorld* cSPEditorPhysicsWorld::World()
 
 
 struct C_00451e20 { void FUN_00451e20(unsigned int); };
-struct C_00453540 { void FUN_00453540(); };
 struct C_004b94a0 { int FUN_004b94a0(unsigned int); };
 #pragma pack(push, 1)
 struct il2c_pi_4_int_8919c3cc { char pad[4]; int x; __forceinline int f() { return (int)((int)x++ + 1); } };
@@ -17302,7 +17284,7 @@ void D_004ad370::FUN_004ad370(int a4)
         }
         *(int*)v_l36 = a4;
         if (v_l20 != 0) {
-            ((C_00453540*)v_l20)->FUN_00453540();
+            ((EA::RefCountTemplate<int>*)v_l20)->Release();
         }
     }
     v_l8 = (int)((SP::cSPEditorPhysicsWorld*)a4)->World();
@@ -17529,15 +17511,6 @@ __declspec(noinline) int SP::cSPEditorBlock::GetSymmetrySign()
 }
 
 // Forwarders: stand-ins above call the definitions of the same retail functions.
-namespace EA { template <class T> class AutoRefCount; }
-namespace SP { struct cSPEditorBlock_s004541f0; }
-typedef EA::AutoRefCount<SP::cSPEditorBlock_s004541f0> Ref004541f0;
-namespace eastl { struct BlockVector {
-    ~BlockVector();
-    BlockVector& operator=(const BlockVector& x);
-    void push_back(const Ref004541f0& value);
-    Ref004541f0* erase(Ref004541f0* first, Ref004541f0* last);
-}; }
 struct D_00489bc0 { void FUN_00489bc0(); };
 __forceinline void BlockVec_s0049_cfd0::AssignFrom(const BlockVec_s0049_cfd0& x) { *((eastl::BlockVector*)this) = (const eastl::BlockVector&)x; }
 __forceinline void BlockVec_s0049_cfd0::Clear() { ((C_00540470*)this)->FUN_00453770(); }
