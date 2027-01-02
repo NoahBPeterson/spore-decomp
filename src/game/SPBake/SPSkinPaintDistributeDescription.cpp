@@ -16,17 +16,17 @@ extern "C" double __cdecl cos(double);
 template struct EA::RefCountTemplate<int>;
 #include "EA/IO/IStream.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cICommand.h"
 #include "EA/ArgScript/cIParser.h"
+#include "EA/ArgScript/cMetaCommandBase.h"
 #include "EA/ArgScript/cState.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "EA/Swarm/cDescription.h"
-struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
-    void InstallA(char const*, int, int);  // 0x00a6f9c0
-};
 struct MapStr {  // defined in SPGonzago/InteractionAgent.cpp
     void RangeInitialize(char const*, char const*);  // 0x0047d390
 };
@@ -47,6 +47,7 @@ using EA::ArgScript::cError;
 using EA::ArgScript::cIBlockCommand;
 using EA::ArgScript::cICommand;
 using EA::ArgScript::cIParser;
+using EA::ArgScript::cState;
 using EA::IO::IStream;
 using EA::Swarm::cDescription;
 
@@ -246,71 +247,8 @@ struct cSPSkinPaintDistributeDescription : cDescription {   // 0x54
     cSPSkinPaintDistributeDescription& operator=(const cSPSkinPaintDistributeDescription& other);
 };
 
-// Retail EA::ArgScript::cIParser slots, as in EA/ArgScript/cIParser.h (one more than the dev PDB from slot 19 on):
-// StartBlock +0x8c, StartMetaBlock +0x90, ParseFloat +0x98, ParseInt +0x9c.
-struct RetailArgScriptParser {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
-    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
-    virtual void v32(); virtual void v33(); virtual void v34();
-    virtual void StartBlock(cIBlockCommand* command);                                      // +0x8c (slot 35)
-    virtual void StartMetaBlock(void* command, const char* endKeyword);                    // +0x90 (slot 36)
-    virtual bool ParseBool(const char* text) const;                                        // +0x94 (slot 37)
-    virtual float ParseFloat(const char* text) const;                                      // +0x98 (slot 38)
-    virtual int ParseInt(const char* text) const;                                          // +0x9c (slot 39)
-};
-
-inline RetailArgScriptParser* AsRetailParser(cIParser* parser)
-{
-    return static_cast<RetailArgScriptParser*>(static_cast<void*>(parser));
-}
-
-// Retail ArgScript state base carries a vptr (4 bytes), unlike dev EA/ArgScript/cState.h (mStateID only).
-struct ArgScriptStateBase {
-    ArgScriptStateBase() { ScratchSlots<1>(); }
-    virtual void StateMarker() {}
-};
-
-struct ArgScriptStateHolder {
-    ArgScriptStateBase mStateObj;
-};
-
 namespace EA {
 namespace ArgScript {
-
-struct Line {
-    eastl::string8 mText;
-    const char* GetText() const { return mText.c_str(); }
-};
-
-class cIMetaCommand : public cICommand {
-public:
-};
-
-class cMetaCommandBase : public cIMetaCommand {
-public:
-    RetailArgScriptParser* mParser;
-    int mRefCount;
-    cMetaCommandBase();                                                  // 0x0083c840
-    void OnRegister(cIParser* parser, ArgScriptStateHolder* state);      // 0x0083c7f0
-};
-
-class cBlockCommandBase : public cIBlockCommand {
-public:
-    cBlockCommandBase();                                                 // 0x0083cdd0
-    ~cBlockCommandBase();                                                // 0x0083cd90
-    cIParser* mParser;                                                   // +0x04
-    int mRefCount;                                                       // +0x08
-    ArgScriptStateBase* mChildState;                                     // +0x0c
-    uint32_t mCommands[8];                                               // +0x10 hash_map
-    void OnRegister(cIParser* parser, ArgScriptStateBase* state);        // 0x0083c780
-    void SetChildState(ArgScriptStateBase* state);                       // 0x00fd9450
-};
 
 template <typename T>
 class cCommandT : public cCommandStateT<T, cCommandBase> {
@@ -322,33 +260,17 @@ template <typename T>
 class cMetaCommandT : public cCommandStateT<T, cMetaCommandBase> {
 public:
     cMetaCommandT() {}
-    void OnRegister(cIParser* parser, ArgScriptStateHolder* state);
+    virtual void OnRegister(cIParser* parser, cState* state);
 };
 
 template <typename T>
 class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> {
 public:
-    cBlockCommandT() {}
+    cBlockCommandT() { ScratchSlots<1>(); }
 };
 
 }  // namespace ArgScript
 
-namespace Swarm {
-
-class cEffectsParserBase : public RefCountTemplate<int> {
-public:
-    uint32_t mParserFlags;
-};
-
-class cEffectsParser : public cEffectsParserBase, public ArgScriptStateBase {
-public:
-    int FindComponent(const char* name, int type);                                           // 0x00a6eb60
-    cDescription* GetInheritedDescription(const char* const* args, int count, int type);     // 0x00a6f670
-    void AddAnonDescription(cArguments* args, int type, cDescription* desc, int flag);
-    void AddDescription(cArguments* args, const char* name, int type, int flag);
-};
-
-}  // namespace Swarm
 }  // namespace EA
 
 float ParseRangedFloat(cIParser* parser, const char* arg, float lo, float hi);
@@ -357,11 +279,12 @@ float CosineDegrees(float value);
 namespace {
 
 struct cSPSkinPaintDistributeEffectCommand
-    : EA::ArgScript::cBlockCommandT<EA::Swarm::cEffectsParser>, ArgScriptStateHolder {
+    : EA::ArgScript::cBlockCommandT<EA::Swarm::cEffectsParser>, cState {
+    enum { kStateID = 0x1694c6c };
     cSPSkinPaintDistributeDescription mDesc;        // +0x38
     EffectString mDescName;                         // +0x8c
     cSPSkinPaintDistributeEffectCommand();
-    void OnRegister(cIParser* parser, ArgScriptStateBase* state);
+    void OnRegister(cIParser* parser, cState* state);
     virtual void Execute(cArguments* args);
     virtual void OnEndBlock(bool error);
 };
@@ -373,9 +296,9 @@ struct cSPSkinPaintDistributeParticleCommand : EA::ArgScript::cCommandT<cSPSkinP
 
 struct cSPSkinPaintDistributeParticlesCommand : EA::ArgScript::cMetaCommandT<cSPSkinPaintDistributeEffectCommand> {
     cSPSkinPaintDistributeParticlesCommand() {}
-    virtual void Execute(cArguments& args);
-    virtual bool Parse(const EA::ArgScript::Line& line);
-    void OnEndParse(bool error);
+    virtual void Execute(cArguments* args);
+    virtual bool Parse(eastl::string8* line);
+    virtual void OnEndParse(bool failed);
 };
 
 struct cSPSkinPaintDistributeSpacingCommand : EA::ArgScript::cCommandT<cSPSkinPaintDistributeEffectCommand> {
@@ -445,11 +368,11 @@ void WriteDistributeDescriptionCommand(cSPSkinPaintDistributeDescription* d, ISt
 }
 
 // @ 0x0052ec40
-void cSPSkinPaintDistributeEffectCommand::OnRegister(cIParser* parser, ArgScriptStateBase* state)
+void cSPSkinPaintDistributeEffectCommand::OnRegister(cIParser* parser, cState* state)
 {
     mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     cBlockCommandBase::OnRegister(parser, state);
-    SetChildState(&static_cast<ArgScriptStateHolder*>(this)->mStateObj);
+    SetChildState(this);
     RegisterCommand(kDistributeParticleKeyword,
                     new ("ArgScript/SPSkinPaintDistributeParticle", 0, 0, 0, 0) cSPSkinPaintDistributeParticleCommand());
     RegisterCommand(kDistributeParticlesKeyword,
@@ -467,7 +390,7 @@ void cSPSkinPaintDistributeParticleCommand::Execute(cArguments* args)
 {
     const char* const* ppArgs = args->MainArguments(1);
     EA::Swarm::cEffectsParser* pEffects = mState->mState;
-    int result = pEffects->FindComponent(ppArgs[0], 0x26);
+    int result = pEffects->GetComponentDescriptionIndex(ppArgs[0], kSPCmptSkinPaintParticle);
     if (result < 0)
         throw cError("unknown particle type '%s'\n", ppArgs[0]);
     else
@@ -475,24 +398,24 @@ void cSPSkinPaintDistributeParticleCommand::Execute(cArguments* args)
 }
 
 // @ 0x0052efc0
-void cSPSkinPaintDistributeParticlesCommand::Execute(cArguments& args)
+void cSPSkinPaintDistributeParticlesCommand::Execute(cArguments* args)
 {
-    args.MainArguments(0);
+    args->MainArguments(0);
     mState->mDesc.mParticleSelect.clear();
-    mState->mDesc.mParticleSelectIndependent = args.HasFlag("all");
+    mState->mDesc.mParticleSelectIndependent = args->HasFlag("all");
     mParser->StartMetaBlock(this, "end");
 }
 
 // @ 0x0052f040
-bool cSPSkinPaintDistributeParticlesCommand::Parse(const EA::ArgScript::Line& line)
+bool cSPSkinPaintDistributeParticlesCommand::Parse(eastl::string8* line)
 {
     char name[128];
     name[0] = 0;
     float prob = mState->mDesc.mParticleSelectIndependent ? 1.0f : -1.0f;
-    sscanf(line.GetText(), " %127s -prob %f", name, &prob);
+    sscanf(line->c_str(), " %127s -prob %f", name, &prob);
     if (name[0]) {
         EA::Swarm::cEffectsParser* parser = mState->mState;
-        int index = parser->FindComponent(name, 0x26);
+        int index = parser->GetComponentDescriptionIndex(name, kSPCmptSkinPaintParticle);
         if (index >= 0) {
             ScratchSlots<2>();      // frame of the declined push_back() expansion
             mState->mDesc.mParticleSelect.push_back(ParticleSelectEntry(index, prob));
@@ -535,7 +458,7 @@ void cSPSkinPaintDistributeParticlesCommand::OnEndParse(bool)
 void cSPSkinPaintDistributeSpacingCommand::Execute(cArguments* args)
 {
     const char* const* p = args->MainArguments(1);
-    mState->mDesc.mSpacing = static_cast<RetailArgScriptParser*>(static_cast<void*>(mParser))->ParseFloat(*p);
+    mState->mDesc.mSpacing = mParser->ParseFloat(*p);
     mState->mDesc.mExtraCover = args->HasFlag("cover");
     mState->mDesc.mNonRandom = args->HasFlag("ordered");
 }
@@ -544,7 +467,7 @@ void cSPSkinPaintDistributeSpacingCommand::Execute(cArguments* args)
 void cSPSkinPaintDistributeLimitCommand::Execute(cArguments* args)
 {
     const char* const* p = args->MainArguments(1);
-    mState->mDesc.mLimit = static_cast<RetailArgScriptParser*>(static_cast<void*>(mParser))->ParseInt(*p);
+    mState->mDesc.mLimit = mParser->ParseInt(*p);
 }
 
 // @ 0x0052f3f0
@@ -593,6 +516,7 @@ extern "C" void SPSkinPaintDistributeAddCommands(cIBlockCommand* inlineTarget, c
 
 // @ 0x0052f7c0
 cSPSkinPaintDistributeEffectCommand::cSPSkinPaintDistributeEffectCommand()
+    : cState(kStateID)
 {
 }
 
@@ -616,7 +540,7 @@ void cSPSkinPaintDistributeEffectCommand::Execute(cArguments* args)
     mDesc.mParticleSelectIndependent = false;
     ScratchSlots<2>();
     if (count > 1) {
-        cDescription* inherited = mState->GetInheritedDescription(mainArgs, count, 0x23);
+        cDescription* inherited = mState->GetInheritedDescription(mainArgs, count, kSPCmptSkinPaintDistribute);
         if (inherited)
             mDesc = *static_cast<cSPSkinPaintDistributeDescription*>(inherited);
     }
@@ -631,8 +555,8 @@ void cSPSkinPaintDistributeEffectCommand::OnEndBlock(bool error)
     };
     if (!error) {
         Pad::Slots();
-        ((::DescInstaller*)mState)->InstallA(mDescName.c_str(), 0x23,
-            (int)(new ("Swarm/SkinPaint", 0, 0, 0, 0) cSPSkinPaintDistributeDescription(mDesc)));
+        mState->AddComponentDescription(mDescName.c_str(), kSPCmptSkinPaintDistribute,
+            new ("Swarm/SkinPaint", 0, 0, 0, 0) cSPSkinPaintDistributeDescription(mDesc));
     }
     mDescName.clear();
 }
@@ -738,15 +662,15 @@ void cSPSkinPaintDistributeInlineCommand::Execute(cArguments* args)
             throw cError("must specify block name or use inline -effect ... syntax");
         options = args->OptionArguments("spacing", 1);
         if (options)
-            description->mSpacing = static_cast<RetailArgScriptParser*>(static_cast<void*>(mParser))->ParseFloat(options[0]);
+            description->mSpacing = mParser->ParseFloat(options[0]);
         options = args->OptionArguments("limit", 1);
         if (options)
-            description->mLimit = static_cast<RetailArgScriptParser*>(static_cast<void*>(mParser))->ParseInt(options[0]);
+            description->mLimit = mParser->ParseInt(options[0]);
         description->mExtraCover = args->HasFlag("cover");
         description->mNonRandom = args->HasFlag("ordered");
-        mState->AddAnonDescription(args, 0x23, description.mpObject, 0);
+        mState->AddAnonDescription(args, kSPCmptSkinPaintDistribute, description.mpObject, false);
     } else {
-        mState->AddDescription(args, options[0], 0x23, 0);
+        mState->AddDescription(args, options[0], kSPCmptSkinPaintDistribute, false);
     }
 }
 
@@ -993,7 +917,7 @@ void ScriptQueueVec::resize(uint32_t n)
 // @ 0x00530c40
 template <>
 void EA::ArgScript::cMetaCommandT<cSPSkinPaintDistributeEffectCommand>::OnRegister(
-    cIParser* parser, ArgScriptStateHolder* state)
+    cIParser* parser, cState* state)
 {
     mState = static_cast<cSPSkinPaintDistributeEffectCommand*>(state);
     cMetaCommandBase::OnRegister(parser, state);
