@@ -202,3 +202,4 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$?StallFinish@World@BackgroundLoad@@QAEXPAUEntry@2@@Z$0  01212110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$??1cLoadQueue@SP@@QAE@XZ$0  01212160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$??0ModelWorld_00753900@@QAE@I_N@Z$0  01212180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdateVisibility@cModelWorld_s0075_07e0@SP@@QAEXIPAUcCamera@2@H@Z  007507e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
