@@ -72,6 +72,7 @@
 #include "SP/cTribePlanner.h"
 #include "SP/StrWriter.h"
 #include "SPGonzago/VectorOperators.h"
+int GetSetting1();
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
 struct VertexDescriptor_s011f2bc0;
 void __fastcall GlobalState_D3D9SetActiveVertexDescriptor(VertexDescriptor_s011f2bc0 *);
@@ -1313,7 +1314,6 @@ virtual void v9();
 virtual void v10();
     virtual bool GetPropList(uint32_t type, uint32_t group, IPropList** out); };
 struct SkinMgrB;
-SkinMgrB* __cdecl GetSkinMgrB();                // @ 0x401010
 #pragma intrinsic(_InterlockedExchange)
 struct Cnt {
     volatile long n;
@@ -1929,7 +1929,7 @@ void EditorObject::Update(float value)
         }
     }
 
-    ((IEditorManager*)GetSkinMgrB())->Apply(this, value);
+    ((IEditorManager*)GetSetting1())->Apply(this, value);
 }
 
 inline SP::cDirectPropertyList* AppPropList_cb340() { return SP::sAppProperties; }

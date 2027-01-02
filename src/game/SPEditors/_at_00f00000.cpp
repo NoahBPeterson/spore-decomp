@@ -193,6 +193,11 @@ struct cChecklist {  // defined in SPEditors/_at_00ef0000.cpp
 void operator delete[](void*);  // 0x00f47380
 struct cSPVector3;
 #include "SP/cViewer.h"
+#include "SP/cPlanetModel.h"
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
     float* FUN_00b10200();  // 0x00b10200
     void FUN_00b10340(float, float, float);  // 0x00b10340
@@ -659,7 +664,6 @@ extern "C" char g_148b76c[] = "Simulator/ScearioMode/UI";   // 0x0148b76c  "Simu
 extern void* g_vtbl_148b788[];   // 0x0148b788  (the ScenarioTutorialsPlacement vtable)
 struct Plane4 { float x, y, z, w; void build(); };  // 0x00efd8e0 (plane ctor)
 struct RectT  { void assign(const void*); };        // 0x00572600 ret 4
-struct PM     { Vector3 f_b82110(const Vector3* from, const Vector3* dir); };  // 0x00b82110 ret 0xc
 struct SW {                       // EA::Stopwatch at +0xb0
     void ctor(int, int);          // 0x93a560
 };
@@ -2322,8 +2326,8 @@ void PL::f02700()
             ((SP::cViewer*)AppGet()->GetViewer())->GetWorldRayFromCursor((cSPVector3*)&a, (cSPVector3*)&b);
             Math::Offset(a, *(const V3*)&plane);
         }
-        PM* pm = (PM*)SP::PlanetModel();
-        target = pm->f_b82110((const Vector3*)&a, (const Vector3*)&b);
+        SP::cPlanetModel* pm = (SP::cPlanetModel*)SP::PlanetModel();
+        target = pm->WorldRayToSurfaceOrWaterPosition(*(const cSPVector3*)((const Vector3*)&a), *(const cSPVector3*)((const Vector3*)&b));
     }
     if (target.x == g_f16c7b98 && target.y == g_f16c7b9c && target.z == g_f16c7ba0)
         return;
@@ -3555,7 +3559,6 @@ struct C760C00 { IWindow_s00f0_4140* Init(); };
 } struct BObjFns { void SetLayer(RefCountedAt8_s760ea0 *a, unsigned int b, unsigned int c); }; namespace s00f04140_ns { using ::BObjFns;
 namespace EA_s4140 {
 struct Stopwatch_s00f0_4140 { void Init(int a, bool b); };
-struct LimitStopwatch_s00f0_4140 { void SetTimeLimit(uint32_t a, bool b); };
 }
 
 extern const wchar_t* g_pYtLogin;
@@ -3774,7 +3777,7 @@ void* cScenarioYouTube::Construct()
     mVec1.mpBegin = 0; mVec1.mpEnd = 0; mVec1.mpCap = 0;
     mBoolF8 = false; mBoolF9 = true;
     ((EA_s4140::Stopwatch_s00f0_4140*)mStopwatch)->Init(4, false);
-    ((EA_s4140::LimitStopwatch_s00f0_4140*)mStopwatch)->SetTimeLimit(0, false);
+    ((EA::LimitStopwatch*)mStopwatch)->SetTimeLimit(0, false);
     return this;
 }
 
@@ -8804,8 +8807,6 @@ struct TimerBarHost { void Terminate(); };
 void  operator_delete(void*);
 void* EAAllocate(uint, const char*, int, int, int, int);
 void  RBTreeInsert(void*, void*, void*, int);
-void* RBTreeIncrement(void*);
-void  RBTreeErase(void*, void*);
 void* IsMaxValue(void*, int, int);
 
 extern uint8_t DAT_015ad6cc;
@@ -9115,8 +9116,8 @@ static __forceinline float LengthSquared_f0f330(float x, float y, float z) { ret
 static __forceinline IconNode_f0f330* EraseIcon_f0f330(MinimapTree& tree, IconNode_f0f330* node)
 {
     --tree.size;
-    IconNode_f0f330* const next = (IconNode_f0f330*)RBTreeIncrement(node);
-    RBTreeErase(node, &tree.left);
+    IconNode_f0f330* const next = (IconNode_f0f330*)RBTreeIncrement((RBNode *)node);
+    eastl::RBTreeErase((eastl::rbtree_node_base *)node, (eastl::rbtree_node_base *)&tree.left);
     operator_delete(node);
     return next;
 }
@@ -9202,7 +9203,7 @@ void cSPUISpace::UpdateIcons(float dt)
         ISpatial_f0f330* const target = (ISpatial_f0f330*)object->Cast(0x1186577);
         if (target)
             ((::MinimapWin*)Minimap_f0f330(this))->FindIcon(key, &target->GetPosition()->x, hasAct && actIndex == icon.mActIndex);
-        node = (IconNode_f0f330*)RBTreeIncrement(node);
+        node = (IconNode_f0f330*)RBTreeIncrement((RBNode *)node);
     }
 
     {
@@ -9294,8 +9295,6 @@ namespace mrc_s00f0f8f0 {
 
 void* EAAlloc(int size, int align, const char* name, void* allocator);
 void* GetEAAllocator();
-void* GetNounManager();
-void* GetTerrainManager();
 void* GetMessageServer();
 
 struct NounManager { void* GetAvatar(); };
@@ -9653,11 +9652,11 @@ void cSPUISpace::CreateMinimap()
 {
     ResetMinimap();
 
-    void* avatar = ((NounManager*)GetNounManager())->GetAvatar();
+    void* avatar = ((NounManager*)SP::NounManager())->GetAvatar();
     if (avatar == 0)
         return;
 
-    void* terrain = ((TerrainMgr*)GetTerrainManager())->GetTerrain();
+    void* terrain = ((TerrainMgr*)SP::GameModeManager())->GetTerrain();
     if (terrain != 0) {
         Property* prop;
         if (((Terrain*)terrain)->GetProperty(0xde67264f, (void**)&prop) &&

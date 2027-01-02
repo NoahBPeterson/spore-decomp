@@ -42,6 +42,10 @@ inline EA::Random::RandomLinearCongruential::RandomLinearCongruential(unsigned i
 #include "EA/IO/IStream.h"
 #include "EA/DateTime/DateTime.h"
 #include "SP/Accessor.h"
+#include "SP/CreatureAbilityStandIns.h"
+unsigned int EditorEntityToResourceType(unsigned int, unsigned char);
+namespace EA { namespace ResourceMan { class Manager; }}
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 typedef ObstacleMultimap::InsertResult InsertResult;
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 // ---- definitions elsewhere that the stand-ins below forward to
@@ -49,7 +53,6 @@ struct OwnPtrV1 { OwnPtrV1* Reset(); };
 struct VectorU32 { bool empty() const; };
 struct T12;
 struct Vec12 { T12* erase(T12* first, T12* last); };
-struct UIntVecOut { void push_back(const unsigned int& v); unsigned int* erase(unsigned int* first, unsigned int* last); };
 struct Vec3Vec { void reserve(uint32_t n); };
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 { void push_back(const Triple_004e19a0& v); void F(); };
@@ -76,7 +79,7 @@ typedef eastl_s00553_cc0::vector<uint32_t, eastl_s00553_cc0::vector_allocator_s0
 struct ResourceKey_s0056_1970;
 struct ResourceKey_s0055_aac0;
 struct WeightedID;
-namespace SP { namespace FunctionalMatch { struct DeclareParam_s0056_34e0; } }
+namespace SP { namespace FunctionalMatch {  } }
 
 
 // ---- more definitions elsewhere (slices s46 / s57 / s69 and single owners)
@@ -396,34 +399,8 @@ virtual void v0b();
 namespace SP {
  struct ResourceObject; 
 }
-struct IResourceManager {
-virtual void v00();
-virtual void v01();
-virtual void v02();
-    virtual bool GetResource(const ResourceKey& key, SP::ResourceObject** ppResource, int a, int b, int c, int d);
-virtual void v04();
-virtual void v05();
-virtual void v06();
-virtual void v07();
-virtual void v08();
-virtual void v09();
-virtual void v0a();
-virtual void v0b();
-virtual void v0c();
-virtual void v0d();
-virtual void v0e();
-virtual void v0f();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-    virtual DatabasePackedFile_s0055_80e0* FindDatabase(const ResourceKey& key);
-};
 namespace EA {
 namespace ResourceMan {
- IResourceManager* GetManager(); 
 }
 }
 namespace SP {
@@ -2288,7 +2265,7 @@ public:
     void insert(iterator position, size_t n, const T& value) { DoInsertValues(position, n, value); }
     void resize(size_t n);
 };
-template<> __forceinline ::SP::FunctionalMatch::DeclareParam_s0056_34e0* vector_s0056_34e0< ::SP::FunctionalMatch::DeclareParam_s0056_34e0, sp_vector_allocator_s0056_34e0>::erase(::SP::FunctionalMatch::DeclareParam_s0056_34e0* a, ::SP::FunctionalMatch::DeclareParam_s0056_34e0* b);
+template<> SP::FunctionalMatch::DeclareParam* vector_s0056_34e0< ::SP::FunctionalMatch::DeclareParam, sp_vector_allocator_s0056_34e0>::erase(::SP::FunctionalMatch::DeclareParam* a, ::SP::FunctionalMatch::DeclareParam* b);
 template<> __forceinline ::WeightedID* vector_s0056_34e0< ::WeightedID, sp_vector_allocator_s0056_34e0>::erase(::WeightedID* a, ::WeightedID* b);
 }
 namespace eastl {
@@ -2695,12 +2672,6 @@ virtual void v03();
 }
 namespace SP {
 namespace FunctionalMatch {
-struct DeclareParam_s0056_34e0 {
-    unsigned int mParameter;
-    unsigned int mType;
-    union { int mIntVal; float mFloatVal; };
-    DeclareParam_s0056_34e0();
-};
 }
 }
 namespace SP {
@@ -2900,7 +2871,7 @@ struct cQueryHost {
 // @ 0x00564350
 // @ 0x005643e0
 // @ 0x00564470
-template class eastl::vector_s0056_34e0<SP::FunctionalMatch::DeclareParam_s0056_34e0, eastl::sp_vector_allocator_s0056_34e0>;
+template class eastl::vector_s0056_34e0<SP::FunctionalMatch::DeclareParam, eastl::sp_vector_allocator_s0056_34e0>;
 // @ 0x005640f0
 template class eastl::hash_map_s0056_34e0<uint32_t, uint32_t>;
 // @ 0x00564140
@@ -5252,7 +5223,7 @@ bool IsPillRecordStale(uint32_t instanceID, int expectedValue)
 {
     bool valid = false;
     ResourceKey key(instanceID, 0x2d5c9b0, 0x11ac19c);
-    DatabasePackedFile_s0055_80e0* pDBPF = EA::ResourceMan::GetManager()->FindDatabase(key);
+    DatabasePackedFile_s0055_80e0* pDBPF = (DatabasePackedFile_s0055_80e0 *)(EA::ResourceMan::GetManager()->FindDatabase((const EA::ResourceMan::Key &)key));
     if (pDBPF) {
         IntrusivePtr<IPFRecord> pRecord;
         if (pDBPF->OpenRecord(key, &pRecord, 1, 3, 1, 0)) {
@@ -5641,7 +5612,6 @@ struct C_00566ad0_s00559590 { void FUN_00566ad0(unsigned int); };
 struct C_00566ce0_s00559590 { void FUN_00566ce0(unsigned int); };
 struct C_00566da0_s00559590 { void FUN_00566da0(unsigned int, unsigned int); };
 struct C_00567070_s00559590 { void FUN_00567070(); };
-struct C_00690120_s00559590 { void FUN_00690120(); };
 #pragma pack(push, 1)
 struct Fr0_00559590 {
     int dead0[2];
@@ -5733,7 +5703,7 @@ void D_00559590::FUN_00559590()
     ((C_004e8a30_s00559590*)fb.v_l72)->FUN_004e8a30((unsigned int)(int)*(int*)((char*)fb.v_l72 + 12));
     fb.v_l76 = (int)this + 68;
     if ((int)*(int*)(char*)fb.v_l76 != 0) {
-        ((C_00690120_s00559590*)(int)*(int*)(char*)fb.v_l76)->FUN_00690120();
+        ((SP::cJob*)(int)*(int*)(char*)fb.v_l76)->Release();
     }
     fb.v_l84 = (int)this + 40;
     fb.v_l80 = (int)(int)*(int*)(char*)fb.v_l84;
@@ -7085,7 +7055,6 @@ struct HashMap {                                             // eastl::hash_map<
     hash_iterator end() { ScratchSlots<6>(); return hash_iterator(mpBucketArray + mnBucketCount); }
 };
 void WritePillRecord(uint32_t a, uint32_t b);                // 0x00558d50, cdecl
-uint32_t EntityToResourceType(uint32_t modelType, int a);   // 0x004bbd20
 
 struct Entry { Key3 key; uint32_t rest[17]; };
 struct EntryVec { Entry* mpBegin; Entry* mpEnd; Entry* begin() { return mpBegin; } Entry* end() { return mpEnd; } };
@@ -7129,7 +7098,7 @@ __declspec(noinline) bool rb::Owner::Rebuild(bool bForce, bool bSkipQuery) {
             for (; uz != hd; ++uz) {
                 if (uz->c != 0 && (uz->c != u.c || uz->a.v != u.a.v)) {
                     u = *uz;
-                    u.b = EntityToResourceType((GroupId(uz->c).v >> 16) & 0xff, 1);
+                    u.b = EditorEntityToResourceType((GroupId(uz->c).v >> 16) & 0xff, 1);
                     keys.insert(u);
                 }
             }
@@ -7952,7 +7921,6 @@ bool EcxStubFc::FUN_00560880(void* key, unsigned* out)
 }
 }  // namespace SP
 
-struct C_004769b0_s005608d0 { void FUN_004769b0(unsigned int, unsigned int); };
 #pragma pack(push, 1)
 struct Fr0_005608d0 {
     int v_l36;
@@ -7968,7 +7936,7 @@ bool cSPObjectTemplateDB_s0056_1970::IsKeyMatching(const ResourceKey_s0056_1970&
 {
     Fr0_005608d0 fb;
     fb.v_l32 = (int)this + 324;
-    ((C_004769b0_s005608d0*)fb.v_l32)->FUN_004769b0((unsigned int)*(int*)(char*)fb.v_l32, (unsigned int)*(int*)((char*)fb.v_l32 + 4));
+    ((UIntVecOut*)fb.v_l32)->erase((uint32_t *)((unsigned int)*(int*)(char*)fb.v_l32), (uint32_t *)((unsigned int)*(int*)((char*)fb.v_l32 + 4)));
     ((SP::cSPObjectTemplateDB_s0056_1970*)this)->FindMatching((eastl::vector_set_s0056_1970<unsigned int, eastl::less_s0056_1970<unsigned int>, eastl::sp_vector_allocator_s0056_1970> *)((int)this + 324), *(SP::FunctionalMatch::Constraint_s0056_1970 const*)((unsigned int)&c));
     fb.v_l8 = *(int*)((char*)this + 324);
     fb.v_l12 = *(int*)((char*)this + 328);
@@ -8273,7 +8241,6 @@ struct il2c_w2_s00560f20 { il2c_vc2_s00560f20* p; __forceinline int c_s00560f20(
 extern "C" unsigned char g_013f4680[];
 struct C_005641a0_s00560f20 { void FUN_005641a0(unsigned int); };
 struct C_0068f9b0_s00560f20 { void FUN_0068f9b0(unsigned int); };
-struct C_00690120_s00560f20 { int FUN_00690120(); };
 #pragma pack(push, 1)
 struct Fr0_00560f20 {
     int v_l148;
@@ -8302,7 +8269,7 @@ void FUN_00560f20(void* pKey, void* pList, char flag)
     fb.v_l20 = (int)((JobRef*)(int)&fb.v_l8)->Reset();
     if ((int)(unsigned char)((il2c_vc0_s00560f20*)fb.v_l144)->s4(fb.v_l20) == 0) {
         if (fb.v_l8 != 0) {
-            ((C_00690120_s00560f20*)fb.v_l8)->FUN_00690120();
+            ((SP::cJob*)fb.v_l8)->Release();
         }
     } else {
         fb.v_l16 = (int)operator new[](52, (char const *)g_013f4680, 0, 0, (char const *)0, 0);
@@ -8336,7 +8303,7 @@ void FUN_00560f20(void* pKey, void* pList, char flag)
             ((il2c_w2_s00560f20*)&fb.v_l12)->c_s00560f20();
         }
         if (fb.v_l8 != 0) {
-            ((C_00690120_s00560f20*)fb.v_l8)->FUN_00690120();
+            ((SP::cJob*)fb.v_l8)->Release();
         }
     }
 }
@@ -8944,7 +8911,6 @@ bool FUN_00562c00(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 }  // namespace SP
 
 #pragma optimize("y", off)
-struct C_004769b0_s00562ca0 { void FUN_004769b0(unsigned int, unsigned int); };
 struct C_0055c2e0_s00562ca0 { int FUN_0055c2e0(unsigned int, unsigned int); };
 struct C_00565500_s00562ca0 { void FUN_00565500(unsigned int, unsigned int, unsigned int); };
 #pragma pack(push, 1)
@@ -8961,7 +8927,7 @@ bool CandidateDBStub::TryFilterCandidates(void* a, void* b, void* pRange)
 {
     Fr0_00562ca0 fb;
     fb.v_l24 = (int)this + 300;
-    ((C_004769b0_s00562ca0*)fb.v_l24)->FUN_004769b0((unsigned int)*(int*)(char*)fb.v_l24, (unsigned int)*(int*)((char*)fb.v_l24 + 4));
+    ((UIntVecOut*)fb.v_l24)->erase((uint32_t *)((unsigned int)*(int*)(char*)fb.v_l24), (uint32_t *)((unsigned int)*(int*)((char*)fb.v_l24 + 4)));
     fb.v_l28 = (int)((int)(*(int*)((char*)pRange + 4) - *(int*)(char*)pRange) / 36);
     fb.v_l32 = *(int*)(char*)pRange;
     ((C_00565500_s00562ca0*)this)->FUN_00565500((unsigned int)((int)this + 300), (unsigned int)fb.v_l32, (unsigned int)fb.v_l28);
@@ -9033,7 +8999,6 @@ bool LookupDB::FUN_00562e90(void* keys, void* count_, void* constraints)
 }
 }  // namespace SP
 
-struct C_004769b0_s00562f50 { void FUN_004769b0(unsigned int, unsigned int); };
 struct C_0055c2e0_s00562f50 { int FUN_0055c2e0(unsigned int, unsigned int); };
 struct C_00562510_s00562f50 { int FUN_00562510(unsigned int, unsigned int); };
 struct C_005631e0_s00562f50 { int FUN_005631e0(unsigned int); };
@@ -9063,7 +9028,7 @@ bool LookupDB70::FUN_00562f50(void* keysOut, void* count, const void* key, void*
 {
     Fr0_00562f50 fb;
     fb.v_l80 = (int)this + 300;
-    ((C_004769b0_s00562f50*)fb.v_l80)->FUN_004769b0((unsigned int)*(int*)(char*)fb.v_l80, (unsigned int)*(int*)((char*)fb.v_l80 + 4));
+    ((UIntVecOut*)fb.v_l80)->erase((uint32_t *)((unsigned int)*(int*)(char*)fb.v_l80), (uint32_t *)((unsigned int)*(int*)((char*)fb.v_l80 + 4)));
     fb.v_l84 = (int)((int)(*(int*)((char*)range + 4) - *(int*)(char*)range) / 36);
     fb.v_l88 = *(int*)(char*)range;
     ((m46::SP::FunctionalMatch::ConstraintList*)this)->Set((unsigned int)((int)this + 300), (m46::SP::FunctionalMatch::Constraint_s005646b0 const *)((unsigned int)fb.v_l88), (unsigned int)((unsigned int)fb.v_l84));
@@ -10195,7 +10160,7 @@ __forceinline bool SP::FUN_0055cd90(void* key, void* vec, void* feat) { return :
 __forceinline void rr_55f7a0::LookupDB_55f7a0::OnIndexComplete() { ((::SP::cSPObjectTemplateDB_s0056_34e0*)this)->SaveGroupRecords(); }
 __forceinline int D_00561220::FindAssetIndex(const void* key) { return ((::SP::LookupDB*)this)->FindAssetIndex(*(const ::ResourceKey*)key); }
 __forceinline void SP::cSPObjectTemplateDBIndex_s55ec70::OnIndexComplete() { ((::SP::cSPObjectTemplateDB_s0056_34e0*)this)->SaveGroupRecords(); }
-typedef eastl::vector_s0056_34e0<SP::FunctionalMatch::DeclareParam_s0056_34e0, eastl::sp_vector_allocator_s0056_34e0> ParamVector_v100;
+typedef eastl::vector_s0056_34e0<SP::FunctionalMatch::DeclareParam, eastl::sp_vector_allocator_s0056_34e0> ParamVector_v100;
 typedef eastl::vector_s0056_34e0<eastl::pair_s0056_34e0<uint32_t, float>, eastl::sp_vector_allocator_s0056_34e0> WeightVector_v100;
 typedef eastl::vector_s0056_46b0<Record50, eastl::allocator_s0056_46b0> RecordVector_v100;
 typedef eastl::vector_set_s0056_46b0<uint32_t, eastl::less_s0056_46b0<uint32_t>, eastl::allocator_s0056_46b0, eastl::vector_s0056_46b0<uint32_t, eastl::allocator_s0056_46b0> > IdSet_v100;

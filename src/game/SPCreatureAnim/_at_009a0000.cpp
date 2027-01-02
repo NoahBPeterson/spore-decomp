@@ -44,6 +44,11 @@ void AccumulateAnimationMotion(float, CreatureInstance*, AnimSet*, bool, bool, b
 struct CreatureInstance;
 struct AnimSet;
 #include "nSPCreatureAnim/CreatureInstanceCallees.h"
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace nSPCreatureAnim { struct CreatureEffect; }
+void DeleteCreatureEffect(nSPCreatureAnim::CreatureEffect *);
+bool RegisterSPSkinPaintCommands();
 namespace nSPCreatureAnim {
 struct goal_pos_rot;
 struct Mgr_s009b1d80;
@@ -390,7 +395,6 @@ inline void* operator new(unsigned size, const char* pName, int flags, unsigned 
                           const char* file, int line) {
   return ::operator new[](size, pName, flags, debugFlags, file, line);
 }
-extern bool __cdecl FUN_9feb30();
 struct S9a3630 { int f(); };
 struct S_009ac2a0 { int f(); };
 int __fastcall FUN_009ae1c0(int* p);
@@ -966,8 +970,6 @@ void S9a9640::f() {
 
 // cdecl calls of the real callees with the loose argument types the lifted body below was matched with
 struct S9a3c40 { void f(void*); };
-extern "C" int __cdecl FUN_00921580(...);
-extern "C" void __cdecl FUN_009cabb0(...);
 struct C_009e1710 { void FUN_009e1710(); };
 extern "C" int __cdecl FUN_00f47380(...);
 
@@ -1072,7 +1074,7 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
                 t1038 = (int)(*(int*)((char*)(t1002) + 16));
                 t1039 = (int)(*(int*)((char*)(t1038)));
                 t1040 = (int)(*(int*)((char*)(t1039) + (t1036)*4));
-                FUN_009cabb0((unsigned int)(t1040));
+                DeleteCreatureEffect((nSPCreatureAnim::CreatureEffect *)((unsigned int)(t1040)));
                 t1036 = (int)(t1036 + (int)1);
             } while ((unsigned int)(t1036) < (unsigned int)(t1037));
         }
@@ -1098,7 +1100,7 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
                     ((C_009e1710*)(t1056))->FUN_009e1710();
                     FUN_00f47380((unsigned int)(t1055));
                 }
-                t1063 = (int)FUN_00921580((unsigned int)(t1053));
+                t1063 = (int)RBTreeIncrement((RBNode *)((unsigned int)(t1053)));
                 t1053 = (int)(t1063);
             } while (t1053 != t1054);
         }
@@ -1175,7 +1177,7 @@ extern "C" void __fastcall FUN_009a9680(char* self, int edx_unused)
                     }
                     FUN_00f47380((unsigned int)(t1113));
                 }
-                t1121 = (int)FUN_00921580((unsigned int)(t1111));
+                t1121 = (int)RBTreeIncrement((RBNode *)((unsigned int)(t1111)));
                 t1111 = (int)(t1121);
             } while (t1111 != t1112);
         }
@@ -1248,7 +1250,7 @@ bool SomeObj::Prep() {
   mpMgr = mgr ? mgr->f() : 0;
   ((void(__fastcall*)(void*))&NoOp)(mpMgr);
   mbInitialized = true;
-  if (!FUN_9feb30()) {
+  if (!RegisterSPSkinPaintCommands()) {
     ((void(__fastcall*)(SomeObj*))&FUN_009a9680)(this);
     return false;
   }

@@ -439,6 +439,13 @@ struct CopyImpl {
 #include "SP/cSPCreatureCitizen.h"
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "SP/cPlanetRecord.h"
+struct VObj;
+bool CheckId(VObj *, int);
+struct CityObj;
+struct cGameData_s00cf_eeb0;
+namespace SP { void DoCivCommAction(int const &, cGameData_s00cf_eeb0 *, CityObj *); }
+struct Obj;
+void DoSpaceCommAction(int *, int, Obj *);
 namespace SP { cGonzagoPhysics* GonzagoPhysics(); class cObstacleManager; cObstacleManager* ObstacleManager(); cGameTimeManager* GameTimeManager(); }
 struct Citizen_s00c2_32c0 { bool IsValidTarget_c232c0(); };
 struct cPool { void Advance(); };
@@ -1042,7 +1049,6 @@ extern "C" void Fn_00d3d420();
 namespace Ns00ae08b0 {
 
 extern "C" void FUN_00ae05c0();
-extern "C" void FUN_00b1e520();
 extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13ec458[];
 extern "C" char g_145b908[];
@@ -1438,7 +1444,7 @@ struct NounMgrWrapper : cGameNounManager_s00ae08b0 {
 int NounMgrWrapper::FUN_00ae0e00(int param)
 {
     return (int)GetGameDataVector((void*)::CreateGameDataVector, (void*)::Fn_00d3d420,
-                                  (void*)FUN_00ae05c0, (void*)FUN_00b1e520, param) + 4;
+                                  (void*)FUN_00ae05c0, (void*)CheckId, param) + 4;
 }
 
 }  // namespace Ns00ae08b0
@@ -6780,8 +6786,6 @@ void* FUN_00aed4d0();
 
 void* FUN_00aeae10(void* first, void* last);
 void  FUN_00aeae90(E12x* pos, E12x* value);
-void  FUN_0102df20(int* msg, int arg, int a4, int a5);
-void  FUN_00cfeeb0(int* msg, int target, int action);
 struct Tgt { void* FUN_00ae9330(void* p); void* FUN_00ae9000(void* p); };
 void  FUN_009fd7f0(void* key);
 void* FUN_010458f0(void* starMap, int a2, int a3, int a4);
@@ -7016,7 +7020,7 @@ void SpaceTool::FUN_00aeb7b0(int* msg, int a3, int a4, int a5)
         if (t1003 != (-889254030)) {
             if (t1003 != 26822469) {
                 if (t1003 != 47570156) {
-                    ((void(__cdecl*)(...))&FUN_0102df20)(msg, a3, a5);
+                    ((void(__cdecl*)(...))&DoSpaceCommAction)(msg, a3, a5);
                     break;
                 }
                 int t42 = *(int*)((char*)msg + 4);
@@ -7084,7 +7088,7 @@ void SpaceTool::FUN_00aeb890(int* msg, int a2, int a3, int a4)
         FUN_00aebe90(FUN_00aeb240(target, a4, commCtx, msg[3], msg[1], 0));
         break;
     }
-    FUN_00cfeeb0(msg, a2, a4);
+    SP::DoCivCommAction(*(const int*)msg, (cGameData_s00cf_eeb0 *)a2, (CityObj *)a4);
 }
 
 // @ 0x00aeb960
@@ -7866,7 +7870,6 @@ struct il2c_vc1_s00aea8e0 {
     virtual void s0(); virtual void s1();
 };
 struct C_00c77bf0_s00aea8e0 { void FUN_00c77bf0(unsigned int); };
-struct C_00dd6d10_s00aea8e0 { void FUN_00dd6d10(unsigned int, unsigned int); };
 struct C_00f67d90_s00aea8e0 { int FUN_00f67d90(); };
 struct C_01045a60_s00aea8e0 { void FUN_01045a60(unsigned int, unsigned int); };
 // @ 0x00aea8e0
@@ -7898,7 +7901,7 @@ void SpaceTool::Advance(int param, int a2) {
             if (*(unsigned char*)((char*)t1008 + 48) != 0) {
                 if ((unsigned char)((int)((Ns00ae9490::SpaceTool*)t1002)->CheckEntry((void *)t1008)) != (unsigned char)0) {
                     int t1026 = *(int*)t1004;
-                    ((C_00dd6d10_s00aea8e0*)((int)R_s00aea8e0::FUN_00b3d3e0()))->FUN_00dd6d10((unsigned int)((int)(*(int*)((char*)t1026 + 20))), 0);
+                    ((SP::cSPUIEventLog*)((int)R_s00aea8e0::FUN_00b3d3e0()))->RemoveEvent((unsigned int)((int)(*(int*)((char*)t1026 + 20))), 0);
                     int t1035 = *(int*)t1004;
                     ((C_01045a60_s00aea8e0*)((int)R_s00aea8e0::FUN_01046fc0()))->FUN_01045a60((unsigned int)((int)(*(int*)((char*)t1035 + 16))), 1);
                     ((C_00c77bf0_s00aea8e0*)((int)((C_00f67d90_s00aea8e0*)((int)R_s00aea8e0::FUN_00b3d300()))->FUN_00f67d90()))->FUN_00c77bf0(92236422);
@@ -7935,7 +7938,6 @@ struct il2c_vc0_s00aea9e0 {
     virtual void s0(); virtual void s1();
 };
 struct C_00c77bf0_s00aea9e0 { int FUN_00c77bf0(unsigned int); };
-struct C_00dd6d10_s00aea9e0 { void FUN_00dd6d10(unsigned int, unsigned int); };
 struct C_00f67d90_s00aea9e0 { int FUN_00f67d90(); };
 struct C_01045a60_s00aea9e0 { void FUN_01045a60(unsigned int, unsigned int); };
 // @ 0x00aea9e0
@@ -7956,7 +7958,7 @@ void SpaceTool::RemoveByPtrAndUpdate(void* p) {
         return;
     }
     int t1009 = *(int*)t1006;
-    ((C_00dd6d10_s00aea9e0*)((int)R_s00aea9e0::FUN_00b3d3e0()))->FUN_00dd6d10((unsigned int)((int)(*(int*)((char*)t1009 + 20))), 0);
+    ((SP::cSPUIEventLog*)((int)R_s00aea9e0::FUN_00b3d3e0()))->RemoveEvent((unsigned int)((int)(*(int*)((char*)t1009 + 20))), 0);
     int t1018 = *(int*)t1006;
     ((C_01045a60_s00aea9e0*)((int)R_s00aea9e0::FUN_01046fc0()))->FUN_01045a60((unsigned int)((int)(*(int*)((char*)t1018 + 16))), 1);
     int t1028 = t1006 + 4;
@@ -7981,7 +7983,6 @@ struct il2c_vc0_s00aeab40 {
     virtual void s0(); virtual void s1();
 };
 struct C_00c77bf0_s00aeab40 { void FUN_00c77bf0(unsigned int); };
-struct C_00dd6d10_s00aeab40 { void FUN_00dd6d10(unsigned int, unsigned int); };
 struct C_00f67d90_s00aeab40 { int FUN_00f67d90(); };
 struct C_01045a60_s00aeab40 { void FUN_01045a60(unsigned int, unsigned int); };
 // @ 0x00aeab40
@@ -7993,7 +7994,7 @@ void SpaceTool::RemoveByKey(int key) {
             int t1007 = *(int*)t1004;
             if (*(unsigned char*)((char*)t1007 + 48) != 0) {
                 if (*(int*)((char*)t1007 + 52) == (int)key) {
-                    ((C_00dd6d10_s00aeab40*)((int)R_s00aeab40::FUN_00b3d3e0()))->FUN_00dd6d10((unsigned int)((int)(*(int*)((char*)t1007 + 20))), 0);
+                    ((SP::cSPUIEventLog*)((int)R_s00aeab40::FUN_00b3d3e0()))->RemoveEvent((unsigned int)((int)(*(int*)((char*)t1007 + 20))), 0);
                     int t1017 = *(int*)t1004;
                     ((C_01045a60_s00aeab40*)((int)R_s00aeab40::FUN_01046fc0()))->FUN_01045a60((unsigned int)((int)(*(int*)((char*)t1017 + 16))), 1);
                     int t1026 = *(int*)((char*)this + 40);

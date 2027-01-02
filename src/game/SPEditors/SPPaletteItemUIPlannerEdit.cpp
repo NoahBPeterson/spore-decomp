@@ -645,14 +645,6 @@ namespace SP {
 bool gbSwatchPlannerMode = true;  // 0x0151b854
 }
 namespace SP {
-class cSPPaletteItem_s005e_f440 : public EA::RefCountVTemplate_s005e_f440<int>, public EA::COM::IUnknown32_s005e_f440 {
- public:
-  virtual int AddRef();
-  virtual int Release();
-  virtual void* Cast(uint32_t typeID) const;
-  Key_s005e_f440 mItemKey;       // +0xc
-  Key_s005e_f440 mThumbnailKey;  // +0x18
-};
 }
 namespace SP {
 class cCollectableItems_s005e_f440 {
@@ -705,13 +697,13 @@ class cISPPaletteItemUI_s005e_f440 {
   enum eItemUIInterfaceID { kItemUIUnknown = -1 };
   cISPPaletteItemUI_s005e_f440() : mInterfaceID(kItemUIUnknown) {}
   virtual ~cISPPaletteItemUI_s005e_f440() {}
-  virtual void Init(cSPPaletteItem_s005e_f440* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info) = 0;
+  virtual void Init(SP::cSPPaletteItem* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info) = 0;
   virtual void Shutdown() = 0;
   PV(3) PV(4) PV(5) PV(6)
   virtual void OnRollover() = 0;
   virtual void OffRollover() = 0;
 
-  AutoRefCount_s005e_f440<cSPPaletteItem_s005e_f440> mPaletteItem;  // +0x4
+  AutoRefCount_s005e_f440<SP::cSPPaletteItem> mPaletteItem;  // +0x4
   eItemUIInterfaceID mInterfaceID;            // +0x8
 };
 }
@@ -720,7 +712,7 @@ class cPaletteWidget : public cISPPaletteItemUI_s005e_f440, public IWinProc_s005
  public:
   cPaletteWidget();   // 0x005c6bf0
   ~cPaletteWidget();  // 0x005c6c50
-  virtual void Init(cSPPaletteItem_s005e_f440* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info);  // 0x005c6ca0
+  virtual void Init(SP::cSPPaletteItem* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info);  // 0x005c6ca0
   virtual void Shutdown();  // 0x005c6d20 (SP::cSPPaletteItemUI::Shutdown)
   virtual void OnRollover();  // 0x005c6f00 (SP::cSPPaletteItemUI::OnRollover)
   virtual void OffRollover();  // 0x005c6f40
@@ -747,7 +739,7 @@ class cSPPaletteItemUIPlannerEdit_s005e_f440 : public cPaletteWidget, public EA:
  public:
   cSPPaletteItemUIPlannerEdit_s005e_f440();
   ~cSPPaletteItemUIPlannerEdit_s005e_f440();
-  virtual void Init(cSPPaletteItem_s005e_f440* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info);  // 0x005ef850 (SP::cSPPaletteItemUIPlannerEdit::Init)
+  virtual void Init(SP::cSPPaletteItem* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info);  // 0x005ef850 (SP::cSPPaletteItemUIPlannerEdit::Init)
   virtual void OffRollover();
   virtual bool DoMessage(EA::UTFWin::IWindow* window, const Message_s005e_f440& message);
   virtual bool HandleMessage(uint32_t messageID, void* message);
@@ -1090,7 +1082,7 @@ cSPPaletteItemUIPlannerEdit_s005e_f440::~cSPPaletteItemUIPlannerEdit_s005e_f440(
 
 // @ 0x005ef850
 namespace SP {
-void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(cSPPaletteItem_s005e_f440* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info)
+void cSPPaletteItemUIPlannerEdit_s005e_f440::Init(SP::cSPPaletteItem* item, EA::UTFWin::IWindow* window, int a, cSPPaletteInfo_s005e_f440* info)
 {
   if (!item || !window)
     return;

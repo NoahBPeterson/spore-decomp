@@ -88,6 +88,9 @@ extern float g_f168df30;         // 0x0168df30
 #include "SP/cInteractionAgent.h"
 #include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
+struct SimCivObject_c7;
+struct WorldObject_c7;
+bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7 *, WorldObject_c7 *, char);
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }  // 0x0059c190
 namespace ba5650 { struct cEmpire; void* FUN_00ba5bc0(cEmpire* empire, int n); }  // 0x00ba5bc0
 struct cCombatant { ~cCombatant(); };                             // 0x00bfcd00
@@ -194,7 +197,7 @@ template <class T> struct RecordVector_s00c35810 {
     T& operator[](int i) const { return mpBegin[i]; }
 };
 
-namespace SP { bool __cdecl HasColony(void* obj, void* emp, uint32_t c); } // 0x00c70150
+namespace SP {  } // 0x00c70150
 class cEmpire {
 public:
     uint8_t  pad00[0x70];
@@ -766,7 +769,7 @@ bool cEmpire::Remove(void* planet)
     for (int i = 0; i < planetCount; ++i)
     {
         SP::cPlanetRecord* const candidate = planets[i];
-        if (candidate != planet && candidate != 0 && SP::HasColony(candidate, this, 0))
+        if (candidate != planet && candidate != 0 && SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7 *)candidate, (WorldObject_c7 *)this, 0))
         {
             otherPlanet = candidate;
             break;

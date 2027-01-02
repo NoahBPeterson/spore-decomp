@@ -61,6 +61,7 @@ extern "C" char  GetPropertyAsText(int, int, void*) throw(...);   // 0x006a1360
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GameNounManagerHelpers.h"
+int __fastcall GetMaxPosseMembers(void *);
 namespace SP { void * TribeModeStrategy(); }
 extern "C" int IsHUDHidden();  // 0x00d2e490
 using SP::cVarListSerializer;
@@ -230,7 +231,6 @@ extern "C" AttrDesc g_tbl_1572618[];   // 0x01572618  table written by $E222
 // Typed stand-ins for the objects the callees below belong to: each member is a thiscall (this in ecx, callee pops
 // its own arguments), as retail's callee is.  The address is in the member's name.
 extern "C" char* __fastcall FUN_00c0bc00(void*);           // 0x00c0bc00 species key of a creature
-int __fastcall FUN_00d52e10(void*);                        // 0x00d52e10
 struct TribeStub {                                      // FUN_00cd40b0()
 };
 struct ActionTargetStub {
@@ -735,7 +735,7 @@ void MissionStub::RefreshCreatureMissionProps(int* pSocialPropsID, int* pCombatP
         }
     }
 
-    int posseSize = FUN_00d52e10(PosseSim_Instance());
+    int posseSize = GetMaxPosseMembers(PosseSim_Instance());
 
     if (self->mNumKilled >= self->mNumToKillForExtinction)
     {

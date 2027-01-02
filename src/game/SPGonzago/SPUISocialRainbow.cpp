@@ -120,15 +120,6 @@ struct IViewEffect : public IUnknown32 {
     virtual void Stop(bool bImmediate);      // +0x0c
     virtual void v10();                      // +0x10
 };
-class cSPUILayout_s00e3_3270 : public RefCountVTemplate {
- public:
-    virtual int AddRef();                                        // vtable slot 4
-    virtual int Release();                                       // vtable slot 8
-    void SetReloadCallback(void (__cdecl*)(void*, cSPUILayout_s00e3_3270*, bool), void*);  // 0x00810090
-
-    unsigned char mResourceKey[12];                              // +0x08
-    void** mpObjectCollection;                                   // +0x14
-};
 struct Vec2f {
     float x;
     float y;
@@ -212,7 +203,7 @@ class cSPUISocialRainbow : public IWinProc, public IViewBehavior, public IViewBe
     void StartDrain(int i, float t, float v);                  // 0x00e32460
     void Stop(int i);                                          // 0x00e324f0
 
-    cSPUILayout_s00e3_3270 mLayout;                       // +0x0c
+    cSPUILayout mLayout;                       // +0x0c
     bool  mbRebuild;                           // +0x24
     bool  mbInitialized;                       // +0x25
     bool  mbFull;                              // +0x26

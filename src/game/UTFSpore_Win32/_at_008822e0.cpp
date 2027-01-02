@@ -1,8 +1,8 @@
 // src/game/UTFSpore_Win32/_at_008822e0.cpp -- formats a money string. In a file of its own: beside the definition of
 // EA::Locale::SetMoneyStringLocal the compiler orders two instructions differently.
 #include "game/types.h"
+wchar_t * FtoaEnglish16(double, wchar_t *, int, int, bool);
 
-int __cdecl FtoaEnglish16(double a, uint16_t* buf, int n, int radix, int flags);                    // 0x0092d9b0
 namespace EA { namespace Locale {
 int SetMoneyStringLocal(const wchar_t* whole, const wchar_t* fraction, wchar_t* pBuffer, unsigned bufferCapacity,
                         const wchar_t* pFormatOverride, const wchar_t* pCurrencySymbol);           // 0x00881f30

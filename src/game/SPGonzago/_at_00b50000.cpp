@@ -1498,9 +1498,6 @@ void  CreateHavokEntityForObject(void*, void*, void*, void*);  // 0x00b56090
 void  FUN_00b57a50();                        // 0x00b57a50
 extern "C" char g_167ecd4[];                 // 0x0167ecd4
 extern "C" char g_1569ca4[];                 // 0x01569ca4
-struct hkWorldObjectDummy {
-    void __thiscall removeReference();                   // 0x0109ae60
-};
 struct AccessorDummy {
     void __thiscall FUN_01083110(void*, void*);          // 0x01083110
 };
@@ -6332,7 +6329,7 @@ void __thiscall HavokSystem::FUN_00b5a390()
     if (DAT_0167ecd0 != 0) {
         void* wo = DAT_0167ecd4;
         if (wo != 0) {
-            ((hkWorldObjectDummy*)wo)->removeReference();
+            ((hkReferencedObject*)wo)->removeReference();
             void* wo2 = DAT_0167ecd4;
             if (wo2 != 0) {
                 // The dead SSE scratch makes cl keep its 16-byte-aligned frame for this

@@ -18,6 +18,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "EA/ResourceMan/Record.h"
 #include "SP/EditorBaseHelpers.h"
+wchar_t const * GetBasePath();
 
 extern const wchar_t g_TelemetryDatName[] = L"telemetry.dat";           // 0x0141428c  L"telemetry.dat"
 extern const wchar_t g_TelemetrySessionFmt[] = L"%u-";        // 0x014142a8  session format
@@ -46,7 +47,6 @@ void operator delete[](void* p) throw();  // 0x00f47380
 
 namespace SP {
 void WstrFormat(eastl::string16* s, const wchar_t* fmt, ...);  // 0x004e0850
-const wchar_t* GetBasePath();                                 // 0x00688cf0
 }
 
 #define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]

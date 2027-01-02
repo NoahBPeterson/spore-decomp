@@ -706,10 +706,6 @@ struct cRelationshipManager_s00be_eb70 {
 // s00cffd50
 extern "C" char g_str_01582008[];                            // 0x01582008
 extern "C" const wchar_t g_wstr_01478d94[];                  // 0x01478d94
-struct cVarListSerializer_s00d0_0c00 {
-    char mData[0xa14];
-    void SerializeNode(void* data, const char* fieldName, const wchar_t* typeName);
-};
 struct cRBMap_s00d0_0c00 { void* mpUnk0; void* mpHead; void* mpRoot; };
 class cInterface {
 public:
@@ -736,6 +732,7 @@ extern "C" void _ReadWriteBarrier(void);
 
 // s00d03860
 #include <new>
+#include "SP/LoadSaveHelp.h"
 __forceinline int ForwardCopyTree_00d01a40(void* to, const void* from) { ((T_00d01a40*)to)->T_00d01a40::T_00d01a40(*(const T_00d01a40*)from); return (int)to; }
 extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned n);
 struct IStreamHolder_s00d0_3a40 {
@@ -1338,12 +1335,12 @@ float __stdcall FUN_00d00b40(int id, cEmpire_s00d0_07f0* p)
 }
 
 // @ 0x00d00c00
-bool __cdecl FUN_00d00c00(cVarListSerializer_s00d0_0c00* ser, cRBMap_s00d0_0c00* map)
+bool __cdecl FUN_00d00c00(ProfileParent* ser, cRBMap_s00d0_0c00* map)
 {
     for (void* node = map->mpRoot; node != &map->mpHead; node = (void*)RBTreeIncrement((RBNode*)node)) {
         char* data = (char*)node + 0x18;
         if (data)
-            ser->SerializeNode(data, g_str_01582008, g_wstr_01478d94);
+            ser->AddChild((unsigned int)data, g_str_01582008, g_wstr_01478d94);
     }
     return true;
 }

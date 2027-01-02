@@ -2541,6 +2541,8 @@ struct ToolVec {
     TribeToolRef* __thiscall PushBackAt(TribeToolRef* pos, const TribeToolRef* val);
 };
 #include "SPGonzago/ToolCircleCallees.h"
+#include "Simulator/Serialization.h"
+#include "SPTerrain/cTerrainMap.h"
 struct ActionSlot {
     char  mPad00[0x0c];
     cSPVector3 mPosition;        // +0x0c
@@ -4242,7 +4244,6 @@ struct CubeIndex {
 struct CubeCoord { float u, v; int face; };
 int* __cdecl CoordToIndex(int* out, int res, float* in);                        // 0x00684bf0
 CubeCoord* __cdecl IndexToCoord(CubeCoord* out, int res, const CubeIndex* in);   // 0x00684c50
-void __cdecl WrapCubeFace(int res, int* face, int* x, int* y, int a, int b);     // 0x00684ca0
 struct Property_s00c9_afb0 {
     void*    mpData;       // +0x00
     uint32_t pad04[3];
@@ -4649,7 +4650,6 @@ struct il2c_vc5_s8e3a0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual int s6();
 };
-extern "C" void __cdecl FUN_0093a780(...);
 
 // @ 0x00c8e3a0
 extern "C" int __cdecl FUN_00c8e3a0(int a4, int a8)
@@ -4677,19 +4677,19 @@ extern "C" int __cdecl FUN_00c8e3a0(int a4, int a8)
     t1010 = (int)(t1008);
     t1014 = (int)((il2c_vc1_s8e3a0*)(t1010))->s6();
     t1015 = (int)((int)(a8));
-    FUN_0093a780((unsigned int)(t1014), (unsigned int)(t1015), (unsigned int)((int)1), (unsigned int)((int)0));
+    EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1014)), (int32_t *)((unsigned int)(t1015)), (unsigned int)((int)1), (unsigned int)((int)0));
     t1021 = (int)(t1001);
     t1024 = (int)((il2c_vc2_s8e3a0*)(t1021))->s8();
     t1026 = (int)(t1024);
     t1030 = (int)((il2c_vc3_s8e3a0*)(t1026))->s6();
     t1031 = (int)(t1015 + (int)4);
-    FUN_0093a780((unsigned int)(t1030), (unsigned int)(t1031), (unsigned int)((int)1), (unsigned int)((int)0));
+    EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1030)), (int32_t *)((unsigned int)(t1031)), (unsigned int)((int)1), (unsigned int)((int)0));
     t1037 = (int)(t1001);
     t1040 = (int)((il2c_vc4_s8e3a0*)(t1037))->s8();
     t1042 = (int)(t1040);
     t1046 = (int)((il2c_vc5_s8e3a0*)(t1042))->s6();
     t1047 = (int)(t1015 + (int)8);
-    FUN_0093a780((unsigned int)(t1046), (unsigned int)(t1047), (unsigned int)((int)1), (unsigned int)((int)0));
+    EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1046)), (int32_t *)((unsigned int)(t1047)), (unsigned int)((int)1), (unsigned int)((int)0));
     t1052 = (int)(t1001);
     return (int)(t1052);
 }
@@ -10626,7 +10626,7 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
             int cellX = i;
             int face = index.face;
             int cellY = j;
-            WrapCubeFace(0x80, &face, &cellX, &cellY, 0, 0);
+            SP_WrapCubeFace(0x80, (unsigned int *)&face, (unsigned int *)&cellX, &cellY, 0, 0);
             CubeIndex cell;
             cell.face = face;
             cell.x = cellX;
@@ -10918,8 +10918,6 @@ void InitTribeAttributes()
     void WriteText_00694fa0_r0(eastl::basic_string<char, eastl::allocator>& pBuffer, void* pData);                   // 0x00694fa0, rows 0-2
     bool Validate_00b1fbf0_r0();                                              // 0x00b1fbf0, rows 0-2
     bool Write_00572840_r3(ISerializerWriteStream* pStream, void* pData);     // 0x00572840, rows 3-4
-    bool Read_00572810_r3(ISerializerReadStream* pStream, void* pData);       // 0x00572810, row 3 only
-    void ReadText_00693090_r3(eastl::basic_string<char, eastl::allocator>& text, void* pData);   // 0x00693090, row 3 only
     void WriteText_00694f00_r3(eastl::basic_string<char, eastl::allocator>& pBuffer, void* pData);                   // 0x00694f00, row 3 only
     bool Validate_00b1fbf0_r3();                                              // 0x00b1fbf0, row 3 only
     Attribute a;
@@ -10930,7 +10928,7 @@ void InitTribeAttributes()
     ATTR("mbVisualized", 0x0510d72a, 0x33c, ::Info_AddOffset,
          Read_00ac8750, Write_00ac8780, ReadTextInt<bool>, WriteText_00694fa0_r0, Validate_00b1fbf0_r0, ToXmlBool, 2)
     ATTR("mUpgradeLevel", 0x02fab83e, 0x32c, ::Info_AddOffset,
-         Read_00572810_r3, Write_00572840_r3, ReadText_00693090_r3, WriteText_00694f00_r3, Validate_00b1fbf0_r3, ToXmlUint32, 3)
+         Simulator::ReadInt32, Write_00572840_r3, ParseULong, WriteText_00694f00_r3, Validate_00b1fbf0_r3, ToXmlUint32, 3)
     ATTR("mRoboPopulationCount", 0x02fab83f, 0x338, ::Info_AddOffset,
          ReadInt32, Write_00572840_r3, ::ParseULong, ::FormatInt32, AlwaysValid<uint32_t>, ToXmlUint32, 4)
     ATTR("mSpeciesKeys", 0x041171cc, 0x1904, ::Info_AddOffset,

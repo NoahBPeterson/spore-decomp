@@ -39,13 +39,17 @@ typedef cSPMatrix4 ShadowMat44;
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* Renderer_0067dd50() throw(...);
-extern "C" void* __cdecl FUN_0067dd60();                                                // 0x0067dd60
 extern "C" void* __cdecl F_67dd70();                                                    // 0x0067dd70
 extern "C" void  __cdecl F_777ae0(int cmd, void* p, int a);                             // 0x00777ae0
 extern "C" void  __cdecl DrawFullscreenQuad(void* tex, void* slot, int arg) throw(...);                      // 0x006de020
 #include "cSPVector2.h"
 #include "SP/PropertyHelpers.h"
 #include "EA/Variant.h"
+unsigned int ColorRGBAToU32(float const *);
+namespace SP { class cTextureManager; }
+namespace SP { SP::cTextureManager * TextureManager(); }
+struct RefTriple_s760ba0;
+RefTriple_s760ba0 * copy_triples(RefTriple_s760ba0 *, RefTriple_s760ba0 *, RefTriple_s760ba0 *);
 namespace SP { extern "C" bool GetPropertyAsVector2(cPropertyList const* list, unsigned int id, cSPVector2* dst) throw(...); }   // 0x006a10c0
 extern "C" char g_140e8fc[];
 extern "C" char g_140e904[];
@@ -113,7 +117,6 @@ struct Mat33 {
 extern "C" const Mat33 g_IdentityRot;   // 0x01633d14
 
 namespace SP {
-unsigned int ColorRGBAToU32(const float* c);   // 0x004580c0
 }
 
 struct RasterRef {
@@ -615,7 +618,6 @@ struct cSWsub {
 void* EastlAllocate(unsigned int size, const char* name, int a, int b, const char* file, int line);
 void  EastlFree(void* p);
 void  FUN_0077fa70(void* out, void* first, void* last, void* dst, void* extra);
-void* FUN_00760ba0(void* first, void* last, void* dst);
 void __fastcall FUN_0077f6a0(ShadowWorld* self);
 void  FUN_00777ae0(int a, int b, int c);
 
@@ -1135,10 +1137,10 @@ struct RasterReference {
 // @ 0x0077fbb0
 void __cdecl FUN_0077fbb0()
 {
-    RasterReference texture(((ShadowGraphicsMgr*)FUN_0067dd60())->create(0x7543c109, (unsigned int)g_Unk153a2e8,
+    RasterReference texture(((ShadowGraphicsMgr*)SP::TextureManager())->create(0x7543c109, (unsigned int)g_Unk153a2e8,
                                                                          0x40, 2, 1, 8, 0x15, 0));
     if (!texture->IsManaged())
-        ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
+        ((ShadowGraphicsMgr*)SP::TextureManager())->release(texture);
 
     Raster::Locked locked;
     if (texture->GetRaster()->Lock(2, 0, locked)) {
@@ -1153,7 +1155,7 @@ void __cdecl FUN_0077fbb0()
             low[1] = (cosf(b) + 1.0f) * 0.5f;
             low[2] = (sinf(a) + 1.0f) * 0.5f;
             low[3] = (sinf(b) + 1.0f) * 0.5f;
-            row0[i] = SP::ColorRGBAToU32(low);
+            row0[i] = ColorRGBAToU32(low);
 
             const float c = g_FovToTan * t * 5.0f;
             const float d = g_FovToTan * t * 7.0f;
@@ -1162,10 +1164,10 @@ void __cdecl FUN_0077fbb0()
             high[1] = (cosf(d) + 1.0f) * 0.5f;
             high[2] = (sinf(c) + 1.0f) * 0.5f;
             high[3] = (sinf(d) + 1.0f) * 0.5f;
-            row1[i] = SP::ColorRGBAToU32(high);
+            row1[i] = ColorRGBAToU32(high);
         }
         if (!texture->IsManaged())
-            ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
+            ((ShadowGraphicsMgr*)SP::TextureManager())->release(texture);
         texture->GetRaster()->Unlock(locked);
     }
     texture->AddRef();
@@ -1174,10 +1176,10 @@ void __cdecl FUN_0077fbb0()
 // @ 0x0077fde0
 void __cdecl FUN_0077fde0()
 {
-    RasterReference texture(((ShadowGraphicsMgr*)FUN_0067dd60())->create(gExpBasisTableId, (unsigned int)g_Unk153a2e8,
+    RasterReference texture(((ShadowGraphicsMgr*)SP::TextureManager())->create(gExpBasisTableId, (unsigned int)g_Unk153a2e8,
                                                                          0x40, 1, 1, 8, 0x15, 0));
     if (!texture->IsManaged())
-        ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
+        ((ShadowGraphicsMgr*)SP::TextureManager())->release(texture);
 
     Raster::Locked locked;
     if (texture->GetRaster()->Lock(2, 0, locked)) {
@@ -1189,10 +1191,10 @@ void __cdecl FUN_0077fde0()
             powers[1] = t * t;
             powers[2] = t * t * t;
             powers[3] = t * t * t * t;
-            row[i] = SP::ColorRGBAToU32(powers);
+            row[i] = ColorRGBAToU32(powers);
         }
         if (!texture->IsManaged())
-            ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
+            ((ShadowGraphicsMgr*)SP::TextureManager())->release(texture);
         texture->GetRaster()->Unlock(locked);
     }
     texture->AddRef();
@@ -1902,10 +1904,10 @@ Vec12* Vec12::Assign(const Vec12& src)
             begin = pNewData;
             cap = begin + n;
         } else if (n > (unsigned)(end - begin)) {
-            FUN_00760ba0(src.begin, src.begin + (end - begin), begin);
+            copy_triples((RefTriple_s760ba0 *)src.begin, (RefTriple_s760ba0 *)(src.begin + (end - begin)), (RefTriple_s760ba0 *)begin);
             SWE12UCP(src.begin + (end - begin), src.end, end);
         } else {
-            E12* const pNewEnd = (E12*)FUN_00760ba0(src.begin, src.end, begin);
+            E12* const pNewEnd = (E12*)copy_triples((RefTriple_s760ba0 *)src.begin, (RefTriple_s760ba0 *)src.end, (RefTriple_s760ba0 *)begin);
             DestroyRange(pNewEnd, end);
         }
         end = begin + n;

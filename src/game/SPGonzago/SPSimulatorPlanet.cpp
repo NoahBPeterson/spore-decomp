@@ -68,6 +68,11 @@ using SP::cCivilization;
 #include "EA/AutoRefCount.h"
 #include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
+#include "EA/IO/StreamAdapter.h"
+namespace EA { namespace Messaging { class Server; }}
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); }
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 using SP::cSPMissionManager;
 using SP::cTerrainSphere;
@@ -383,7 +388,6 @@ struct cColonySimulator {
     void __thiscall DoGrowthSim(void* city);                   // 0x00ff5720
     void __thiscall OnTick(int a, int b, int c);               // 0x00ff5840
 };
-struct CB8de30 { void* __thiscall GetNounManager(); };   // 0x00b8de30
 struct CC8b560 { char  __thiscall IsSomething(); };       // 0x00c8b560
 struct CB8dab0 { };           // 0x00b8dab0
 struct CAvatar { };         // 0x00b1fdb0
@@ -794,7 +798,6 @@ extern void  __cdecl FUN_00c74a30(void* a);                // 0x00c74a30
 extern void  __cdecl FUN_00c74860(void* a);                // 0x00c74860
 extern void  __cdecl FUN_00f924e0(void* a, float f);       // 0x00f924e0
 extern void  __cdecl FUN_00dd85c0(void* a, void* b);       // 0x00dd85c0
-extern void* __cdecl SP_PropertyManager();                 // 0x0067de30
 static inline void* SP_CreateNoun(void* self, unsigned key) { return ((SP::cGameNounManager*)self)->CreateNoun((EA::COM::ClassId)key); }    // 0x00b20c60
 extern void* __cdecl SP_QuaternionFromDirections(void* q, void* d, void* up);      // 0x00698180
 extern float* __cdecl SP_GetPropertyAsFloat();             // 0x0041ea70
@@ -1617,34 +1620,9 @@ public:
     void     Restart();             // 0x00bc3130
     uint32_t mPad00[8];             // +0x00
 };
-class tMessageServer {
-public:
-    virtual void v00();             // +0x00
-    virtual void v04();             // +0x04
-    virtual void v08();             // +0x08
-    virtual void v0c();             // +0x0c
-    virtual void v10();             // +0x10
-    virtual void v14(uint32_t nKey, void* pPayload, int32_t nFlags);    // +0x14
-    virtual void v18(uint32_t nKey, int32_t nA, int32_t nB, int32_t nC); // +0x18
-    virtual void v1c();             // +0x1c
-    virtual void v20();             // +0x20
-    virtual void v24(void* pListener, uint32_t nKey);                   // +0x24
-    virtual void v28();             // +0x28
-    virtual void v2c();             // +0x2c
-    virtual void v30();             // +0x30
-    virtual void v34();             // +0x34
-    virtual void v38();             // +0x38
-    virtual void v3c();             // +0x3c
-    virtual void v40();             // +0x40
-    virtual void v44();             // +0x44
-    virtual void v48();             // +0x48
-    virtual void v4c();             // +0x4c
-    virtual void v50(void* pListener);  // +0x50
-};
 static inline EA::Messaging::Server* MessageServer_s00ff_b180() { return SP::MessageServer(); }
 namespace EA {
 namespace Messaging {
- tMessageServer* __cdecl GetServer();   // 0x00883860
 }
 }
 class tBombKey {
@@ -2261,7 +2239,7 @@ static inline cEffectsManager* FUN_0067ddd0() { return (cEffectsManager*)SP::Eff
 // @ 0x00ff5930
 __declspec(noinline) int __cdecl FUN_00ff5930(void* planetRecord)
 {
-    SP::cGameNounManager* nounMgr = (SP::cGameNounManager*)((CB8de30*)planetRecord)->GetNounManager();
+    SP::cGameNounManager* nounMgr = (SP::cGameNounManager*)((SP::cPlanetRecord*)planetRecord)->GetStarRecord();
     if (((CC8b560*)SP::GetActiveStarID())->IsSomething() == 0) {
         if (((SP::cPlanetRecord*)planetRecord)->GetTechLevel() == 5) {
             if (nounMgr->GetAvatar() != (void*)SP::GetPlayerEmpireID()) {
@@ -2415,7 +2393,6 @@ char __thiscall cSPSimPlanetHighLOD::Read(IStream* s)
 }
 
 // ---- lift stand-ins for FUN_00ff5c50 (slice s00ff5c50) ----
-extern "C" void __cdecl FUN_0093a780(...);  // 0x0093a780
 struct il2c_vc0_s00ff5c50 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
@@ -2468,7 +2445,7 @@ extern "C" bool __fastcall FUN_00ff5c50(char* self, int edx_unused, int a4)
     t1014 = (int)(t1010);
     t1016 = (int)((il2c_vc1_s00ff5c50*)(t1014))->s6();
     t1019 = (int)((int)&v_l2584);
-    FUN_0093a780((unsigned int)(t1016), (unsigned int)(t1019), (unsigned int)((int)1), (unsigned int)((int)0));
+    EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1016)), (int32_t *)((unsigned int)(t1019)), (unsigned int)((int)1), (unsigned int)((int)0));
     t1023 = (int)(t1008);
     t1024 = (int)((C_00b5b650_s00ff5c50*)(t1023))->FUN_00b5b650((unsigned int)(t1003));
     t1027 = (int)(t1008 + (int)(-8));
@@ -3376,13 +3353,12 @@ struct SimFBTree_s00ff8300 {
     __declspec(noalias) SimFBIterator_s00ff8300 find(const unsigned& key);  // 0x00e5c780
     __forceinline void erase(SimFBIterator_s00ff8300 position);
 };
-void __cdecl RBTreeErase_s00ff8300(SimRBNodeBase_s00ff8300* pNode, SimRBNodeBase_s00ff8300* pAnchor); // 0x00921880
 static inline void SimDeallocate_s00ff8300(void* p) { operator delete[](p); }                 // 0x00f47380
 __forceinline void SimFBTree_s00ff8300::erase(SimFBIterator_s00ff8300 position) {
     SimFBNode_s00ff8300* pErase = position.mpNode;
     --mnSize;
     ++position;
-    RBTreeErase_s00ff8300(pErase, &mAnchor);
+    eastl::RBTreeErase((eastl::rbtree_node_base *)pErase, (eastl::rbtree_node_base *)&mAnchor);
     pErase->~SimFBNode_s00ff8300();
     SimDeallocate_s00ff8300(pErase);
 }
@@ -3575,7 +3551,7 @@ extern "C" __declspec(noinline) void FUN_00ff8560(int toolID, float* where, floa
         ((ToolList*)((char*)record + 0x134))->push_back(tool);
     }
     PropertyListRef list;
-    ((PropertySource*)SP_PropertyManager())->GetPropertyList(toolID, 0x30608f0b, list.AsOut());
+    ((PropertySource*)SP::PropertyManager())->GetPropertyList(toolID, 0x30608f0b, list.AsOut());
     unsigned int model = 0;
     SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)list.p, 0x4e3eca1, &model);
     ToolObject* object = (ToolObject*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x4e3fab5);
@@ -4132,7 +4108,6 @@ extern "C" unsigned char g_01465ae0[];
 extern "C" unsigned char g_018c43e8[];
 extern "C" unsigned char g_018c816a[];
 struct C_00b21340_s00ff9100 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_00b8de30_s00ff9100 { int FUN_00b8de30(); };
 struct C_00be8680_s00ff9100 { void FUN_00be8680(unsigned int, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 struct C_00c71030_s00ff9100 { int FUN_00c71030(unsigned int); };
 struct C_00c710b0_s00ff9100 { void FUN_00c710b0(unsigned int); };
@@ -4195,7 +4170,7 @@ void* __stdcall FUN_00ff9100(void* pPosition, void* pParams)
         t1084 = (int)SP::GetActivePlanet();
         il2c_f1 = 0;
         if (t1084 != 0) {
-            t1089 = (int)((C_00b8de30_s00ff9100*)(((int)(*(int*)((char*)t1084 + 316)))))->FUN_00b8de30();
+            t1089 = (int)((SP::cPlanetRecord*)(((int)(*(int*)((char*)t1084 + 316)))))->GetStarRecord();
             t1092 = t1011 + 1284;
             ((MC_s00bb_9b90*)t1089)->f_00bb9b90(*(V3_ const*)t1092);
             ((S_00c70de0*)t1084)->m((void *)5);
@@ -6215,7 +6190,7 @@ void cSPSimPlanetHighLOD_s00ff_b180::OnTick(unsigned __int64 nTime)
 
     msg.mpPosition = &vPosition;
     msg.mpDirection = &vDirection;
-    EA::Messaging::GetServer()->v14(msg.mnKey, &msg, 0);
+    EA::Messaging::GetServer()->MessageSend(msg.mnKey, &msg, 0);
 }
 
 Vec3 gUnsetArtifactPosition;

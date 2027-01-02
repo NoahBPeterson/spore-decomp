@@ -312,11 +312,6 @@ struct SvcRef {                                         // non-null-checked refe
     SvcRef(SpriteService* x) : p(x) { uint32_t scratch[3]; p->AddRef(); }
     ~SvcRef() { p->Release(); }
 };
-struct Prop {
-    char pad[0x12];
-    uint16_t type;
-    bool* AsBool();                                     // FUN_0041e920
-};
 struct Provider {
 virtual void v0();
 virtual void v1();
@@ -327,7 +322,7 @@ virtual void v5();
 virtual void v6();
 virtual void v7();
 virtual void v8();
-    virtual bool GetProp(uint32_t id, Prop** out);      // slot 9 (0x24)
+    virtual bool GetProp(uint32_t id, EA::Variant** out);      // slot 9 (0x24)
 };
 inline DeviceInfo_s0040_f4a0* GetDeviceInfo() { return (DeviceInfo_s0040_f4a0*)SP::GraphicsSystem(); }  // FUN_0067dd40
 inline SpriteService* GetSpriteService() { return (SpriteService*)SP::GetJobManager(); }  // FUN_0068f4d0
@@ -353,9 +348,9 @@ struct Obj {
     inline bool ReadIntProp(uint32_t id, int type, int* out)
     {
         Provider* pr = provider;
-        Prop* q;
+        EA::Variant* q;
         if (pr) {
-            if (pr->GetProp(id, &q) && q->type == type) {
+            if (pr->GetProp(id, &q) && q->mTypeId == type) {
                 *out = *((EA::Variant*)q)->GetInt();
                 return true;
             }
@@ -367,10 +362,10 @@ struct Obj {
     inline void ReadBoolProp(uint32_t id, int type, bool* out)
     {
         Provider* pr = provider;
-        Prop* q;
+        EA::Variant* q;
         if (pr) {
-            if (pr->GetProp(id, &q) && q->type == type)
-                *out = *q->AsBool();
+            if (pr->GetProp(id, &q) && q->mTypeId == type)
+                *out = *q->GetBool();
         }
     }
 

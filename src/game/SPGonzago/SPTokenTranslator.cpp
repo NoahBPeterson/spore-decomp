@@ -215,10 +215,6 @@ struct cGameNounManager
 {
 	void* GetAvatar();                                          // 0x00b1fdb0
 };
-struct cPlanetRecord_s0104_9040
-{
-	unsigned int GetNounManager();                         // 0x00b8de30
-};
 struct cStarManager_s00ba_8830
 {
 	int GetEmpireByID(unsigned int id);                                // 0x00ba9370
@@ -297,7 +293,7 @@ void cSpaceTokenTranslator::FUN_01049f90(WString* out)
 			if (((SP::cPlanetRecord*)mpPlanet)->GetTechLevel() == 5)
 			{
 				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(
-				                    (unsigned int)((SP::cGameNounManager*)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager())->GetAvatar());
+				                    (unsigned int)((SP::cGameNounManager*)((SP::cPlanetRecord*)mpPlanet)->GetStarRecord())->GetAvatar());
 				if (civ)
 					*out = *civ->GetCities();
 			}

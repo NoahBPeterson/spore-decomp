@@ -569,8 +569,8 @@ struct cStarManager { void UpdateStarItemTarget(cStarItem* item, void* arg); }; 
 }
 #endif
 #ifdef STANDIN_EDITORBLOCK_00449420        // SPBake/SPEditorBlock.cpp
-struct Matrix3_s0044_8fa0;
-struct cSPEditorBlock_s0044_8fa0 { void SetOrientationAndRefresh(const Matrix3_s0044_8fa0& m, bool flag); };   // 0x00449420
+struct cSPMatrix3;
+struct cSPEditorBlock_s0044_8fa0 { void SetOrientationAndRefresh(const cSPMatrix3& m, bool flag); };   // 0x00449420
 #endif
 #ifdef STANDIN_PALETTE_005C6340          // callee of SPGonzago/_at_00e10000.cpp
 namespace EA { namespace ResourceMan { class Key; } }

@@ -22,6 +22,7 @@
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/AutoHandler.h"
+#include "Spui/cUIHints.h"
 namespace SP { void* GetActivePlanet(); }
 namespace SP { cPlanetModel* PlanetModel(); }
 extern "C" void* gPropertyManager;
@@ -346,15 +347,6 @@ virtual void B34();
 class cTribeModeStrategy {
 public:
 };
-class cSPUIEventObject {
-public:
-virtual void E00();
-virtual void E04();
-virtual void E08();
-virtual void E0c();
-    virtual void E10();
-    void Post(uint32_t nKey);                    // 0x00cd0830
-};
 class cGameState {
 public:
     uint8_t m_pad000[0x0c];                      // +0x00
@@ -395,7 +387,7 @@ struct cGameBundle_s00cee330;
 struct cGameBundleContainer_s00cee330 { cGameBundle_s00cee330* GetBundle() const; };  // 0x00cee330, _at_00ce0000.cpp
 }
 extern "C" cTribeModeStrategy* __cdecl TribeMissionManager() throw(...);  // 0x00cd3440
-cSPUIEventObject* __cdecl FUN_0067cac0();     // 0x0067cac0
+cUIHints* __cdecl FUN_0067cac0();     // 0x0067cac0
 void* __cdecl FUN_00b3d4c0(void* pObject, int32_t nA, int32_t nB);  // 0x00b3d4c0
 int32_t __cdecl GetRecorderState();              // 0x00435e90
 void __cdecl RecordEvent2(unsigned int pName, unsigned int nState);  // 0x00435ed0
@@ -777,7 +769,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
             }
             if (!bFound) {
                 g_pSList->m_nPendingAmount = nThreshold;
-                FUN_0067cac0()->Post(0xa066f949);
+                FUN_0067cac0()->TriggerHint(0xa066f949);
             }
             ((ObjVec_s00ad_92d0*)&list)->Destroy();
             if (!bFound)
@@ -819,7 +811,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
         int32_t nThreshold = SseTruncToInt(fThreshold);
         if (((cTribe_s00cd_0aa0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetResourceCountA4() < nThreshold) {
             g_pSList->m_nPendingAmount = nThreshold;
-            FUN_0067cac0()->Post(0xa066f949);
+            FUN_0067cac0()->TriggerHint(0xa066f949);
             return;
         }
 
@@ -835,7 +827,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     }
 
     case 0xf:
-        FUN_0067cac0()->Post(0x30d20036);
+        FUN_0067cac0()->TriggerHint(0x30d20036);
         return;
 
     case 0x11:
@@ -982,7 +974,7 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
 
         if (((cTribe_s00cd_0aa0*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())->GetResourceCountA4() < nPrice) {
             g_pSList->m_nPendingAmount = nPrice;
-            FUN_0067cac0()->Post(0x6f902625);
+            FUN_0067cac0()->TriggerHint(0x6f902625);
             return;
         }
         SetTribeMode(0x14, pAnimal, 0);
@@ -990,18 +982,18 @@ void SP::cTribeInputStrategy::Init(cSPUIInputOwner* pOwner)
     }
 
     case 0x2a:
-        FUN_0067cac0()->Post(0x3b052a35);
+        FUN_0067cac0()->TriggerHint(0x3b052a35);
         // falls through
     case 7:
         ((::CInput*)this)->F_ccfc20((void*)(0x29a));
         return;
 
     case 0x2b:
-        FUN_0067cac0()->Post(0xf0fda5c1);
+        FUN_0067cac0()->TriggerHint(0xf0fda5c1);
         return;
 
     case 0x2c:
-        FUN_0067cac0()->Post(0x6b01d763);
+        FUN_0067cac0()->TriggerHint(0x6b01d763);
         return;
 
     case 0x30:

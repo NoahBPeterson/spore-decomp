@@ -55,6 +55,11 @@
 #include <new>
 #include <string.h>
 #include <xmmintrin.h>
+#include "cSPMatrix4.h"
+struct IBuf;
+void * LockIndexBufferData(IBuf *, void *, void * *);
+struct Model;
+int FindMeshStreamIndex(Model const *, int, int, int, int);
 
 using EA::AutoRefCount;
 using EA::COM::IRefCount;
@@ -605,7 +610,6 @@ void __stdcall DestroyRange58(Elem58* first, Elem58* last);   // 0x006df9d0
 template <class T> static __forceinline void DestroyRange58(T* first, T* last) { DestroyRange58(&(Elem58&)*first, &(Elem58&)*last); }
 template <class T> static __forceinline void VecElt16_dtor(T* self) { ((Elem16VecView_6df3b0&)*self).~Elem16VecView_6df3b0(); }
 template <class T> static __forceinline void RefVector_dtor(T* self) { ((RefVector&)*self).~RefVector(); }
-int  __cdecl FindElement(SP::cMeshData* m, int a, int b, int c, int d);       // 0x0071e090
 int  __cdecl FindViewSlot(SP::cMeshData* m, int a, int b);                    // 0x0071e040
 int  __cdecl LookupView(SP::cMeshData* m, int a, int b, int c, int d);        // 0x0071ddc0
 void __cdecl PrepareSubMesh(SP::cMDSection* s);                               // 0x007368a0
@@ -2059,7 +2063,7 @@ struct ZeroVecU32 {
 void MeshBuild::Build()
 {
     if (mTotal != 0) return;
-    int j = FindElement(mMesh, mMeshIdx, 1, 0, 0);
+    int j = FindMeshStreamIndex((const Model *)mMesh, mMeshIdx, 1, 0, 0);
     if (j < 0) return;
     PrepareSubMesh(&mMesh->Section(mMeshIdx));
     int slot = LookupView(mMesh, 0x16, mMeshIdx, 0xf, 0xe);
@@ -2447,7 +2451,7 @@ void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
 {
     int secIdx = self->mSection;
     SP::cMeshData* md = self->mMeshData.mpObject;
-    int ix = FindElement(md, secIdx, 1, 0, 0);
+    int ix = FindMeshStreamIndex((const Model *)md, secIdx, 1, 0, 0);
     if (ix < 0)
         return;
 
@@ -5718,7 +5722,6 @@ struct RefCnt
     virtual void AddRef();
     virtual void Release();
 };
-struct Mat4 { float m[16]; };
 struct Mat3_s0073_3230 {
     cSPVector3 r[3];
     Mat3_s0073_3230() {}
@@ -6674,7 +6677,7 @@ __declspec(noinline) void __cdecl CompactStream(const IntVector& indices, Stream
 }  // namespace port_00735960
 
 // @ 0x00732eb0
-void FUN_00732eb0(const float* src, Mat4* out)
+void FUN_00732eb0(const float* src, cSPMatrix4* out)
 {
     Matrix_732eb0& dst = *(Matrix_732eb0*)out;
     dst = Matrix_732eb0(src[0], src[4], src[8], 0.0f, src[1], src[5], src[9], 0.0f, src[2], src[6], src[10], 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -8377,7 +8380,6 @@ void FUN_00734970(int param_1)
 
 }  // namespace s00734970
 
-struct cSPTransform_s00b6_4470;
 struct MeshGroup;                                                                   // here: an ElementOwner
 void FUN_006b9510(unsigned char* transform, int count, int points, int stride);     // 0x006b9510
 void FUN_006ba2f0(void* transform, int count, char* normals, int stride);           // 0x006ba2f0, SPEngine/_at_006b0000.cpp
@@ -8446,7 +8448,7 @@ static __forceinline void TransformPacked(ElementOwner* elements, int count, con
 
 // Transforms every point array of a mesh, and with a rotation or a scale its direction arrays too.
 // @ 0x00734d00
-void FUN_00734d00(const cSPTransform_s00b6_4470* pTransform, MeshGroup* group)
+void FUN_00734d00(const cSPTransform* pTransform, MeshGroup* group)
 {
     using namespace s00734d00;
     const TransformView* transform = (const TransformView*)pTransform;
@@ -10280,7 +10282,6 @@ struct IMaterialManager {
 };
 namespace SP { static __forceinline IMaterialManager* MaterialManager() { return (IMaterialManager*)::SP::MaterialManager(); } }  // 0x0067dd70
 
-int GetIndexBufferData(IndexBuffer_s0072e010* ib, RWResource* owner, intrusive_ptr<IObject>* outOwner); // 0x00729bd0
 
 // ---------------------------------------------------------------------------
 // @ 0x0072e010
@@ -10424,7 +10425,7 @@ void FUN_0072e010(RWResource& resource, vector< intrusive_ptr<Mesh> >& outMeshes
                 // Index buffer + identity vertex remap (one entry per stream).
                 int indexCount = ib->mIndexCount;
                 intrusive_ptr<IObject> ibOwner;
-                int ibData = GetIndexBufferData(ib, &resource, &ibOwner);
+                int ibData = (int)(LockIndexBufferData((IBuf *)ib, &resource, (void **)&ibOwner));
                 mesh->mIndices.resize(1);
                 int numStreams = mesh->mStreams.size();
                 mesh->mIndices[0].mRemap.resize(numStreams);

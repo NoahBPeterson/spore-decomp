@@ -72,6 +72,7 @@ template <> __declspec(noalias) basic_string<wchar_t, allocator>& basic_string<w
 #include "EA/Messaging/Server.h"
 #include "SP/PropertyHelpers.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "EA/Variant.h"
 struct BasicString8;
 namespace SP { namespace Pollen { class IAuthManager; }}
 namespace SP { namespace Pollen { SP::Pollen::IAuthManager * AuthManager(); }}
@@ -1894,30 +1895,18 @@ struct IControl_s00f0_4140 {
     IControlVtbl* mpVtbl;
     void SetFlag(int a, bool b) { mpVtbl->SetFlag(this, a, b); }
 };
-struct Property;
 struct PropertyVtbl {
     void* f00;
     void (__thiscall* Release)(void*);                          // +0x04
 };
-struct Property {
-    PropertyVtbl* mpVtbl;                                       // +0x00
-    uint32_t mData[3];
-    uint16_t mnFlags;                                           // +0x10
-    uint16_t mnType;                                            // +0x12
-    void AddRef() {}
-    void Release() { mpVtbl->Release(this); }
-    const float*    GetValueFloat();                            // 0x0041EA70
-    const uint32_t* GetValueUInt();                             // 0x0041EA00
-    const bool*     GetValueBool();                             // 0x0041E920
-};
 struct IAppPropsVtbl {
     void* f00; void* f04; void* f08; void* f0c; void* f10; void* f14; void* f18; void* f1c;
     void* f20;
-    bool (__thiscall* GetProperty)(void*, uint32_t, Property**);             // +0x24
+    bool (__thiscall* GetProperty)(void*, uint32_t, EA::Variant**);             // +0x24
 };
 struct IAppProps {
     IAppPropsVtbl* mpVtbl;
-    bool GetProperty(uint32_t id, Property** out) { return mpVtbl->GetProperty(this, id, out); }
+    bool GetProperty(uint32_t id, EA::Variant** out) { return mpVtbl->GetProperty(this, id, out); }
 };
 struct IUISubVtbl {
     void* f00; void* f04; void* f08; void* f0c; void* f10; void* f14; void* f18;
@@ -4062,21 +4051,21 @@ void Simulator::cScenarioYouTube::FUN_00f04d10(int arg)
 
     IAppProps* props = AppProps();
     if (props) {
-        Property* prop;
-        if (props->GetProperty(0x456f974, &prop) && prop->mnType == 0xd)
+        EA::Variant* prop;
+        if (props->GetProperty(0x456f974, &prop) && prop->mTypeId == 0xd)
             mFloat48 = *((EA::Variant*)prop)->GetFloat();
-        if (props->GetProperty(0x456f975, &prop) && prop->mnType == 10)
+        if (props->GetProperty(0x456f975, &prop) && prop->mTypeId == 10)
             mWidth = *((EA::Variant*)prop)->GetUint32();
-        if (props->GetProperty(0x456f976, &prop) && prop->mnType == 10)
+        if (props->GetProperty(0x456f976, &prop) && prop->mTypeId == 10)
             mHeight = *((EA::Variant*)prop)->GetUint32();
-        if (props->GetProperty(0x456f977, &prop) && prop->mnType == 0xd)
+        if (props->GetProperty(0x456f977, &prop) && prop->mTypeId == 0xd)
             mFloat44 = *((EA::Variant*)prop)->GetFloat();
-        if (props->GetProperty(0x456f978, &prop) && prop->mnType == 0xd)
+        if (props->GetProperty(0x456f978, &prop) && prop->mTypeId == 0xd)
             mFloat4c = *((EA::Variant*)prop)->GetFloat();
-        if (props->GetProperty(0x456f979, &prop) && prop->mnType == 1)
-            mBool50 = *prop->GetValueBool();
-        if (props->GetProperty(0x456f97a, &prop) && prop->mnType == 1)
-            mBool51 = *prop->GetValueBool();
+        if (props->GetProperty(0x456f979, &prop) && prop->mTypeId == 1)
+            mBool50 = *prop->GetBool();
+        if (props->GetProperty(0x456f97a, &prop) && prop->mTypeId == 1)
+            mBool51 = *prop->GetBool();
     }
 
     FUN_00f043d0();

@@ -91,6 +91,7 @@ using eastl::DequeBase;
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "EA/ResourceMan/Manager.h"
 #include <new>
+#include "SPGonzago/CreatureCursorCallees.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct BasicString;
 namespace rw { namespace math { namespace fpu { template <typename T, int N> class Vector3Template; template <typename T, int N> class Matrix33Template; } } }
@@ -521,12 +522,9 @@ struct cSpatialObject_s00bc_e1e0 {
     bool FUN_00bce5f0(u32 param_2);  // 0x00bce5f0 (cSpatialObject::FUN_00bce5f0)
 };
 struct RType { u8 m00; u8 m01; };
-struct F3F950Target {
-    RType* FUN_00f3f950(void* arg);   // 0x00f3f950
-};
 struct GlobalsTable {
     u8              m00[0x74];
-    F3F950Target*   mp74;             // +0x74
+    s00f3ede0::SimGlobals*   mp74;             // +0x74
     void*           mp78;             // +0x78
 };
 extern "C" GlobalsTable* gpGlobalUI;   // 0x016c7aa4
@@ -3159,7 +3157,7 @@ void cBuilding::SetOwnerCity1(void* param_2)
 // @ 0x00bce970
 void cBuilding::FUN_00bce970()
 {
-    RType* r = gpGlobalUI->mp74->FUN_00f3f950(this);
+    RType* r = (RType *)(gpGlobalUI->mp74->GetTutorialRowOffset((s00f3ede0::SlotRef *)this));
     if (r != 0)
         m120.DoC470(r->m01);
 }

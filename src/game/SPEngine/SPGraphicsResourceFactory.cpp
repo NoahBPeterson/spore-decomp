@@ -62,6 +62,11 @@
 #include "SPGonzago/SPBlobShadow.h"
 #include "cSPUILayeredObject.h"
 #include "atomic_helpers.h"
+#include "SP/cAsyncResourceManager.h"
+namespace rw { namespace core { namespace arena { void * ArenaTypeRegGetType(int); }}}
+namespace EA { namespace IO { class IStream; }}
+namespace s0071f8f0 { struct cMeshData_s0071f8f0; }
+namespace s0071f8f0 { bool MeshDataLoad(EA::IO::IStream *, s0071f8f0::cMeshData_s0071f8f0 * *); }
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
     void push_back(Triple_004e19a0 const&);  // 0x004e19a0
@@ -237,7 +242,6 @@ void* __cdecl EA_Alloc8(uint32_t size, int align, int a, const char* name, int b
 extern "C" bool __cdecl IO_ReadInt32(IStream* stream, void* dst, int n) throw(...);                        // 0x00692740
 extern "C" void* __cdecl FUN_0067de80() throw(...);                                                  // 0x0067de80
 void* __cdecl GetAsyncMgrRaw() throw(...);                                                  // 0x0067de70
-void* __cdecl ArenaTypeRegGetType(int t);                                         // 0x011e22c0
 bool __cdecl F_11e3350(void* stream, void* out, int flags);
 void* __cdecl F_11e0744(void* dst, void* src, int n);
 extern "C" void __cdecl DestroyRenderObjects(void* p) throw(...);
@@ -283,7 +287,7 @@ struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);    // 0x00472fe0
 struct RefVecObj { void FUN_004b5440(); };
 struct Obj { void Widen(int* value); };
-namespace s0071f8f0 { struct cMeshData_s0071f8f0; bool MeshDataLoad(void* stream, cMeshData_s0071f8f0** out); }   // 0x0071f8f0
+namespace s0071f8f0 { struct cMeshData_s0071f8f0;  }   // 0x0071f8f0
 struct D0_s7610;
 void __cdecl FUN_00761130(D0_s7610* p);
 struct S8 { __declspec(noalias) void m4a0(int* pos, int* value); };                                // 0x006ec4a0
@@ -635,7 +639,6 @@ struct MemStreamWrap : Stm {
     static void operator delete(void*, const char*, int, int, int, int) {}
     static void operator delete(void*) {}
 };
-struct AsyncMgr { void RequestComplete(void* req, void* arg); };
 
 struct RasterCtx { char Create(void* a, void* b, void* c); };
 struct FactoryRasterHelper;
@@ -2323,9 +2326,9 @@ __declspec(noinline) AsyncJobItem::AsyncJobItem()
 bool SP::cGraphicsResourceFactory::Init()
 {
     SP::AddRegistrationCallback(0x2f4e681b, (void*)&SwapRasterMode);
-    void* t = ArenaTypeRegGetType(0x20003);
+    void* t = rw::core::arena::ArenaTypeRegGetType(0x20003);
     *(void**)((char*)t + 0xc) = (void*)&FUN_763df0;
-    t = ArenaTypeRegGetType(0x2000b);
+    t = rw::core::arena::ArenaTypeRegGetType(0x2000b);
     *(void**)((char*)t + 0xc) = (void*)&EmbeddedStateTextureFixup;
     void* m = SP::ResourceManager();
     ((void(__thiscall*)(void*, int, void*, int))(*(void***)m)[0x24 / 4])(m, 0x2f4e681c, kRasterRecordTypes, 3);
@@ -2490,11 +2493,11 @@ bool AsyncLoader::Complete(char* a)
 {
     p10->v9();
     if (!b334) {
-        ((AsyncMgr*)GetAsyncMgrRaw())->RequestComplete(r1c, 0);
+        ((SP::cAsyncResourceManager*)GetAsyncMgrRaw())->RequestComplete((const EA::ResourceMan::Key &)r1c, 0);
         return false;
     }
     void* q = p14;
-    ((AsyncMgr*)GetAsyncMgrRaw())->RequestComplete(r1c, q);
+    ((SP::cAsyncResourceManager*)GetAsyncMgrRaw())->RequestComplete((const EA::ResourceMan::Key &)r1c, (EA::ResourceMan::Resource *)q);
     q = p14;
     return FUN_006ae2f0(a, q);
 }

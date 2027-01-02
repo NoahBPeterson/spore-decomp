@@ -7,6 +7,9 @@
 #include "encoding.h"
 struct encoding;
 struct prolog_state;
+int prolog2(prolog_state *, int, char const *, char const *, encoding const *);
+struct encoding;
+struct prolog_state;
 int condSect0(prolog_state *, int, char const *, char const *, encoding const *);
 struct encoding;
 struct prolog_state;
@@ -45,7 +48,6 @@ extern void __cdecl S_90b210();                 // 0x0090b210  entity9
 extern void __cdecl S_90b6a0();                 // 0x0090b6a0  entity8
 extern void __cdecl S_90b6e0();                 // 0x0090b6e0  notation4
 extern "C" int __cdecl element5(int a4, int a8); // 0x0090b400
-extern void __cdecl S_90af70();                 // 0x0090af70  prolog2
 extern void __cdecl S_90c530();                 // 0x0090c530  doctype3
 extern void __cdecl S_90c570();                 // 0x0090c570  doctype2
 extern "C" int __cdecl doctype0(int a4, int a8); // 0x0090c6b0
@@ -1027,7 +1029,7 @@ int __cdecl doctype1(int* state, int tok, const char* ptr, const char* end, int*
         *state = (int)&internalSubset;
         return 0x7;
     case 0x11:
-        *state = (int)&S_90af70;
+        *state = (int)&prolog2;
         return 0x8;
     case 0x12:
         if (XmlNameMatchesAscii(enc, ptr, end, kStr_SYSTEM)) {

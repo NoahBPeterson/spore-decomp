@@ -20,6 +20,7 @@
 #include <float.h>
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SPGonzago/CivTickCallees.h"
 extern float const kOne;
 namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(void*, void*); } }
 namespace eastl { struct rbtree_node_base; }
@@ -554,9 +555,6 @@ struct s005b_df70_Blk {
   bool HasAnyBlockFlag();                          // 0x00435d40
   cSPBoundingBox GetBBox(int type, bool a, bool b); // 0x0044ae00
 };
-struct s005b_df70_Model : SP::cSPEditorModel {
-  int GetBlockCount();                             // 0x004accf0
-};
 struct s005b_df70_Spine {
   void CalcVertebraPhysicsBoundingBox(float scale, unsigned char* shape, float* out); // 0x005ce680
 };
@@ -751,9 +749,9 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
   if (vlist != 0)
     vlist->Erase(vlist->mpBegin, vlist->mpEnd);
 
-  int count = (*(SP::s005b_df70_Model**)((char*)this + 0x1c))->GetBlockCount();
+  int count = (*(SP::cSPEditorModel**)((char*)this + 0x1c))->GetBlockCount();
   for (int i = 0; i < count; ++i) {
-    SP::s005b_df70_Model* m = *(SP::s005b_df70_Model**)((char*)this + 0x1c);
+    SP::cSPEditorModel* m = *(SP::cSPEditorModel**)((char*)this + 0x1c);
     EA::AutoRefCount_s005b_eaf0<SP::s005b_df70_Blk> blk((SP::s005b_df70_Blk*)m->GetBlock((uint)i));
     if (blk->HasAnyBlockFlag() && !SP::EditorUtils::IsLimbPart((SP::cSPEditorBlock_s004a_5970*)(SP::s005b_df70_Blk*)blk)) {
       SP::s005b_df70_Blk* key = blk;
@@ -796,7 +794,7 @@ void cSPEditorManipulationTranslateCreature_s005b_dca0::CalcBoundsForMovement( f
             *(float*)((char*)blk.mpObject + 0x1d8), (unsigned char*)&xform, (float*)&box);
       } else {
         box = *(const BBox*)&blk->GetBBox(1, true, false);
-        ((cSPBoundingBox*)&box)->Transform(*(const cSPTransform*)&xform);
+        ((cSPBoundingBox*)&box)->Transform((const cSPTransform &)(*(const Transform*)&xform));
       }
 
       if (boxA[0] > boxA[3]) {

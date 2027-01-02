@@ -191,6 +191,9 @@ struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
 };
 #include "SPGonzago/PlayerInventory.h"
+#include "SPGonzago/FixedNounTable.h"
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
 };
@@ -2775,21 +2778,6 @@ struct FixedPoolBase {
     HashLink* mpHead;        // +0
     HashLink* mpNext;        // +4
     void init(void* memory, uint32_t size, uint32_t nodeSize, uint32_t align, uint32_t offset); // 0x00921260
-};
-struct FixedPool : FixedPoolBase {
-    void* mpPoolBegin;       // +8
-    void* mpPoolEnd;         // +0c
-    uint32_t mnNodeSize;     // +10
-    void deallocate(void* p)
-    {
-        if ((p >= mpPoolBegin) && (p < mpPoolEnd)) {
-            ((HashLink*)p)->mpNext = mpHead;
-            mpHead = (HashLink*)p;
-        } else {
-            delete[] (char*)p;
-        }
-    }
-    void init(unsigned char *, unsigned int, unsigned int, unsigned int, unsigned int);
 };
 struct FixedHashtableAllocator {
     FixedPool mPool;          // +0
@@ -5475,7 +5463,6 @@ struct il2c_vc2_s00ef26c0 {
 extern "C" unsigned char g_015acb40[];
 extern "C" unsigned char g_015fd918[];
 extern "C" unsigned char g_016c7aa4[];
-struct C_0041e920_s00ef26c0 { int FUN_0041e920(); };
 namespace SP { class cTextureInstance; }
 template <class T> class RefPtr;
 template <class T> class EastlVector { public: void reserve(unsigned int n); };   // 0x004e0880
@@ -5522,7 +5509,7 @@ void PlanetFlow::RebuildModels()
         if ((unsigned char)(((int)((il2c_vc0_s00ef26c0*)t1011)->s9(84716209, (int)(((int)((int)&v_l8)))))) != (unsigned char)0) {
             t1019 = (v_l8[0]);
             if ((unsigned short)*(unsigned short*)((char*)t1019 + 18) == (unsigned short)1) {
-                t1012 = (unsigned char)(*(unsigned char*)((int)((C_0041e920_s00ef26c0*)t1019)->FUN_0041e920()));
+                t1012 = (unsigned char)(*(unsigned char*)((int)((EA::Variant*)t1019)->GetBool()));
             }
         }
     }
@@ -8455,11 +8442,6 @@ struct Vector3_00ef73c0 {
 struct Placement_00ef73c0 {
     virtual void Slot00();
 };
-struct Property_00ef73c0 {
-    char mPad00[0x12];
-    short mnType;            // +0x12
-    const bool* GetBool() const;   // 0x0041e920
-};
 struct PropertyList_00ef73c0 {
     virtual void Slot00();
     virtual void Slot04();
@@ -8470,7 +8452,7 @@ struct PropertyList_00ef73c0 {
     virtual void Slot18();
     virtual void Slot1c();
     virtual void Slot20();
-    virtual bool GetProperty(unsigned int id, const Property_00ef73c0*& property);   // +0x24
+    virtual bool GetProperty(unsigned int id, const EA::Variant*& property);   // +0x24
 };
 struct ConfigManager_00ef73c0 {
     virtual void Slot00();
@@ -8500,8 +8482,8 @@ void __cdecl FUN_00ef73c0()
     const bool active = mode == 1 || mode == 2;
     const bool enabled = ((ConfigManager_00ef73c0*)::SP::ConfigManager())->GetValue(0x04ea96cb) != 0;
     bool hidden = false;
-    const Property_00ef73c0* property;
-    if (preferences && preferences->GetProperty(0x07be69ad, property) && property->mnType == 1)
+    const EA::Variant* property;
+    if (preferences && preferences->GetProperty(0x07be69ad, property) && property->mTypeId == 1)
         hidden = *((const EA::Variant*)property)->GetBool();
     if (active && enabled && !hidden) {
         SP::cGameTimeManager* const time = (SP::cGameTimeManager*)::SP::GameTimeManager();
@@ -8908,8 +8890,8 @@ void FUN_00ef7d90()
     PropertyList_00ef73c0* const preferences = (PropertyList_00ef73c0*)gpAppPreferences;
     const bool enabled = ((ConfigManager_00ef73c0*)::SP::ConfigManager())->GetValue(0x04ea96cb) != 0;
     bool shown = false;
-    const Property_00ef73c0* property;
-    if (preferences && preferences->GetProperty(0x07d1fe81, property) && property->mnType == 1)
+    const EA::Variant* property;
+    if (preferences && preferences->GetProperty(0x07d1fe81, property) && property->mTypeId == 1)
         shown = *property->GetBool();
     if (enabled && !shown) {
         ((CursorManager_00ef73c0*)CursorManager_0067caf0())->Place(gTutorialHintPositions[4], 0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
@@ -9312,7 +9294,6 @@ extern "C" __declspec(noinline) void __fastcall FUN_00ef8600(char* self, int edx
 }
 
 extern "C" unsigned char g_0154df28[];
-struct C_00921360_s00ef8770 { int FUN_00921360(unsigned int); };
 struct C_00ef7b90_s00ef8770 { int FUN_00ef7b90(unsigned int); };
 // @ 0x00ef8770
 StepSetSmall* StepSetSmall::Construct(uint32_t n, const HashFn&, const ModRangeHashing&, const RangedHash&, const EqFn&, const UseSelf&,
@@ -9339,7 +9320,7 @@ StepSetSmall* StepSetSmall::Construct(uint32_t n, const HashFn&, const ModRangeH
         *(int*)&mpBucketArray = (int)g_0154df28;
         return (StepSetSmall*)this;
     }
-    int t1028 = (int)((C_00921360_s00ef8770*)t1009)->FUN_00921360(n);
+    int t1028 = (int)((PoolRehashPolicy*)t1009)->GetNextBucketCount(n);
     mnBucketCount = t1028;
     *(int*)&mpBucketArray = ((int)((C_00ef7b90_s00ef8770*)this)->FUN_00ef7b90(t1028));
     return (StepSetSmall*)this;
@@ -10289,14 +10270,13 @@ struct il2c_vc0_s00efbf00 {
     virtual void s10(); virtual void s11();
     virtual int s12(int);
 };
-extern "C" int __cdecl FUN_0067cac0(...);
 extern "C" int __cdecl FUN_0067dd30(...);
 struct C_00efbce0_s00efbf00 { int FUN_00efbce0(); };
 // @ 0x00efbf00
 void cChecklist::f_efbf00()
 {
     int t1019, t1020;
-    ((cUIHints*)FUN_0067cac0())->Update();
+    ((cUIHints*)SP::HintManager())->Update();
     int t1016 = (int)((il2c_vc0_s00efbf00*)(int)SP::ConfigManager())->s12(82482891);
     if (t1016 != 0) {
         if (*(__int64*)((char*)this + 16) != 0) {
@@ -10405,7 +10385,6 @@ struct il2c_vc2_s00efc120 {
 };
 extern "C" unsigned char g_016c7aa4[];
 extern "C" void __cdecl FUN_00435ed0(...);
-extern "C" int __cdecl FUN_0067cac0(...);
 extern "C" int __cdecl FUN_0067dd30(...);
 struct C_00ef8ed0_s00efc120 { void FUN_00ef8ed0(unsigned int); };
 struct C_00efbe40_s00efc120 { void FUN_00efbe40(unsigned int, unsigned int); };
@@ -10433,7 +10412,7 @@ bool cChecklist::f_efc120(int param_2, int param_3)
                 }
                 ((il2c_vc0_s00efc120*)(int)SP::ConfigManager())->s11(82482891, 0);
                 ((C_00ef8ed0_s00efc120*)*(int*)((char*)(*(int*)g_016c7aa4) + 212))->FUN_00ef8ed0(0);
-                ((cUIHints*)((int)FUN_0067cac0()))->TriggerHint((unsigned int)(-445736809));
+                ((cUIHints*)((int)SP::HintManager()))->TriggerHint((unsigned int)(-445736809));
                 return false;
             }
             if (*(unsigned char*)((char*)this + 37) != 0) {
@@ -11592,7 +11571,6 @@ extern "C" unsigned char g_015fd918[];
 extern "C" unsigned char g_016c7b8c[];
 extern "C" unsigned char g_016c7b8d[];
 extern "C" unsigned char g_016c7c28[];
-struct C_0041e920_s00efe110 { int FUN_0041e920(); };
 extern "C" int __cdecl FUN_0067dd10(...);
 struct C_007c4010_s00efe110 { int FUN_007c4010(unsigned int); };
 // @ 0x00efe110
@@ -11624,7 +11602,7 @@ void __cdecl FUN_00efe110()
         if ((unsigned char)((int)((il2c_vc2_s00efe110*)t1056)->s9((int)((-1137856051)), ((int)&fr0.v_l24))) != (unsigned char)0) {
             int t1064 = fr0.v_l24;
             if (*(unsigned short*)((char*)t1064 + 18) == 1) {
-                *(unsigned char*)g_016c7b8c = (unsigned char)(unsigned char)(*(unsigned char*)((int)((C_0041e920_s00efe110*)t1064)->FUN_0041e920()));
+                *(unsigned char*)g_016c7b8c = (unsigned char)(unsigned char)(*(unsigned char*)((int)((EA::Variant*)t1064)->GetBool()));
             }
         }
         int t1069 = (int)(*(int*)g_015fd918);
@@ -11632,7 +11610,7 @@ void __cdecl FUN_00efe110()
             if ((unsigned char)((int)((il2c_vc3_s00efe110*)t1069)->s9((int)((-47641723)), ((int)&fr0.v_l24))) != (unsigned char)0) {
                 int t1076 = fr0.v_l24;
                 if (*(unsigned short*)((char*)t1076 + 18) == 1) {
-                    *(unsigned char*)g_016c7b8d = (unsigned char)(unsigned char)(*(unsigned char*)((int)((C_0041e920_s00efe110*)t1076)->FUN_0041e920()));
+                    *(unsigned char*)g_016c7b8d = (unsigned char)(unsigned char)(*(unsigned char*)((int)((EA::Variant*)t1076)->GetBool()));
                 }
             }
         }

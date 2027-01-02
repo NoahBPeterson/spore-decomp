@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+bool DecodeBase64Core(unsigned char const *, int, char *, int *);
+namespace EA { namespace Internet { bool EncodeBase64(char const *, unsigned int, char *, unsigned int &); }}
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
 };
@@ -225,7 +227,6 @@ struct String {
 }
 
 namespace port_00941a10 {
-bool __cdecl Base64Encode(const char* pSource, unsigned nSize, char* pDest, unsigned* pDestSize);
 }
 
 namespace port_00941a10 {
@@ -237,7 +238,7 @@ bool __cdecl Base64EncodeString(const String& source, String& dest)
     unsigned nDestSize = (nSize + 2) / 3 * 4;
     nDestSize += nDestSize / 72 + 66;
     dest.resize(nDestSize);
-    Base64Encode(pSource, nSize, dest.begin(), &nDestSize);
+    EA::Internet::EncodeBase64(pSource, nSize, dest.begin(), *(unsigned int*)&nDestSize);
     dest.resize(nDestSize);
     return true;
 }
@@ -245,7 +246,6 @@ bool __cdecl Base64EncodeString(const String& source, String& dest)
 
 // Declarations the functions below use (from s009413d0.cpp).
 namespace port_00941af0 {
-bool __cdecl Base64Decode(const char* pSource, unsigned nSize, char* pDest, unsigned* pDestSize);
 }
 
 namespace port_00941af0 {
@@ -256,7 +256,7 @@ bool __cdecl Base64DecodeString(const String& source, String& dest)
     const unsigned nSize = source.size();
     unsigned nDestSize = ((nSize + 3) / 4) * 3;
     dest.resize(nDestSize);
-    Base64Decode(pSource, nSize, dest.begin(), &nDestSize);
+    DecodeBase64Core((const unsigned char *)pSource, nSize, dest.begin(), (int *)&nDestSize);
     dest.resize(nDestSize);
     return true;
 }

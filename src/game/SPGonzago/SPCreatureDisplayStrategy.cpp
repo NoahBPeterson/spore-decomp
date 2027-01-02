@@ -52,6 +52,7 @@ namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_Crea
 extern "C" float g_fHalf;
 using SP::cGameNounManager;
 #include "SPGonzago/CreatureDisplayCallees.h"
+void SetCreatureDisplayMode(int, char);
 struct cSPUIPosse_s00e2_4700 {  // defined in SPGonzago/SPUIPosse.cpp
     void* FindItem(int);  // 0x00e24c90
 };
@@ -1746,7 +1747,6 @@ struct C_00b1f9c0_s00d2c000 { int FUN_00b1f9c0(); };
 struct C_00c0b780_s00d2c000 { int FUN_00c0b780(); };
 struct CB;
 extern "C" bool __fastcall FUN_00c0b7a0(CB* self) throw(...);   // 0x00c0b7a0
-extern "C" int __cdecl FUN_00d2e4a0(...);
 // @ 0x00d2c000
 void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
 {
@@ -1825,7 +1825,7 @@ void cCreatureDisplayStrategy::UpdateAfterEditor(void* pItem)
         if ((unsigned char)((int)FUN_00c0b7a0((CB*)(fr0.v_l24[2]))) != (unsigned char)0) {
             t1133 = 0;
         }
-        FUN_00d2e4a0(t1133, 0);
+        SetCreatureDisplayMode(t1133, 0);
     }
 }
 

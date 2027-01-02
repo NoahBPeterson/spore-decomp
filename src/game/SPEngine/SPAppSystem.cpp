@@ -63,6 +63,13 @@ using EA::Messaging::Server;
 #include "SP/cViewer.h"
 #include "SP/Accessor.h"
 #include "EA/DateTime/DateTime.h"
+int SetResourceManagerGlobal(int);
+void ShutdownAppEffects();
+void ShutdownAsyncStreams();
+void InitCheatManager();
+struct IUnknownStub;
+int UnregisterDropTarget(void *, IUnknownStub *);
+void UpdateAppEffects();
 void operator delete[](void*);
 void NoOp(void);
 extern wchar_t gEmptyString16[];
@@ -354,7 +361,6 @@ extern "C" void SetFlag1630180(int) throw(...);                // 0x00762f00
 struct FreeQueue { void Drain(); void Shutdown(); };   // 0x0068c460, 0x0068c4e0
 void RegisterAppObj(int);                // 0x0067df00
 void RegisterAppStateMgr(int);           // 0x0067df30
-void ShutdownCheatManager();             // 0x007c79e0
 
 typedef void (__thiscall *VF0)(void*);
 typedef void (__thiscall *VF1)(void*, int);
@@ -812,7 +818,6 @@ extern "C" void __cdecl JobWorkerCallback(int a4);    // 0x007e5de0
 void RegisterJobManager(IJobMgr* p);
 void SetMessageServerGlobal(IServer* p);
 void RegisterMessageServer(IServer* p);
-void SetResourceManagerGlobal(IResMgr* p);             // 0x008de1b0
 void RegisterResourceManager(IResMgr* p);
 void SetAsyncResMgrGlobal(IAsyncResMgr* p);
 void RegisterAsyncResMgrGlobal(IAsyncResMgr* p);
@@ -1441,7 +1446,7 @@ extern "C" bool __fastcall FUN_007e6470(cAppSystem* self, int unused)
     }
     ((ICheatManager*)SP::CheatManager())->RemoveCheat((const char*)gCheatCmdA);
     ((ICheatManager*)SP::CheatManager())->RemoveCheat((const char*)gCheatCmdB);
-    ShutdownCheatManager();
+    InitCheatManager();
     NoOp();
     EA::Messaging::IHandlerRC& handler = *self;
     self->mMessageServer->RemoveHandler(&handler, (uint32_t)&FUN_00f62add, -9999);
@@ -1483,7 +1488,7 @@ int cAppSystem::PreShutdown()
     if (mGarbageMan) { SetFlag1630180(0); ((FreeQueue*)mGarbageMan)->Drain(); }
     VC1(SP::CheatManager(), 0x1c, (int)gCheatCmdA);
     VC1(SP::CheatManager(), 0x1c, (int)gCheatCmdB);
-    ShutdownCheatManager();
+    InitCheatManager();
     NoOp();
     VC3(mMessageServer, 0x2c, (char*)this + 4, 0xf62add, 0xffffd8f1);
     VC3(mMessageServer, 0x2c, (char*)this + 4, (int)0xae1cfe73, 0xffffd8f1);
@@ -2333,7 +2338,7 @@ bool cAppSystem::PreInit(CommandLine* cmd, int unused)
 
     mResourceManager = (IResMgr*)new ("App", 0, 0, 0, 0) ManagerImpl(0);
     mResourceManager->AddRef();
-    SetResourceManagerGlobal(mResourceManager);
+    SetResourceManagerGlobal((int)mResourceManager);
     RegisterResourceManager(mResourceManager);
 
     mAsyncResourceManager = (IAsyncResMgr*)new ("App", 0, 0, 0, 0) AsyncResourceManager();
@@ -2449,10 +2454,7 @@ void SetEffectsManager(cIEffectsManager* manager);                 // 0x0067dff0
 void SetEffectsParser(cIEffectsParser* parser);                    // 0x0067e000
 namespace SP {
 void ShutdownCacheSystem(IResMgr* manager);                        // 0x006ad850
-void ShutdownAsyncStreams();                                       // 0x006b4780
 void UnregisterSaveAreas();                                        // 0x006b3610
-void ShutdownAppEffects();                                         // 0x007cdd80
-bool UnregisterDropTarget(void* window, void* target);             // 0x006bbb10
 bool RunProcess(const wchar_t* path, const wchar_t* args, int);    // 0x006bb4b0
 }
 namespace EA { namespace CallbackSystem { bool Shutdown(); } }     // 0x00929ca0
@@ -2467,7 +2469,7 @@ bool cAppSystem::Shutdown()
             mResourceManager->FlushCache(0, 0);
         SP::ShutdownCacheSystem(mResourceManager);
     }
-    SP::ShutdownAsyncStreams();
+    ShutdownAsyncStreams();
 
     if (mEffectsManager) {
         SetEffectsManager(0);
@@ -2495,7 +2497,7 @@ bool cAppSystem::Shutdown()
         mMainViewer = 0;
     }
     if (mCanvas) {
-        SP::UnregisterDropTarget(((AppInit::AppCanvas*)mCanvas)->GetDropTarget(), mpDropTarget);
+        UnregisterDropTarget(((AppInit::AppCanvas*)mCanvas)->GetDropTarget(), (IUnknownStub *)mpDropTarget);
         while (mLockToDeviceCount)
             ((cIAppSystem*)this)->UnlockFromDevice();
         RegisterCanvas(0);
@@ -2585,7 +2587,7 @@ bool cAppSystem::Shutdown()
         mIDGen = 0;
     }
     NoOp();
-    SP::ShutdownAppEffects();
+    ShutdownAppEffects();
     InitPluginLibraries(0);
     EA::SharedLibraryRegistry* plugins = &mPluginLibraries;
     plugins->RemoveAllLibraries(true);
@@ -2716,7 +2718,6 @@ void SetCacheSize(int cache, int size);
 namespace SP {
 void SetFPUPrecision(int precision);                               // 0x006894d0
 void SetFPURounding(int rounding);                                 // 0x00689510
-void UpdateAppEffects();                                           // 0x007cddc0
 void FlushAllSaveAreas();                                          // 0x006b1fc0
 }
 extern "C" int __cdecl memcmp(const void* a, const void* b, size_t n);
@@ -2808,7 +2809,7 @@ void cAppSystem::Update(uint32_t elapsedMS)
         mGarbageMan->Update();
 
     if (mEffectsManager) {
-        SP::UpdateAppEffects();
+        UpdateAppEffects();
         EA::Swarm::cProperties previous = mEffectProperties;
         LoadGameInfoProperties(&mEffectProperties);
         if (memcmp(&previous, &mEffectProperties, sizeof(previous)) == 0)   // retail updates when nothing changed

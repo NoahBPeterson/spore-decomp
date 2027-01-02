@@ -4,6 +4,10 @@
 // names, never the generated code, so the byte-identical bodies are kept verbatim.
 #include "types.h"
 #include <stddef.h>
+namespace s008cd6f0 { struct sfnt_OffsetTable; }
+namespace s008cd6f0 { void Delete_sfnt_OffsetTable(s008cd6f0::sfnt_OffsetTable *); }
+struct CFFClass_s008bb550;
+unsigned short T2_CharCodeToGlyphIndex(CFFClass_s008bb550 *, unsigned short);
 struct FFT1HintClass;
 struct tsiMemObject;
 FFT1HintClass* New_FFT1HintClass(tsiMemObject* mem, short upem);
@@ -69,15 +73,12 @@ void*   New_hmtxEmptyClass(...);
 void*   FF_New_slocClass(...);
 void*   FF_New_ffstClass(...);
 void*   FF_New_ffhmClass(...);
-void    FF_Delete_ffhmClass(...);
 void*   New_blocClass(...);
 void*   New_ebscClass(...);
-void    Delete_ebscClass(...);
 void*   New_T2KTTClass(...);
 void*   GetTableDirEntry_sfntClass(...);
 void*   New_GlyphClass(...);
 uint16  tsi_T1CodeToGlyphIndex(...);
-uint16  T2_CharCodeToGlyphIndex(...);
 uint16  tsi_PFRGetGlyphIndex(...);
 void    tsi_DeleteT1Class(...);
 void    tsi_DeleteCFFClass(...);
@@ -1938,10 +1939,8 @@ void Delete_kernClass(kernClass* t);                                            
 slocClass* FF_New_slocClass(tsiMemObject* mem, InputStream* in);                   // 0x008cde20
 ffstClass* FF_New_ffstClass(tsiMemObject* mem, InputStream* in, int32 length);     // 0x008cbf10
 ffhmClass* FF_New_ffhmClass(tsiMemObject* mem, InputStream* in);                   // 0x008cb6b0
-void FF_Delete_ffhmClass(ffhmClass* t);                                            // 0x008cd910 (ICF)
 blocClass* New_blocClass(tsiMemObject* mem, int fontIsSbitOnly, InputStream* in);  // 0x008c75f0
 ebscClass* New_ebscClass(tsiMemObject* mem, InputStream* in);                      // 0x008c4030
-void Delete_ebscClass(ebscClass* t);                                               // 0x008cd910 (ICF)
 T2KTTClass* New_T2KTTClass(tsiMemObject* mem, InputStream* in, sfntClass* font);   // 0x008cc770
 }
 
@@ -1964,10 +1963,10 @@ static int CacheKeyTables_sfntClass(sfntClass* t, InputStream* in, int32 logical
     Delete_locaClass(t->loca);                 t->loca = NULL;
     FF_Delete_slocClass(t->sloc);              t->sloc = NULL;
     Delete_T2KMemHeader((T2KMemHeader *)t->ffst);              t->ffst = NULL;
-    FF_Delete_ffhmClass(t->ffhm);              t->ffhm = NULL;
+    s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable *)t->ffhm);              t->ffhm = NULL;
     Delete_kernClass(t->kern);                 t->kern = NULL;
     Delete_blocClass((int *)t->bloc);                 t->bloc = NULL;
-    Delete_ebscClass(t->ebsc);                 t->ebsc = NULL;
+    s008cd6f0::Delete_sfnt_OffsetTable((s008cd6f0::sfnt_OffsetTable *)t->ebsc);                 t->ebsc = NULL;
     t->CFF.offset = 0;
     t->CFF.length = 0;
     t->DSIG.offset = 0;
@@ -2414,7 +2413,6 @@ void ff_LoadCMAP(sfntClass* t)
 
 // Local declarations matching the slice's typed externs (the global ones above are variadic).
 extern "C" uint16 tsi_T1CodeToGlyphIndex(T1Class* t, int16 code);    // 0x008b81a0
-extern "C" uint16 T2_CharCodeToGlyphIndex(CFFClass* t, uint16 code); // 0x008bdfe0
 extern "C" uint16 tsi_PFRGetGlyphIndex(PFRClass* obj, int16 key);            // 0x008b3400
 
 // @ 0x008d0b00
@@ -2423,7 +2421,7 @@ uint16 GetSfntClassGlyphIndex(sfntClass* t, int32 code)
     if (t->T1 != NULL)
         return tsi_T1CodeToGlyphIndex(t->T1, (int16)code);
     if (t->T2 != NULL && t->CFF.length == 0)
-        return T2_CharCodeToGlyphIndex(t->T2, (uint16)code);
+        return T2_CharCodeToGlyphIndex((CFFClass_s008bb550 *)t->T2, (uint16)code);
     if (t->PFR != NULL)
         return tsi_PFRGetGlyphIndex(t->PFR, (int16)code);
     ff_LoadCMAP(t);

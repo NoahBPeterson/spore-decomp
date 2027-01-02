@@ -22,6 +22,9 @@
 #include "SP/cViewer.h"
 #include <string.h>
 #include "Spui/cUIHints.h"
+#include "hkWorld.h"
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 extern "C" char const kEditorAllocName[];
 struct hkCdPointCollector;
 struct hkCollidable;
@@ -264,7 +267,6 @@ class EditorAnimatedEventInfo {
 };
 struct cUIHints_s005b_c0f0 {
 };
-cUIHints_s005b_c0f0* GetUIHints_s005b_c0f0();   // 0x0067cac0
 void BuildPileList_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile, int depth);               // 0x0048c790
 void RecordBlockAndPileHistory_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block, void* pile);              // 0x004961d0
 void UpdatePostBlock_s005b_c0f0(cSPEditorBlock_s005b_c0f0* block);                                    // 0x0049cfd0
@@ -311,12 +313,10 @@ struct CdCollector {                // closest-point collector at +0xd0 of the f
     char pad2[4];
     int* hitBody;                   // +0x38
 };
-struct hkWorld_s005b_ccc0 {
-};
 struct cSPEditorPhysicsWorld_s8af0 {
     char pad[0xc];
     int* mpFloorBody;               // +0xc
-    hkWorld_s005b_ccc0* World();               // @ 0x004b91c0
+    hkWorld* World();               // @ 0x004b91c0
 };
 struct RefCountV {                  // EA::RefCountVTemplate<int> sub-object (vptr + count)
     virtual ~RefCountV() {}
@@ -598,7 +598,7 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
     else if (mBlock->GetBooleanAttribute(45))
       CopyBlockEffects_s005b_c0f0(&mEffectList, mBlock->GetModel(), &effects);
     if (mEffectList.size() == 0)
-      ((cUIHints*)GetUIHints_s005b_c0f0())->TriggerHint(0xf49e842);
+      ((cUIHints*)SP::HintManager())->TriggerHint(0xf49e842);
   }
 
   ((void (*)(cSPEditorBlock_s005b_c0f0*, void*, int))&::SetSymmetricBlocksUIState)(mBlock, &mPileList, 0);

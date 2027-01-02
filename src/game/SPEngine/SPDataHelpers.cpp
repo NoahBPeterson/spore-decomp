@@ -33,6 +33,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "eastl/string.h"
 #include "SP/SPUILayoutHelpers.h"
+namespace EA { namespace IO { wchar_t * FullPath(wchar_t *, wchar_t const *, wchar_t const *, int); }}
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -158,7 +159,6 @@ __forceinline bool GetBoolProperty(cPropertyList* list, uint32_t id, bool* out) 
 bool __cdecl GetPropertyAsUint32Array(cPropertyList*, uint32_t id, int* count, uint32_t** out); // 0x006a0840
 uint32_t* __cdecl FindU32(uint32_t* first, uint32_t* last, const uint32_t& v);     // 0x005c1cc0
 uint32_t __cdecl SPIDFromName(const char*);                                        // 0x00571cf0
-void __cdecl FullPath(wchar_t* out, const wchar_t* in, int a, int b);              // 0x00930670
 bool __cdecl RegGetU32(void* root, const wchar_t* path, const wchar_t* name, uint32_t* out); // 0x006ab6c0
 struct PLPtr {
     cPropertyList* p;
@@ -261,7 +261,7 @@ bool ReadPropRecords(void* src, int dflt) {
                                         SP::GetPropertyAsString16(&plB, 0x6ef59ea, (eastl::basic_string<wchar_t, eastl::allocator>*)&S1) &&
                                         SP::GetPropertyAsString16(&plB, 0x6ef59e9, (eastl::basic_string<wchar_t, eastl::allocator>*)&S2)) {
                                         wchar_t buf[260];
-                                        FullPath(buf, ((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src), 0, 4);
+                                        EA::IO::FullPath(buf, ((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src), 0, 4);
                                         uint32_t seed = 0x811c9dc5;
                                         if (buf[1] == 0x3a && (buf[2] == 0x5c || buf[2] == 0x2f))
                                             seed = FUN_006b8ca0(*(uint32_t*)buf);

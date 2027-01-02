@@ -303,13 +303,6 @@ struct Flags96 {
     }
 };
 
-struct LocalizedStringKey {
-    uint32_t mTableId;
-    uint32_t mInstanceId;
-    uint32_t mData[3];
-    LocalizedStringKey();          // 0x006b5060
-    ~LocalizedStringKey();         // 0x006b5240
-};
 
 struct LocalizedStringBuffer {
     uint32_t mTableID;      // +0x000
@@ -448,7 +441,7 @@ struct VariantLocal {
     VariantLocal& operator=(const String16Local6340& v);        // 0x004279d0
     __forceinline VariantLocal& operator=(const Key& v) { As<EA::Variant>(this)->operator=(v); return *this; }
     __forceinline VariantLocal& operator=(const Flags96& v) { return SetVec21(&v); }
-    VariantLocal& operator=(const LocalizedStringKey& v);       // 0x006a36b0
+    VariantLocal& operator=(const SP::cString& v);       // 0x006a36b0
     __forceinline VariantLocal& operator=(const cSPVector2& v) { return SetVec30(&v); }
     __forceinline VariantLocal& operator=(const cSPVector3& v) { return SetVec31(&v); }
     VariantLocal& operator=(const cSPVector4& v);               // 0x006a35e0
@@ -596,7 +589,7 @@ public:
     String16Local* GetValueString16();    // 0x0068a4f0
     Key* GetValueKey();                   // 0x006a1030
     Flags96* GetValueFlags();             // 0x006a3890
-    LocalizedStringKey* GetValueText();   // 0x006a1090
+    SP::cString* GetValueText();   // 0x006a1090
     cSPVector2* GetValueVector2();        // 0x006a0f70
     cSPVector3* GetValueColorRGB();       // 0x006a0fd0
     cSPVector4* GetValueVector4();        // 0x006a0fa0
@@ -1703,7 +1696,7 @@ bool SetDefaultVariantValue(uint32_t type, VariantLocal* out)
     case 0x20: *out = *(Key*)&DefaultKey3(0xffffffff, 0xffffffff, 0xffffffff); return true;
     case 0x21: *out = Flags96(); return true;
     case 0x22:
-        *out = LocalizedStringKey();
+        *out = SP::cString();
         out->mTypeId = 0x22;
         return true;
     case 0x30: *out = kDefaultVector2; return true;
@@ -1720,7 +1713,7 @@ bool SetDefaultVariantValue(uint32_t type, VariantLocal* out)
     case kArray | 0x0d: SET_EMPTY_ARRAY(out, 0x0d, 4);
     case kArray | 0x12: SET_EMPTY_ARRAY(out, 0x12, sizeof(String8Local));
     case kArray | 0x13: SET_EMPTY_ARRAY(out, 0x13, sizeof(String16Local));
-    case kArray | 0x22: SET_EMPTY_ARRAY(out, 0x22, sizeof(LocalizedStringKey));
+    case kArray | 0x22: SET_EMPTY_ARRAY(out, 0x22, sizeof(SP::cString));
     case kArray | 0x20: SET_EMPTY_ARRAY(out, 0x20, sizeof(Key));
     case kArray | 0x30: SET_EMPTY_ARRAY(out, 0x30, sizeof(cSPVector2));
     case kArray | 0x31: SET_EMPTY_ARRAY(out, 0x31, sizeof(cSPVector3));
@@ -2766,7 +2759,7 @@ void GetVariantValueDescription(Property* prop, String8Local* out)
     }
     case kArray | 0x22: {
         int count = prop->GetItemCount();
-        LocalizedStringKey* texts = (LocalizedStringKey*)prop->GetValue();
+        SP::cString* texts = (SP::cString*)prop->GetValue();
         SP::cString text;
         for (int i = 0; i < count; i++) {
             SP::LoadFromTextProperty(*(const SP::cTextProperty*)((Property*)&texts[i])->GetValueText(), (SP::cString*)&text);

@@ -2636,13 +2636,10 @@ void cPropView::Fill_01046f30(SP::cIObjectDatabaseIStream* arg)
 }
 
 // ---- items of slice s01047300 begin ----
-struct cPlanetRecord_s01047300 {
-    cStarRecord* GetStarRecord();                       // 0x00b8de30
-};
 struct PlanetVec_s01047300 {
-    cPlanetRecord_s01047300** mBegin;
-    cPlanetRecord_s01047300** mEnd;
-    cPlanetRecord_s01047300** mCapacity;
+    SP::cPlanetRecord** mBegin;
+    SP::cPlanetRecord** mEnd;
+    SP::cPlanetRecord** mCapacity;
     uint32_t mPad0c;
     uint32_t mPad10;
 };
@@ -2909,8 +2906,8 @@ void CStarMap::Helper47300(uint32_t which)
 
     int count = (int)(items.mEnd - items.mBegin);
     for (int i = 0; i < count; ++i) {
-        cPlanetRecord_s01047300* planet = items.mBegin[i];
-        cStarRecord* rec = planet->GetStarRecord();
+        SP::cPlanetRecord* planet = items.mBegin[i];
+        cStarRecord* rec = (cStarRecord *)planet->GetStarRecord();
         if (rec == home)
             continue;
 
@@ -2928,8 +2925,8 @@ void CStarMap::Helper47300(uint32_t which)
         inst->SetValue(5, color, 1);
     }
 
-    cPlanetRecord_s01047300** end = items.mEnd;
-    for (cPlanetRecord_s01047300** it = items.mBegin; it < end; ++it) {
+    SP::cPlanetRecord** end = items.mEnd;
+    for (SP::cPlanetRecord** it = items.mBegin; it < end; ++it) {
         if (*it)
             ((void(__thiscall*)(void*))VF(*it, 4))(*it);
     }

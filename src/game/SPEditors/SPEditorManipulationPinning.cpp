@@ -460,10 +460,6 @@ template <> inline void vector_s005b_2d90<EA::AutoRefCount<SP::cSPEditorBlock_s0
 }
 }
 namespace SP {
-class cSPEditorModel_s005b_2d90 {
- public:
-  bool UsingSymmetry();  // 0x004adc40
-};
 }
 namespace SP {
 class cSPEditorSkinManager_s005b_2d90 {
@@ -491,7 +487,7 @@ class cSPEditorBlock_s004a_c610 {
   virtual int AddRef();
   virtual int Release();
   uint32_t pad04[(0x28 - 0x04) / 4];
-  cSPEditorModel_s005b_2d90* mpEditorModel;         // +0x28
+  SP::cSPEditorModel* mpEditorModel;         // +0x28
   uint32_t pad2c[(0x3c - 0x2c) / 4];
   int mUIState;                          // +0x3c
   uint32_t pad40[(0x48 - 0x40) / 4];

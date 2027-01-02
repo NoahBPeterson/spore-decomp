@@ -13,6 +13,7 @@ bool gOwnsSharedAllocator;        // set when this module created the shared all
 #include "EA/LimitStopwatch.h"
 #include "EA/Stopwatch.h"
 #include "Simulator/Serialization.h"
+#include "SP/EditorBaseHelpers.h"
 struct VObj_s2c470;
 struct Vec4e0_s2d680;
 namespace ContainerWriter { struct AssetReference; }
@@ -210,8 +211,6 @@ Attribute gServerIdAttributes[4];   // 0x015adbd0
 extern "C" bool ReadKey_00ae3430(void*, void*) throw(...);
 bool uk_00b1fbf0_r1();
 bool uk_00b1fbf0_r2();
-bool rd_00572810_r3(void*, void*);
-bool wr_00572840_r3(void*, void*);
 void rt_00693090_r3(const void*, void*);
 bool uk_00b1fbf0_r3();
 Attribute gSensorTagAttributes[8];   // 0x015add00
@@ -587,7 +586,7 @@ void InitServerIdAttributes()
   gServerIdAttributes[0] = Attribute("mKey",       0x62b74270, 0x00, ReadKey_00ae3430, Simulator::WriteKey, ParseColorRGB, FormatColorRGB, SP::AlwaysTrue, Simulator::ToXmlResourceKey);
   gServerIdAttributes[1] = Attribute("mMachineId", 0x62b74271, 0x0c, Simulator::ReadInt32, WriteUint32Value, ParseULong, FormatInt32, uk_00b1fbf0_r1, Simulator::ToXmlUint32);
   gServerIdAttributes[2] = Attribute("mServerId",  0x62b74272, 0x10, Simulator::ReadUint64, WriteUint64Value, ParseInt64_00692fd0, FormatUInt64, uk_00b1fbf0_r2, Simulator::ToXmlInt64);
-  gServerIdAttributes[3] = Attribute("mModelType", 0x62b74273, 0x18, rd_00572810_r3, wr_00572840_r3, rt_00693090_r3, (WriteTextFn)&FormatInt32, uk_00b1fbf0_r3, Simulator::ToXmlUint32);
+  gServerIdAttributes[3] = Attribute("mModelType", 0x62b74273, 0x18, Simulator::ReadInt32, WriteUint32Value, rt_00693090_r3, (WriteTextFn)&FormatInt32, uk_00b1fbf0_r3, Simulator::ToXmlUint32);
 }
 
 // @ 0x0138a400
