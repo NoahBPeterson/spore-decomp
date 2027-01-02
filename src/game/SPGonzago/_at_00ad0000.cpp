@@ -39,7 +39,10 @@ extern "C" char g_145b80c[];
 #include "SP/SlotMessage.h"
 #define RW_MATH_CONSTRUCTORS
 #include "rw/math/fpu/VectorTemplates.h"
-struct cSPVector3;
+#include "cSPVector3.h"
+cSPVector3 gCinematicNoPosition;          // 0x0167a4bc
+cSPVector3 g_Vector3Zero;                 // 0x0167a548
+extern const char* const kEffectPositionType = "effect";   // 0x015662e0
 struct ResKey;
 bool SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b);
 cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* in);
@@ -541,7 +544,7 @@ __forceinline Vector3_s0059aed0 AddComponents(const Vector3_s0059aed0& a, const 
     return Vector3_s0059aed0(x, y, z);
 }
 
-extern Vector3_s0059aed0 kInvalidPosition;   // 0x0167A4BC
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gCinematicNoPosition)
 
 #define V(n) virtual void v##n()
 
@@ -821,7 +824,7 @@ struct Manager {
 };
 
 Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v);  // 0x00449C20
-extern Vector3_s0059aed0 kZeroVector;           // 0x0167A4BC
+#define kZeroVector (*(Vector3_s0059aed0*)&::gCinematicNoPosition)
 
 // @ 0x00AD3190
 int FUN_00ad3190(Component* c) {
@@ -905,7 +908,7 @@ struct cQuat {
     __forceinline cQuat(const cQuat& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 
-extern Vector3_s0059aed0 kInvalidPosition;   // 0x0167A4BC
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gCinematicNoPosition)
 extern float kEpsilon;             // 0x0145A5CC (1.5258789e-05)
 
 inline bool Vector3_s00ad0000_NotEqual(const Vector3_s0059aed0* a, const Vector3_s0059aed0* b) { return ::rw::math::fpu::operator!=(*(const ::rw::math::fpu::Vector3Template<float, 0>*)a, *(const ::rw::math::fpu::Vector3Template<float, 0>*)b); }         // 0x0041DD30 (cdecl)
@@ -1447,7 +1450,6 @@ extern char d_013f09b4[];
 extern char d_013ebb38[];
 extern char d_01654c10[];
 extern char d_018ebadc[];
-extern float f_0145a5c8;
 extern "C" int   FUN_00ad2710(void* p);
 struct Vector3_s0059aed0;
 extern "C" void  Fn_00d3d420(void* logHolder);
@@ -1461,7 +1463,7 @@ struct Vector3_s0059aed0
     Vector3_s0059aed0(const Vector3_s0059aed0& v) : x(v.x), y(v.y), z(v.z) {}
 };
 struct cQuat { float x, y, z, w; };
-extern Vector3_s0059aed0 kInvalidPosition;
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gCinematicNoPosition)
 struct Sub005687d0
 {
     int m00; int m04; int m08; int m0c;
@@ -1706,7 +1708,7 @@ int FUN_00ad4550(int* param_1, char param_2)
                         order.mAnim = r;
                         order.mTargetID = targetID;
                         order.m08 = 0;
-                        ((cAgentOrderManager*)tgt->mB48)->Activate(4, 0, (IRefCount_s00bc_a040*)tgt, f_0145a5c8, &order, (IRefCount_s00bc_a040*)noun);
+                        ((cAgentOrderManager*)tgt->mB48)->Activate(4, 0, (IRefCount_s00bc_a040*)tgt, FLT_MAX, &order, (IRefCount_s00bc_a040*)noun);
                     }
                     target2.m_00ad7ad0();
                 }
@@ -1744,7 +1746,7 @@ int* FUN_00ad4a10(void)
     float fStack_14;
     int* local_10 = 0;
     Vector3_s0059aed0 vec = *((cInv*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory())->mSub.m_2c();
-    fStack_14 = f_0145a5c8;
+    fStack_14 = FLT_MAX;
     ObjVec* v = (ObjVec*)FUN_00b3d300()->m_00b21340(
         (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ad48b0,
         (void*)FUN_00b1e500, 0x18ebadc);
@@ -1773,7 +1775,6 @@ int* FUN_00ad4a10(void)
 
 namespace s00ad5ac0 {
 // Slice s00ad5ac0. Flags: /O2 /MD /Gy /TP /arch:SSE.
-extern "C" char g_15662e0[];
 typedef unsigned char byte;
 void __cdecl VecHelper(void* a, void* b, void* c);
 extern "C" long _InterlockedExchange(long volatile*, long);
@@ -1937,7 +1938,7 @@ CmdActor::CmdActor() {
     *(void**)this = (void*)&vtbl_CmdActor;
     mSpec.Init(true);
     ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
-        "Adds a controllable actor", ":positionType", (void*)g_15662e0,
+        "Adds a controllable actor", ":positionType", (void*)&::kEffectPositionType,
         "<actor:cstring>", &mActorName, "actor name",
         "<animations:int[]>", InitAnimations(mZero), "animations guids to play",
         "-noWait^", 0, "wait for animation to finish before moving on",
@@ -2077,7 +2078,7 @@ CmdVig::CmdVig() {
     *(void**)this = (void*)&vtbl_CmdVig;
     mSpec.Init(true);
     ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
-        "Creates a vignette command to be processed later", ":positionType", (void*)g_15662e0,
+        "Creates a vignette command to be processed later", ":positionType", (void*)&::kEffectPositionType,
         "<actor:cstring>", &mActorName, "actor name",
         "<vignetteName:cstring>", &mVigName, "vignette identifier (name)",
         "<position:vector3>", &mPos,
@@ -2204,7 +2205,7 @@ extern "C" long _InterlockedExchange(long volatile*, long);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern char vtbl_CmdAddActor[];
 extern char vtbl_CmdMoveActor[];
-extern const char* const g_pstrAvatar; extern const char* const g_pstrEffect;
+extern const char* const kAvatarActorType = "avatar";   // 0x01566338
 #define VCALL0(p, off) ((void (__thiscall*)(void*))(*(void***)(p))[(off) / 4])(p)
 struct Vec3 { float x, y, z; };
 struct __declspec(novtable) CmdBase {
@@ -2284,8 +2285,8 @@ CmdAddActor::CmdAddActor()
     mSpec.Init(1);
     ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Adds a controllable actor",
-        ":actorType", &g_pstrAvatar,
-        ":positionType", &g_pstrEffect,
+        ":actorType", &kAvatarActorType,
+        ":positionType", &::kEffectPositionType,
         "-highLOD^", 2, "makes the actor highLOD",
         "<actorName:cstring>", &mActorName, "actor identifier (name)",
         "<type:actorType>", &mActorType, "the type of actor to add",
@@ -2357,7 +2358,7 @@ CmdMoveActor::CmdMoveActor()
     mSpec.Init(1);
     ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Creates a move actor command to be processed later",
-        ":positionType", &g_pstrEffect,
+        ":positionType", &::kEffectPositionType,
         "<actorName:cstring>", &mActorName, "actor identifier (name)",
         "<position:vector3> [stopDistance:float]", &mPosition, &mStopDistance,
         "relative position and optional stop distance (if no options specified, then relative to the actor)",
@@ -2555,7 +2556,6 @@ void CArgCmd2::FUN_00ad6960(void* a)
 extern "C" void FUN_0083bcd0(void* self, ...);
 struct CmdBaseCtor { void baseCtor() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); } };
 struct ArgSpecCtor { void specCtor(bool named) { ((::EA::ArgScript::cArgumentSpec*)this)->::EA::ArgScript::cArgumentSpec::cArgumentSpec(named); } };
-extern char gEffectPosType[];
 void* SimCmd::init()
 {
     SimCmd* c = this;
@@ -2565,7 +2565,7 @@ void* SimCmd::init()
     ((::EA::ArgScript::cArgumentSpec*)((char*)this + 0x10))->ConstructSpec(
                  "Adds a referencable object",
                  ":positionType",
-                 gEffectPosType,
+                 (char*)&::kEffectPositionType,
                  "<objectName:cstring>",
                  &c->mObjectName,
                  "object identifier (name)",
@@ -2711,44 +2711,44 @@ void* CArgCmd2::FUN_00ad6ec0(byte flags)
 
 struct TriggerMgr {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void Register(int id, void* cmd);
+    virtual void Register(const char* keyword, void* cmd);
 };
 struct CmdSimple    { void baseInit() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); } };
-extern int gAddObjectCmdId;
-extern int gAddActorCmdId;
-extern int gMoveActorCmdId;
-extern int gPlayAnimationCmdId;
-extern int gPlayAnimation2CmdId;
-extern int gSetStateCmdId;
-extern int gSimpleCmdId;
-extern int gSetState2CmdId;
+const char* kAddObjectKeyword = "addObject";
+const char* kAddActorKeyword = "addActor";
+const char* kMoveActorKeyword = "moveActor";
+const char* kPlayAnimationKeyword = "playAnimation";
+const char* kStartVignetteKeyword = "startVignette";
+const char* kPhysicsCollisionsKeyword = "physicsCollisions";
+const char* kTakeSnapshotKeyword = "takeSnapshot";
+const char* kTogglePlumpingKeyword = "toggleplumping";
 void FUN_00ad6f40(void)
 {
     void* o;
     o = operator new[](0x104, "Simulator", 0, 0, 0, 0);
     void* cmd = o ? ((SimCmd*)o)->init() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gAddObjectCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kAddObjectKeyword, cmd);
     o = operator new[](0xfc, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad4b60::CmdAddActor() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gAddActorCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kAddActorKeyword, cmd);
     o = operator new[](0x108, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad4b60::CmdMoveActor() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gMoveActorCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kMoveActorKeyword, cmd);
     o = operator new[](0x100, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad5ac0::CmdActor() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gPlayAnimationCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kPlayAnimationKeyword, cmd);
     o = operator new[](0x108, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad5ac0::CmdVig() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gPlayAnimation2CmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kStartVignetteKeyword, cmd);
     o = operator new[](0xe0, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad5ac0::CmdObjC() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSetStateCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kPhysicsCollisionsKeyword, cmd);
     o = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     cmd = o ? (((CmdSimple*)o)->baseInit(), *(void**)o = (void*)g_145a6a8, o) : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSimpleCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kTakeSnapshotKeyword, cmd);
     o = operator new[](0xe0, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad5ac0::CmdObjP() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSetState2CmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kTogglePlumpingKeyword, cmd);
 }
 
 // ---- migrated from match/slices/s00ad3f70/s00ad3f70.cpp ----
@@ -2773,7 +2773,8 @@ struct cSPQuaternion_s00ad3f70 {
     float x, y, z, w;
 };
 
-extern cSPVector3_s00ad3f70 kInvalidPosition;
+#undef kInvalidPosition
+#define kInvalidPosition (*(cSPVector3_s00ad3f70*)&::gCinematicNoPosition)
 cSPVector3_s00ad3f70 g_167a53c;   // 0x0167a53c
 extern char g_145a6f4[];
 
@@ -5171,8 +5172,8 @@ public:
 };
 
 
-extern "C" char* g_1566448;
-extern "C" char* g_156644c;
+const char* kEscStopFlag = "escStop";   // 0x01566448
+const char* kNoStopFlag = "noStop";     // 0x0156644c
 
 static inline void VSlot(void* obj, int slot) { ((VFn)(*(void***)obj)[slot])(obj); }
 
@@ -5390,8 +5391,8 @@ void __fastcall FUN_00ada6d0(void* self, int, cArguments_s00ad9a30* args)
         break;
     }
     int f = 0;
-    if (args->HasFlag(g_1566448)) f = 1;
-    if (args->HasFlag(g_156644c)) f = 2;
+    if (args->HasFlag(kEscStopFlag)) f = 1;
+    if (args->HasFlag(kNoStopFlag)) f = 2;
     mRef->f18 = f;
     mRef->Release();
 }
@@ -5437,7 +5438,6 @@ void __fastcall FUN_00ada920(void* self, int, cArguments_s00ad9a30* args)
 
 // ---- 0x8c editor-resource command (00ad9a30) ----
 extern "C" char vtbl_cEditorResource[];
-extern const float k_1485720, k_1471064, k_140f7ac;
 
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) { x = a; y = b; z = c; } };
 
@@ -5492,9 +5492,9 @@ void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
     if (pRes) pRes->ResSub::AddRef();
     Res* __restrict r = pRes;      // nothing on the stack aliases the new resource
     r->v80 = Vec3(0, 0, 0);
-    r->f58 = k_1485720;
+    r->f58 = 1.0f;
     r->v14 = Vec3(0, 0, 0);
-    r->f60 = k_1471064;
+    r->f60 = 0.5f;
     r->f40 = 4;
     r->b44 = 0;
     r->f10 = 0;
@@ -5509,7 +5509,7 @@ void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
     r->f34 = 0;
     r->b3d = 0;
     r->b3e = 0;
-    r->f64 = k_140f7ac;
+    r->f64 = 5000.0f;
     r->f48 = 0;
     r->f4c = 0;
     r->f50 = 0;
@@ -6180,7 +6180,7 @@ struct Matrix3 {
     Matrix3& Assign(const Matrix3& o) { return *(Matrix3*)&((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const ::rw::math::fpu::Matrix33Template<float, 0>*)&o); }   // 0x0041cb40
 };
 
-extern Vector3_s00adbca0 g_167a548;                        // 0x0167a548
+#define g_167a548 (*(Vector3_s00adbca0*)&::g_Vector3Zero)
 #define g_167a5a4 reinterpret_cast<Vector3_s00adbca0&>(::s00adaad0::g_167a5a4)   // 0x0167a5a4
 #define g_167a5b0 reinterpret_cast<Matrix3&>(::s00adaad0::g_167a5b0)   // 0x0167a5b0
 
@@ -7884,7 +7884,7 @@ struct ColorRGBA {
     float r, g, b, a;
     ColorRGBA(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {}
 };
-extern const Vector3_s00addb50 gvZero;                                        // 0x0167a548
+#define gvZero (*(const Vector3_s00addb50*)&::g_Vector3Zero)
 struct Object {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -8428,7 +8428,13 @@ struct AutoHandler_s00ade8b0 {
     }
 };
 
-extern const u32 kCinematicMessages[0x27];   // 0x145b238
+extern const u32 kCinematicMessages[0x27] = {   // 0x145b238
+    0x04448b7a, 0x04448cb4, 0x04448b81, 0x05caabce, 0x04448b85, 0x05b70e8b, 0x047b92d6, 0x067a195b,
+    0x0798207d, 0x07982226, 0x04448b88, 0x0445f6e8, 0x0445f729, 0x0440377c, 0x0449c44e, 0x04470a41,
+    0x04518de0, 0x04485c77, 0x0750d599, 0x046ac0ac, 0x046ac986, 0x046d28ea, 0x0473eb8d, 0x0473eb91,
+    0x04740862, 0x06133baa, 0x047691c0, 0x05d6b782, 0x0476ad30, 0x04dd9f67, 0x047feba4, 0x0493440d,
+    0x0490cec8, 0x04cea5ff, 0x044ee075, 0x044ee076, 0x05dbc9c4, 0x05dbc9c8, 0x0636bf2d,
+};
 
 namespace SP {
 class cIGonzagoSubsystem_s00ade8b0 { public:
