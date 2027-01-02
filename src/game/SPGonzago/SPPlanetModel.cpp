@@ -7644,12 +7644,12 @@ static __forceinline float DotProduct(RwVector3 a, const cSPVector3& b)
 }
 static __forceinline float Magnitude(RwVector3 a)
 {
-    return (float)sqrt(DistanceDot(a, a));
+    return sqrtf(DistanceDot(a, a));
 }
 static __forceinline RwVector3 UnitNormal(cSPVector3 a)
 {
     const float t = a.x * a.x + a.z * a.z;
-    const float r = 1.0f / (float)sqrt(t + a.y * a.y + 1e-08f);
+    const float r = 1.0f / sqrtf(t + a.y * a.y + 1e-08f);
     return cSPVector3(a.x * r, a.y * r, a.z * r);
 }
 static __forceinline float DistanceYZX(const cSPVector3& a, const cSPVector3& b)
@@ -7669,7 +7669,7 @@ static __forceinline cSPVector3 CrossByParts(const RwVector3& a, const RwVector3
 }
 static __forceinline cSPVector3 NormalizedPoint(const RwVector3& a)
 {
-    const float inverse = 1.0f / (float)sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    const float inverse = 1.0f / sqrtf(a.x * a.x + a.y * a.y + a.z * a.z);
     return Scaled(a, inverse);
 }
 }

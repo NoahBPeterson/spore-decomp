@@ -185,9 +185,9 @@ static __forceinline void SampleRotation(float& vary, const float& varySource, f
         vary = varySource;
         return;
     }
-    const float place = (float)last * t;
+    const float place = last * t;
     const int i = SseTruncToInt(place);
-    const float frac = place - (float)i;
+    const float frac = place - i;
     if (frac > 0.0f)
     {
         value = Lerp(v.mpBegin[i], v.mpBegin[i + 1], frac);
@@ -212,9 +212,9 @@ static __forceinline void SampleLastRotation(float& vary, const float& varySourc
         desc = source;
         return;
     }
-    const float place = (float)last * t;
+    const float place = last * t;
     const int i = SseTruncToInt(place);
-    const float frac = place - (float)i;
+    const float frac = place - i;
     if (frac > 0.0f)
     {
         value = Lerp(v.mpBegin[i], v.mpBegin[i + 1], frac);
