@@ -1,0 +1,1 @@
+../src/game/SPGonzago/SolarCameraUpdate.cpp  ?Update@cSPCameraControllerSolarSystem@SP@@QAEXIPAVcViewer@2@@Z  0101c080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
