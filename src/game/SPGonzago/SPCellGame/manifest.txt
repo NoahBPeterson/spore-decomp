@@ -554,3 +554,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?UpdateCellAI@@YAXPAUcCell@@HM@Z  00e7a190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?SP_sUpdateCellPosition@@YAXPAUcCell@@PAUcSPCellData@SP@@M@Z  00e7c080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?CreateCell@@YAHHPBV?$Vector3Template@M$0A@@fpu@math@rw@@MHHMM_NPBUQuat@@H@Z  00e74a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sExpel@SP@@YAHPAXHH0MMM@Z  00e76540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -15599,7 +15599,14 @@ struct ExpelPoint_s00e76540 {
     ExpelPoint_s00e76540(const ExpelPoint_s00e76540& v) : x(v.x), y(v.y), z(v.z) {}
     ExpelPoint_s00e76540& operator=(const ExpelPoint_s00e76540& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
-static __forceinline ExpelPoint_s00e76540 operator*(const ExpelPoint_s00e76540& v, float s) { return ExpelPoint_s00e76540(v.x * s, v.y * s, v.z * s); }
+static __forceinline ExpelPoint_s00e76540 operator*(const ExpelPoint_s00e76540& v, float s)
+{
+    Vector3 scaled;
+    scaled.x = v.x * s;
+    scaled.y = v.y * s;
+    scaled.z = v.z * s;
+    return ExpelPoint_s00e76540(scaled.x, scaled.y, scaled.z);
+}
 static __forceinline ExpelPoint_s00e76540 operator+(const ExpelPoint_s00e76540& a, const ExpelPoint_s00e76540& b) { return ExpelPoint_s00e76540(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline void operator+=(ExpelPoint_s00e76540& a, const ExpelPoint_s00e76540& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
 
