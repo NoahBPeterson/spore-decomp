@@ -17,6 +17,7 @@
 #include "SP/eModelType.h"
 #include "SP/eUFOType.h"
 #include "eastl/allocator.h"
+#include "eastl/bitset.h"
 #include "eastl/string.h"
 #include "eastl/vector.h"
 
@@ -181,7 +182,7 @@ class cEmpire : public SP::cISerializableObject /* +0x0 */, public EA::RefCountT
   float mSueForPeaceChance;                                    // 0x044 relaid
   unsigned int mCurrentGameMode;                               // 0x048 relaid
   char mColorIndex;                                            // 0x04c relaid
-  unsigned char mFlags[0x4] /* eastl::bitset<10>: no hand template for eastl::bitset */; // 0x050 relaid
+  eastl::bitset<10> mFlags;                                    // 0x050 override
   SP::cEmpire::eTrait mTrait;                                  // 0x054 relaid
   SP::cEmpire::eArchetype mArchetype;                          // 0x058 relaid
   eastl::vector<EA::AutoRefCount<SP::cEmpire>,eastl::sp_vector_allocator> mEnemies; // 0x05c relaid
