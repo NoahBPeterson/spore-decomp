@@ -11,4 +11,5 @@
 ../src/game/UTFSpore_Win32/fft1hint.cpp  ?SetupGlobalHints@@YAXPAUFFT1HintClass@@HHHHPAHHH11HH@Z  008abc50  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/fft1hint.cpp  ?DoHStrokes@@YAXPAUFFT1HintClass@@HHPAFPAHH@Z  008a8280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fft1hint.cpp  ?DoExtraEdges@@YAXPAUFFT1HintClass@@PAF111PAH211111111@Z  008a8700  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/fft1hint.cpp  ?DoExtraStrokes@@YAXPAUFFT1HintClass@@PAF1111PAH2111@Z  008a8590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fft1hint.cpp  ?DoExtraStrokes@@YAXPAUFFT1HintClass@@PAF111PAH21111@Z  008a8590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fft1hint.cpp  ?SetupInput@@YAXPAUFFT1HintClass@@@Z  008a9220  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

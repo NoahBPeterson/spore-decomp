@@ -191,45 +191,47 @@ static void DoHStrokes(FFT1HintClass* h, int first, int count, short* hint_array
 // ---- items of slice s008a9220 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define HINT_MARKER_END (-999)
 extern "C" void* tsi_ReAllocMem(tsiMemObject* mem, void* p, uint32 size);  // 0x008d1330
+// Start hint set `num` of one direction (h->x_hints or h->y_hints) empty, with room for 20 hints.
+#define INIT_HINT_SET(hints, num)                                                   \
+    do {                                                                            \
+        (hints)[num].num_hints = 0;                                                 \
+        (hints)[num].num_hints_ml = 20;                                             \
+        (hints)[num].hint_array = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short)); \
+        (hints)[num].hint_pix   = (int*)  tsi_AllocMem(h->mem, 20 * sizeof(int));   \
+        (hints)[num].offset_ptr = (int*)  tsi_AllocMem(h->mem, 20 * sizeof(int));   \
+        (hints)[num].IntOrus    = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short)); \
+        (hints)[num].mult_ptr   = (int*)  tsi_AllocMem(h->mem, 20 * sizeof(int));   \
+    } while (0)
 template <hints_t* FFT1HintClass::*AH>
-static __forceinline void InitHintSet(FFT1HintClass* h, int num)
+static __forceinline void AllocHintSetArrays(FFT1HintClass* h, int num)
 {
-    (h->*AH)[num].num_hints = 0;
-    (h->*AH)[num].num_hints_ml = 20;
     (h->*AH)[num].hint_array = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
     (h->*AH)[num].hint_pix   = (int*)  tsi_AllocMem(h->mem, 20 * sizeof(int));
     (h->*AH)[num].offset_ptr = (int*)  tsi_AllocMem(h->mem, 20 * sizeof(int));
     (h->*AH)[num].IntOrus    = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
     (h->*AH)[num].mult_ptr   = (int*)  tsi_AllocMem(h->mem, 20 * sizeof(int));
 }
-static __forceinline void AllocHintSetArrays(tsiMemObject*& mem, hints_t*& hints, int num)
-{
-    hints[num].hint_array = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-    hints[num].hint_pix   = (int*)  tsi_AllocMem(mem, 20 * sizeof(int));
-    hints[num].offset_ptr = (int*)  tsi_AllocMem(mem, 20 * sizeof(int));
-    hints[num].IntOrus    = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-    hints[num].mult_ptr   = (int*)  tsi_AllocMem(mem, 20 * sizeof(int));
-}
+// Make room for 20 more hints in hint set `num` of one direction.
+#define GROW_HINT_SET(hints, num)                                                                                                     \
+    do {                                                                                                                              \
+        (hints)[num].num_hints_ml += 20;                                                                                              \
+        (hints)[num].hint_array = (short*)tsi_ReAllocMem(h->mem, (hints)[num].hint_array, (hints)[num].num_hints_ml * sizeof(short)); \
+        (hints)[num].hint_pix = (int*)tsi_ReAllocMem(h->mem, (hints)[num].hint_pix, (hints)[num].num_hints_ml * sizeof(int));         \
+        (hints)[num].offset_ptr = (int*)tsi_ReAllocMem(h->mem, (hints)[num].offset_ptr, (hints)[num].num_hints_ml * sizeof(int));     \
+        (hints)[num].mult_ptr = (int*)tsi_ReAllocMem(h->mem, (hints)[num].mult_ptr, (hints)[num].num_hints_ml * sizeof(int));         \
+        (hints)[num].IntOrus = (short*)tsi_ReAllocMem(h->mem, (hints)[num].IntOrus, (hints)[num].num_hints_ml * sizeof(short));       \
+    } while (0)
 template <hints_t* FFT1HintClass::*AH>
-static __forceinline void GrowHintSet(FFT1HintClass* h, int num)
+static __forceinline void FreeHintSet(FFT1HintClass* h, int num)
 {
-    (h->*AH)[num].num_hints_ml += 20;
-    (h->*AH)[num].hint_array = (short*)tsi_ReAllocMem(h->mem, (h->*AH)[num].hint_array, (h->*AH)[num].num_hints_ml * sizeof(short));
-    (h->*AH)[num].hint_pix   = (int*)  tsi_ReAllocMem(h->mem, (h->*AH)[num].hint_pix,   (h->*AH)[num].num_hints_ml * sizeof(int));
-    (h->*AH)[num].offset_ptr = (int*)  tsi_ReAllocMem(h->mem, (h->*AH)[num].offset_ptr, (h->*AH)[num].num_hints_ml * sizeof(int));
-    (h->*AH)[num].mult_ptr   = (int*)  tsi_ReAllocMem(h->mem, (h->*AH)[num].mult_ptr,   (h->*AH)[num].num_hints_ml * sizeof(int));
-    (h->*AH)[num].IntOrus    = (short*)tsi_ReAllocMem(h->mem, (h->*AH)[num].IntOrus,    (h->*AH)[num].num_hints_ml * sizeof(short));
+    tsi_DeAllocMem(h->mem, (h->*AH)[num].hint_array);
+    tsi_DeAllocMem(h->mem, (h->*AH)[num].hint_pix);
+    tsi_DeAllocMem(h->mem, (h->*AH)[num].offset_ptr);
+    tsi_DeAllocMem(h->mem, (h->*AH)[num].IntOrus);
+    tsi_DeAllocMem(h->mem, (h->*AH)[num].mult_ptr);
 }
-static __forceinline void FreeHintSet(tsiMemObject*& mem, hints_t*& hints, int num)
-{
-    tsi_DeAllocMem(mem, (num + hints)->hint_array);
-    tsi_DeAllocMem(mem, (num + hints)->hint_pix);
-    tsi_DeAllocMem(mem, (num + hints)->offset_ptr);
-    tsi_DeAllocMem(mem, (num + hints)->IntOrus);
-    tsi_DeAllocMem(mem, (num + hints)->mult_ptr);
-}
-// The grouping pass is written once and instantiated for each direction. The members are template arguments so
-// that every access is a direct member access of h.
+// The steps the x and y passes of SetupInput share. The members are template arguments so that every access is a
+// direct member access of h.
 template <short* FFT1HintClass::*A, short FFT1HintClass::*AML, short* FFT1HintClass::*B, short FFT1HintClass::*BML>
 static __forceinline void GrowMarkers(FFT1HintClass* h, bool bUsesAml)
 {
@@ -272,165 +274,81 @@ static __forceinline void GrowIntOrus(FFT1HintClass* h)
     h->*BML += 10;
     h->*B = (short*)tsi_ReAllocMem(h->mem, h->*B, h->*BML * sizeof(short));
 }
-template <hints_t* FFT1HintClass::*AH,
-          extraStroke_t* FFT1HintClass::*AS,
-          extraEdge_t* FFT1HintClass::*AE,
-          short FFT1HintClass::*AML,
-          hints_t* FFT1HintClass::*BH,
-          extraStroke_t* FFT1HintClass::*BS,
-          extraEdge_t* FFT1HintClass::*BE,
-          short FFT1HintClass::*BML,
-          short* FFT1HintClass::*MK,
-          short FFT1HintClass::*MKML,
-          short FFT1HintClass::*NMK,
-          short* FFT1HintClass::*OMK,
-          short FFT1HintClass::*OMKML,
-          short* FFT1HintClass::*IO,
-          short FFT1HintClass::*IOML,
-          short* FFT1HintClass::*OIO,
-          short FFT1HintClass::*OIOML,
-          short* FFT1HintClass::*GCOUNT,
-          short* FFT1HintClass::*BGCOUNT,
-          short* FFT1HintClass::*ORUS,
-          short FFT1HintClass::*NORUS>
-static __forceinline int GroupHints(FFT1HintClass* h, bool bIsX)
+template <extraStroke_t* FFT1HintClass::*AS, short* FFT1HintClass::*MK, short* FFT1HintClass::*GCOUNT, short* FFT1HintClass::*ORUS,
+          short FFT1HintClass::*COUNT>
+static __forceinline void GroupExtraStrokes(FFT1HintClass* h, int& num, int& j, short& cur)
 {
-    short cur = 0;      // current group value
-    int   j = 0;        // index into orus
-    int   k = 0;        // index into gcount
-    int   m = 0;        // index into bgcount
-    int   num = 0;      // current hint set
+    j = 0;
+    num = 0;
+    cur = 0;
 
-    InitHintSet<AH>(h, 0);
-
-    while (j < h->*NORUS) {
-        int nonEmpty = 0;
-        while (cur == (h->*GCOUNT)[k] && cur != HINT_MARKER_END && j < h->*NORUS) {
-            (h->*AH)[num].hint_array[(h->*AH)[num].num_hints] = (h->*ORUS)[j];
-            (h->*AH)[num].num_hints++;
-            if ((h->*AH)[num].num_hints >= (h->*AH)[num].num_hints_ml)
-                GrowHintSet<AH>(h, num);
-            (h->*MK)[num] = cur;
-            k++;
-            j++;
-        }
-        (h->*NMK)++;
-        // cur is assigned on each branch: retail keeps the two grow sequences apart only this way
-        short next = (h->*GCOUNT)[k];
-        if (next == HINT_MARKER_END) {
-            if ((h->*AH)[num].num_hints > 0) {
-                num++;
-                nonEmpty = 1;
-            }
-            if (h->*NMK >= h->*MKML)
-                GrowMarkers<MK, MKML, OMK, OMKML>(h, bIsX /* quirk: the X pass sizes by this direction's count */);
-            (h->*MK)[num] = (h->*BGCOUNT)[m];
-            m++;
-            k++;
-            cur = (h->*GCOUNT)[k];
-            if (num >= h->*AML)
-                GrowHintSets<AH, AS, AE, AML, BH, BS, BE, BML>(h, bIsX /* quirk */);
-            if (num >= h->*IOML)
-                GrowIntOrus<IO, IOML, OIO, OIOML>(h);
-            if (nonEmpty)
-                InitHintSet<AH>(h, num);
-            (h->*NMK)++;
-            num++;
-            if (h->*NMK >= h->*MKML)
-                GrowMarkers<MK, MKML, OMK, OMKML>(h, false);
-            if (num >= h->*AML)
-                GrowHintSets<AH, AS, AE, AML, BH, BS, BE, BML>(h, false);
-            if (num >= h->*IOML)
-                GrowIntOrus<IO, IOML, OIO, OIOML>(h);
-            InitHintSet<AH>(h, num);
-        } else {
-            cur = next;
-            num++;
-            if (h->*NMK >= h->*MKML)
-                GrowMarkers<MK, MKML, OMK, OMKML>(h, !bIsX /* quirk: and the Y pass here */);
-            if (num >= h->*AML)
-                GrowHintSets<AH, AS, AE, AML, BH, BS, BE, BML>(h, false);
-            if (num >= h->*IOML)
-                GrowIntOrus<IO, IOML, OIO, OIOML>(h);
-            InitHintSet<AH>(h, num);
-        }
-    }
-    return num;
-}
-static __forceinline void GroupExtraStrokes(tsiMemObject*& mem, extraStroke_t*& strokes, short*& markers,
-                              short*& glyphCount, short*& strokeOrus, short& count)
-{
-    int   j = 0;
-    int   num = 0;
-    short cur = 0;
-
-    strokes[0].hint_array = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-    strokes[0].num_hints = 0;
-    strokes[0].num_hints_ml = 20;
-    while (j < count) {
-        while (cur == glyphCount[j] && j < count) {
-            strokes[num].hint_array[strokes[num].num_hints] = strokeOrus[j];
-            strokes[num].num_hints++;
-            if (strokes[num].num_hints >= strokes[num].num_hints_ml) {
-                strokes[num].num_hints_ml += 20;
-                strokes[num].hint_array = (short*)tsi_ReAllocMem(mem, strokes[num].hint_array,
-                                                        strokes[num].num_hints_ml * sizeof(short));
+    (h->*AS)[0].hint_array = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
+    (h->*AS)[0].num_hints = 0;
+    (h->*AS)[0].num_hints_ml = 20;
+    while (j < h->*COUNT) {
+        while (cur == (h->*GCOUNT)[j] && j < h->*COUNT) {
+            (h->*AS)[num].hint_array[(h->*AS)[num].num_hints] = (h->*ORUS)[j];
+            (h->*AS)[num].num_hints++;
+            if ((h->*AS)[num].num_hints >= (h->*AS)[num].num_hints_ml) {
+                (h->*AS)[num].num_hints_ml += 20;
+                (h->*AS)[num].hint_array = (short*)tsi_ReAllocMem(h->mem, (h->*AS)[num].hint_array,
+                                                        (h->*AS)[num].num_hints_ml * sizeof(short));
             }
             j++;
         }
-        if (strokes[num].num_hints == 0)
-            tsi_DeAllocMem(mem, strokes[num].hint_array);
-        cur = markers[num + 1];
+        if ((h->*AS)[num].num_hints == 0)
+            tsi_DeAllocMem(h->mem, (h->*AS)[num].hint_array);
+        cur = (h->*MK)[num + 1];
         num++;
-        strokes[num].hint_array = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-        strokes[num].num_hints = 0;
-        strokes[num].num_hints_ml = 20;
+        (h->*AS)[num].hint_array = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
+        (h->*AS)[num].num_hints = 0;
+        (h->*AS)[num].num_hints_ml = 20;
     }
-    tsi_DeAllocMem(mem, strokes[num].hint_array);
+    tsi_DeAllocMem(h->mem, (h->*AS)[num].hint_array);
 }
-static __forceinline void GroupExtraEdges(tsiMemObject*& mem, extraEdge_t*& edges, short*& markers,
-                            short*& glyphCount, short*& thresh, short*& delta, short*& index,
-                            short& count)
+template <extraEdge_t* FFT1HintClass::*AE, short* FFT1HintClass::*MK, short* FFT1HintClass::*GCOUNT, short* FFT1HintClass::*THRESH,
+          short* FFT1HintClass::*DELTA, short* FFT1HintClass::*INDEX, short FFT1HintClass::*COUNT>
+static __forceinline void GroupExtraEdges(FFT1HintClass* h, int& num, int& j, short& cur)
 {
-    int   j = 0;
-    int   num = 0;
-    short cur = 0;
+    j = 0;
+    num = 0;
+    cur = 0;
 
-    edges[0].EdgeThresh = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-    edges[0].EdgeDelta  = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-    edges[0].EdgeIndex  = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-    edges[0].numEdges = 0;
-    edges[0].numEdges_ml = 20;
-    while (j < count) {
-        while (cur == glyphCount[j] && j < count) {
-            edges[num].EdgeThresh[edges[num].numEdges] = thresh[j];
-            edges[num].EdgeDelta[edges[num].numEdges]  = delta[j];
-            edges[num].EdgeIndex[edges[num].numEdges]  = index[j];
-            edges[num].numEdges++;
-            if (edges[num].numEdges >= edges[num].numEdges_ml) {
-                edges[num].numEdges_ml += 20;
-                edges[num].EdgeThresh = (short*)tsi_ReAllocMem(mem, edges[num].EdgeThresh, edges[num].numEdges_ml * sizeof(short));
-                edges[num].EdgeDelta  = (short*)tsi_ReAllocMem(mem, edges[num].EdgeDelta,  edges[num].numEdges_ml * sizeof(short));
-                edges[num].EdgeIndex  = (short*)tsi_ReAllocMem(mem, edges[num].EdgeIndex,  edges[num].numEdges_ml * sizeof(short));
+    (h->*AE)[0].EdgeThresh = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
+    (h->*AE)[0].EdgeDelta  = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
+    (h->*AE)[0].EdgeIndex  = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
+    (h->*AE)[0].numEdges = 0;
+    (h->*AE)[0].numEdges_ml = 20;
+    while (j < h->*COUNT) {
+        while (cur == (h->*GCOUNT)[j] && j < h->*COUNT) {
+            (h->*AE)[num].EdgeThresh[(h->*AE)[num].numEdges] = (h->*THRESH)[j];
+            (h->*AE)[num].EdgeDelta[(h->*AE)[num].numEdges]  = (h->*DELTA)[j];
+            (h->*AE)[num].EdgeIndex[(h->*AE)[num].numEdges]  = (h->*INDEX)[j];
+            (h->*AE)[num].numEdges++;
+            if ((h->*AE)[num].numEdges >= (h->*AE)[num].numEdges_ml) {
+                (h->*AE)[num].numEdges_ml += 20;
+                (h->*AE)[num].EdgeThresh = (short*)tsi_ReAllocMem(h->mem, (h->*AE)[num].EdgeThresh, (h->*AE)[num].numEdges_ml * sizeof(short));
+                (h->*AE)[num].EdgeDelta  = (short*)tsi_ReAllocMem(h->mem, (h->*AE)[num].EdgeDelta,  (h->*AE)[num].numEdges_ml * sizeof(short));
+                (h->*AE)[num].EdgeIndex  = (short*)tsi_ReAllocMem(h->mem, (h->*AE)[num].EdgeIndex,  (h->*AE)[num].numEdges_ml * sizeof(short));
             }
             j++;
         }
-        if (edges[num].numEdges == 0) {
-            tsi_DeAllocMem(mem, edges[num].EdgeThresh);
-            tsi_DeAllocMem(mem, edges[num].EdgeDelta);
-            tsi_DeAllocMem(mem, edges[num].EdgeIndex);
+        if ((h->*AE)[num].numEdges == 0) {
+            tsi_DeAllocMem(h->mem, (h->*AE)[num].EdgeThresh);
+            tsi_DeAllocMem(h->mem, (h->*AE)[num].EdgeDelta);
+            tsi_DeAllocMem(h->mem, (h->*AE)[num].EdgeIndex);
         }
-        cur = markers[num + 1];
+        cur = (h->*MK)[num + 1];
         num++;
-        edges[num].EdgeThresh = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-        edges[num].EdgeDelta  = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-        edges[num].EdgeIndex  = (short*)tsi_AllocMem(mem, 20 * sizeof(short));
-        edges[num].numEdges = 0;
-        edges[num].numEdges_ml = 20;
+        (h->*AE)[num].EdgeThresh = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
+        (h->*AE)[num].EdgeDelta  = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
+        (h->*AE)[num].EdgeIndex  = (short*)tsi_AllocMem(h->mem, 20 * sizeof(short));
+        (h->*AE)[num].numEdges = 0;
+        (h->*AE)[num].numEdges_ml = 20;
     }
-    tsi_DeAllocMem(mem, edges[num].EdgeThresh);
-    tsi_DeAllocMem(mem, edges[num].EdgeDelta);
-    tsi_DeAllocMem(mem, edges[num].EdgeIndex);
+    tsi_DeAllocMem(h->mem, (h->*AE)[num].EdgeThresh);
+    tsi_DeAllocMem(h->mem, (h->*AE)[num].EdgeDelta);
+    tsi_DeAllocMem(h->mem, (h->*AE)[num].EdgeIndex);
 }
 template <hints_t* FFT1HintClass::*AH>
 static __forceinline void SortStemPairs(FFT1HintClass* h, int num)
@@ -439,34 +357,34 @@ static __forceinline void SortStemPairs(FFT1HintClass* h, int num)
         int swapped;
         do {
             swapped = 0;
-            int i = (h->*AH)[num].num_hints - 4;
-            if (i < 0)
+            int pair = (h->*AH)[num].num_hints - 4;
+            if (pair < 0)
                 break;
             do {
-                if ((h->*AH)[num].hint_array[i] > (h->*AH)[num].hint_array[i + 2]) {
+                if ((h->*AH)[num].hint_array[pair] > (h->*AH)[num].hint_array[pair + 2]) {
                     swapped = 1;
                     short* a = (h->*AH)[num].hint_array;
-                    short t = a[i];
-                    a[i] = a[i + 2];
-                    (h->*AH)[num].hint_array[i + 2] = t;
+                    short t = a[pair];
+                    a[pair] = a[pair + 2];
+                    (h->*AH)[num].hint_array[pair + 2] = t;
 
                     int* p = (h->*AH)[num].hint_pix;
-                    int tp = p[i];
-                    p[i] = p[i + 2];
-                    (h->*AH)[num].hint_pix[i + 2] = tp;
+                    int tp = p[pair];
+                    p[pair] = p[pair + 2];
+                    (h->*AH)[num].hint_pix[pair + 2] = tp;
 
                     a = (h->*AH)[num].hint_array;
-                    t = a[i + 1];
-                    a[i + 1] = a[i + 3];
-                    (h->*AH)[num].hint_array[i + 3] = t;
+                    t = a[pair + 1];
+                    a[pair + 1] = a[pair + 3];
+                    (h->*AH)[num].hint_array[pair + 3] = t;
 
                     p = (h->*AH)[num].hint_pix;
-                    tp = p[i + 1];
-                    p[i + 1] = p[i + 3];
-                    (h->*AH)[num].hint_pix[i + 3] = tp;
+                    tp = p[pair + 1];
+                    p[pair + 1] = p[pair + 3];
+                    (h->*AH)[num].hint_pix[pair + 3] = tp;
                 }
-                i -= 2;
-            } while (i >= 0);
+                pair -= 2;
+            } while (pair >= 0);
         } while (swapped);
     }
 }
@@ -889,7 +807,7 @@ static __declspec(noinline) void DoHStrokes(FFT1HintClass* h, int first, int cou
 }
 
 // @ 0x008a8590
-static __declspec(noinline) void DoExtraStrokes(FFT1HintClass* h, short* nxh, short* nxs, short* nyh, short* xhint, short* yhint, int* xpix, int* ypix, short* xs, short* ys, short* nys)
+static __declspec(noinline) void DoExtraStrokes(FFT1HintClass* h, short* nxh, short* nyh, short* xhint, short* yhint, int* xpix, int* ypix, short* xs, short* ys, short* nxs, short* nys)
 {
     short* arr = xhint;
     int* pix = xpix;
@@ -1201,6 +1119,12 @@ void Delete_FFT1HintClass(FFT1HintClass* h)
 // @ 0x008a9220
 static void SetupInput(FFT1HintClass* h)
 {
+    int num;
+    int m;
+    int nonEmpty;
+    int j;
+    short cur;
+    int k;
     int i;
 
     // --- initial tables: 10 hint markers / hint sets / IntOrus per direction -----------------
@@ -1250,61 +1174,139 @@ static void SetupInput(FFT1HintClass* h)
     }
 
     // --- X: group xOrus into hint sets -------------------------------------------------------
-    int n = GroupHints<&FFT1HintClass::x_hints,
-                       &FFT1HintClass::x_strokes,
-                       &FFT1HintClass::x_edges,
-                       &FFT1HintClass::num_x_hint_sets_ml,
-                       &FFT1HintClass::y_hints,
-                       &FFT1HintClass::y_strokes,
-                       &FFT1HintClass::y_edges,
-                       &FFT1HintClass::num_y_hint_sets_ml,
-                       &FFT1HintClass::hintmarkers_x_ptr,
-                       &FFT1HintClass::hintmarkers_x_ml,
-                       &FFT1HintClass::num_hintmarkers_x,
-                       &FFT1HintClass::hintmarkers_y_ptr,
-                       &FFT1HintClass::hintmarkers_y_ml,
-                       &FFT1HintClass::nxIntOrus_ptr,
-                       &FFT1HintClass::xInt_num_ml,
-                       &FFT1HintClass::nyIntOrus_ptr,
-                       &FFT1HintClass::yInt_num_ml,
-                       &FFT1HintClass::xgcount_ptr,
-                       &FFT1HintClass::xbgcount_ptr,
-                       &FFT1HintClass::xOrus_ptr,
-                       &FFT1HintClass::numxOrus>(h, true);
-    h->numHintSets = (short)n;
-    FreeHintSet(h->mem, h->x_hints, n);
-    h->x_hints[n].hint_array = 0;
+    j = 0;        // index into orus
+    k = 0;        // index into gcount
+    num = 0;      // current hint set
+    m = 0;        // index into bgcount
+    cur = 0;      // current group value
+
+    INIT_HINT_SET(h->x_hints, 0);
+
+    while (j < h->numxOrus) {
+        nonEmpty = 0;
+        while (cur == h->xgcount_ptr[k] && cur != HINT_MARKER_END && j < h->numxOrus) {
+            h->x_hints[num].hint_array[h->x_hints[num].num_hints] = h->xOrus_ptr[j];
+            h->x_hints[num].num_hints++;
+            if (h->x_hints[num].num_hints >= h->x_hints[num].num_hints_ml)
+                GROW_HINT_SET(h->x_hints, num);
+            h->hintmarkers_x_ptr[num] = cur;
+            j++;
+            k++;
+        }
+        h->num_hintmarkers_x++;
+        // cur is assigned on each branch: retail keeps the two grow sequences apart only this way
+        short next = h->xgcount_ptr[k];
+        if (next == HINT_MARKER_END) {
+            if (h->x_hints[num].num_hints > 0) {
+                nonEmpty = 1;
+                num++;
+            }
+            if (h->num_hintmarkers_x >= h->hintmarkers_x_ml)
+                GrowMarkers<&FFT1HintClass::hintmarkers_x_ptr, &FFT1HintClass::hintmarkers_x_ml, &FFT1HintClass::hintmarkers_y_ptr, &FFT1HintClass::hintmarkers_y_ml>(h, true);
+            h->hintmarkers_x_ptr[num] = h->xbgcount_ptr[m];
+            m++;
+            k++;
+            cur = h->xgcount_ptr[k];
+            if (num >= h->num_x_hint_sets_ml)
+                GrowHintSets<&FFT1HintClass::x_hints, &FFT1HintClass::x_strokes, &FFT1HintClass::x_edges, &FFT1HintClass::num_x_hint_sets_ml, &FFT1HintClass::y_hints, &FFT1HintClass::y_strokes, &FFT1HintClass::y_edges, &FFT1HintClass::num_y_hint_sets_ml>(h, true);
+            if (num >= h->xInt_num_ml)
+                GrowIntOrus<&FFT1HintClass::nxIntOrus_ptr, &FFT1HintClass::xInt_num_ml, &FFT1HintClass::nyIntOrus_ptr, &FFT1HintClass::yInt_num_ml>(h);
+            if (nonEmpty)
+                INIT_HINT_SET(h->x_hints, num);
+            h->num_hintmarkers_x++;
+            num++;
+            if (h->num_hintmarkers_x >= h->hintmarkers_x_ml)
+                GrowMarkers<&FFT1HintClass::hintmarkers_x_ptr, &FFT1HintClass::hintmarkers_x_ml, &FFT1HintClass::hintmarkers_y_ptr, &FFT1HintClass::hintmarkers_y_ml>(h, false);
+            if (num >= h->num_x_hint_sets_ml)
+                GrowHintSets<&FFT1HintClass::x_hints, &FFT1HintClass::x_strokes, &FFT1HintClass::x_edges, &FFT1HintClass::num_x_hint_sets_ml, &FFT1HintClass::y_hints, &FFT1HintClass::y_strokes, &FFT1HintClass::y_edges, &FFT1HintClass::num_y_hint_sets_ml>(h, false);
+            if (num >= h->xInt_num_ml)
+                GrowIntOrus<&FFT1HintClass::nxIntOrus_ptr, &FFT1HintClass::xInt_num_ml, &FFT1HintClass::nyIntOrus_ptr, &FFT1HintClass::yInt_num_ml>(h);
+            INIT_HINT_SET(h->x_hints, num);
+        } else {
+            cur = next;
+            num++;
+            if (h->num_hintmarkers_x >= h->hintmarkers_x_ml)
+                GrowMarkers<&FFT1HintClass::hintmarkers_x_ptr, &FFT1HintClass::hintmarkers_x_ml, &FFT1HintClass::hintmarkers_y_ptr, &FFT1HintClass::hintmarkers_y_ml>(h, false);
+            if (num >= h->num_x_hint_sets_ml)
+                GrowHintSets<&FFT1HintClass::x_hints, &FFT1HintClass::x_strokes, &FFT1HintClass::x_edges, &FFT1HintClass::num_x_hint_sets_ml, &FFT1HintClass::y_hints, &FFT1HintClass::y_strokes, &FFT1HintClass::y_edges, &FFT1HintClass::num_y_hint_sets_ml>(h, false);
+            if (num >= h->xInt_num_ml)
+                GrowIntOrus<&FFT1HintClass::nxIntOrus_ptr, &FFT1HintClass::xInt_num_ml, &FFT1HintClass::nyIntOrus_ptr, &FFT1HintClass::yInt_num_ml>(h);
+            INIT_HINT_SET(h->x_hints, num);
+        }
+    }
+    h->numHintSets = (short)num;
+    FreeHintSet<&FFT1HintClass::x_hints>(h, num);
+    h->x_hints[num].hint_array = 0;
     if (h->numHintSets == 1) {
         h->hintmarkers_x_ptr[0] = HINT_MARKER_END;
         h->numHintSets = 1;
     }
 
     // --- Y: group yOrus into hint sets -------------------------------------------------------
-    n = GroupHints<&FFT1HintClass::y_hints,
-                       &FFT1HintClass::y_strokes,
-                       &FFT1HintClass::y_edges,
-                       &FFT1HintClass::num_y_hint_sets_ml,
-                       &FFT1HintClass::x_hints,
-                       &FFT1HintClass::x_strokes,
-                       &FFT1HintClass::x_edges,
-                       &FFT1HintClass::num_x_hint_sets_ml,
-                       &FFT1HintClass::hintmarkers_y_ptr,
-                       &FFT1HintClass::hintmarkers_y_ml,
-                       &FFT1HintClass::num_hintmarkers_y,
-                       &FFT1HintClass::hintmarkers_x_ptr,
-                       &FFT1HintClass::hintmarkers_x_ml,
-                       &FFT1HintClass::nyIntOrus_ptr,
-                       &FFT1HintClass::yInt_num_ml,
-                       &FFT1HintClass::nxIntOrus_ptr,
-                       &FFT1HintClass::xInt_num_ml,
-                       &FFT1HintClass::ygcount_ptr,
-                       &FFT1HintClass::ybgcount_ptr,
-                       &FFT1HintClass::yOrus_ptr,
-                       &FFT1HintClass::numyOrus>(h, false);
-    if (n > h->numHintSets)
-        h->numHintSets = (short)n;
-    FreeHintSet(h->mem, h->y_hints, n);
-    h->y_hints[n].hint_array = 0;
+    j = 0;        // index into orus
+    k = 0;        // index into gcount
+    num = 0;      // current hint set
+    m = 0;        // index into bgcount
+    cur = 0;      // current group value
+
+    INIT_HINT_SET(h->y_hints, 0);
+
+    while (j < h->numyOrus) {
+        nonEmpty = 0;
+        while (cur == h->ygcount_ptr[k] && cur != HINT_MARKER_END && j < h->numyOrus) {
+            h->y_hints[num].hint_array[h->y_hints[num].num_hints] = h->yOrus_ptr[j];
+            h->y_hints[num].num_hints++;
+            if (h->y_hints[num].num_hints >= h->y_hints[num].num_hints_ml)
+                GROW_HINT_SET(h->y_hints, num);
+            h->hintmarkers_y_ptr[num] = cur;
+            j++;
+            k++;
+        }
+        h->num_hintmarkers_y++;
+        // cur is assigned on each branch: retail keeps the two grow sequences apart only this way
+        short next = h->ygcount_ptr[k];
+        if (next == HINT_MARKER_END) {
+            if (h->y_hints[num].num_hints > 0) {
+                nonEmpty = 1;
+                num++;
+            }
+            if (h->num_hintmarkers_y >= h->hintmarkers_y_ml)
+                GrowMarkers<&FFT1HintClass::hintmarkers_y_ptr, &FFT1HintClass::hintmarkers_y_ml, &FFT1HintClass::hintmarkers_x_ptr, &FFT1HintClass::hintmarkers_x_ml>(h, false);
+            h->hintmarkers_y_ptr[num] = h->ybgcount_ptr[m];
+            m++;
+            k++;
+            cur = h->ygcount_ptr[k];
+            if (num >= h->num_y_hint_sets_ml)
+                GrowHintSets<&FFT1HintClass::y_hints, &FFT1HintClass::y_strokes, &FFT1HintClass::y_edges, &FFT1HintClass::num_y_hint_sets_ml, &FFT1HintClass::x_hints, &FFT1HintClass::x_strokes, &FFT1HintClass::x_edges, &FFT1HintClass::num_x_hint_sets_ml>(h, false);
+            if (num >= h->yInt_num_ml)
+                GrowIntOrus<&FFT1HintClass::nyIntOrus_ptr, &FFT1HintClass::yInt_num_ml, &FFT1HintClass::nxIntOrus_ptr, &FFT1HintClass::xInt_num_ml>(h);
+            if (nonEmpty)
+                INIT_HINT_SET(h->y_hints, num);
+            h->num_hintmarkers_y++;
+            num++;
+            if (h->num_hintmarkers_y >= h->hintmarkers_y_ml)
+                GrowMarkers<&FFT1HintClass::hintmarkers_y_ptr, &FFT1HintClass::hintmarkers_y_ml, &FFT1HintClass::hintmarkers_x_ptr, &FFT1HintClass::hintmarkers_x_ml>(h, false);
+            if (num >= h->num_y_hint_sets_ml)
+                GrowHintSets<&FFT1HintClass::y_hints, &FFT1HintClass::y_strokes, &FFT1HintClass::y_edges, &FFT1HintClass::num_y_hint_sets_ml, &FFT1HintClass::x_hints, &FFT1HintClass::x_strokes, &FFT1HintClass::x_edges, &FFT1HintClass::num_x_hint_sets_ml>(h, false);
+            if (num >= h->yInt_num_ml)
+                GrowIntOrus<&FFT1HintClass::nyIntOrus_ptr, &FFT1HintClass::yInt_num_ml, &FFT1HintClass::nxIntOrus_ptr, &FFT1HintClass::xInt_num_ml>(h);
+            INIT_HINT_SET(h->y_hints, num);
+        } else {
+            cur = next;
+            num++;
+            if (h->num_hintmarkers_y >= h->hintmarkers_y_ml)
+                GrowMarkers<&FFT1HintClass::hintmarkers_y_ptr, &FFT1HintClass::hintmarkers_y_ml, &FFT1HintClass::hintmarkers_x_ptr, &FFT1HintClass::hintmarkers_x_ml>(h, true);
+            if (num >= h->num_y_hint_sets_ml)
+                GrowHintSets<&FFT1HintClass::y_hints, &FFT1HintClass::y_strokes, &FFT1HintClass::y_edges, &FFT1HintClass::num_y_hint_sets_ml, &FFT1HintClass::x_hints, &FFT1HintClass::x_strokes, &FFT1HintClass::x_edges, &FFT1HintClass::num_x_hint_sets_ml>(h, false);
+            if (num >= h->yInt_num_ml)
+                GrowIntOrus<&FFT1HintClass::nyIntOrus_ptr, &FFT1HintClass::yInt_num_ml, &FFT1HintClass::nxIntOrus_ptr, &FFT1HintClass::xInt_num_ml>(h);
+            INIT_HINT_SET(h->y_hints, num);
+        }
+    }
+    if (num > h->numHintSets)
+        h->numHintSets = (short)num;
+    FreeHintSet<&FFT1HintClass::y_hints>(h, num);
+    h->y_hints[num].hint_array = 0;
     if (h->numHintSets == 1) {
         h->hintmarkers_y_ptr[0] = HINT_MARKER_END;
         h->numHintSets = 1;
@@ -1313,22 +1315,22 @@ static void SetupInput(FFT1HintClass* h)
     // --- make sure every hint set has arrays in both directions ------------------------------
     for (i = 0; i < h->numHintSets; i++) {
         if (h->x_hints[i].hint_array == 0)
-            AllocHintSetArrays(h->mem, h->x_hints, i);
+            AllocHintSetArrays<&FFT1HintClass::x_hints>(h, i);
         if (h->y_hints[i].hint_array == 0)
-            AllocHintSetArrays(h->mem, h->y_hints, i);
+            AllocHintSetArrays<&FFT1HintClass::y_hints>(h, i);
     }
 
     // --- extra strokes and extra edges --------------------------------------------------------
-    GroupExtraStrokes(h->mem, h->x_strokes, h->hintmarkers_x_ptr,
-                      h->extraXStrokeGlyphCount_ptr, h->extraXStrokeOrus_ptr, h->numextraXStroke);
-    GroupExtraStrokes(h->mem, h->y_strokes, h->hintmarkers_y_ptr,
-                      h->extraYStrokeGlyphCount_ptr, h->extraYStrokeOrus_ptr, h->numextraYStroke);
-    GroupExtraEdges(h->mem, h->x_edges, h->hintmarkers_x_ptr, h->extraXEdgeGlyphCount_ptr,
-                    h->extraXEdgeThresh_ptr, h->extraXEdgeDelta_ptr, h->extraXEdgeIndex_ptr,
-                    h->numextraXEdge);
-    GroupExtraEdges(h->mem, h->y_edges, h->hintmarkers_y_ptr, h->extraYEdgeGlyphCount_ptr,
-                    h->extraYEdgeThresh_ptr, h->extraYEdgeDelta_ptr, h->extraYEdgeIndex_ptr,
-                    h->numextraYEdge);
+    GroupExtraStrokes<&FFT1HintClass::x_strokes, &FFT1HintClass::hintmarkers_x_ptr, &FFT1HintClass::extraXStrokeGlyphCount_ptr,
+                      &FFT1HintClass::extraXStrokeOrus_ptr, &FFT1HintClass::numextraXStroke>(h, num, j, cur);
+    GroupExtraStrokes<&FFT1HintClass::y_strokes, &FFT1HintClass::hintmarkers_y_ptr, &FFT1HintClass::extraYStrokeGlyphCount_ptr,
+                      &FFT1HintClass::extraYStrokeOrus_ptr, &FFT1HintClass::numextraYStroke>(h, num, j, cur);
+    GroupExtraEdges<&FFT1HintClass::x_edges, &FFT1HintClass::hintmarkers_x_ptr, &FFT1HintClass::extraXEdgeGlyphCount_ptr,
+                    &FFT1HintClass::extraXEdgeThresh_ptr, &FFT1HintClass::extraXEdgeDelta_ptr,
+                    &FFT1HintClass::extraXEdgeIndex_ptr, &FFT1HintClass::numextraXEdge>(h, num, j, cur);
+    GroupExtraEdges<&FFT1HintClass::y_edges, &FFT1HintClass::hintmarkers_y_ptr, &FFT1HintClass::extraYEdgeGlyphCount_ptr,
+                    &FFT1HintClass::extraYEdgeThresh_ptr, &FFT1HintClass::extraYEdgeDelta_ptr,
+                    &FFT1HintClass::extraYEdgeIndex_ptr, &FFT1HintClass::numextraYEdge>(h, num, j, cur);
 
     // --- sort each set's stem pairs -----------------------------------------------------------
     for (i = 0; i < h->numHintSets; i++) {
@@ -1338,47 +1340,28 @@ static void SetupInput(FFT1HintClass* h)
 
     // --- fit strokes, merge extra strokes / edges --------------------------------------------
     for (i = 0; i < h->numHintSets; i++) {
-        hints_t* xh = &h->x_hints[i];
-        DoVStrokes(h, 0, xh->num_hints, xh->hint_array, xh->hint_pix, -1);
-        hints_t* yh = &h->y_hints[i];
-        DoHStrokes(h, 0, yh->num_hints, yh->hint_array, yh->hint_pix, -1);
+        DoVStrokes(h, 0, h->x_hints[i].num_hints, h->x_hints[i].hint_array, h->x_hints[i].hint_pix, -1);
+        DoHStrokes(h, 0, h->y_hints[i].num_hints, h->y_hints[i].hint_array, h->y_hints[i].hint_pix, -1);
 
-        short nxs = h->x_strokes[i].num_hints;
-        if (nxs > 0 || h->y_strokes[i].num_hints > 0) {
-            xh = &h->x_hints[i];
-            if (xh->num_hints + nxs >= xh->num_hints_ml)
-                GrowHintSet<&FFT1HintClass::x_hints>(h, i);
-            yh = &h->y_hints[i];
-            if (h->y_strokes[i].num_hints + yh->num_hints >= yh->num_hints_ml)
-                GrowHintSet<&FFT1HintClass::y_hints>(h, i);
-            extraStroke_t* xs = &h->x_strokes[i];
-            extraStroke_t* ys = &h->y_strokes[i];
-            xh = &h->x_hints[i];
-            yh = &h->y_hints[i];
-            DoExtraStrokes(h,
-                           &xh->num_hints, &xs->num_hints, &yh->num_hints,
-                           xh->hint_array, yh->hint_array, xh->hint_pix, yh->hint_pix,
-                           xs->hint_array, ys->hint_array, &ys->num_hints);
+        if (h->x_strokes[i].num_hints > 0 || h->y_strokes[i].num_hints > 0) {
+            if (h->x_hints[i].num_hints + h->x_strokes[i].num_hints >= h->x_hints[i].num_hints_ml)
+                GROW_HINT_SET(h->x_hints, i);
+            if (h->y_hints[i].num_hints + h->y_strokes[i].num_hints >= h->y_hints[i].num_hints_ml)
+                GROW_HINT_SET(h->y_hints, i);
+            DoExtraStrokes(h, &h->x_hints[i].num_hints, &h->y_hints[i].num_hints, h->x_hints[i].hint_array, h->y_hints[i].hint_array, h->x_hints[i].hint_pix, h->y_hints[i].hint_pix, h->x_strokes[i].hint_array, h->y_strokes[i].hint_array, &h->x_strokes[i].num_hints, &h->y_strokes[i].num_hints);
         }
 
-        short nxe = h->x_edges[i].numEdges;
-        if (nxe > 0 || h->y_edges[i].numEdges > 0) {
-            xh = &h->x_hints[i];
-            if (xh->num_hints + nxe >= xh->num_hints_ml)
-                GrowHintSet<&FFT1HintClass::x_hints>(h, i);
-            yh = &h->y_hints[i];
-            if (h->y_edges[i].numEdges + yh->num_hints >= yh->num_hints_ml)
-                GrowHintSet<&FFT1HintClass::y_hints>(h, i);
-            extraEdge_t* xe = &h->x_edges[i];
-            extraEdge_t* ye = &h->y_edges[i];
-            xh = &h->x_hints[i];
-            yh = &h->y_hints[i];
+        if (h->x_edges[i].numEdges > 0 || h->y_edges[i].numEdges > 0) {
+            if (h->x_hints[i].num_hints + h->x_edges[i].numEdges >= h->x_hints[i].num_hints_ml)
+                GROW_HINT_SET(h->x_hints, i);
+            if (h->y_hints[i].num_hints + h->y_edges[i].numEdges >= h->y_hints[i].num_hints_ml)
+                GROW_HINT_SET(h->y_hints, i);
             DoExtraEdges(h,
-                         &xh->num_hints, &yh->num_hints,
-                         xh->hint_array, yh->hint_array,
-                         xh->hint_pix, yh->hint_pix,
-                         xe->EdgeDelta, ye->EdgeDelta, xe->EdgeIndex, ye->EdgeIndex,
-                         xe->EdgeThresh, ye->EdgeThresh, &xe->numEdges, &ye->numEdges);
+                         &h->x_hints[i].num_hints, &h->y_hints[i].num_hints,
+                         h->x_hints[i].hint_array, h->y_hints[i].hint_array,
+                         h->x_hints[i].hint_pix, h->y_hints[i].hint_pix,
+                         h->x_edges[i].EdgeDelta, h->y_edges[i].EdgeDelta, h->x_edges[i].EdgeIndex, h->y_edges[i].EdgeIndex,
+                         h->x_edges[i].EdgeThresh, h->y_edges[i].EdgeThresh, &h->x_edges[i].numEdges, &h->y_edges[i].numEdges);
         }
     }
 
