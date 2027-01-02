@@ -18,7 +18,7 @@ __declspec(noinline) void fnt_ComputeAndCheck_PF_Proj(TTExecCtx* c)
 }
 
 // the other projection-vector instructions call it too
-__declspec(noinline) void keep_alive_008ac7a0(TTExecCtx* c)
+__declspec(noinline) void keep_alive_008ac7a0_for_008acc30(TTExecCtx* c)
 {
     fnt_ComputeAndCheck_PF_Proj(c);
 }

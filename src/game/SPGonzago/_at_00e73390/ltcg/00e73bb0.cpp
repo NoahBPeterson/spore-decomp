@@ -40,7 +40,7 @@ __declspec(noinline) void FUN_00e6d790(cCell* e, Vector3f* outPos, float* outRad
     outPos->z = outPos->z * e->scale + e->position.z;
 }
 
-void keep_alive_00e6d790(void** arguments)
+void keep_alive_00e6d790_for_00e73bb0(void** arguments)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     FUN_00e6d790((cCell*)arguments[0], (Vector3f*)arguments[1], (float*)arguments[2]);
@@ -49,7 +49,7 @@ void keep_alive_00e6d790(void** arguments)
 // argument in ebx, so that the radius stays on the stack.
 struct __declspec(align(16)) AlignedVector { float v[4]; };
 void FillAlignedVector(AlignedVector* out);
-float keep_alignment()
+float keep_alignment_for_00e73bb0()
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     AlignedVector vector;

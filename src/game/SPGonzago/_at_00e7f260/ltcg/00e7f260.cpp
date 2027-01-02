@@ -41,7 +41,7 @@ __declspec(noinline) void FUN_00e6d790(Entity* e, Vec3* outPos, float* outRadius
     outPos->z = outPos->z * e->scale + e->position.z;
 }
 
-void keep_alive_00e6d790(void** arguments)
+void keep_alive_00e6d790_for_00e7f260(void** arguments)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     FUN_00e6d790((Entity*)arguments[0], (Vec3*)arguments[1], (float*)arguments[2]);

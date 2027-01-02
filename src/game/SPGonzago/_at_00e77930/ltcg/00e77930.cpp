@@ -39,7 +39,7 @@ __declspec(noinline) void keep_alive_00e77930(void* self)
 
 // The original stores the addresses of these globals elsewhere, so a store through a pointer may change them.
 extern char* gCellUI;
-void keep_address_globals(void** out)
+void keep_address_globals_for_00e77930(void** out)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     out[0] = &gCellGame;

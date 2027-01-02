@@ -25,7 +25,7 @@ extern "C" __declspec(noinline) void FUN_00e57170_s00e7_ce10(int id, float size)
     *(float*)(cell + 0xb4) = size;
 }
 
-void keep_alive(int* arguments, float* sizes)
+void keep_alive_for_00e72b40(int* arguments, float* sizes)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     sizes[0] = SP::sGetCellSize(0, arguments[0]);
@@ -40,7 +40,7 @@ extern char* gCellGame;
 extern rw::math::fpu::Vector3Template<float, 0> gCellWorldCenter;
 extern "C" int g_15a7c4c_s00e7_2430;
 extern int gBasis_15a7c50_s00e7_94f0, gBasis_15a7c54_s00e7_94f0, gBasis_15a7c58_s00e7_94f0;
-void keep_global_addresses(void** out)
+void keep_global_addresses_for_00e72b40(void** out)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     out[0] = &gCellGame;

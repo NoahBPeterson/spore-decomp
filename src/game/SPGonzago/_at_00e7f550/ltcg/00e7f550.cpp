@@ -30,7 +30,7 @@ __declspec(noinline) void sDoEnd(SP::cCellInteraction* self, float time, char sk
     ltcgstub_finish(skipped, skipped, silent);
 }
 
-void keep_alive_00e7e130(void** arguments)
+void keep_alive_00e7e130_for_00e7f550(void** arguments)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     sDoEnd((SP::cCellInteraction*)arguments[0], *(float*)arguments[1], (char)(int)arguments[2], (char)(int)arguments[3]);

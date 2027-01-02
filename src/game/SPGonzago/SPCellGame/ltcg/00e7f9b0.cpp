@@ -42,7 +42,7 @@ inline __declspec(noinline) void FUN_00e7cbb0(char stop, char quiet, CinematicOb
 }
 
 void sDoEnd(SP::cCellInteraction* self, float dt, char a2, char a3);
-void keep_alive(void** objects, float* dt, char* flags)
+void keep_alive_for_00e7f9b0(void** objects, float* dt, char* flags)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     FUN_00e50400(objects[0], flags[0]);
@@ -54,7 +54,7 @@ void keep_alive(void** objects, float* dt, char* flags)
 // argument in ebx.
 struct __declspec(align(16)) AlignedVector { float v[4]; };
 void FillAlignedVector(AlignedVector* out);
-float keep_alignment()
+float keep_alignment_for_00e7f9b0()
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     AlignedVector vector;

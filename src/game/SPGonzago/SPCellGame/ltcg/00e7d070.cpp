@@ -5,14 +5,14 @@
 
 // The original stores the address of this global elsewhere, so a store through a pointer may change it.
 extern char* gCellGame;
-void keep_address_globals(void** out)
+void keep_address_globals_for_00e7d070(void** out)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     out[0] = &gCellGame;
 }
 // 0x00e53460 is in SPCellGame.cpp; this caller with a variable state keeps its argument.
 void FUN_00e53460(int state);
-void keep_alive_00e53460(int* state)
+void keep_alive_00e53460_for_00e7d070(int* state)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     FUN_00e53460(*state);
@@ -21,7 +21,7 @@ void keep_alive_00e53460(int* state)
 // argument in ebx.
 struct __declspec(align(16)) AlignedVector { float v[4]; };
 void FillAlignedVector(AlignedVector* out);
-float keep_alignment()
+float keep_alignment_for_00e7d070()
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     AlignedVector vector;

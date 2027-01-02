@@ -7,7 +7,7 @@ extern char* gCellGame;
 extern rw::math::fpu::Vector3Template<float, 0> gCellWorldCenter;
 extern "C" int g_15a7c4c_s00e7_2430;
 extern int gBasis_15a7c50_s00e7_94f0, gBasis_15a7c54_s00e7_94f0, gBasis_15a7c58_s00e7_94f0;
-void keep_global_addresses(void** out)
+void keep_global_addresses_for_00e72c80(void** out)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     out[0] = &gCellGame;

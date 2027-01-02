@@ -21,7 +21,7 @@ extern "C" __declspec(noinline) int __cdecl FUN_00e4ee60(int score)
     return kSourceLevels[level * 7];
 }
 
-int keep_alive_00e4ee60(int score)
+int keep_alive_00e4ee60_for_00e71ce0(int score)
 {
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     return FUN_00e4ee60(score);
