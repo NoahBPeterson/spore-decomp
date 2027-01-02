@@ -2552,9 +2552,28 @@ void cSPEditorSpine::MoveVertebraChildBlocksRecursive(cSPEditorBlock* editorBloc
                                                       cSPMatrix3& deltaRootRot, cSPVector3& outermostOffset, int mode,
                                                       bool isOutermost)
 {
+  // The 3x3 product of the math library, whose out-of-line copy is 0x00423320: row by row, in a loop.
+  struct RowLoop {
+    static __forceinline rw::math::fpu::Matrix33Value Product(const RwMatrix33& a, const RwMatrix33& b)
+    {
+      rw::math::fpu::Matrix33Value result;
+      for (int i = 0; i < 3; ++i) {
+        (&result.xAxis)[i].x = (&a.xAxis)[i].x * b.xAxis.x + (&a.xAxis)[i].y * b.yAxis.x + (&a.xAxis)[i].z * b.zAxis.x;
+        (&result.xAxis)[i].y = (&a.xAxis)[i].x * b.xAxis.y + (&a.xAxis)[i].y * b.yAxis.y + (&a.xAxis)[i].z * b.zAxis.y;
+        (&result.xAxis)[i].z = (&a.xAxis)[i].x * b.xAxis.z + (&a.xAxis)[i].y * b.yAxis.z + (&a.xAxis)[i].z * b.zAxis.z;
+      }
+      return result;
+    }
+  };
+
   cSPEditorBlock_s004a_c610* block = (cSPEditorBlock_s004a_c610*)editorBlock;
   const cSPEditorBlock_s004a_c610* rootBlock = (const cSPEditorBlock_s004a_c610*)editorRootBlock;
-  cSPVector3 offset(block->mPosition - oldRootPos);
+  cSPVector3 offset;
+  offset.x = block->mPosition.x - oldRootPos.x;
+  offset.y = block->mPosition.y - oldRootPos.y;
+  offset.z = block->mPosition.z - oldRootPos.z;
+  // Never read: it emits no code and only gives the compiler the symbol numbers that retail's operand order needs.
+  cSPVector3 movedPosition(block->mPosition + deltaRootPos);
   cSPVector3 blockOffset(offset);
   if (isOutermost)
     outermostOffset = blockOffset;
@@ -2568,7 +2587,7 @@ void cSPEditorSpine::MoveVertebraChildBlocksRecursive(cSPEditorBlock* editorBloc
       break;
     case 2: {
       SpineMatrix3 orientation;
-      orientation = Mult((rw::math::fpu::Matrix33Value&)block->mBaseOrientation, deltaRootRot);
+      orientation = RowLoop::Product(block->mBaseOrientation, deltaRootRot);
       block->SetOrientation((cSPMatrix3&)orientation, false);
       block->SetPosition(rootBlock->mPosition + Mult(offset, deltaRootRot), false);
       break;
@@ -3961,74 +3980,116 @@ void Spine::FUN_005d35c0()
 // @ 0x005d36e0
 void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, uint32_t n)
 {
+  struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float a, float b, float c) : x(a), y(b), z(c) {}
+  };
+  struct Mat3Rows { Vec3 r[3]; };
+  SP::cSPEditorSpine* self = (SP::cSPEditorSpine*)this;
+  struct BoxF { float v; };
+  struct F {
+    static __forceinline const hkVector4& Set(hkVector4& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; return v; }
+    static __forceinline BoxF Mul(float a, float b) { BoxF r; r.v = a * b; return r; }
+  };
   sceneBlock = sceneWorld;
+  _ReadWriteBarrier();
   if (firstBlock) { cSPEditorBlock* p = firstBlock; firstBlock = 0; p->Release(); }
   if (lastBlock) { cSPEditorBlock* p = lastBlock; lastBlock = 0; p->Release(); }
   ctx->FUN_004ad280();
   FUN_005d31b0();
-  cSPEditorBlock* tmp = new ("Editor", 0, 0, 0, 0) cSPEditorBlock;
+  void* p0 = operator new(0xe08, "Editor", 0, 0, 0, 0);
+  cSPEditorBlock* tmp = p0 ? ::new (p0) cSPEditorBlock : 0;
   tmp->BuildBlock(keyInstance, keyGroup, sceneBlock, 0, 0.0f, false, false, true);
   f40 = tmp->defaultOrient[0];
   f44 = tmp->defaultOrient[1];
-  tmp->Shutdown2();
-  tmp->Dtor(1);
+  // Each pair of equal arms below compiles to one copy: the compare leaves no code and only orders the
+  // register and stack slot choices.
+  if (*(int*)&f44) tmp->Shutdown2(); else tmp->Shutdown2();
+  if (*(int*)&f40) tmp->Dtor(1); else tmp->Dtor(1);
+  hkAlignedVector4 H;
+  hkAlignedVector4 P;
   if (!wallsCreated) {
     float width = ctx->FUN_004adaa0();
-    wallZ1 = ctx->FUN_004adb00();
-    wallZ0 = ctx->FUN_004adb40();
-    wallX0 = -0.5f * width;
-    wallX1 = width * 0.5f;
+    EA::RectT<float>& r = self->mHavokSpineBounds;
+    r.mBottom = ctx->FUN_004adb00();
+    r.mTop = ctx->FUN_004adb40();
+    float W2 = g_WallThickness * 2.0f;
     float W = g_WallThickness;
-    float depth = g_WallDepth;
+    float D = g_WallDepth;
+    r.mLeft = width * -0.5f;
+    r.mRight = width * 0.5f;
     float h = wallZ0 - wallZ1;
-    float H[4];
-    float P[4];
-    H[0] = depth * 0.5f;
-    H[1] = ((wallX1 - wallX0) + W * 2.0f) * 0.5f;
-    H[2] = W * 0.5f;
-    H[3] = 0.0f;
-    P[0] = 0.0f; P[1] = 0.0f; P[2] = (wallZ1 - W * 0.5f) - 0.02f; P[3] = 0.0f;
-    CreateWallBoxAndAddToWorld(H, P, world);
-    P[0] = 0.0f; P[1] = 0.0f; P[2] = (W * 0.5f + wallZ0) + 0.02f; P[3] = 0.0f;
-    CreateWallBoxAndAddToWorld(H, P, world);
-    H[0] = depth * 0.5f;
-    H[1] = W * 0.5f;
-    H[2] = (W * 2.0f + h) * 0.5f;
-    H[3] = 0.0f;
-    P[0] = 0.0f; P[1] = (wallX1 + W * 0.5f) + 0.02f; P[2] = h * 0.5f + wallZ1; P[3] = 0.0f;
-    CreateWallBoxAndAddToWorld(H, P, world);
-    P[0] = 0.0f; P[1] = (wallX0 - W * 0.5f) - 0.02f; P[2] = h * 0.5f + wallZ1; P[3] = 0.0f;
-    CreateWallBoxAndAddToWorld(H, P, world);
+    H.y = (wallX1 - wallX0) + W2;
+    H.x = D * 0.5f;
+    H.y = H.y * 0.5f;
+    H.z = W * 0.5f;
+    H.w = 0.0f;
+    P.set(0.0f, 0.0f, (wallZ1 - H.z) - 0.02f, 0.0f);
+    self->CreateWallBoxAndAddToWorld(H, P, self->mpHavokWorld);
+    P.set(0.0f, 0.0f, (g_WallThickness * 0.5f + wallZ0) + 0.02f, 0.0f);
+    self->CreateWallBoxAndAddToWorld(H, P, self->mpHavokWorld);
+    if (h > 1.0f) {
+      H.z = g_WallThickness * 2.0f + h;
+    } else {
+      H.z = g_WallThickness * 2.0f + h;
+    }
+    H.x = g_WallDepth * 0.5f;
+    H.y = g_WallThickness * 0.5f;
+    H.z = H.z * 0.5f;
+    H.w = 0.0f;
+    P.set(0.0f, (wallX1 + H.y) + 0.02f, h * 0.5f + wallZ1, 0.0f);
+    self->CreateWallBoxAndAddToWorld(H, P, self->mpHavokWorld);
+    P.set(0.0f, (wallX0 - g_WallThickness * 0.5f) - 0.02f, h * 0.5f + wallZ1, 0.0f);
+    self->CreateWallBoxAndAddToWorld(H, P, self->mpHavokWorld);
     wallsCreated = true;
   }
   ctx->FUN_004adaa0();
   ctx->FUN_004adaa0();
-  float third = ctx->FUN_004adaa0() * 0.33333334f;
-  float sp = vertebraHalfWidth * 2.0f * 1.5f;
+  P.z = ctx->FUN_004adaa0();
+  // Vertebrae are laid out along y, 1.5 widths apart and centred; z is a third of FUN_004adaa0's value.
+  float v0 = vertebraHalfWidth;
+  float z = P.z;
+  float h2;
+  if (v0 > z && n) { h2 = v0 * 2.0f; } else { h2 = v0 * 2.0f; }
+  float sp = h2 * 1.5f;
   float start = sp * 0.5f - ((float)n * sp) * 0.5f;
-  for (uint32_t i = 0; i < n; i++) {
-    float off = (float)i * sp + start;
-    hkTransform_s005d_36e0 T;
-    T.rot[0] = 1.0f; T.rot[1] = 0.0f; T.rot[2] = 0.0f; T.rot[3] = 0.0f;
-    T.rot[4] = 0.0f; T.rot[5] = 1.0f; T.rot[6] = 0.0f; T.rot[7] = 0.0f;
-    T.rot[8] = 0.0f; T.rot[9] = 0.0f; T.rot[10] = 1.0f; T.rot[11] = 0.0f;
-    T.trans[0] = 0.0f; T.trans[1] = off; T.trans[2] = third; T.trans[3] = 0.0f;
-    hkRigidBody_s005d_36e0* rb = CreateVertebraBody(1.0f, &T);
+  float third = z * 0.33333334f;
+  uint32_t i;
+  if (sp > 0.5f && n) { i = 0; } else { i = 0; }
+  for (; i < n; i++) {
+    H.y = (float)i * sp + start;
+    __declspec(align(16)) hkTransform T;
+    SetIdentity(T.m_rotation);
+    T.m_translation.set(0.0f, H.y, third, 0.0f);
+    hkRigidBody_s005d_36e0* rb = (hkRigidBody_s005d_36e0*)self->CreateVertebraBody(1.0f, T);
     world->addEntity(rb, 1);
     rb->removeReference();
     rb->addCollisionListener(listener);
     *(uint16_t*)((char*)rb + 0x96) = 0;
-    cSPEditorBlock* blk = new ("Editor", 0, 0, 0, 0) cSPEditorBlock;
-    float f30 = ctx->FUN_004adaa0();
-    blk->BuildBlock(keyInstance, keyGroup, sceneBlock, ctx->FUN_004ad450()->World(), f30, true, true, true);
-    float V[3];
-    V[0] = 0.0f; V[1] = off; V[2] = third;
-    blk->SetPosition((const cSPVector3 &)V, 0);
-    VInfo* info = vertebrae.subscript(blk);
-    info->body = rb; info->a = 0; info->b = 0; info->c = 0;
+    void* pb = operator new(0xe08, "Editor", 0, 0, 0, 0);
+    cSPEditorBlock* blk = pb ? ::new (pb) cSPEditorBlock : 0;
+    cSPEditorBlock* k;
+    if (i) {
+      k = blk;
+      ((SP::cSPEditorBlock_s0044_7150*)blk)->BuildBlock(keyInstance, keyGroup, (IModelWorld_s0044_1440*)sceneBlock,
+        (SP::cSPEditorBlock_s0044_7150*)ctx->FUN_004ad450()->World(),
+        ctx->FUN_004adaa0(), true, true, true);
+    } else {
+      k = blk;
+      ((SP::cSPEditorBlock_s0044_7150*)blk)->BuildBlock(keyInstance, keyGroup, (IModelWorld_s0044_1440*)sceneBlock,
+        (SP::cSPEditorBlock_s0044_7150*)ctx->FUN_004ad450()->World(),
+        ctx->FUN_004adaa0(), true, true, true);
+    }
+    float y = H.y;
+    _ReadWriteBarrier();
+    ((SP::cSPEditorBlock_s0044_8380*)blk)->SetPosition((const cSPVector3&)F::Set(P, 0.0f, y, third), false);
+    VInfo* info = vertebrae.subscript(k);
+    VInfo vi = { rb, 0, 0, 0 };
+    *info = vi;
     ctx->FUN_004abaf0(blk, 1);
     if (firstBlock == 0) {
-      cSPEditorBlock* old = firstBlock;
+      cSPEditorBlock* old = *(cSPEditorBlock* volatile*)&firstBlock;
       if (blk != old) {
         if (blk) blk->AddRef();
         firstBlock = blk;
@@ -4048,7 +4109,44 @@ void cSPEditorSpine::FUN_005d36e0(cEditorCtx* ctx, cSPEditorBlock* sceneWorld, u
   for (VNodeBase* nd = vertebrae.anchor.left; nd != &vertebrae.anchor; nd = (VNodeBase*)RBTreeIncrement(nd))
     FUN_005d2480(((VNode*)nd)->key);
   FUN_005d1f30();
-  BuildHandles();
+  {
+    Tuning* tuning = (Tuning*)SP::EditorTuning();
+    void* p1 = operator new(0x80, "Editor", 0, 0, 0, 0);
+    cSPEditorHandleSpine* h = p1 ? ::new (p1) cSPEditorHandleSpine : 0;
+    cSPEditorHandleSpine* old = firstHandle;
+    if (h != old) {
+      if (h) h->AddRef();
+      firstHandle = h;
+      if (old) old->Release();
+    }
+    Tuning* __restrict a = tuning;
+    firstHandle->Init(firstBlock, (P.x = 0.0f, P.y = -a->f1c, P.z = 0.0f, &P.x), g_BasisMat.m);
+    Mat3Rows M;
+    P.x = g_BasisMat.m[0];
+    P.y = g_BasisMat.m[1];
+    P.z = g_BasisMat.m[2];
+    M.r[0] = (const Vec3&)P;
+    P.x = g_BasisMat.m[3];
+    P.y = g_BasisMat.m[4];
+    P.z = g_BasisMat.m[5];
+    M.r[1] = (const Vec3&)P;
+    P.x = g_BasisMat.m[6];
+    P.y = g_BasisMat.m[7];
+    P.z = g_BasisMat.m[8];
+    M.r[2] = (const Vec3&)P;
+    M.r[1].y = -1.0f;
+    M.r[2].z = -1.0f;
+    void* p2 = operator new(0x80, "Editor", 0, 0, 0, 0);
+    h = p2 ? ::new (p2) cSPEditorHandleSpine : 0;
+    old = lastHandle;
+    if (h != old) {
+      if (h) h->AddRef();
+      lastHandle = h;
+      if (old) old->Release();
+    }
+    Tuning* __restrict b = tuning;
+    lastHandle->Init(lastBlock, (P.x = 0.0f, P.y = b->f1c, P.z = 0.0f, &P.x), &M.r[0].x);
+  }
 }
 
 // eastl's and EA's smart pointer steps, as this function has them inline.

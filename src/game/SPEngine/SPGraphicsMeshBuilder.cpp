@@ -48,7 +48,7 @@ struct BoneVector {  // defined in SPCreatureAnim/creature_mesh_spore.cpp
     Bone* erase(Bone*, Bone*);  // 0x009c69f0
 };
 struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    __declspec(noalias) void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
 };
 struct Elem50;
 Elem50* copyFwd50(Elem50*, Elem50*, Elem50*);  // 0x00717ad0
@@ -112,7 +112,7 @@ struct spvec {
     void clear() { erase(mpBegin, mpEnd); }
     void erase(T* first, T* last);
     void resize(uint32_t n);
-    void DoInsertValue(T* position, const T& value);
+    __declspec(noalias) void DoInsertValue(T* position, const T& value);
     void push_back(const T& value)
     {
         if (mpEnd < mpCapacity) {
@@ -702,138 +702,129 @@ MeshBuilder_00715bb0::~MeshBuilder_00715bb0()
 // @ 0x00719e10
 void cMeshBuilder_s0071_9e10::EndPrimitive()
 {
-    unsigned mask = (mPrim[0].mpBegin != mPrim[0].mpEnd);
-    SetBit(mask, 2, mPrim[1].mpBegin != mPrim[1].mpEnd);
-    SetBit(mask, 4, mPrim[2].mpBegin != mPrim[2].mpEnd);
-    SetBit(mask, 8, mPrim[3].mpBegin != mPrim[3].mpEnd);
-    SetBit(mask, 0x10, mPrim[4].mpBegin != mPrim[4].mpEnd);
-    SetBit(mask, 0x20, mPrim[5].mpBegin != mPrim[5].mpEnd);
-    SetBit(mask, 0x40, mPrim[6].mpBegin != mPrim[6].mpEnd);
-    SetBit(mask, 0x80, mPrim[7].mpBegin != mPrim[7].mpEnd);
+    // which of the eight attribute streams the primitive carries (a bitset of 11 flags, one word)
+    struct StreamMask {
+        uint32_t w;
+        __forceinline bool test(uint32_t k, uint32_t base) const { if (k + base < 11) return (w & (1u << (k + base))) != 0; return false; }
+        __forceinline bool test(uint32_t i) const { if (i < 11) return (w & (1u << i)) != 0; return false; }
+        __forceinline void set(uint32_t i, bool on) { if (on) w |= 1u << i; else w &= ~(1u << i); }
+    };
+    struct Ops {
+        static __forceinline void PushBack(spvec<Batch>& v, const Batch& value)
+        {
+            if (v.mpEnd < v.mpCapacity) {
+                Batch* p = v.mpEnd++;
+                if (p)
+                    *p = value;
+            } else {
+                v.DoInsertValue(v.mpEnd, value);
+            }
+        }
+        // never-read locals: they compile to nothing and only number the compiler's symbols, which decides the
+        // operand order of the section address sums
+        static __forceinline void Unused8() { int a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0; }
+        static __forceinline void Unused40() { Unused8(); Unused8(); Unused8(); Unused8(); Unused8(); }
+        static __forceinline void Unused() { Unused40(); Unused40(); Unused40(); Unused40(); }
+        static __forceinline int Count(const UVec& v) { return (int)(v.mpEnd - v.mpBegin); }
+        static __forceinline bool Empty(const spvec<Batch>& v) { return v.mpBegin == v.mpEnd; }
+        static __forceinline Batch& Back(spvec<Batch>& v) { return *(v.mpEnd - 1); }
+        static __forceinline void Init(Batch& b, int type, uint32_t section, int start, int end, int extra)
+        {
+            b.mStart = start;
+            b.mEnd = end;
+            b.mSection = section;
+            b.mExtra = extra;
+            b.mType = type;
+        }
+    };
+    StreamMask mask;
+    mask.w = mPrim[0].mpBegin != mPrim[0].mpEnd;
+    mask.set(1, mPrim[1].mpBegin != mPrim[1].mpEnd);
+    mask.set(2, mPrim[2].mpBegin != mPrim[2].mpEnd);
+    mask.set(3, mPrim[3].mpBegin != mPrim[3].mpEnd);
+    mask.set(4, mPrim[4].mpBegin != mPrim[4].mpEnd);
+    mask.set(5, mPrim[5].mpBegin != mPrim[5].mpEnd);
+    mask.set(6, mPrim[6].mpBegin != mPrim[6].mpEnd);
+    mask.set(7, mPrim[7].mpBegin != mPrim[7].mpEnd);
 
     // find (or create) the section for this attribute mask, searching from the mesh's first section
     uint32_t secIdx = (uint32_t)m164;
-    if (secIdx < (uint32_t)(mSections.v.mpEnd - mSections.v.mpBegin)) {
-        T140_s0071_9e10* s = mSections.v.mpBegin + secIdx;
-        do {
-            if (s->mMask == mask)
-                break;
-            ++secIdx;
-            ++s;
-        } while (secIdx < (uint32_t)(mSections.v.mpEnd - mSections.v.mpBegin));
+    for (; secIdx < (uint32_t)mSections.v.size(); ++secIdx) {
+        if (mSections.v.mpBegin[secIdx].mMask == mask.w)
+            break;
     }
-    int zero = 0;
-    if (secIdx == (uint32_t)(mSections.v.mpEnd - mSections.v.mpBegin)) {
+    if (secIdx == (uint32_t)mSections.v.size()) {
         mSections.v.resize(secIdx + 1);
-        mSections.v.mpBegin[secIdx].mMask = mask;
-        mSections.v.mpBegin[secIdx].mCount = zero;
+        mSections.v.mpBegin[secIdx].mMask = mask.w;
+        mSections.v.mpBegin[secIdx].mCount = 0;
     }
-    uint32_t secOffset = secIdx * 0xd0;
-    T140_s0071_9e10* sec = mSections.v.mpBegin + secIdx;
+    T140_s0071_9e10& sec = mSections.v.mpBegin[secIdx];
 
     // append the indices of every vertex of the primitive to the section's attribute streams
-    uint32_t vi = zero;
-    if ((uint32_t)(mPrim[0].mpEnd - mPrim[0].mpBegin) != 0) {
-        do {
-            if (IsSingle(mPrim[0])) {
-                uint32_t v = m168 + mPrim[0].mpBegin[0];
-                sec->mAttr[0].push_back(v);
-            } else if (mask & 1) {
-                uint32_t v = mPrim[0].mpBegin[vi] + m168;
-                sec->mAttr[0].push_back(v);
+    for (uint32_t vi = 0; vi < (uint32_t)(mPrim[0].mpEnd - mPrim[0].mpBegin); ++vi) {
+        if (IsSingle(mPrim[0])) {
+            sec.mAttr[0].push_back(m168 + mPrim[0].mpBegin[0]);
+        } else if (mask.test(0)) {
+            sec.mAttr[0].push_back(mPrim[0].mpBegin[vi] + m168);
+        }
+        if (IsSingle(mPrim[1])) {
+            sec.mAttr[1].push_back(m16c + mPrim[1].mpBegin[0]);
+        } else if (mask.test(1)) {
+            sec.mAttr[1].push_back(mPrim[1].mpBegin[vi] + m16c);
+        }
+        for (int k = 0; k < 4; ++k) {
+            const UVec& src = mPrim[2 + k];
+            if (IsSingle(src)) {
+                sec.mAttr[2 + k].push_back((&m170)[k] + src.mpBegin[0]);
+            } else if (mask.test(k, 2)) {
+                sec.mAttr[2 + k].push_back(src.mpBegin[vi] + (&m170)[k]);
             }
-            if (IsSingle(mPrim[1])) {
-                uint32_t v = m16c + mPrim[1].mpBegin[0];
-                sec->mAttr[1].push_back(v);
-            } else if ((mask >> 1) & 1) {
-                uint32_t v = mPrim[1].mpBegin[vi] + m16c;
-                sec->mAttr[1].push_back(v);
+        }
+        for (int k = 0; k < 2; ++k) {
+            const UVec& src = mPrim[6 + k];
+            if (IsSingle(src)) {
+                sec.mAttr[6 + k].push_back((&m180)[k] + src.mpBegin[0]);
+            } else if (mask.test(k, 6)) {
+                sec.mAttr[6 + k].push_back(src.mpBegin[vi] + (&m180)[k]);
             }
-            int* texBase = &m170;
-            for (int k = 0; k < 4; ++k) {
-                const UVec& src = mPrim[2 + k];
-                uint32_t v;
-                if (IsSingle(src))
-                    v = texBase[k] + src.mpBegin[0];
-                else if (TestBit11(mask, k + 2))
-                    v = src.mpBegin[vi] + texBase[k];
-                else
-                    continue;
-                sec->mAttr[2 + k].push_back(v);
-            }
-            int* colBase = &m180;
-            for (int k = 0; k < 2; ++k) {
-                const UVec& src = mPrim[6 + k];
-                uint32_t v;
-                if (IsSingle(src))
-                    v = colBase[k] + src.mpBegin[0];
-                else if (TestBit11(mask, k + 6))
-                    v = src.mpBegin[vi] + colBase[k];
-                else
-                    continue;
-                sec->mAttr[6 + k].push_back(v);
-            }
-            ++vi;
-        } while (vi < (uint32_t)(mPrim[0].mpEnd - mPrim[0].mpBegin));
+        }
     }
 
     // vertices of the primitive are numbered from the section's previous vertex count
-    uint32_t first = (uint32_t)sec->mCount;
-    sec->mCount = (int)(sec->mAttr[0].mpEnd - sec->mAttr[0].mpBegin);
+    uint32_t first = (uint32_t)sec.mCount;
+    sec.mCount = (int)(sec.mAttr[0].mpEnd - sec.mAttr[0].mpBegin);
 
     if (mPrimType == 9) {
         // polygon: triangulate as a fan
-        uint32_t cur = (uint32_t)m160;
-        if (secIdx != cur || m158 != m15c || mV2.v.mpEnd[-1].mType != 4) {
-            if ((int)cur >= 0)
-                mV2.v.mpEnd[-1].mEnd = (int)(mSections.v.mpBegin[cur].mIndices.mpEnd - mSections.v.mpBegin[cur].mIndices.mpBegin);
+        if (secIdx != (uint32_t)m160 || m158 != m15c || Ops::Back(mV2.v).mType != 4) {
+            if (m160 >= 0)
+                Ops::Back(mV2.v).mEnd = Ops::Count(mSections.v.mpBegin[m160].mIndices);
             Batch nb;
-            nb.mType = 4;
-            nb.mSection = secIdx;
-            nb.mStart = (int)(mSections.v.mpBegin[secIdx].mIndices.mpEnd - mSections.v.mpBegin[secIdx].mIndices.mpBegin);
-            nb.mEnd = -1;
-            nb.mExtra = m158;
-            mV2.v.push_back(nb);
+            Ops::Init(nb, 4, secIdx, Ops::Count(mSections.v.mpBegin[secIdx].mIndices), -1, m158);
+            Ops::PushBack(mV2.v, nb);
         }
+        uint32_t centre = first;
         uint32_t prev = first + 1;
-        uint32_t next = first + 2;
-        uint32_t k = 2;
-        uint32_t n = (uint32_t)(mPrim[0].mpEnd - mPrim[0].mpBegin);
-        if (n > 2) {
-            do {
-                uint32_t a = first;
-                uint32_t b = prev;
-                uint32_t c = next;
-                sec->mIndices.push_back(a);
-                sec->mIndices.push_back(b);
-                sec->mIndices.push_back(c);
-                ++k;
-                ++next;
-                prev = c;
-            } while (k < (uint32_t)(mPrim[0].mpEnd - mPrim[0].mpBegin));
+        for (uint32_t k = 2; k < (uint32_t)(mPrim[0].mpEnd - mPrim[0].mpBegin); ++k) {
+            uint32_t next = first + k;
+            sec.mIndices.push_back(centre);
+            sec.mIndices.push_back(prev);
+            sec.mIndices.push_back(next);
+            prev = next;
         }
     } else {
-        if (mV2.v.mpBegin == mV2.v.mpEnd || mV2.v.mpEnd[-1].mType != 4 || mPrimType != 4
+        if (Ops::Empty(mV2.v) || Ops::Back(mV2.v).mType != 4 || mPrimType != 4
             || secIdx != (uint32_t)m160 || m158 != m15c) {
             if (m160 >= 0)
-                mV2.v.mpEnd[-1].mEnd = (int)(mSections.v.mpBegin[m160].mIndices.mpEnd - mSections.v.mpBegin[m160].mIndices.mpBegin);
+                Ops::Back(mV2.v).mEnd = Ops::Count(mSections.v.mpBegin[m160].mIndices);
             Batch nb;
-            nb.mType = mPrimType;
-            nb.mSection = secIdx;
-            nb.mStart = (int)(mSections.v.mpBegin[secIdx].mIndices.mpEnd - mSections.v.mpBegin[secIdx].mIndices.mpBegin);
-            nb.mEnd = -1;
-            nb.mExtra = m158;
-            mV2.v.push_back(nb);
+            Ops::Init(nb, mPrimType, secIdx, Ops::Count(mSections.v.mpBegin[secIdx].mIndices), -1, m158);
+            Ops::PushBack(mV2.v, nb);
         }
         int n = (int)(mPrim[0].mpEnd - mPrim[0].mpBegin);
-        uint32_t idx = first;
-        if (n > 0) {
-            do {
-                uint32_t v = idx;
-                sec->mIndices.push_back(v);
-                ++idx;
-                --n;
-            } while (n != 0);
+        for (int i = 0; i < n; ++i) {
+            uint32_t idx = first + i;
+            sec.mIndices.push_back(idx);
         }
     }
 
@@ -846,6 +837,7 @@ void cMeshBuilder_s0071_9e10::EndPrimitive()
     m15c = m158;
     m160 = (int)secIdx;
     mPrimType = 0;
+    Ops::Unused();
 }
 
 template <typename T>

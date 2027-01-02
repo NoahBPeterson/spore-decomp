@@ -2,7 +2,15 @@
 // Module "Spore" (VS2008 SP1). /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.
 // All functions here are free (__cdecl) functions.
 
+#define RW_MATH_CONSTRUCTORS    // the vector constructors of the original (rw/math/fpu/VectorTemplates.h)
+#include "game/types.h"
 #include "types.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
+#include "SP/cObjectPool.h"
+#include "SPEngine/RefPtr.h"
+#include "cSPTransform.h"
 
 // vtable slot fetch: obj is an object whose first dword is the vtable pointer.
 static inline void* VFN(void* obj, int off) { return *(void**)(*(unsigned int*)obj + off); }
@@ -208,103 +216,200 @@ void SP_sUpdatePoisonReleaseEffect(unsigned int param_1, int* param_2, unsigned 
     }
 }
 
+namespace rw { namespace math { namespace fpu {
+// 0x0041cb40, defined in SPGonzago/SPBlobShadow.cpp: only writes this matrix, which retail's callers rely on.
+template <> inline Matrix33Template<float, 0>& Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m)
+{
+    xAxis = Vector3Template<float, 0>(m.xAxis);
+    yAxis = Vector3Template<float, 0>(m.yAxis);
+    zAxis = Vector3Template<float, 0>(m.zAxis);
+    return *this;
+}
+} } }
+// Retail's copies of these dev-only members; the copy constructor is also at 0x0040ce80.
+inline EA::Swarm::cTransform::cTransform() {}
+inline EA::Swarm::cTransform::cTransform(const EA::Swarm::cTransform& other)
+    : mFlags(other.mFlags), mModificationCount(other.mModificationCount), mTranslation(other.mTranslation),
+      mScale(other.mScale)
+{
+    mRotation.Assign(other.mRotation);
+}
+inline EA::Swarm::cTransform& EA::Swarm::cTransform::operator=(const EA::Swarm::cTransform& other)
+{
+    mFlags = other.mFlags;
+    mModificationCount = other.mModificationCount;
+    mTranslation.x = other.mTranslation.x;
+    mTranslation.y = other.mTranslation.y;
+    mTranslation.z = other.mTranslation.z;
+    mScale = other.mScale;
+    mRotation.Assign(other.mRotation);
+    return *this;
+}
+inline void EA::Swarm::cTransform::SetScale(float scale)
+{
+    mScale = scale;
+    ++mModificationCount;
+}
+namespace EA { namespace Hash { unsigned int FNV1_String8(const char* str, unsigned int hash, int mode); } }   // 0x00932e80
+struct cXfInvert_s00a7_d770 { void Invert(); };      // 0x00a7d770, on a copied transform
+
+struct CellKey { int a, b, c; };
+int FUN_00e679e0(CellKey key);                       // 0x00e679e0  the parts of the cell's creature
+void __fastcall FUN_00e82130(int* it);               // 0x00e82130  drops a definition reference
+namespace SP {
+struct IEffectsT_s00628450;
+void* GlobalsGet(void* retainedHandle);              // 0x00e4ce40
+void __cdecl CreateEffectSafe(IEffectsT_s00628450* pEffects, unsigned effectId, int unused, int arg);   // 0x00628450
+
+// 0x00e63480: a visible copy of the function in SPGonzago/SPCellGame.cpp, which has its row.
+// Seeing that it keeps the part's address and not the target's decides the caller's stack slots and dead stores.
+__declspec(noinline) void sPartIntersectTarget(EA::Swarm::cIVisualEffect* target, const cSPTransform* partA,
+                                               const EA::Swarm::cTransform* partB)
+{
+    const EA::Swarm::cTransform& part = *(const EA::Swarm::cTransform*)partA;
+    EA::Swarm::cTransform inv(part);
+    ((cXfInvert_s00a7_d770*)&inv)->Invert();
+    EA::Swarm::cTransform t(*partB);
+    t.PostTransformBy(inv);
+    target->SetSourceTransform(t);
+    target->SetRigidTransform(part);
+}
+}
+
+extern "C" int gLvlTable1000[];                      // 0x01483e60
+extern "C" int gLvlTableA[];                         // 0x01483c14, stride 7 dwords
+extern "C" int gLvlTableB[];                         // 0x01483c34
+static inline int* SP_LevelEntry(int level)
+{
+    if (level == 1000)
+        return gLvlTable1000;
+    int i = 0;
+    if (level >= 0)
+    {
+        int* p = gLvlTableB;
+        do { p += 7; ++i; } while (level >= *p);
+    }
+    return &gLvlTableA[i * 7];
+}
+// SP::sGetSourceLevel (0x00e4ee60) is a static of the original translation unit: its callers pass only the level, in
+// EDX. A static copy gets that private convention (docs/codegen.md 6.3).
+static __declspec(noinline) int __fastcall SP_sGetSourceLevel(int, int level) { return *SP_LevelEntry(level); }   // 0x00e4ee60
+
+typedef EA::AutoRefCount<EA::Swarm::cIVisualEffect> VisualEffectRef;
+// What 0x00e6c330 reads of SP::cCellGame and SP::cCellGFX.
+struct cCellGameView_s00e6_c330
+{
+    char pad0000[0x1c];
+    cObjectPool cells;                               // +0x1c
+    char pad0038[0x411c - 0x38];
+    unsigned int playerCell;                         // +0x411c
+    char pad4120[0x5190 - 0x4120];
+    struct Data { char pad[0x1c]; int level; }* data;        // +0x5190
+};
+struct cCellGfxView_s00e6_c330
+{
+    char pad0000[0x164];
+    VisualEffectRef effect;                          // +0x164    the cell hero's decorations
+    char pad0168[0x161c8 - 0x168];
+    SP::IEffectsT_s00628450* effectsWorld;           // +0x161c8
+    char pad161cc[0x16258 - 0x161cc];
+    int effectLevel;                                 // +0x16258  the level the effect was made for
+};
+#define CELL_GAME ((cCellGameView_s00e6_c330*)g_CellGame)
+#define CELL_GFX ((cCellGfxView_s00e6_c330*)g_CellGfx)
+
 // @ 0x00e6c330
 void FUN_00e6c330(void)
 {
-    int iVar2 = ((SP_cCellGameGrid*)(g_CellGame + 0x1c))->FUN_00b721d0(*(unsigned int*)(g_CellGame + 0x411c));
-    if (iVar2 == 0)
+    const unsigned int playerId = CELL_GAME->playerCell;
+    cObjectPool* __restrict cells = &CELL_GAME->cells;
+    const char* cell = (const char*)cells->Get(playerId);
+    if (cell == 0)
         return;
 
     if ((DAT_016b44c8 & 1) == 0)
     {
         DAT_016b44c8 |= 1;
-        DAT_016b44a0 = FUN_00932e80("cell_hero_L1_decorations", 0x811c9dc5u, 1);
-        DAT_016b44a4 = FUN_00932e80("cell_hero_L2_decorations", 0x811c9dc5u, 1);
-        DAT_016b44a8 = FUN_00932e80("cell_hero_L4_decorations", 0x811c9dc5u, 1);
-        DAT_016b44ac = FUN_00932e80("cell_hero_L10_decorations", 0x811c9dc5u, 1);
-        DAT_016b44b0 = FUN_00932e80("cell_hero_L20_decorations", 0x811c9dc5u, 1);
-        DAT_016b44b4 = FUN_00932e80("cell_hero_L40_decorations", 0x811c9dc5u, 1);
-        DAT_016b44b8 = FUN_00932e80("cell_hero_L100_decorations", 0x811c9dc5u, 1);
-        DAT_016b44bc = FUN_00932e80("cell_hero_L200_decorations", 0x811c9dc5u, 1);
-        DAT_016b44c0 = FUN_00932e80("cell_hero_L400_decorations", 0x811c9dc5u, 1);
-        DAT_016b44c4 = FUN_00932e80("cell_hero_L400_decorations", 0x811c9dc5u, 1);
+        DAT_016b44a0 = EA::Hash::FNV1_String8("cell_hero_L1_decorations", 0x811c9dc5u, 1);
+        DAT_016b44a4 = EA::Hash::FNV1_String8("cell_hero_L2_decorations", 0x811c9dc5u, 1);
+        DAT_016b44a8 = EA::Hash::FNV1_String8("cell_hero_L4_decorations", 0x811c9dc5u, 1);
+        DAT_016b44ac = EA::Hash::FNV1_String8("cell_hero_L10_decorations", 0x811c9dc5u, 1);
+        DAT_016b44b0 = EA::Hash::FNV1_String8("cell_hero_L20_decorations", 0x811c9dc5u, 1);
+        DAT_016b44b4 = EA::Hash::FNV1_String8("cell_hero_L40_decorations", 0x811c9dc5u, 1);
+        DAT_016b44b8 = EA::Hash::FNV1_String8("cell_hero_L100_decorations", 0x811c9dc5u, 1);
+        DAT_016b44bc = EA::Hash::FNV1_String8("cell_hero_L200_decorations", 0x811c9dc5u, 1);
+        DAT_016b44c0 = EA::Hash::FNV1_String8("cell_hero_L400_decorations", 0x811c9dc5u, 1);
+        DAT_016b44c4 = EA::Hash::FNV1_String8("cell_hero_L400_decorations", 0x811c9dc5u, 1);
     }
     if ((DAT_016b44c8 & 2) == 0)
     {
         DAT_016b44c8 |= 2;
-        DAT_016b449c = FUN_00932e80("cell_hero_NoEyes", 0x811c9dc5u, 1);
+        DAT_016b449c = EA::Hash::FNV1_String8("cell_hero_NoEyes", 0x811c9dc5u, 1);
     }
     if ((DAT_016b44c8 & 4) == 0)
     {
         DAT_016b44c8 |= 4;
-        DAT_016b4498 = FUN_00932e80("cell_hero_OnePairEyes", 0x811c9dc5u, 1);
+        DAT_016b4498 = EA::Hash::FNV1_String8("cell_hero_OnePairEyes", 0x811c9dc5u, 1);
     }
 
-    int iVar3 = FUN_00e4ee60(*(int*)(g_CellGame + 0x5190),
-                              *(int*)(*(int*)(g_CellGame + 0x5190) + 0x1c));
-    SP_cXfCopy s1;
-    SP_cXfCopy s2;
-
-    if (*(int*)(g_CellGfx + 0x16258) == iVar3 && *(int*)(g_CellGfx + 0x164) != 0)
+    typedef EA::Swarm::cIVisualEffect Effect;
+    const int level = SP_sGetSourceLevel(0, CELL_GAME->data->level);
+    EA::Swarm::cTransform target;
+    EA::Swarm::cTransform part;
+    if (CELL_GFX->effectLevel == level && CELL_GFX->effect.get() != 0)
     {
-        void* p = *(void**)(g_CellGfx + 0x164);
-        char cVar1 = ((char(__thiscall*)(void*))VFN(p, 0x10))(p);
-        if (cVar1 == 0)
-            ((void(__thiscall*)(void*, int))VFN(*(void**)(g_CellGfx + 0x164), 8))(*(void**)(g_CellGfx + 0x164), 0);
-        s1.copyFrom((void*)(iVar2 + 0xc0));
-        s1.f10 = 1.0f;
-        s1.f02 = s1.f02 + 1;
-        s2.copyFrom((void*)(iVar2 + 0x48));
+        if (!CELL_GFX->effect->IsRunning())
+            CELL_GFX->effect->Start(Effect::kSoftTransition);
+
+        // the running effect only moves: the part's place, and where the cell wants it
+        EA::Swarm::cTransform part(*(const EA::Swarm::cTransform*)(cell + 0xc0));
+        part.SetScale(1.0f);
+        target = *(const EA::Swarm::cTransform*)(cell + 0x48);
+        target.SetScale(1.0f);
+        SP::sPartIntersectTarget(CELL_GFX->effect.get(), (const cSPTransform*)&part, &target);
     }
     else
     {
-        *(int*)(g_CellGfx + 0x16258) = iVar3;
-        int iVar4 = FUN_00e679e0(*(unsigned int*)(iVar2 + 0xfc), *(unsigned int*)(iVar2 + 0x100),
-                                 *(unsigned int*)(iVar2 + 0x104));
-        FUN_00743b50();
-        unsigned char la[4];
-        int iVar5 = FUN_00e4ce40(la);
-        iVar5 = *(int*)(iVar5 + 0xe4);
-        FUN_00e82130();
-        unsigned int uVar7 = DAT_016b449c;
-        void* piVar6;
-        if (iVar5 == 0)
+        CELL_GFX->effectLevel = level;
+        const char* parts = (const char*)FUN_00e679e0(*(const CellKey*)(cell + 0xfc));
+        EngineRefPtr globals;
+        const int hasEyes = *(const int*)((const char*)SP::GlobalsGet(&globals) + 0xe4);
+        FUN_00e82130((int*)&globals);
+
+        unsigned int effectId;
+        Effect* old;
+        if (hasEyes == 0)
         {
-            if (*(int*)(iVar4 + 0x1230) != 0)
-                uVar7 = (&DAT_016b449c)[iVar3];
+            if (*(const int*)(parts + 0x1230) == 0)
+                effectId = DAT_016b449c;
+            else
+                effectId = (&DAT_016b44a0)[level - 1];
+            old = CELL_GFX->effect.get();
         }
         else
         {
-            if (*(int*)(iVar4 + 0x1230) != 0 && (uVar7 = DAT_016b4498, 2 < *(int*)(iVar4 + 0x1230)))
-                uVar7 = (&DAT_016b449c)[iVar3];
+            const int numEyes = *(const int*)(parts + 0x1230);
+            if (numEyes == 0)
+                effectId = DAT_016b449c;
+            else if (numEyes <= 2)
+                effectId = DAT_016b4498;
+            else
+                effectId = (&DAT_016b44a0)[level - 1];
+            // a volatile read: the two arms load the pointer on their own
+            old = (*(cCellGfxView_s00e6_c330* const volatile*)&g_CellGfx)->effect.mpObject;
         }
-        piVar6 = *(void**)(g_CellGfx + 0x164);
-        if (piVar6 != 0)
+        if (old != 0)
         {
-            ((void(__thiscall*)(void*, int))VFN(piVar6, 0xc))(piVar6, 1);
-            piVar6 = *(void**)(g_CellGfx + 0x164);
-            if (piVar6 != 0)
-            {
-                *(unsigned int*)(g_CellGfx + 0x164) = 0;
-                ((void(__thiscall*)(void*))VFN(piVar6, 4))(piVar6);
-            }
+            old->Stop(Effect::kHardTransition);
+            CELL_GFX->effect.Reset();
         }
-        piVar6 = *(void**)(g_CellGfx + 0x164);
-        unsigned int* puVar8 = (unsigned int*)(g_CellGfx + 0x164);
-        if (piVar6 != 0)
-        {
-            *puVar8 = 0;
-            ((void(__thiscall*)(void*))VFN(piVar6, 4))(piVar6);
-        }
-        FUN_00628450(*(unsigned int*)(g_CellGfx + 0x161c8), uVar7, 0, puVar8);
-        ((void(__thiscall*)(void*, int))VFN(*(void**)(g_CellGfx + 0x164), 8))(*(void**)(g_CellGfx + 0x164), 0);
+        SP::CreateEffectSafe(CELL_GFX->effectsWorld, effectId, 0, (int)CELL_GFX->effect.AsPPTypeParam());
+        CELL_GFX->effect->Start(Effect::kSoftTransition);
 
-        s1.copyFrom((void*)(iVar2 + 0xc0));
-        s1.f10 = 1.0f;
-        s1.f02 = s1.f02 + 1;
-        s2.copyFrom((void*)(iVar2 + 0x48));
+        part = *(const EA::Swarm::cTransform*)(cell + 0xc0);
+        part.SetScale(1.0f);
+        target = *(const EA::Swarm::cTransform*)(cell + 0x48);
+        target.SetScale(1.0f);
+        SP::sPartIntersectTarget(CELL_GFX->effect.get(), (const cSPTransform*)&part, &target);
     }
-    s2.f02 = s2.f02 + 1;
-    s2.f10 = 1.0f;
-    FUN_00e63480(*(unsigned int*)(g_CellGfx + 0x164), (unsigned int)&s1, &s2);
 }

@@ -976,8 +976,11 @@ struct cSPVector3 {
     float LengthSquared() const { return x * x + y * y + z * z; }
     cSPVector3 Normalized() const
     {
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
-        return cSPVector3(inv * x, y * inv, z * inv);
+        float lengthSquared = x * x + y * y + z * z + 1e-8f;
+        float length = sqrtf(lengthSquared);
+        float inv = 1.0f / length;
+        cSPVector3 v(x * inv, y * inv, z * inv);
+        return cSPVector3(v);
     }
     cSPVector3& operator+=(const cSPVector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
     cSPVector3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
@@ -1005,7 +1008,7 @@ template<class T, int N> struct FixedVector {
     int      mBufferHeader;
     T        mBuffer[N];
 
-    __forceinline FixedVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + N), mBufferHeader(0) {}
+    __forceinline FixedVector()  { mBufferHeader = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + N; }
     __forceinline ~FixedVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 
     __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
@@ -1165,6 +1168,37 @@ int __cdecl CompareSectionDistance(const void* a, const void* b);
 }
 namespace SP {
 static const int kNumSectionPositions = 6;
+// Takes N symbol numbers and emits no code: cl orders the operands of float sums and products by them.
+template<int N> struct SymbolNumbers_s00da_2360 {
+    static __forceinline void Reserve()
+    {
+        int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0;
+        int n8 = 0, n9 = 0, n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0;
+        int n16 = 0, n17 = 0, n18 = 0, n19 = 0, n20 = 0, n21 = 0, n22 = 0, n23 = 0;
+        int n24 = 0, n25 = 0, n26 = 0, n27 = 0, n28 = 0, n29 = 0, n30 = 0, n31 = 0;
+        int n32 = 0, n33 = 0, n34 = 0, n35 = 0, n36 = 0, n37 = 0, n38 = 0, n39 = 0;
+        int n40 = 0, n41 = 0, n42 = 0, n43 = 0, n44 = 0, n45 = 0, n46 = 0, n47 = 0;
+        int n48 = 0, n49 = 0, n50 = 0, n51 = 0, n52 = 0, n53 = 0, n54 = 0, n55 = 0;
+        int n56 = 0, n57 = 0, n58 = 0, n59 = 0, n60 = 0, n61 = 0, n62 = 0, n63 = 0;
+        SymbolNumbers_s00da_2360<N - 64>::Reserve();
+    }
+};
+template<> struct SymbolNumbers_s00da_2360<59> {
+    static __forceinline void Reserve()
+    {
+        int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0;
+        int n8 = 0, n9 = 0, n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0;
+        int n16 = 0, n17 = 0, n18 = 0, n19 = 0, n20 = 0, n21 = 0, n22 = 0, n23 = 0;
+        int n24 = 0, n25 = 0, n26 = 0, n27 = 0, n28 = 0, n29 = 0, n30 = 0, n31 = 0;
+        int n32 = 0, n33 = 0, n34 = 0, n35 = 0, n36 = 0, n37 = 0, n38 = 0, n39 = 0;
+        int n40 = 0, n41 = 0, n42 = 0, n43 = 0, n44 = 0, n45 = 0, n46 = 0, n47 = 0;
+        int n48 = 0, n49 = 0, n50 = 0, n51 = 0, n52 = 0, n53 = 0, n54 = 0, n55 = 0;
+        int n56 = 0, n57 = 0, n58 = 0;
+    }
+};
+template<> struct SymbolNumbers_s00da_2360<2> {
+    static __forceinline void Reserve() { int n0 = 0, n1 = 0; }
+};
 }
 // ---- items of slice s00da2360 end
 
@@ -4476,23 +4510,28 @@ void __cdecl FUN_00da06f0(int* pCreature)
 }
 
 // ---- items moved from slice s00da0780: creature obstacle-avoidance tick ----
-// Spatial object with its own vtable (the creature embeds one at +0xc0). Virtual calls are made through the
-// vtable by slot index (the original's call sequence is `mov eax,[ecx]; mov edx,[eax+N]; call edx`).
+// Spatial object with its own vtable (the creature embeds one at +0xc0).
 struct SpObj_s00da0780 {
-    void** vt;
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10();
+    virtual SP::cSPVector3* GetPosition();                 // +0x2c
+    virtual void* GetOrientation();                        // +0x30
+    virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20();
+    virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28();
+    virtual float GetRadius();                             // +0x74
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37();
+    virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45();
+    virtual void* QueryInterface(unsigned id);             // +0xb8
     char pad04[0x77 - 4];
     char mOnPlanet;                             // +0x77
-    Vec3* GetPosition() { return ((Vec3*(__thiscall*)(SpObj_s00da0780*))vt[11])(this); }               // +0x2c
-    void* GetOrientation() { return ((void*(__thiscall*)(SpObj_s00da0780*))vt[12])(this); }            // +0x30
-    float GetRadius() { return ((float(__thiscall*)(SpObj_s00da0780*))vt[29])(this); }                 // +0x74
-    void* QueryInterface(unsigned id) { return ((void*(__thiscall*)(SpObj_s00da0780*, unsigned))vt[46])(this, id); }  // +0xb8
+    bool IsA(unsigned id) { return QueryInterface(id) != 0; }
     bool IsNearGoal() { return ((CLocoObject*)this)->IsNearGoal(); }
 };
 
 // Obstacle record as read from the first query (position at +0x38, radius at +0x44).
 struct Obstacle_s00da0780 {
     char pad00[0x38];
-    Vec3 pos;
+    SP::cSPVector3 pos;
     float radius;
 };
 
@@ -4505,7 +4544,7 @@ template<class T> struct InlineVec16_s00da0780 {
     uint32_t allocPad[2];
     uint32_t cookie;
     T buf[16];
-    InlineVec16_s00da0780() { mpBegin = buf; mpEnd = buf; mpCapacity = buf + 16; cookie = 0; }
+    InlineVec16_s00da0780() { cookie = 0; mpBegin = buf; mpEnd = buf; mpCapacity = buf + 16; }
     ~InlineVec16_s00da0780()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
@@ -4523,172 +4562,166 @@ struct TickCreature_s00da0780 {
     SpObj_s00da0780 loco;                                 // +0xc0
     char pad01[0x330 - 0xc0 - sizeof(SpObj_s00da0780)];
     uint8_t flags330;
-    void MoveToPointAtSpeed(int mode, const Vec3* p, float speed, float f) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)mode, (Vec3f*)p, speed, f); }
 };
 
 struct Mat3_s00da0780 { float m[9]; };
 struct PlanetModelT_s00da0780 {
     float GetWaterHeight() { return ((SP::cPlanetModel*)this)->GetWaterHeight(); }
-    Vec3* ToSurface(Vec3* out, const Vec3* p);             // 0xb81630
-};
-struct ObjectQuery_s00da0780 {                             // FUN_00b3d3c0() result
-    void FUN_00b79c30(const Vec3* pos, InlineVec16_s00da0780<Obstacle_s00da0780*>* out, int mask, float radius, int a, int b) { ((SP::cObstacleManager*)this)->Query((ObstaclePoint*)pos, (PointerVec*)out, mask, radius, (char)a, (ObstaclePoint*)b); }
+    SP::cSPVector3* ToSurface(SP::cSPVector3* out, const SP::cSPVector3* p);  // 0xb81630
 };
 struct SpatialQuery_s00da0780 {                            // FUN_00b3d240() result
     void** vt;
-    void QueryObjects(const Vec3* pos, float radius, ObjVec16_s00da0780* out, int a, bool (__cdecl* filter)(void*), int b)   // slot 18 (+0x48)
+    void QueryObjects(const SP::cSPVector3* pos, float radius, ObjVec16_s00da0780* out, int a, bool (__cdecl* filter)(void*), int b)   // slot 18 (+0x48)
     {
-        ((void(__thiscall*)(SpatialQuery_s00da0780*, const Vec3*, float, ObjVec16_s00da0780*, int, bool (__cdecl*)(void*), int))vt[18])(this, pos, radius, out, a, filter, b);
+        ((void(__thiscall*)(SpatialQuery_s00da0780*, const SP::cSPVector3*, float, ObjVec16_s00da0780*, int, bool (__cdecl*)(void*), int))vt[18])(this, pos, radius, out, a, filter, b);
     }
 };
 
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&); }  // 0x0059c190
 extern float g_0169f378;                                    // 2*pi @ 0x0169f378
-extern Vec3 g_0169f37c;                                     // ring basis U @ 0x0169f37c
-extern Vec3 g_0169f388;                                     // ring basis V @ 0x0169f388
+extern SP::cSPVector3 g_0169f37c;                                     // ring basis U @ 0x0169f37c
+extern SP::cSPVector3 g_0169f388;                                     // ring basis V @ 0x0169f388
 
 struct State_s00da0780 {
+    TickCreature_s00da0780* Target() const { return target; }
+
     TickCreature_s00da0780* target;
     int pad04[4];
     int state;                                              // +0x14
 };
 
-// 1/|d| with a small bias; d lives in memory.
-static inline float InvLength_s00da0780(const Vec3& d)
-{
-    return 1.0f / (float)sqrt(d.x * d.x + d.z * d.z + d.y * d.y + 1e-8f);
-}
 template<class T> inline const T& min_s00da0780(const T& a, const T& b) { return (a < b) ? a : b; }
 
 // @ 0x00da0780
 bool __cdecl Tick_Avoid(TickCreature_s00da0780* c, void* a2, void* a3, void* a4, void* a5, State_s00da0780* st)
 {
-    if (!ExtinguishTarget((cSPCreatureBase*)st->target))
+
+    if (!ExtinguishTarget((cSPCreatureBase*)st->Target()))
         return false;
     switch (st->state) {
     case 0: {
-        SpObj_s00da0780* loco = &c->loco;
-        loco->GetPosition();
+        SP::cSPVector3 tmp;
+        SP::cSPVector3 p;
+        c->loco.GetPosition();
         const int kMaxSamples = 6;
-        float radA = loco->GetRadius();
-        float radB = loco->GetRadius() + 0.25f;
+        float radA = c->loco.GetRadius();
+        float radB = c->loco.GetRadius() + 0.25f;
         float ringRadius = radA + radB;
-        int n = SseFloorToInt(g_0169f378 / (2.0f * asinf(radB / ringRadius)));
+        float halfAngle = asinf(radB / ringRadius);       // half the angle one sample covers
+        int n = SseFloorToInt(g_0169f378 / (2.0f * halfAngle));
         int samples = min_s00da0780(n, kMaxSamples);
         float step = g_0169f378 / (float)samples;
 
         PlanetModelT_s00da0780* pm = (PlanetModelT_s00da0780*)SP::PlanetModel();
-        Vec3* pos = loco->GetPosition();
+        const SP::cSPVector3* pos = c->loco.GetPosition();
         Mat3_s00da0780 rot;
-        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rot, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)loco->GetOrientation());
+        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rot, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)c->loco.GetOrientation());
         float water = pm->GetWaterHeight();
         float water2 = water * water;
-        bool aboveWater = (pos->x * pos->x + pos->y * pos->y + pos->z * pos->z) > water2;
+        bool aboveWater = pos->LengthSquared() > water2;
 
         float queryRadius = 2.0f * radB + radA;
         InlineVec16_s00da0780<Obstacle_s00da0780*> obstacles;
-        ((ObjectQuery_s00da0780*)SP::ObstacleManager())->FUN_00b79c30(pos, &obstacles, 0x1f, queryRadius, 0, 0);
+        SP::ObstacleManager()->Query((ObstaclePoint*)pos, (PointerVec*)&obstacles, 0x1f, queryRadius, 0, 0);
         ObjVec16_s00da0780 objects;
         ((SpatialQuery_s00da0780*)SP::GameViewManager())->QueryObjects(pos, queryRadius, &objects, 0, (bool (__cdecl*)(void*))&Func_00d9a960, 1);
 
         // Direction away from the target.
-        Vec3* tp = st->target->loco.GetPosition();
-        Vec3 away;
-        {
-            Vec3 d;
-            d.x = pos->x - tp->x;
-            d.y = pos->y - tp->y;
-            d.z = pos->z - tp->z;
-            float inv = InvLength_s00da0780(d);
-            away.x = inv * d.x;
-            away.y = d.y * inv;
-            away.z = d.z * inv;
-        }
+        SP::cSPVector3 away = (*pos - *st->Target()->loco.GetPosition()).Normalized();
 
-        Vec3 bestFree = *pos;      // best clear point
-        Vec3 bestHit = *pos;       // best point that lands on an object with interface 0xce9f6639
+        SP::cSPVector3 bestFree = *pos;      // best clear point
         float freeScore = -1.0f;
+        SP::cSPVector3 bestHit = *pos;       // best point that lands on an object with interface 0xce9f6639
         float hitScore = -1.0f;
 
-        Vec3 ring[6];    // the original also fills this scratch array (never read)
+        SP::cSPVector3 ring[kMaxSamples];    // filled; only the current point is read back
         float ang = 0.0f;
         for (int i = 0; i < samples; ++i) {
             float s = sinf(ang);
             float co = cosf(ang);
-            Vec3 q;
-            q.x = (s * g_0169f37c.x + co * g_0169f388.x) * ringRadius;
-            q.y = (s * g_0169f37c.y + co * g_0169f388.y) * ringRadius;
-            q.z = (s * g_0169f37c.z + co * g_0169f388.z) * ringRadius;
-            ring[i] = q;
-            Vec3 p;
-            p.x = rot.m[0] * q.x + rot.m[3] * q.y + rot.m[6] * q.z + pos->x;
-            p.y = rot.m[1] * q.x + rot.m[4] * q.y + rot.m[7] * q.z + pos->y;
-            p.z = rot.m[2] * q.x + rot.m[5] * q.y + rot.m[8] * q.z + pos->z;
-            Vec3 S;
+            struct Local {
+                // d = a + b, stored after the three sums
+                static __forceinline void Sum(SP::cSPVector3& d, const SP::cSPVector3& a, const SP::cSPVector3& b)
+                {
+                    const float x = a.x + b.x;
+                    const float y = a.y + b.y;
+                    const float z = a.z + b.z;
+                    d.x = x;
+                    d.y = y;
+                    d.z = z;
+                }
+                static __forceinline float DistanceSquared(const SP::cSPVector3& a, const SP::cSPVector3& b)
+                {
+                    const float dx = a.x - b.x;
+                    const float dy = a.y - b.y;
+                    const float dz = a.z - b.z;
+                    return dx * dx + dy * dy + dz * dz;
+                }
+                static __forceinline float Sq(float r) { return r * r; }
+                static __forceinline void Assign(SP::cSPVector3& d, const SP::cSPVector3& v) { d.x = v.x; d.y = v.y; d.z = v.z; }
+                static __forceinline SP::cSPVector3 Add(const SP::cSPVector3& a, const SP::cSPVector3& b) { return SP::cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+                // Copies in the order y, z, x: that order gives the three values the original's registers
+                static __forceinline SP::cSPVector3 Copy(const SP::cSPVector3& q)
+                {
+                    SP::cSPVector3 v;
+                    v.y = q.y;
+                    v.z = q.z;
+                    v.x = q.x;
+                    return v;
+                }
+                static __forceinline SP::cSPVector3 Rotate(const Mat3_s00da0780& m, const SP::cSPVector3 v)
+                {
+                    return SP::cSPVector3(m.m[0] * v.x + m.m[3] * v.y + m.m[6] * v.z,
+                                          m.m[1] * v.x + m.m[4] * v.y + m.m[7] * v.z,
+                                          m.m[2] * v.x + m.m[5] * v.y + m.m[8] * v.z);
+                }
+            };
+            Local::Assign(ring[i], Local::Add(g_0169f37c * co, g_0169f388 * s) * ringRadius);
+            const SP::cSPVector3 r = Local::Rotate(rot, Local::Copy(ring[i]));
+            Local::Sum(p, r, *pos);
+            SP::cSPVector3 S;
             pm->ToSurface(&S, &p);
-            bool skip = (aboveWater && water2 > S.x * S.x + S.y * S.y + S.z * S.z);
-            if (!skip) {
-                for (Obstacle_s00da0780** it = obstacles.mpBegin; it != obstacles.mpEnd; ++it) {
-                    Obstacle_s00da0780* o = *it;
-                    float r = o->radius + radB;
-                    float ez = S.z - o->pos.z;
-                    float ey = S.y - o->pos.y;
-                    float ex = S.x - o->pos.x;
-                    if (r * r > (ez * ez + ey * ey) + ex * ex) {
-                        skip = true;
+            bool blocked = aboveWater && S.LengthSquared() < water2;
+            if (!blocked) {
+                for (Obstacle_s00da0780 **it = obstacles.mpBegin, **end = obstacles.mpEnd; it != end; ++it) {
+                    if (Local::DistanceSquared(S, (*it)->pos) < Local::Sq((*it)->radius + radB)) {
+                        blocked = true;
                         break;
                     }
                 }
             }
-            if (!skip) {
-                for (SpObj_s00da0780** it = objects.mpBegin; it != objects.mpEnd; ++it) {
+            if (!blocked) {
+                bool hitMarked = false;
+                for (SpObj_s00da0780 **it = objects.mpBegin, **end = objects.mpEnd; it != end; ++it) {
                     SpObj_s00da0780* o = *it;
                     if (o == &c->loco)
                         continue;
-                    float rad = o->GetRadius();
-                    Vec3 tmp;
-                    Vec3* op = o->GetPosition();
-                    if (o->mOnPlanet == 0)
-                        op = pm->ToSurface(&tmp, op);
-                    float ex = S.x - op->x;
-                    float ez = S.z - op->z;
-                    float ey = S.y - op->y;
-                    float rr2 = rad + radB;
-                    if (rr2 * rr2 > (ex * ex + ez * ez) + ey * ey) {
-                        if (o->QueryInterface(0xce9f6639)) {
-                            Vec3 d;
-                            d.x = S.x - pos->x;
-                            d.z = S.z - pos->z;
-                            d.y = S.y - pos->y;
-                            float inv = InvLength_s00da0780(d);
-                            float score = (inv * d.x) * away.x + (d.z * inv) * away.z + (d.y * inv) * away.y;
-                            if (score > hitScore) {
-                                hitScore = score;
-                                bestHit = S;
-                            }
-                        }
-                        skip = true;
+                    const float rad = o->GetRadius();
+                    if ((S - *(o->mOnPlanet ? o->GetPosition() : pm->ToSurface(&tmp, o->GetPosition()))).LengthSquared() < Local::Sq(rad + radB)) {
+                        blocked = true;
+                        hitMarked = o->IsA(0xce9f6639);
                         break;
                     }
                 }
-            }
-            if (!skip) {
-                Vec3 d;
-                d.x = S.x - pos->x;
-                d.z = S.z - pos->z;
-                d.y = S.y - pos->y;
-                float inv = InvLength_s00da0780(d);
-                float score = (inv * d.x) * away.x + (d.z * inv) * away.z + (d.y * inv) * away.y;
-                if (score > freeScore) {
-                    freeScore = score;
-                    bestFree = S;
+                if (!blocked) {
+                    const float score = Dot((S - *pos).Normalized(), away);
+                    if (score > freeScore) {
+                        freeScore = score;
+                        bestFree = S;
+                    }
+                } else if (hitMarked) {
+                    const float score = Dot((S - *pos).Normalized(), away);
+                    if (score > hitScore) {
+                        hitScore = score;
+                        bestHit = S;
+                    }
                 }
             }
             ang += step;
         }
-        if (bestFree.x == pos->x && bestFree.y == pos->y && bestFree.z == pos->z)
+        if (bestFree == *pos)
             bestFree = bestHit;
-        c->MoveToPointAtSpeed(2, &bestFree, 1.0f, 2.0f);
+        ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (Vec3f*)&bestFree, 1.0f, 2.0f);
         st->state = 1;
         return true;
     }
@@ -5313,11 +5346,22 @@ namespace SP {
 void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
 {
     cPlanetModel_s00da_2360* pPlanet = (cPlanetModel_s00da_2360*)SP::PlanetModel();
-    float skill = gBandSkill.GetSkill(*(int*)((char*)pBand->mpCommunity->GetLeader() + 0xb20)) + 1.0f;
+    float skill = gBandSkill.GetSkill(*(int*)((char*)pBand->mpCommunity->GetLeader() + 0xb20)) + kOne;
 
+    struct Local {
+        static __forceinline int SlotCount(const cActionCircle_s00da_2360* pCircle) { return pCircle->mSlotsEnd - pCircle->mSlotsBegin; }
+        static __forceinline void Set(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+        static __forceinline void Add(BandSection& section, cSPCreatureBase_s00da_2360* pCreature)
+        {
+            section.mMembers.push_back(pCreature);
+            const cSPVector3& position = pCreature->GetPosition();
+            Set(section.mCenter, section.mCenter.x + position.x, section.mCenter.y + position.y, section.mCenter.z + position.z);
+        }
+    };
     BandSection* sorted[4];
-    BandSection* assigned[kNumSectionPositions] = { 0 };
     BandSection sections[5];
+    BandSection* assigned[kNumSectionPositions] = { 0 };
+    SymbolNumbers_s00da_2360<1019>::Reserve();
 
     cSPVector3 center(kZeroVector);
     for (cSPCreatureBase_s00da_2360 **it = pBand->mMembersBegin, **end = pBand->mMembersEnd; it != end; ++it) {
@@ -5328,7 +5372,9 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
             switch (pCitizen->GetBandRole()) {
             case 11: {
                 float dist = skill * 2.0f + 3.0f;
-                cSPVector3 point = pBand->mStageArea - pBand->mStageFacing * dist;
+                cSPVector3 facing = pBand->mStageFacing * dist;
+                cSPVector3 offset = pBand->mStageArea - facing;
+                cSPVector3 point(offset);
                 int index = pBand->mActionCircle.FindNearestFreeSlot(point);
                 if (index != -1) {
                     tSlot_s00da_2360* pSlot = pBand->mActionCircle.GetSlot(index);
@@ -5339,20 +5385,21 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
                 break;
             }
             case 5:
-                sections[0].Add(pCitizen);
+                Local::Add(sections[0], pCitizen);
                 break;
             case 6:
-                sections[1].Add(pCitizen);
+                Local::Add(sections[1], pCitizen);
                 break;
             case 4:
-                sections[2].Add(pCitizen);
+                SymbolNumbers_s00da_2360<2>::Reserve();
+                Local::Add(sections[2], pCitizen);
                 break;
             default:
-                sections[3].Add(pCitizen);
+                Local::Add(sections[3], pCitizen);
                 break;
             }
         } else if (pCreature->GetNounID() == kAnimalNounID) {
-            sections[3].Add(pCreature);
+            Local::Add(sections[3], pCreature);
         }
     }
 
@@ -5363,11 +5410,20 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
 
     for (int i = 0; i < 5; ++i) {
         BandSection& section = sections[i];
-        section.mDistSq = 3.402823466e+38f;
+        section.mDistSq = kBehaviorFloatMax;
         uint32_t n = section.mMembers.size();
         if (n > 0) {
-            section.mCenter *= 1.0f / (float)n;
-            SortSectionMembers(section.mMembers.mpBegin, section.mMembers.mpEnd, section.mCenter);
+            float total = (float)n;
+            float inv = 1.0f / total;
+            float x = section.mCenter.x * inv;
+            float y = section.mCenter.y * inv;
+            float z = section.mCenter.z * inv;
+            cGameData_s00da_2360** last = section.mMembers.mpEnd;
+            cGameData_s00da_2360** first = section.mMembers.mpBegin;
+            section.mCenter.x = x;
+            section.mCenter.y = y;
+            section.mCenter.z = z;
+            SortSectionMembers(first, last, cSPVector3(x, y, z));
             section.mDistSq = (section.mCenter - center).LengthSquared();
         }
     }
@@ -5383,11 +5439,15 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
         cSPVector3 dir = (pSection->mCenter - center).Normalized();
         int best = 0;
         float bestScore = 0.0f;
-        for (int j = 1; j < kNumSectionPositions; ++j) {
+        for (uint32_t j = 1; j < kNumSectionPositions; ++j) {
             if (assigned[j] == 0 && j != 5) {
-                cSPVector3 toPos = pBand->mBandSectionPositions[j] - center;
-                float inv = 1.0f / (sqrtf(toPos.LengthSquared()) + 1.5258789e-05f);
-                float score = (Dot(toPos * inv, dir) + 1.0f) * inv;
+                const cSPVector3& position = pBand->mBandSectionPositions[j];
+                cSPVector3 toPos = position - center;
+                float lengthSquared = toPos.LengthSquared();
+                float inv = 1.0f / (sqrtf(lengthSquared) + kSmallEpsilon);
+                cSPVector3 unit(toPos);
+                unit *= inv;
+                float score = (Dot(unit, dir) + kOne) * inv;
                 if (score > bestScore) {
                     best = j;
                     bestScore = score;
@@ -5397,7 +5457,7 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
         assigned[best] = pSection;
     }
 
-    for (int i = 1; i < kNumSectionPositions; ++i) {
+    for (uint32_t i = 1; i < kNumSectionPositions; ++i) {
         BandSection* pSection = assigned[i];
         if (pSection && !pSection->mMembers.empty()) {
             cSPVector3 surfacePos = pPlanet->DirectionToSurfacePosition(pBand->mBandSectionPositions[i]);
@@ -5409,15 +5469,14 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
                 if (dir == kZeroVector)
                     dir = (pos - surfacePos).Normalized();
 
-                tSlot_s00da_2360* pSlots = pBand->mActionCircle.mSlotsBegin;
-                int numSlots = pBand->mActionCircle.mSlotsEnd - pSlots;
+
                 int bestSlot = -1;
                 float bestScore = 0.0f;
-                for (uint32_t k = 0; k < (uint32_t)numSlots; ++k) {
-                    if (!pSlots[k].mbOccupied) {
-                        cSPVector3 toSlot = pSlots[k].mPosition - surfacePos;
+                for (uint32_t k = 0; k < (uint32_t)Local::SlotCount(&pBand->mActionCircle); ++k) {
+                    if (!pBand->mActionCircle.mSlotsBegin[k].mbOccupied) {
+                        cSPVector3 toSlot = pBand->mActionCircle.mSlotsBegin[k].mPosition - surfacePos;
                         float inv = 1.0f / sqrtf(toSlot.LengthSquared());
-                        float score = (Dot(toSlot * inv, dir) + 1.0f) * inv;
+                        float score = (Dot(toSlot * inv, dir) + kOne) * inv;
                         if (score > bestScore) {
                             bestSlot = k;
                             bestScore = score;
@@ -5425,7 +5484,7 @@ void SOCIAL_BAND_PLAY_Tick(cSocialBand* pBand)
                     }
                 }
                 if (bestSlot != -1) {
-                    tSlot_s00da_2360* pSlot = &pSlots[bestSlot];
+                    tSlot_s00da_2360* pSlot = &pBand->mActionCircle.mSlotsBegin[bestSlot];
                     ((SP::cActionCircle_s00af_9aa0::tSlot*)pSlot)->Reserve((SP::cGameData_s00af_9aa0*)pMember);
                     pMember->MoveToPointAndFacingAtSpeed(cSPCreatureBase_s00da_2360::kSpeedRun, pSlot->mPosition,
                                                          pBand->mStageFacing, 1.0f, 2.0f);
