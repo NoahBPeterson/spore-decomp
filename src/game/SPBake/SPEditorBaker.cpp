@@ -74,6 +74,9 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "EA/ResourceMan/Manager.h"
 #include "SP/cMeshData.h"
 #include "SP/EditorUtils/EditorExportUtilities.h"
+
+// SPEngine/SPPropertyHelpers.cpp
+namespace SP { bool GetPropertyAsKeyArray(cPropertyList const* list, unsigned int id, int* count, EA::ResourceMan::Key** values); }  // 0x006a0ae0
 // shared callees that other files define
 struct OwnPtrV1 {                           // retail's smart-pointer out-slot
     void*       mpObject;
@@ -1316,7 +1319,6 @@ __forceinline unsigned int MakePropertyID(int type, int group)
     return id.mValue;
 }
 __forceinline SP::cIPropertyManager* PropManager() { return SP::PropertyManager(); }  // 0x0067DE30
-bool GetPropertyKeys(SP::cPropertyList* list, unsigned int id, int* count, ResourceKey_s0040_3af0** keys);
 struct FloatMap { float& operator[](const ResourceKey_s0040_3af0& key); unsigned int pad[8]; };
 struct SortEntry { unsigned int a, b, c; };
 struct SortLess {};
@@ -3016,7 +3018,6 @@ void* GetCompareFn();   // 0x00921240
 namespace mig_s0042b9e0 { void MergeSortBuffered(Elem3_s0042b9e0* b, Elem3_s0042b9e0* e, void* cmp, Empty_s0042b9e0 tag); } using ::mig_s0042b9e0::MergeSortBuffered;   // 0x0042bee0
 inline void SortEntries_s0041_24b0(Elem3_s0042b9e0* b, Elem3_s0042b9e0* e) { MergeSortBuffered(b, e, GetCompareFn(), Empty_s0042b9e0()); }
 inline void Sort_s0041_24b0(Elem3_s0042b9e0* first, Elem3_s0042b9e0* last, void* cmp) { MergeSortBuffered(first, last, cmp, Empty_s0042b9e0()); }
-bool GetArrayProp(SP::cPropertyList* o, uint32_t id, int* count, Elem3_s0042b9e0** data);    // 0x006a0ae0
 extern "C" bool GetPropertyAsVector3Array_006a0990(SP::cPropertyList* o, uint32_t id, int* count, void** data) throw(...);    // 0x006a0990
 // ---- items of slice s004124b0 end
 
@@ -4631,7 +4632,6 @@ struct Transform_s0041_c1d0 {  // 0x00409930
 };
 struct XfSlot { uint32_t mHead; Transform_s0041_c1d0 mXf; };           // 0x5c bytes
 void  FormatPath(void* wideBuf, const wchar_t* fmt, ...);   // 0x004c0530 (cdecl)
-bool  GetArrayProperty(IPropertyList* list, uint32_t id, int* count, ResKey3** arr);  // 0x006a0ae0 (cdecl)
 bool  CollectAndDestroy(IRecordCounted* rec, MemoryStream* ms);   // 0x0041aa40 (cdecl)
 // ---- items of slice s0041c1d0 end
 
@@ -5476,7 +5476,6 @@ class cAnimationBaker { public: static void GetBakedAnimations(EA::ResourceMan::
 void  __fastcall FUN_00409930(void* self);                            // 0x00409930 (thiscall, ret)
 void  __fastcall FUN_00472540(void* self);                            // 0x00472540 (thiscall, ret)
 void  __fastcall FUN_004a9b10(void* self);                            // 0x004a9b10 (thiscall, ret)
-bool __cdecl FUN_006a0ae0(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 namespace SP {
 bool GetPropertyAsTransformArray(const cPropertyList* list, unsigned int id, int* count, cSPTransform** xforms);  // 0x006a0c30
 }
@@ -7315,7 +7314,7 @@ bool cBaker::Initialize()
             ResourceKey_s0040_3af0* pKeyList;
             int valueCount;
             float* pValues;
-            if (GetPropertyKeys(pList.get(), 0x66f235b, &keyCount, &pKeyList) &&
+            if (SP::GetPropertyAsKeyArray(pList.get(), 0x66f235b, &keyCount, reinterpret_cast<EA::ResourceMan::Key**>(&pKeyList)) &&
                 SP::GetPropertyAsFloatArray(pList.get(), 0x66f235c, &valueCount, &pValues) &&
                 keyCount == valueCount) {
                 for (int j = 0; j < keyCount; j++)
@@ -8146,7 +8145,7 @@ void SettingsBuilder::BuildGraphicsProperties(Triple_004e19a0* key)
             }
             int dk;
             char* dz;
-            if (FUN_006a0ae0(dy.Get(), 0x32f4549, &dk, &dz)) {
+            if (SP::GetPropertyAsKeyArray(dy.Get(), 0x32f4549, &dk, reinterpret_cast<EA::ResourceMan::Key**>(&dz))) {
                 for (int j = 0; j < dk; j++) {
                     if (SP::GetPropertyAsKey_006a1250(dy.Get(), 0x501197b, &cx)) {
                         k_28.push_back_k12(*(const RwVector3*)&cx);
@@ -9292,7 +9291,7 @@ void HandlerA::ProcessCurrentPart(void* arg)
     if (((ModelWrap*)v24)->GetProps() != 0) {
         int count;
         char* pScaled;
-        if (FUN_006a0ae0(((ModelWrap*)v24)->GetProps(), 0x32f4549, &count, &pScaled)) {
+        if (SP::GetPropertyAsKeyArray(((ModelWrap*)v24)->GetProps(), 0x32f4549, &count, reinterpret_cast<EA::ResourceMan::Key**>(&pScaled))) {
             if (((PartWrap*)pBaker)->HasFlag(0x27)) {
                 ModLocal out = Helper::Compose(v24->mTransform, *((S_0043d220*)pBaker)->GetPartXf());
                 for (int i = 0; i < count; i++) {
@@ -10186,7 +10185,7 @@ __declspec(noinline) void Owner::Rebuild()
         int subCount; Elem3_s0042b9e0* subs;
         RefSlot res = {0};
         if (pManager->GetResource(keys[i], g_ResourceGroup, res.GetAddress())) {
-            if (GetArrayProp(res.get(), 0xf05faa79, &subCount, &subs) && subCount != 0) {
+            if (SP::GetPropertyAsKeyArray(res.get(), 0xf05faa79, &subCount, reinterpret_cast<EA::ResourceMan::Key**>(&subs)) && subCount != 0) {
                 for (int j = 0; j < subCount; j++) {
                     int* pIndices; int nIdx; int nPositions; void* pPositions; int* pValues; int nValues;
                     RefSlot pResource = {0};
@@ -12401,7 +12400,7 @@ void DumpBlockDescriptions(int group, int instance)
         int arr;
         PropertyManager()->GetPropertyList(instance, group, list.AsPPVoid());
         if (list.mp) {
-            GetArrayProperty(list.mp, ids, &arr, &slots);
+            SP::GetPropertyAsKeyArray(reinterpret_cast<SP::cPropertyList*>(list.mp), ids, &arr, reinterpret_cast<EA::ResourceMan::Key**>(&slots));
             for (int i = 0; i < arr; ++i) {
                 slots[i].mGroup = 0;
                 seen.insert(slots[i]);
