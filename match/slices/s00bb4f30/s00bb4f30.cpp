@@ -85,6 +85,7 @@ struct StarVector {
     __forceinline StarRef* begin() { return mpBegin; }
     __forceinline StarRef* end() { return mpEnd; }
     __forceinline StarRef* erase(StarRef* position);
+    StarRef* erase(StarRef* first, StarRef* last);                     // 0x00e25bd0 (ret 8)
     __forceinline void push_back(const StarRef& value)
     {
         if (mpEnd < mpCapacity)
@@ -179,6 +180,9 @@ struct cUFOSimulator {
 };
 cUFOSimulator* GetUFOSimulator();                                    // 0x00ffbe50 (cdecl)
 float Distance2D(const Vector3* a, const Vector3* b);                // 0x010434e0 (cdecl)
+float DistanceSquared(const Vector3* a, const Vector3* b);           // 0x010434c0 (cdecl)
+bool StarMatchesCriteria(const Vector3* pos, cStarRecord* star, const StarSearchCriteria* c, float* score);  // 0x00ba6bb0 (cdecl)
+extern float gStarGridSpan;                                          // 0x0156c638, width of the star grid
 
 
 // A "star item" is the UI/gameplay object that owns a star reference at +0x13c.
@@ -217,6 +221,8 @@ public:
     cStarRecord* FindStar(uint32_t arg, const StarSearchCriteria* c);                   // 0x00bb0e90 (ret 8)
     void GetStarRecords(const Vector3& pos, const StarSearchCriteria& c, StarVector& out);   // 0x00bb1080 (ret 0xc)
     cStarRecord* FindNearest(const Vector3& pos, const StarVector& v);                  // 0x00ba71b0 (ret 8)
+    void GatherStars(const Vector3& pos, float radius, StarVector& out);                // 0x00bb0d80 (ret 0xc)
+    int MoveReachableToFront(StarVector& stars, const Vector3& pos, float maxDistanceSquared, int maxGroups);  // 0x00ba6e80 (ret 0x10)
 
     void TestIfAllStarsAreReachable(uint32_t startArg, float maxJump, bool flag);       // 0x00bb4f30
 
@@ -238,10 +244,12 @@ __forceinline StarRef* Find(StarRef* first, StarRef* last, cStarRecord* const& v
 }
 __forceinline bool IsVisited(cStarRecord* r) { return (r->GetFlags() >> 30) & 1; }
 
-// Stand-in bodies for three callees that retail compiled in the same file.  cl summarises same-file
+// Visible bodies for three callees that retail compiled in the same file.  cl summarises same-file
 // callees: without a body it reloads every vector pointer after every call, with these it reloads only
-// what the callee can really change.  They do what the retail helpers do but are not the matched code
-// (0x00aea5d0, 0x00bb1080 and 0x00ba71b0 are matched in their own slices).
+// what the callee can really change.  None of the three gives retail's bytes here; their rows are elsewhere.
+//  - DoInsertValue 0x00aea5d0: same logic as the lifted version in slices/s00aea5d0, written with this file's types.
+//  - GetStarRecords 0x00bb1080: copy of the matched logic in src/game/SPGonzago/_at_00bb0000.cpp.
+//  - FindNearest 0x00ba71b0: copy of the matched logic in slices/s00ba6750.
 __declspec(noinline) void StarVector::DoInsertValue(StarRef* position, const StarRef& value)
 {
     if (mpEnd != mpCapacity) {
@@ -274,24 +282,40 @@ __declspec(noinline) void StarVector::DoInsertValue(StarRef* position, const Sta
 
 __declspec(noinline) void cStarManager::GetStarRecords(const Vector3& pos, const StarSearchCriteria& c, StarVector& out)
 {
-    for (StarRecordRow* row = mpGridBegin; row != mpGridEnd; ++row)
-        for (StarRef* it = row->mpBegin; it != row->mpEnd; ++it)
-            if (Distance2D(&it->mpObject->GetPosition(), &pos) <= c.maxRadius)
-                out.push_back(*it);
+    float radius = c.maxRadius > 0.0f ? c.maxRadius : gStarGridSpan * 1.1f;
+    if (c.f14 > 0.0f)
+        radius += c.f14;
+
+    static StarVector sNearby;   // 0x01689e24
+    sNearby.erase(sNearby.mpBegin, sNearby.mpEnd);
+    GatherStars(pos, radius, sNearby);
+
+    int n = sNearby.mpEnd - sNearby.mpBegin;
+    if (c.f14 > 0.0f)
+        n = MoveReachableToFront(sNearby, pos, c.f14 * c.f14, c.f18);
+
+    for (int i = 0; i < n; ++i) {
+        cStarRecord* const star = sNearby.mpBegin[i].mpObject;
+        if (StarMatchesCriteria(&pos, star, &c, 0))
+            out.push_back(StarRef(star));
+    }
 }
 
 __declspec(noinline) cStarRecord* cStarManager::FindNearest(const Vector3& pos, const StarVector& v)
 {
-    cStarRecord* nearest = 0;
-    float best = 3.402823466e+38f;
-    for (StarRef* it = v.mpBegin; it != v.mpEnd; ++it) {
-        const float d = Distance2D(&it->mpObject->GetPosition(), &pos);
-        if (d < best) {
-            best = d;
-            nearest = it->mpObject;
+    float bestScore = 3.402823466e+38f;
+    StarRef* p = v.mpBegin;
+    cStarRecord* best = 0;
+    while (p != v.mpEnd) {
+        cStarRecord* const star = p->mpObject;
+        const float score = DistanceSquared(&star->GetPosition(), &pos);
+        if (score < bestScore) {
+            bestScore = score;
+            best = star;
         }
+        ++p;
     }
-    return nearest;
+    return best;
 }
 // @ 0x00bb4f30
 void cStarManager::TestIfAllStarsAreReachable(uint32_t startArg, float maxJump, bool flag)
