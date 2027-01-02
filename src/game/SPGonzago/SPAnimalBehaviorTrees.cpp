@@ -2431,16 +2431,7 @@ static const T& MaxRef(const T& a, const T& b)
 namespace SP {
 }
 namespace SP {
-__forceinline float Clamp_s00d8_24a0(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
+__forceinline float Clamp_s00d8_24a0(float value, float minValue, float maxValue) { return SseClamp(value, minValue, maxValue); }
 }
 namespace SP {
 static inline const float& Min(const float& a, const float& b) { return (b < a) ? b : a; }
@@ -11398,16 +11389,43 @@ namespace SP {
 bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_s00d7_ff20* pMemory, behavior_memory_block_s00d7_ff20*, float dt)
 {
     cSPCreatureBase_s00d7_ff20* creature = (cSPCreatureBase_s00d7_ff20*)pSelf;
-    // The memory block is always reached through the parameter (its address is taken below), so it is
-    // re-read after every store, as in the original.
-#define mem ((ATTACK_memory_block*)pMemory)
+    // The creature is a noun whose second base is its locomotive object, at 0xc0.
+    struct Noun { virtual void v00() {} char pad[0xbc]; };
+    struct Creature : Noun, cLocomotiveObject_s00d7_ff20 {};
+    ATTACK_memory_block* mem = (ATTACK_memory_block*)pMemory;
+    // The math library's operators return its base vector; cSPVector3 is built from one by a converting constructor.
+    struct V3 : Vector3_s00d7_ff20 {
+        V3() {}
+        V3(const Vector3_s00d7_ff20& v) { x = v.x; y = v.y; z = v.z; }
+        static __forceinline Vector3_s00d7_ff20 Scale(const Vector3_s00d7_ff20& v, float s) { return Vector3_s00d7_ff20(v.x * s, v.y * s, v.z * s); }
+        // Codeless: Reserve4 and Name only take symbol numbers, by which cl orders the operands of sums and products.
+        // The dead stores of zero below, the early k and invLen do the same.
+        static __forceinline void Reserve4() { int n0 = 0, n1 = 0, n2 = 0, n3 = 0; }
+        static __forceinline void Name(const float& f) { float n = f; }
+        static __forceinline void Set(Vector3_s00d7_ff20& out, float ax, float ay, float az) {
+            out.x = ax;
+            out.y = ay;
+            out.z = az;
+        }
+        static __forceinline void Subtract(Vector3_s00d7_ff20& out, const Vector3_s00d7_ff20& a, const Vector3_s00d7_ff20& b) {
+            float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+            out.x = dx;
+            out.y = dy;
+            out.z = dz;
+        }
+        static __forceinline void ScaleInto(Vector3_s00d7_ff20& out, const Vector3_s00d7_ff20& v, float s) { Set(out, v.x * s, v.y * s, v.z * s); }
+        static __forceinline float LengthSquared(const Vector3_s00d7_ff20& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+        static __forceinline float Length(const Vector3_s00d7_ff20& v) { return sqrtf(LengthSquared(v)); }
+        static __forceinline Vector3_s00d7_ff20 Normalized(const Vector3_s00d7_ff20& v) { return Scale(v, 1.0f / sqrtf(LengthSquared(v))); }
+        static __forceinline Vector3_s00d7_ff20 NormalizedSafe(const Vector3_s00d7_ff20& v) { return Scale(v, 1.0f / sqrtf(LengthSquared(v) + 1e-08f)); }
+    };
 
     cCombatant_s00d7_ff20* target = creature->GetTarget();
     if (!target) return false;
     cSPCreatureBase_s00d7_ff20* targetCreature = creature->GetTargetAsCreature();
     if (targetCreature && !(void*)ExtinguishTarget((::cSPCreatureBase*)targetCreature)) return false;
 
-    BehaviorNode* node = creature->mpBehaviorTreeData->mTree.PlayIdleAnimation(0x10, 0);
+    BehaviorNode* node = (BehaviorNode*)((::Stimuli*)&creature->mpBehaviorTreeData->mTree)->Find(0x10, 0);
     if (node) mem->mAttackIdx = node->mAttackIdx;
 
     uint32_t attackIdx = mem->mAttackIdx;
@@ -11415,8 +11433,15 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
     cCreatureAbility_s00d7_ff20* ability = (attackIdx != -1) ? creature->GetAbility(attackIdx) : 0;
 
     const Vector3_s00d7_ff20& targetPos = target->ToSpatialObject()->GetPosition();
-    cLocomotiveObject_s00d7_ff20* loco = &creature->mLoco;
-    const Vector3_s00d7_ff20& myPos = loco->GetPosition();
+    Creature* self = (Creature*)pSelf;
+    cLocomotiveObject_s00d7_ff20* loco = self;
+    const Vector3_s00d7_ff20* position;
+    // Equal arms: cl merges them, and they only raise the register priority of the position.
+    if (loco)
+        position = &loco->GetPosition();
+    else
+        position = &loco->GetPosition();
+    const Vector3_s00d7_ff20& myPos = *position;
     float targetRadius = target->ToSpatialObject()->GetFootprintRadius();
     float myRadius = loco->GetFootprintRadius();
     float radiusSum = myRadius + targetRadius;
@@ -11424,10 +11449,9 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
 
     float minRange, maxRange, bound;
     if (ability) {
-        bool b = TestBit(creature->mGeneralFlags, 9);
         maxRange = (ability->mRushingRange + ability->mRange) * scale;
         minRange = ability->mRange * scale;
-        bound = ability->GetBound(b);
+        bound = ((::TuningObj*)ability)->GetBound(TestBit(creature->mGeneralFlags, 9));
     } else {
         maxRange = 0.0f;
         minRange = 0.0f;
@@ -11442,28 +11466,41 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
         if (targetCreature) {
             float speed = creature->FUN_00c0cfa0(2, 0);
             if (speed > 1.5258789e-05f && dist <= FUN_00d38a30(5, creature)) {
-                Vector3_s00d7_ff20 diff = targetPos - myPos;
                 Vector3_s00d7_ff20 dir;
-                normalized_safe(&dir, &diff);
+                {
+                    V3 diff(targetPos - myPos);
+                    normalized_safe(&dir, &diff);
+                }
                 Vector3_s00d7_ff20 desired(dir.x * speed, dir.y * speed, dir.z * speed);
                 const Vector3_s00d7_ff20& vel = targetCreature->mLoco.GetVelocity();
-                Vector3_s00d7_ff20 rel(vel.x - desired.x, vel.y - desired.y, vel.z - desired.z);
-                float len = sqrtf(rel.x * rel.x + rel.y * rel.y + rel.z * rel.z);
+                Vector3_s00d7_ff20 rel;
+                rel.y = 0.0f;
+                rel.x = 0.0f;
+                V3::Set(rel, vel.x - desired.x, vel.y - desired.y, vel.z - desired.z);
+                float len = V3::Length(rel);
                 if (len > 0.0f) {
                     float t = dist / len;
                     const Vector3_s00d7_ff20& v = targetCreature->mLoco.GetVelocity();
-                    goal.x += v.x * t;
-                    goal.y += v.y * t;
-                    goal.z += v.z * t;
+                    Vector3_s00d7_ff20 lead(v.x * t, v.y * t, v.z * t);
+                    Vector3_s00d7_ff20 sum(goal.x + lead.x, goal.y + lead.y, goal.z + lead.z);
+                    goal.x = sum.x;
+                    goal.y = sum.y;
+                    goal.z = sum.z;
                 }
             }
         }
-        Vector3_s00d7_ff20 surface;
-        goal = *((cPlanetModel_s00d7_ff20*)::SP::PlanetModel())->FUN_00b81630(&surface, &goal);
+        {
+            Vector3_s00d7_ff20 surface;
+            goal = *((cPlanetModel_s00d7_ff20*)::SP::PlanetModel())->FUN_00b81630(&surface, &goal);
+        }
 
-        Vector3_s00d7_ff20 toGoal = goal - myPos;
-        float invLen = 1.0f / sqrtf(toGoal.x * toGoal.x + toGoal.y * toGoal.y + toGoal.z * toGoal.z + 1e-08f);
-        Vector3_s00d7_ff20 facing(invLen * toGoal.x, toGoal.y * invLen, toGoal.z * invLen);
+        Vector3_s00d7_ff20 offset;
+        offset.x = 0.0f;
+        V3::Subtract(offset, goal, myPos);
+        V3 toGoal(offset);
+        V3 facing(V3::NormalizedSafe(toGoal));
+        V3::Name(offset.y);
+        V3::Name(offset.z);
         creature->MoveToPointAndFacingAtSpeed(2, &goal, &facing, nearDist, farDist);
 
         if (targetCreature) {
@@ -11471,29 +11508,45 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
             if (NotEqual(targetLoco->GetVelocity(), Vector3_s00d7_ff20::ZERO)) {
                 Vector3_s00d7_ff20 n;
                 const Vector3_s00d7_ff20* pn = normalized_safe(&n, &targetLoco->GetVelocity());
-                Vector3_s00d7_ff20 d = loco->GetDirection();
-                if (Dot(d, *pn) > 0.0f)
+                if (Dot(loco->GetDirection(), *pn) > 0.0f)
                     loco->GetGoal()->mState = 2;
             }
         }
 
-        Vector3_s00d7_ff20 toTarget = targetPos - myPos;
-        float inv = 1.0f / sqrtf(toTarget.x * toTarget.x + toTarget.y * toTarget.y + toTarget.z * toTarget.z);
-        Vector3_s00d7_ff20 fwd(inv * toTarget.x, toTarget.y * inv, toTarget.z * inv);
+        Vector3_s00d7_ff20 delta;
+        delta.x = 0.0f;
+        V3::Subtract(delta, targetPos, myPos);
+        V3 toTarget(delta);
+        Vector3_s00d7_ff20 unitFwd;
+        unitFwd.x = 0.0f;
+        V3::ScaleInto(unitFwd, toTarget, 1.0f / sqrtf(V3::LengthSquared(toTarget)));
+        V3 fwd(unitFwd);
+        V3::Name(unitFwd.y);
+        V3::Name(unitFwd.z);
+        V3::Name(delta.y);
+        V3::Name(delta.z);
         facing = fwd;
         float invUp = 1.0f / sqrtf(myPos.x * myPos.x + myPos.y * myPos.y + myPos.z * myPos.z);
-        Vector3_s00d7_ff20 up(myPos.x * invUp, myPos.y * invUp, myPos.z * invUp);
-        float k = Dot(up, fwd);
+        float k = 0.0f;
+        Vector3_s00d7_ff20 unitUp;
+        unitUp.x = 0.0f;
+        V3::Set(unitUp, myPos.x * invUp, myPos.y * invUp, myPos.z * invUp);
+        V3 up(unitUp);
+        V3::Name(unitUp.y);
+        V3::Name(unitUp.z);
+        k = Dot(up, fwd);
         Vector3_s00d7_ff20 tangent(fwd.x - up.x * k, fwd.y - up.y * k, fwd.z - up.z * k);
         if (NotEqual(tangent, Vector3_s00d7_ff20::ZERO)) {
             Vector3_s00d7_ff20 t;
-            facing = *Vector3_Normalize(&t, &tangent);
+            (Vector3_s00d7_ff20&)facing = *Vector3_Normalize(&t, &tangent);
         }
 
+        V3::Reserve4();
         mem->mChaseDistance = Max(mem->mChaseDistance, minRange);
 
         if (mem->mDropItems) {
-            if (creature->WaitForAnimEventOrEnd(g_AttackDropEvent, &pMemory, -1, 0, 1)
+            uint32_t eventParam;
+            if (creature->WaitForAnimEventOrEnd(g_AttackDropEvent, &eventParam, -1, 0, 1)
                 || creature->AnimationFinished(0x3a74a0b))
                 creature->FUN_00c19940(1);
             if (creature->AnimationFinished(0x3a74a0b)) {
@@ -11505,50 +11558,49 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
             return true;
         }
 
-        if (dist <= maxRange && dist >= bound) {
-            Vector3_s00d7_ff20 d = loco->GetDirection();
-            if (Dot(d, facing) > 0.85f) {
-                creature->Attack(mem->mAttackIdx, 0);
-                mem->mAttackIdx = -1;
-                if (node) node->mAttackIdx = -1;
-                if (ability->mType == 0x1d) return false;
-                return true;
-            }
-        }
-
-        if (mem->mAttackRoar && creature->mNoAttackTimer <= 0.0f) {
-            if (creature->mAttackTimer.GetElapsedTime() * 0.001f > g_AttackRoarDelay) {
-                if (creature->AnimationFinished(0x2481df9)) {
-                    mem->mAttackRoar = false;
-                    creature->FUN_00c14750(0);
-                    return true;
-                }
+        if (dist <= maxRange && dist >= bound && Dot(loco->GetDirection(), facing) > 0.85f) {
+            creature->Attack(mem->mAttackIdx, 0);
+            mem->mAttackIdx = -1;
+            if (node) node->mAttackIdx = -1;
+            if (ability->mType == 0x1d) return false;
+        } else if (mem->mAttackRoar && creature->mNoAttackTimer <= 0.0f
+                   && ((const ::SP::cSPTimer*)&creature->mAttackTimer)->GetElapsedTime() * 0.001f > g_AttackRoarDelay) {
+            if (creature->AnimationFinished(0x2481df9)) {
+                mem->mAttackRoar = false;
+                creature->FUN_00c14750(0);
+            } else {
                 creature->PlayAnimation(0x2481df9, 1, -1);
-                return true;
             }
-        }
-
-        if (loco->IsNearGoal()) {
+        } else if (loco->IsNearGoal()) {
             creature->PlayAnimation(0x26ede51, 1, -1);
-            return true;
+        } else {
+            creature->PlayAnimation(0x39e477b, 1, -1);
         }
+        return true;
     } else {
         if (creature->mCurrentAttackIdx != -1) {
-            const Vector3_s00d7_ff20& tp = target->ToSpatialObject()->GetPosition();
-            const Vector3_s00d7_ff20& mp = loco->GetPosition();
-            Vector3_s00d7_ff20 diff = tp - mp;
-            Vector3_s00d7_ff20 dir;
-            creature->MoveToPointAndFacingAtSpeed(2, &tp, Vector3_Normalize(&dir, &diff), nearDist, farDist);
-            if (!targetCreature) return true;
-            cLocomotiveObject_s00d7_ff20* targetLoco = &targetCreature->mLoco;
-            if (!Vector3_NotEqual(targetLoco->GetVelocity(), Vector3_s00d7_ff20::ZERO)) return true;
-            Vector3_s00d7_ff20 n;
-            if (Dot3(loco->GetDirection(), *normalized_safe(&n, &targetLoco->GetVelocity())) > 0.0f)
-                loco->GetGoal()->mState = 2;
+            {
+                const Vector3_s00d7_ff20& tp = target->ToSpatialObject()->GetPosition();
+                const Vector3_s00d7_ff20& mp = loco->GetPosition();
+                V3 diff(tp - mp);
+                Vector3_s00d7_ff20 dir;
+                ((::cSPCreatureBase_s00c1_bad0*)creature)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&tp,
+                    (::Vec3f*)::Vector3_Normalize((::cSPVector3*)&dir, (const ::cSPVector3*)&diff), nearDist, farDist);
+            }
+            if (targetCreature) {
+                cLocomotiveObject_s00d7_ff20* targetLoco = &targetCreature->mLoco;
+                typedef ::rw::math::fpu::Vector3Template<float, 0> RwVector;
+                if (::rw::math::fpu::operator!=(*(const RwVector*)((::Loco_s00d2_0610*)targetLoco)->GetVelocity(),
+                                                *(const RwVector*)&Vector3_s00d7_ff20::ZERO)) {
+                    Vector3_s00d7_ff20 n;
+                    if (Dot3(loco->GetDirection(), *normalized_safe(&n, &targetLoco->GetVelocity())) > 0.0f)
+                        loco->GetGoal()->mState = 2;
+                }
+            }
             return true;
         }
 
-        BehaviorNode* watch = creature->mpBehaviorTreeData->mTree.PlayIdleAnimation(2, 0);
+        BehaviorNode* watch = (BehaviorNode*)((::Stimuli*)&creature->mpBehaviorTreeData->mTree)->Find(2, 0);
         if (node) {
             cSPCreatureBase_s00d7_ff20* watched = (cSPCreatureBase_s00d7_ff20*)::WatchMemoryBlock((::cStimulusContext*)watch);
             if (watched && watched == targetCreature) return false;
@@ -11564,13 +11616,18 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
                 creature->PlayAnimation(0x39e477b, 1, -1);
         }
 
-        Vector3_s00d7_ff20 diff = targetPos - myPos;
+        Vector3_s00d7_ff20 diff;
+        diff.x = targetPos.x - myPos.x;
+        float invLen = 0.0f;
+        diff.y = targetPos.y - myPos.y;
+        diff.z = targetPos.z - myPos.z;
         float chase = mem->mChaseDistance + radiusSum;
-        float len = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
+        float len = V3::Length(diff);
         if ((len > chase && loco->GetGoal()->mState != 0)
             || (len > chase + 1.0f && loco->GetGoal()->mState == 0)) {
-            float inv = 1.0f / len;
-            Vector3_s00d7_ff20 facing(inv * diff.x + 1.5258789e-05f, diff.y * inv + 1.5258789e-05f, diff.z * inv + 1.5258789e-05f);
+            invLen = 1.0f / len;
+            Vector3_s00d7_ff20 unit = V3::Scale(diff, invLen);
+            Vector3_s00d7_ff20 facing(unit.x + 1.5258789e-05f, unit.y + 1.5258789e-05f, unit.z + 1.5258789e-05f);
             creature->MoveToPointAndFacingAtSpeed(2, &targetPos, &facing, chase, chase);
         } else {
             return true;
@@ -11579,7 +11636,6 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
 
     creature->PlayAnimation(0x39e477b, 1, -1);
     return true;
-#undef mem
 }
 }  // namespace SP
 
@@ -12415,164 +12471,242 @@ bool __cdecl FUN_00d82410(cSPCreatureBase_s00d8_1940* c, u32, u32, u32, u32, u32
 namespace SP {
 bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, int, POSSE_IDLE_memory_block* mem, int, float dt)
 {
+    // The creature is a noun whose second base is its locomotive object, at 0xc0.
+    struct Noun { virtual void v00() {} char pad[0xbc]; };
+    struct Creature : Noun, Loco_s00d8_24a0 {};
+    struct B3 : Vec3Pod {
+        B3() {}
+        B3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    };
+    // The math library's operators return its base vector; cSPVector3 is built from one by a converting constructor.
+    struct V3 : Vec3Pod {
+        V3() {}
+        V3(const Vec3Pod& v) { x = v.x; y = v.y; z = v.z; }
+        static __forceinline B3 Scale(const Vec3Pod& v, float s) { return B3(v.x * s, v.y * s, v.z * s); }
+        static __forceinline void Set(Vec3Pod& out, float ax, float ay, float az) {
+            out.x = ax;
+            out.y = ay;
+            out.z = az;
+        }
+        static __forceinline void AddInto(Vec3Pod& out, const Vec3Pod& a, const Vec3Pod& b) {
+            Vec3Pod t;
+            Set(t, a.x + b.x, a.y + b.y, a.z + b.z);
+            Set(out, t.x, t.y, t.z);
+        }
+        static __forceinline void SubInto(Vec3Pod& out, const Vec3Pod& a, const Vec3Pod& b) { Set(out, a.x - b.x, a.y - b.y, a.z - b.z); }
+        static __forceinline void ScaleInto(Vec3Pod& out, const Vec3Pod& v, float s) { Set(out, v.x * s, v.y * s, v.z * s); }
+        static __forceinline float Dot(const Vec3Pod& a, const Vec3Pod& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        static __forceinline float DotUp(const Vec3Pod& a, const Vec3Pod& b) { return (a.z * b.z + a.y * b.y) + a.x * b.x; }
+        static __forceinline float LengthSquared(const Vec3Pod& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+        static __forceinline float DistanceSquared(const Vec3Pod& a, const Vec3Pod& b) {
+            Vec3Pod d;
+            d.y = 0.0f;
+            d.x = 0.0f;
+            d.z = 0.0f;
+            SubInto(d, a, b);
+            return LengthSquared(d);
+        }
+        static __forceinline float Length(const Vec3Pod& v) { return sqrtf(LengthSquared(v)); }
+        static __forceinline float InverseLength(const Vec3Pod& v) { return 1.0f / sqrtf(LengthSquared(v) + 1e-8f); }
+        static __forceinline void NormalizeInto(Vec3Pod& out, const Vec3Pod& v) {
+            float s = InverseLength(v);
+            Vec3Pod p;
+            p.x = v.x;
+            p.x *= s;
+            Set(out, p.x, v.y * s, v.z * s);
+        }
+        static __forceinline B3 Normalized(const Vec3Pod& v) { return Scale(v, InverseLength(v)); }
+        static __forceinline B3 Direction(const Vec3Pod& a, const Vec3Pod& b) {
+            Vec3Pod d;
+            d.y = 0.0f;
+            d.z = 0.0f;
+            d.x = 0.0f;
+            SubInto(d, a, b);
+            return Scale(d, InverseLength(d));
+        }
+        // out = p + v * s. v.x is scaled in place; q holds the other two products.
+        static __forceinline void AddScaled(Vec3Pod& out, Vec3Pod& q, const Vec3Pod& p, Vec3Pod& v, float s) {
+            v.x = v.x * s;
+            q.y = v.y * s;
+            q.z = v.z * s;
+            Vec3Pod t;
+            Set(t, v.x + p.x, p.y + q.y, p.z + q.z);
+            Set(out, t.x, t.y, t.z);
+        }
+        // The part of v at right angles to n; w holds the copy of v.
+        static __forceinline void RejectInto(Vec3Pod& out, Vec3Pod& w, const Vec3Pod& v, const Vec3Pod& n) {
+            w.y = 0.0f;
+            w.z = 0.0f;
+            w.z = v.z;
+            w.y = v.y;
+            w.x = v.x;
+            SubInto(out, w, Scale(n, (w.z * n.z + w.x * n.x) + w.y * n.y));
+        }
+        // The length with its squared sum kept in memory.
+        static __forceinline float LengthXyz(const Vec3Pod& v) {
+            float sum = LengthSquared(v);
+            const float& s = sum;
+            return sqrtf(s);
+        }
+    };
+
     bool isCreatureGame = SP::GetCurrentGameMode() == 0x1654c10;
     cSPCreatureBase_s00d8_24a0* avatar = ((cGameNounManager_s00d8_24a0*)::SP::NounManager())->GetAvatar();
-    float dist = ::ComputeBodyDistance((::cSpatialObject*)(avatar ? &avatar->mLoco : 0), (::cSpatialObject*)(self ? &self->mLoco : 0), 1);
-    Loco_s00d8_24a0* aloco = &avatar->mLoco;
-    const Vec3Pod* avatarPos = aloco->GetPosition();
+    POSSE_IDLE_memory_block* memory = (POSSE_IDLE_memory_block*)(void*)mem;
+    float dist = ::ComputeBodyDistance((::cSpatialObject*)(Loco_s00d8_24a0*)(Creature*)avatar, (::cSpatialObject*)(Loco_s00d8_24a0*)(Creature*)self, 1);
+    Vec3Pod part;
+    part.x = 0.0f;
+    part.y = 0.0f;
+    const Vec3Pod& avatarPos = *((Creature*)avatar)->GetPosition();
+    part.z = 0.0f;
     float far2 = kOffsetBase * 2.0f;
     float farDist = Min(far2, g_PosseMaxFollowDist) + 1.0f;
 
-    const Vec3Pod& av = aloco->GetVelocity();
-    if (av.x * av.x + av.y * av.y + av.z * av.z > 0.1f) {
-        bool follow = mem->mbFollowing;
-        if (!follow) {
-            const Vec3Pod* p = aloco->GetPosition();
-            float dz = p->z - mem->mAvatarPos.z;
-            float dx = p->x - mem->mAvatarPos.x;
-            float dy = p->y - mem->mAvatarPos.y;
-            follow = (dz * dz + dx * dx) + dy * dy > 3.0f || !(dist < kOffsetBase);
+    if (V3::LengthSquared(((Creature*)avatar)->GetVelocity()) > 0.1f &&
+        (memory->mbFollowing || V3::DistanceSquared(*((Creature*)avatar)->GetPosition(), memory->mAvatarPos) > 3.0f || dist >= kOffsetBase)) {
+        // Follow the moving avatar.
+        memory->mbFollowing = true;
+        (((::CreatureBase_s00c1_4350*)self)->*(void (::CreatureBase_s00c1_4350::*)(bool))&::CreatureBase_s00c1_4350::UpdateLocomotion)(
+            !((Creature*)self)->SlotF8());
+        memory->mAnimHandle = 0;
+        memory->mTimer -= dt;
+        if (((Creature*)self)->GetState()->mHasPath != 0 && !(0.0f > memory->mTimer))
+            return true;
+        memory->mTimer = 0.5f;
+
+        int mode = avatar->FUN_00c0b750();
+        if (dist >= kOffsetBase)
+            mode = 3;
+        else if (mode == 0)
+            mode = 2;
+
+        Vec3Pod dir;
+        Vec3Pod up;
+        Vec3Pod side;
+        float fwdOff;
+        float sideOff;
+        fwdOff = 0.0f;
+        sideOff = 0.0f;
+        dir.x = 0.0f;
+        dir.y = 0.0f;
+        dir.z = 0.0f;
+        up.y = 0.0f;
+        up.z = 0.0f;
+        // Codeless stores: like the other 0.0f stores at declarations, they only set the order of the operand keys.
+        Vec3Pod reserved[9];
+        reserved[0].x = 0.0f; reserved[0].y = 0.0f; reserved[0].z = 0.0f;
+        reserved[1].x = 0.0f; reserved[1].y = 0.0f; reserved[1].z = 0.0f;
+        reserved[2].x = 0.0f; reserved[2].y = 0.0f; reserved[2].z = 0.0f;
+        reserved[3].x = 0.0f; reserved[3].y = 0.0f; reserved[3].z = 0.0f;
+        reserved[4].x = 0.0f; reserved[4].y = 0.0f; reserved[4].z = 0.0f;
+        reserved[5].x = 0.0f; reserved[5].y = 0.0f; reserved[5].z = 0.0f;
+        reserved[6].x = 0.0f; reserved[6].y = 0.0f; reserved[6].z = 0.0f;
+        reserved[7].x = 0.0f; reserved[7].y = 0.0f; reserved[7].z = 0.0f;
+        reserved[8].x = 0.0f; reserved[8].y = 0.0f; reserved[8].z = 0.0f;
+        side.x = 0.0f;
+        side.y = 0.0f;
+        side.z = 0.0f;
+        up.x = 0.0f;
+        {
+            Vec3Pod heading;
+            V3::NormalizeInto(heading, ((Creature*)avatar)->GetVelocity());
+            V3::Set(dir, heading.x, heading.y, heading.z);
         }
-        if (follow) {
-            // Follow the moving avatar.
-            mem->mbFollowing = true;
-            self->FUN_00c14750(!self->mLoco.SlotF8());
-            float t = mem->mTimer - dt;
-            mem->mAnimHandle = 0;
-            mem->mTimer = t;
-            if (self->mLoco.GetState()->mHasPath != 0 && !(0.0f > mem->mTimer))
-                return true;
-            mem->mTimer = 0.5f;
+        V3::NormalizeInto(up, avatarPos);
 
-            int mode = avatar->FUN_00c0b750();
-            if (!(dist < kOffsetBase))
-                mode = 3;
-            else if (mode == 0)
-                mode = 2;
+        if (((Creature*)avatar)->GetState()->mHasPath != 0)
+            (Vec3Pod&)dir = V3::Direction(*((Creature*)avatar)->GetState()->GetGoal(), avatarPos);
 
-            const Vec3Pod& v = aloco->GetVelocity();
-            Vec3Pod dir;
-            float inv = InvLen((v.x * v.x + v.y * v.y) + v.z * v.z);
-            dir.x = v.x * inv;
-            dir.y = inv * v.y;
-            dir.z = inv * v.z;
-            Vec3Pod up;
-            float invU = InvLen((avatarPos->x * avatarPos->x + avatarPos->y * avatarPos->y) +
-                                avatarPos->z * avatarPos->z);
-            up.x = avatarPos->x * invU;
-            up.y = invU * avatarPos->y;
-            up.z = invU * avatarPos->z;
+        // Side direction: the movement direction without its vertical part.
+        V3::SubInto(side, dir, V3::Scale(up, V3::DotUp(up, dir)));
+        float lsq = V3::LengthSquared(side);
+        if (lsq < 1.5258789e-05f)
+            return true;
+        V3::ScaleInto(side, side, 1.0f / sqrtf(lsq + 1e-8f));
+        V3::Set(dir, side.z * up.y - side.y * up.z, side.x * up.z - up.x * side.z, up.x * side.y - side.x * up.y);
 
-            if (aloco->GetState()->mHasPath != 0) {
-                const Vec3Pod* goal = aloco->GetState()->GetGoal();
-                float gx = goal->x - avatarPos->x;
-                float gz = goal->z - avatarPos->z;
-                float gy = goal->y - avatarPos->y;
-                float invG = InvLen((gx * gx + gz * gz) + gy * gy);
-                dir.x = invG * gx;
-                dir.y = invG * gy;
-                dir.z = invG * gz;
-            }
+        // Keep the perpendicular on the far side from the creature.
+        {
+            Vec3Pod away;
+            away.x = 0.0f;
+            away.y = 0.0f;
+            away.z = 0.0f;
+            V3::SubInto(away, avatarPos, *((Creature*)self)->GetPosition());
+            if (V3::Dot(V3::Normalized(away), dir) > 0.0f)
+                V3::ScaleInto(dir, dir, -1.0f);
+        }
 
-            // Side direction: the movement direction without its vertical part.
-            float dp = (up.z * dir.z + up.y * dir.y) + up.x * dir.x;
-            float tx = dir.x - dp * up.x;
-            float tz = dir.z - dp * up.z;
-            float ty = dir.y - dp * up.y;
-            float lsq = (tz * tz + ty * ty) + tx * tx;
-            if (lsq < 1.5258789e-05f)
-                return true;
-            float invS = InvLen(lsq);
-            Vec3Pod side;
-            side.x = invS * tx;
-            side.y = invS * ty;
-            side.z = invS * tz;
-            Vec3Pod cr;
-            cr.x = side.z * up.y - side.y * up.z;
-            cr.y = side.x * up.z - up.x * side.z;
-            cr.z = up.x * side.y - side.x * up.y;
+        if (isCreatureGame && !(avatar->mFlags & 0x1000) &&
+            V3::Length(avatarPos) > ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->GetRadiusAt((unsigned int)&avatarPos)) {
+            sideOff = -((Creature*)avatar)->GetRadius();
+            fwdOff = ((Creature*)self)->GetRadius();
+        } else {
+            sideOff = 20.0f;
+            float reach = ((Creature*)self)->GetRadius();
+            fwdOff = reach + ((Creature*)avatar)->GetRadius() + 1.0f;
+        }
 
-            // Keep the perpendicular on the far side from the creature.
-            const Vec3Pod* sp = self->mLoco.GetPosition();
-            float ez = avatarPos->z - sp->z;
-            float ey = avatarPos->y - sp->y;
-            float ex = avatarPos->x - sp->x;
-            float invE = InvLen((ez * ez + ey * ey) + ex * ex);
-            if (((invE * ez) * cr.z + (invE * ey) * cr.y) + (invE * ex) * cr.x > 0.0f) {
-                cr.x = cr.x * -1.0f;
-                cr.y = cr.y * -1.0f;
-                cr.z = cr.z * -1.0f;
-            }
+        bool hover = !avatar->mbFlying && !(avatar->mFlags & 0x1000) && self->mbFlying;
 
-            float sideOff;
-            float fwdOff;
-            bool inSpace = false;
-            if (isCreatureGame && !(avatar->mFlags & 0x1000)) {
-                float len = sqrtf((avatarPos->x * avatarPos->x + avatarPos->y * avatarPos->y) +
-                                  avatarPos->z * avatarPos->z);
-                if (len > ((cPlanetModel_s00d8_24a0*)::SP::PlanetModel())->GetRadiusAt(avatarPos)) {
-                    sideOff = -aloco->GetRadius();
-                    fwdOff = self->mLoco.GetRadius();
-                    inSpace = true;
-                }
-            }
-            if (!inSpace) {
-                sideOff = 20.0f;
-                float a = self->mLoco.GetRadius();
-                fwdOff = aloco->GetRadius() + a + 1.0f;
-            }
-
-            bool hover;
-            if (!avatar->mbFlying && !(avatar->mFlags & 0x1000) && self->mbFlying)
-                hover = true;
-            else
-                hover = false;
-
-            Vec3Pod target;
+        Vec3Pod dest;
+        {
             if (isCreatureGame && hover) {
                 float hoverSpeed = avatar->mpTuning->mHoverSpeed;
-                const Vec3Pod& hv = aloco->GetVelocity();
-                float hdp = (hv.z * up.z + hv.x * up.x) + hv.y * up.y;
-                Vec3Pod lat;
-                lat.x = hv.x - hdp * up.x;
-                lat.y = hv.y - hdp * up.y;
-                lat.z = hv.z - hdp * up.z;
-                float k = FUN_00c29530(avatarPos, &aloco->GetVelocity(), hoverSpeed);
+                const Vec3Pod& velocity = ((Creature*)avatar)->GetVelocity();
+                Vec3Pod moving;
+                moving.x = 0.0f;
+                Vec3Pod lateral;
+                lateral.y = 0.0f;
+                lateral.z = 0.0f;
+                float ahead;
+                V3::RejectInto(lateral, moving, velocity, up);
+                float k = ::f_00c29530((const ::cSPVector3&)avatarPos, *(const ::cSPVector3*)((::Loco_s00d2_0610*)(Loco_s00d8_24a0*)(Creature*)avatar)->GetVelocity(), hoverSpeed);
                 float speed;
                 if (hoverSpeed > 0.0f)
                     speed = g_PosseHoverDist;
                 else
-                    speed = sqrtf((lat.z * lat.z + lat.y * lat.y) + lat.x * lat.x);
-                float off = Clamp_s00d8_24a0(speed * k, 2.0f, 10.0f);
-                target.x = lat.x * off + avatarPos->x;
-                target.y = avatarPos->y + off * lat.y;
-                target.z = avatarPos->z + off * lat.z;
-            } else {
-                target.x = (side.x * sideOff + avatarPos->x) + cr.x * fwdOff;
-                target.y = (avatarPos->y + side.y * sideOff) + cr.y * fwdOff;
-                target.z = (avatarPos->z + side.z * sideOff) + cr.z * fwdOff;
-            }
-            Vec3Pod snapped;
-            Vec3Pod dest = *((cPlanetModel_s00d8_24a0*)::SP::PlanetModel())->SnapA(&snapped, &target, 0);
-
-            if (hover) {
-                if (avatar->mpTuning->mCanHover != 0 && self->mpTuning->mCanHover != 0) {
-                    self->MoveToPointAtSpeed(mode, &dest, 1.0f, 2.0f);
-                    self->Hover(true);
-                    return true;
+                    speed = sqrtf(V3::LengthSquared(lateral));
+                ahead = SseClamp(speed * k, 2.0f, 10.0f);
+                {
+                    Vec3Pod target;
+                    V3::AddScaled(target, part, avatarPos, lateral, ahead);
+                    Vec3Pod snapped;
+                    dest = *(const Vec3Pod*)((::cPlanetModel_s00b82470*)::SP::PlanetModel())->SnapA((::Vec3_s00b82470*)&snapped, (const ::Vec3_s00b82470*)&target, 0);
                 }
-                self->TryJumpToTarget(0, &dest, &g_JumpDefault, 0.0f, 0);
+            } else {
+                Vec3Pod target;
+                Vec3Pod along;
+                along.x = dir.x;
+                along.x *= fwdOff;
+                along.y = dir.y;
+                along.y *= fwdOff;
+                along.z = dir.z;
+                along.z *= fwdOff;
+                Vec3Pod sum;
+                V3::AddScaled(sum, part, avatarPos, side, sideOff);
+                V3::Set(target, sum.x + along.x, sum.y + along.y, sum.z + along.z);
+                Vec3Pod snapped;
+                dest = *(const Vec3Pod*)((::cPlanetModel_s00b82470*)::SP::PlanetModel())->SnapA((::Vec3_s00b82470*)&snapped, (const ::Vec3_s00b82470*)&target, 0);
+            }
+        }
+
+        if (hover) {
+            if (avatar->mpTuning->mCanHover > 0 && self->mpTuning->mCanHover > 0) {
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)mode, (::Vec3f*)&dest, 1.0f, 2.0f);
+                self->Hover(true);
                 return true;
             }
-            self->Hover(false);
-            self->MoveToPointAtSpeed(mode, &dest, 1.0f, 2.0f);
+            self->TryJumpToTarget(0, &dest, &g_JumpDefault, 0.0f, 0);
             return true;
         }
+        self->Hover(false);
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)mode, (::Vec3f*)&dest, 1.0f, 2.0f);
+        return true;
     }
 
-    if (!mem->mbFollowing && !(dist > farDist) && (mem->mpSlot == 0 || *mem->mpSlot == self)) {
+    if (!memory->mbFollowing && !(dist > farDist) && (memory->mpSlot == 0 || *memory->mpSlot == self)) {
         // Settled at the slot: idle animations.
-        if (!self->mLoco.IsNearGoal())
+        if (!((Creature*)self)->IsNearGoal())
             return true;
         if (!self->mbFlying)
             return true;
@@ -12580,75 +12714,86 @@ bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, in
             self->InterruptAnimation(0xd1dce195u, -1, 0);
             return true;
         }
-        if (!self->AnimationFinished(mem->mAnimHandle))
+        if (!self->AnimationFinished(memory->mAnimHandle))
             return true;
         switch (self->FUN_00c029b0()) {
         case 1:
-            mem->mAnimHandle = self->PlayAnimation(0x2481e15, 1, -1);
+            memory->mAnimHandle = self->PlayAnimation(0x2481e15, 1, -1);
             return true;
         case 2:
-            mem->mAnimHandle = self->PlayAnimation(0x2481e16, 1, -1);
+            memory->mAnimHandle = self->PlayAnimation(0x2481e16, 1, -1);
             return true;
         case 3:
-            mem->mAnimHandle = self->PlayAnimation(0x2481e17, 1, -1);
+            memory->mAnimHandle = self->PlayAnimation(0x2481e17, 1, -1);
             return true;
         }
         return true;
-    }
+    } else {
+        // (Re)join the posse: walk to the slot the posse simulator assigns, or behind the avatar.
+        memory->mbFollowing = false;
+        memory->mAvatarPos = *((Creature*)avatar)->GetPosition();
+        (((::CreatureBase_s00c1_4350*)self)->*(void (::CreatureBase_s00c1_4350::*)(bool))&::CreatureBase_s00c1_4350::UpdateLocomotion)(
+            !((Creature*)self)->SlotF8());
+        memory->mTimer = 0.0f;
+        memory->mAnimHandle = 0;
+        int mode = 2;
+        if (dist >= kOffsetBase)
+            mode = 3;
 
-    // (Re)join the posse: walk to the slot the posse simulator assigns, or behind the avatar.
-    mem->mbFollowing = false;
-    mem->mAvatarPos = *aloco->GetPosition();
-    self->FUN_00c14750(!self->mLoco.SlotF8());
-    mem->mTimer = 0.0f;
-    mem->mAnimHandle = 0;
-    int mode = 2;
-    if (!(dist < kOffsetBase))
-        mode = 3;
-
-    Vec3Pod dest;
-    mem->mpSlot = (cSPCreatureBase_s00d8_24a0**)cPosseSimulator_s00d8_24a0::Instance()->FUN_00d53b50(self, &dest);
-    if (mem->mpSlot == 0) {
-        float a = self->mLoco.GetRadius();
-        float r = aloco->GetRadius() + a;
-        r = r + r;
-        Vec3Pod facingBuf;
-        const Vec3Pod* f = aloco->GetFacing(&facingBuf);
-        float inv = InvLen((f->x * f->x + f->y * f->y) + f->z * f->z);
-        Vec3Pod target;
-        target.x = avatarPos->x + r * (f->x * inv);
-        target.y = avatarPos->y + (f->y * inv) * r;
-        target.z = avatarPos->z + (f->z * inv) * r;
-        Vec3Pod snapped;
-        dest = *((cPlanetModel_s00d8_24a0*)::SP::PlanetModel())->SnapA(&snapped, &target, 0);
-    }
-
-    if (isCreatureGame && !(avatar->mFlags & 0x1000)) {
-        float len = sqrtf((avatarPos->x * avatarPos->x + avatarPos->y * avatarPos->y) +
-                          avatarPos->z * avatarPos->z);
-        if (len > ((cPlanetModel_s00d8_24a0*)::SP::PlanetModel())->GetRadiusAt(avatarPos)) {
-            float dz = dest.z - avatarPos->z;
-            float dy = dest.y - avatarPos->y;
-            float dx = dest.x - avatarPos->x;
-            float inv = InvLen((dz * dz + dy * dy) + dx * dx);
-            Vec3Pod n;
-            n.x = inv * dx;
-            n.y = dy * inv;
-            n.z = dz * inv;
-            float a = self->mLoco.GetRadius();
-            float r = aloco->GetRadius() + a;
-            dest.x = avatarPos->x + r * n.x;
-            dest.y = avatarPos->y + r * n.y;
-            dest.z = avatarPos->z + r * n.z;
+        Vec3Pod dest;
+        memory->mpSlot = (cSPCreatureBase_s00d8_24a0**)cPosseSimulator_s00d8_24a0::Instance()->FUN_00d53b50(self, &dest);
+        if (memory->mpSlot == 0) {
+            float inv;
+            inv = 0.0f;
+            Vec3Pod ahead;
+            ahead.x = 0.0f;
+            float r;
+            r = 0.0f;
+            ahead.y = 0.0f;
+            ahead.z = 0.0f;
+            float reach = ((Creature*)self)->GetRadius();
+            r = (reach + ((Creature*)avatar)->GetRadius()) * 2.0f;
+            Vec3Pod facing;
+            const Vec3Pod& look = *((Creature*)avatar)->GetFacing(&facing);
+            inv = V3::InverseLength(look);
+            V3::ScaleInto(ahead, look, inv);
+            V3::ScaleInto(part, ahead, r);
+            Vec3Pod target;
+            V3::AddInto(target, avatarPos, part);
+            Vec3Pod snapped;
+            dest = *(const Vec3Pod*)((::cPlanetModel_s00b82470*)::SP::PlanetModel())->SnapA((::Vec3_s00b82470*)&snapped, (const ::Vec3_s00b82470*)&target, 0);
         }
-    }
 
-    if (!avatar->mbFlying && !(avatar->mFlags & 0x1000) && aloco->GetState()->mHasPath != 0) {
-        self->TryJumpToTarget(0, &dest, &g_JumpDefault, 0.0f, 0);
+        if (isCreatureGame && !(avatar->mFlags & 0x1000) &&
+            V3::LengthXyz(avatarPos) > ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->GetRadiusAt((unsigned int)&avatarPos)) {
+            Vec3Pod out;
+            out.x = 0.0f;
+            float inv;
+            inv = 0.0f;
+            out.y = 0.0f;
+            out.z = 0.0f;
+            V3::SubInto(out, dest, avatarPos);
+            inv = V3::InverseLength(out);
+            Vec3Pod unit;
+            unit.x = 0.0f;
+            unit.y = 0.0f;
+            unit.z = 0.0f;
+            V3::ScaleInto(unit, out, inv);
+            float r;
+            r = 0.0f;
+            float reach = ((Creature*)self)->GetRadius();
+            r = reach + ((Creature*)avatar)->GetRadius();
+            V3::ScaleInto(part, unit, r);
+            V3::AddInto(dest, avatarPos, part);
+        }
+
+        if (!avatar->mbFlying && !(avatar->mFlags & 0x1000) && ((Creature*)avatar)->GetState()->mHasPath != 0) {
+            self->TryJumpToTarget(0, &dest, &g_JumpDefault, 0.0f, 0);
+            return true;
+        }
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)mode, (::Vec3f*)&dest, 1.0f, 2.0f);
         return true;
     }
-    self->MoveToPointAtSpeed(mode, &dest, 1.0f, 2.0f);
-    return true;
 }
 }  // namespace SP
 

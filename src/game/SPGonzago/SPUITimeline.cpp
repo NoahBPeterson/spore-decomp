@@ -6983,7 +6983,7 @@ struct IObj_s00e3_f970 : IRef_s00e3_f970 {
     uint32_t mField18;                                              // +0x18 (key of the animation maps)
 };
 struct MapIntObj_s00e3_f970 {                                        // map<int, IObj*> at this+0xc8
-    IObj_s00e3_f970*& operator[](const int& key);                    // 0x00e3ec20
+    __declspec(noalias) IObj_s00e3_f970*& operator[](const int& key);                    // 0x00e3ec20
 };
 struct MapRefObj_s00e3_f970 {                                        // map<Ref<IObj>, IObj*> at this+0xe4
     IObj_s00e3_f970*& operator[](const Ref_s00e3_f970<IObj_s00e3_f970>& key);  // 0x00ceb2b0
@@ -7044,6 +7044,7 @@ struct HIter_s00e3_f970 {
     HNode_s00e3_f970** mpBucket;
     HIter_s00e3_f970(HNode_s00e3_f970* n, HNode_s00e3_f970** b) : mpNode(n), mpBucket(b) {}
     HIter_s00e3_f970(const HIter_s00e3_f970& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    HIter_s00e3_f970(HNode_s00e3_f970** b) : mpNode(*b), mpBucket(b) {}
     bool operator==(const HIter_s00e3_f970& o) const { return mpNode == o.mpNode; }
 };
 struct SeenTable_s00e3_f970 {
@@ -7052,9 +7053,9 @@ struct SeenTable_s00e3_f970 {
     uint32_t mnBucketCount;                                         // +8
     uint32_t mnElementCount;                                        // +0xc
     void DoFreeNodes(HNode_s00e3_f970** pNodeArray, uint32_t n) { ((WideHashtable*)this)->DoFreeNodes((void**)pNodeArray, n); }   // 0x00693230
-    HIter_s00e3_f970 find(const uint32_t& key);                     // 0x00645ed0
-    HIter_s00e3_f970 end() { return HIter_s00e3_f970(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
-    void clear() { DoFreeNodes(mpBucketArray, mnBucketCount); mnElementCount = 0; }
+    __declspec(noalias) HIter_s00e3_f970 find(const uint32_t& key);                     // 0x00645ed0
+    HIter_s00e3_f970 end() { return HIter_s00e3_f970(mpBucketArray + mnBucketCount); }
+    void clear() { ((WideHashtable*)this)->DoFreeNodes((void**)mpBucketArray, mnBucketCount); mnElementCount = 0; }
 };
 struct ItemData_s00e3_f970 {
     char      pad0[0xc];
@@ -7077,6 +7078,7 @@ struct EntryVec_s00e3_f970 {
     Ref_s00e3_f970<Entry_s00e3_f970>* mpBegin;
     Ref_s00e3_f970<Entry_s00e3_f970>* mpEnd;
     Ref_s00e3_f970<Entry_s00e3_f970>* mpCapacity;
+    uint32_t mAllocator[2];                                         // +0xc, as in ItemVec_e3f2a0
     EntryVec_s00e3_f970() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~EntryVec_s00e3_f970()
     {
@@ -7085,14 +7087,14 @@ struct EntryVec_s00e3_f970 {
         if (mpBegin && ((int*)mpBegin)[-1])
             ::operator delete[]((void*)mpBegin);
     }
-    void push_back(const Ref_s00e3_f970<Entry_s00e3_f970>& r);      // 0x00e1c7f0
+    __declspec(noalias) void push_back(const Ref_s00e3_f970<Entry_s00e3_f970>& r);      // 0x00e1c7f0
 };
 struct PanelVec_s00e3_f970 {
     Ref_s00e3_f970<Entry_s00e3_f970>* mpBegin;
     Ref_s00e3_f970<Entry_s00e3_f970>* mpEnd;
     Ref_s00e3_f970<Entry_s00e3_f970>* mpCapacity;
     void erase(Ref_s00e3_f970<Entry_s00e3_f970>* first, Ref_s00e3_f970<Entry_s00e3_f970>* last);  // 0x00e25bd0
-    void DoInsertValue(Ref_s00e3_f970<Entry_s00e3_f970>* pos, const Ref_s00e3_f970<Entry_s00e3_f970>& r);  // 0x00aea5d0
+    __declspec(noalias) void DoInsertValue(Ref_s00e3_f970<Entry_s00e3_f970>* pos, const Ref_s00e3_f970<Entry_s00e3_f970>& r);  // 0x00aea5d0
     void push_back(const Ref_s00e3_f970<Entry_s00e3_f970>& r)
     {
         if (mpEnd < mpCapacity)
@@ -7338,19 +7340,21 @@ bool EntryPanel_s00e3_f970::Fe3f2a0(ListIter_s00e3_f970 itFirst, Entry_s00e3_f97
 // @ 0x00e3f970
 void EntryPanel_s00e3_f970::Refresh()
 {
+    ListNode_s00e3_f970* head = (ListNode_s00e3_f970*)((SP::cTelemetry*)OnlineSystem())->GetItems(0xc);
     EntryVec_s00e3_f970 collected;
     PropertyList_s00e3_f970* propList = 0;
     char hasFlag;
-    ListNode_s00e3_f970* head = ((ItemService_s00e3_f970*)OnlineSystem())->GetItems(0xc);
     mSeen.clear();
     if (head) {
         ListNode_s00e3_f970* node = head;
         ListNode_s00e3_f970* end = head->mpFirst;
         if (node != end) {
             do {
-                ItemData_s00e3_f970* data = &node->mpNext->mData;
-                uint32_t key = (uint32_t)data;
-                if (mSeen.find(key) == mSeen.end()) {
+                ListNode_s00e3_f970* const next = node->mpNext;
+                ItemData_s00e3_f970* data = &next->mData;
+                ItemData_s00e3_f970* key = &next->mData;
+                const HIter_s00e3_f970 seenEnd = mSeen.end();
+                if (mSeen.find((const uint32_t&)key) == seenEnd) {
                     uint32_t id = *data->mpID;
                     IPropManager_s00e3_f970* pm = (IPropManager_s00e3_f970*)SP::PropertyManager();
                     if (propList) {
@@ -7365,7 +7369,7 @@ void EntryPanel_s00e3_f970::Refresh()
                             hasFlag = *prop->GetBytes();
                     }
                     if (id != 0xa7a9e952 && id != 0xeca9947e && id != 0x2500e82c) {
-                        Entry_s00e3_f970* e = new("SPUIEntry", 0, 0, 0, 0) Entry_s00e3_f970();
+                        Entry_s00e3_f970* e = new("UI", 0, 0, 0, 0) Entry_s00e3_f970();
                         Ref_s00e3_f970<Entry_s00e3_f970> ref(e);
                         if (hasFlag)
                             Fe3f2a0(ListIter_s00e3_f970(node), e);
@@ -7379,8 +7383,9 @@ void EntryPanel_s00e3_f970::Refresh()
         }
     }
 
-    float cursor = 5.0f;
     int prevEnd = 0;
+    float cursor = 5.0f;
+    IObj_s00e3_f970* o = 0;
     int entryKey = 0;
     int prevEntryKey = 0;
     IObj_s00e3_f970* obj = 0;
@@ -7388,15 +7393,20 @@ void EntryPanel_s00e3_f970::Refresh()
     for (int i = (int)(collected.mpEnd - collected.mpBegin) - 1; i >= 0; --i) {
         Entry_s00e3_f970* e = collected.mpBegin[i].mpObject;
         entryKey = e->mKey;
-        int nextKey = e->mKeyE4;
-        if (prevEnd == 0)
-            prevEnd = nextKey;
-        IObj_s00e3_f970* o = mObjs[nextKey];
+        uint32_t nextKey = e->mKeyE4;
+        {
+            const int key = nextKey;
+            if (prevEnd == 0)
+                prevEnd = nextKey;
+            o = mObjs[key];
+        }
         o->SetFlags(1, 1);
         {
-            Ref_s00e3_f970<IObj_s00e3_f970> tmp(o);
-            mObjRefs[tmp]->SetDepth(-1);
+            IObj_s00e3_f970* key = o;
+            o->AddRef();
+            mObjRefs[*(Ref_s00e3_f970<IObj_s00e3_f970>*)&key]->SetDepth(-1);
         }
+        o->Release();
         if (prevEntryKey == mSelectedKey) {
             float v = obj ? obj->GetVec4()[0] : 0.0f;
             mF28c = v + cursor;
@@ -7406,22 +7416,23 @@ void EntryPanel_s00e3_f970::Refresh()
         cursor = Run(cursor, prevEnd, nextKey);
         prevEnd = nextKey;
         Fe3a270(entryKey, e->GetA8());
-        float w = e->mWidth;
-        float h = e->mHeight;
-        if (e->mpChild) {
-            float* p = e->mpChild->GetVec4();
-            Vec2_s00e3_f970 pos; pos.x = cursor; pos.y = ((p[3] - p[1]) - w) * 0.5f;
-            Vec2_s00e3_f970 size; size.x = gVacc90.x; size.y = gVacc90.y;
-            e->SetPosition(pos, 0, size, 0);
+        {
+            float h = ((TimelineNode*)e)->m74.f;
+            float w = e->mWidth;
+            if (RectSrc_e37b40* src = (RectSrc_e37b40*)((TimelineNode*)e)->p1c) {
+                const Rect* r = src->GetRect();
+                float y = ((r->bottom - r->top) - w) * 0.5f;
+                ((TimelineX_e37b40*)e)->FUN_00e46d80(Vec2_e37b40(cursor, y), 0, *(Vec2_e37b40*)&gVacc90, false);
+            }
+            cursor = h + cursor + 5.0f;
         }
-        cursor = (h + cursor) + 5.0f;
         mEntries.push_back(Ref_s00e3_f970<Entry_s00e3_f970>(e));
         e->Fe47100(&mField1dc);
         if (nextKey == 0x2db6dad3) {
             float* p = o->GetVec4();
             float v[4];
             v[0] = p[0]; v[1] = p[1]; v[2] = p[2]; v[3] = p[3];
-            v[2] = p[0] + cursor;
+            v[2] = v[0] + cursor;
             o->SetVec4(v);
         }
         if (entryKey == mSelectedKey)
@@ -7430,7 +7441,7 @@ void EntryPanel_s00e3_f970::Refresh()
 
     mpCurrent = mEntries.mpEnd[-1].mpObject;
     if (mSelectedKey == 0 || mSelectedKey == entryKey) {
-        float v = obj ? obj->GetVec4()[0] : 0.0f;
+        float v = o ? o->GetVec4()[0] : 0.0f;
         mF28c = v + cursor;
     }
 
@@ -7447,8 +7458,8 @@ void EntryPanel_s00e3_f970::Refresh()
     ((cUIManager*)this)->FUN_00e3c000();
     ((::cSPUITimeline*)this)->UpdateMarkerTexts();
 
+    int limit = mEntries.size();
     int count = mEntries.size();
-    int limit = count;
     for (int j = 0; j < count; ++j) {
         Entry_s00e3_f970* e = mEntries.mpBegin[j].mpObject;
         if (e && e->mKey == (int)0xdbd1b537) {
@@ -7463,14 +7474,16 @@ void EntryPanel_s00e3_f970::Refresh()
     }
 
     Entry_s00e3_f970* cur = mpCurrent.mpObject;
-    if (cur && cur->mpChild) {
+    IObj_s00e3_f970* child;
+    if (cur && (child = cur->mpChild) != 0) {
         float h = cur->mHeight;
-        float r = h * 0.5f + cur->mFloatF8 + cur->mpChild->GetVec4()[0];
+        float r = h * 0.5f + cur->mFloatF8 + child->GetVec4()[0];
         const float* m = &mF98;
         if (r < mF98)
             m = &r;
-        mFa0 = *m;
-        mFa4 = mF9c;
+        Vec2_e37b40 p(*m, mF9c);
+        mFa0 = p.x;
+        mFa4 = p.y;
     }
     if (propList)
         propList->Release();

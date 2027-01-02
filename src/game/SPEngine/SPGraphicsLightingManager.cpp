@@ -2639,62 +2639,135 @@ static __forceinline Vector3 ToFrame(const Mat3f& m, const Vector3& v)
 // @ 0x00706170
 void EnvLW::UpdateEnvLightSample(EnvSample* out)
 {
-    __m128 R, tmp[7], buf180[49], buf490[49], rz[7];
+    struct Math {
+        static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+        // No code: sixteen dead locals, to move the symbol numbers of what follows.
+        static __forceinline void Reserve16() {
+            int a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0;
+            int i = 0, j = 0, k = 0, l = 0, m = 0, n = 0, o = 0, p = 0;
+        }
+        static __forceinline void Name(const float& f) { float n = f; }
+        static __forceinline void Set(Vector3& out, float ax, float ay, float az) {
+            out.x = ax;
+            out.y = ay;
+            out.z = az;
+        }
+        static __forceinline Vector3 Scale(const Vector3& v, float s) {
+            Vector3 r;
+            r.x = v.x * s;
+            r.y = v.y * s;
+            r.z = v.z * s;
+            return r;
+        }
+        static __forceinline Vector3 Normalized(const Vector3& v) { return Scale(v, 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z)); }
+        static __forceinline float LengthSquared(const Vector3& v) {
+            const float z = v.z, y = v.y, x = v.x;
+            return (x * x + y * y) + z * z;
+        }
+        static __forceinline __m128 ConeBand(const float* colour, float s, const float& z) {
+            struct Lanes {
+                float r, g, b, a;
+            } lit;
+            lit.r = colour[0];
+            lit.r *= s;
+            lit.g = colour[1] * s;
+            lit.b = colour[2] * s;
+            lit.a = colour[3] * s;
+            const float k = z;
+            lit.r *= k;
+            lit.g *= k;
+            lit.b *= k;
+            lit.a *= k;
+            return _mm_set_ps(lit.a, lit.b, lit.g, lit.r);
+        }
+        static __forceinline __m128 ScaleBand(float s, const __m128& v) { return _mm_mul_ps(_mm_set1_ps(s), v); }
+        static __forceinline void SetW(__m128& v, const __m128& value) {
+            __m128 copy = v;
+            copy.m128_f32[3] = value.m128_f32[0];
+            v = copy;
+        }
+    };
+    __m128 tmp[7], buf180[49], buf490[49], rz[7];
     Mat3f m;
 
     MatrixFromDirection(&out->pos, &m);
     const Vector3* dir = &sunDir;
-    float t0 = (dir->y * m.m[7] + dir->z * m.m[8]) + dir->x * m.m[6];
+    float sunZ = 0.0f, sunY = 0.0f, sunX = 0.0f;
+    Vector3 part;
+    part.z = 0.0f;
+    part.y = dir->y * m.m[7];
+    part.z = dir->z * m.m[8];
+    float height = (part.z + part.y) + dir->x * m.m[6];
     float blend = 0.0f;
     float one = 1.0f;
-    if (t0 > 0.0f) {
-        float x = (t0 - cfg->riseBias) * cfg->riseScale;
-        x = SseSaturate(x, one);
+    if (height > 0.0f) {
+        float x = SseSaturate((height - cfg->riseBias) * cfg->riseScale, one);
         for (int i = 0; i < nBands; i++)
             tmp[i] = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(dayCoeffs[i], nightCoeffs[i]), _mm_set1_ps(x)), nightCoeffs[i]);
     } else {
-        float x = (-t0 - cfg->setBias) * cfg->setScale;
-        x = SseSaturate(x, one);
+        height = -height;
+        float x = SseSaturate((height - cfg->setBias) * cfg->setScale, one);
         for (int i = 0; i < nBands; i++)
-            tmp[i] = _mm_mul_ps(_mm_set1_ps(1.0f - x), nightCoeffs[i]);
+            tmp[i] = Math::ScaleBand(1.0f - x, nightCoeffs[i]);
         blend = x;
     }
 
-    Vector3 d;
-    d.x = lightPos[0] - out->pos.x;
-    d.y = lightPos[1] - out->pos.y;
-    d.z = lightPos[2] - out->pos.z;
-    float inv = 1.0f / (float)sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
-    d.x = inv * d.x;
-    d.y = d.y * inv;
-    d.z = d.z * inv;
-    float c = (dir->z * d.z + dir->y * d.y) + dir->x * d.x;
-    float c2 = c * c;
-    __m128 cc = _mm_set1_ps(c);
-    R = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand1Weight), tmp[1]), cc),
-                              _mm_mul_ps(_mm_set1_ps(gSkyShBand0Weight), tmp[0])),
-                   _mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand2Weight), tmp[2]), _mm_set1_ps(c2 * 3.0f - 1.0f)));
-    R = _mm_add_ps(R, _mm_mul_ps(_mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand3Weight), tmp[3]), cc),
-                                 _mm_set1_ps(c2 * 5.0f - 3.0f)));
+    union { __m128 light; float lightLanes[4]; };
+    {
+        Vector3 toLight;
+        Math::Set(toLight, lightPos[0] - out->pos.x, lightPos[1] - out->pos.y, lightPos[2] - out->pos.z);
+        const Vector3 unit = Math::Normalized(toLight);
+        Math::Reserve16();
+        Math::Reserve16();
+        Math::Reserve16();
+        Math::Reserve16();
+        Math::Reserve16();
+        Math::Reserve16();
+        Math::Reserve16();
+        Math::Name(toLight.z);
+        Math::Name(toLight.y);
+        float c = Math::Dot(*dir, unit);
+        float c2 = c * c;
+        __m128 cc = _mm_set1_ps(c);
+        light = _mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand1Weight), tmp[1]), cc),
+                                      _mm_mul_ps(_mm_set1_ps(gSkyShBand0Weight), tmp[0])),
+                           _mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand2Weight), tmp[2]), _mm_set1_ps(c2 * 3.0f - 1.0f)));
+        light = _mm_add_ps(light, _mm_mul_ps(_mm_mul_ps(_mm_mul_ps(_mm_set1_ps(gSkyShBand3Weight), tmp[3]), cc),
+                                             _mm_set1_ps(c2 * 5.0f - 3.0f)));
+    }
 
-    _ReadWriteBarrier();
+    // Equal arms: the compiler drops them, but keeps the reads of the sun direction on both sides apart.
+    const Vector3* sun;
+    if (out)
+        sun = dir;
+    else
+        sun = &sunDir;
     if (blend < 1.0f) {
-        if (out->groundFlag >= 0 && ground != 0 && LengthSquared3(out->pos) > 10.0f) {
-            Vector3 d2;
-            d2.x = m.m[0] * dir->x + m.m[1] * dir->y + m.m[2] * dir->z;
-            d2.y = m.m[3] * dir->x + m.m[4] * dir->y + m.m[5] * dir->z;
-            d2.z = m.m[6] * dir->x + m.m[7] * dir->y + m.m[8] * dir->z;
-            FUN_00794e60(&d2.x, nBands, tmp, buf490);
-            float q[4];
-            float* g = ground->Query(q, &out->pos);
-            __m128 P = _mm_set_ps(g[3], g[2], g[1], g[0]);
-            __m128 ground2[2];
-            ground2[1] = _mm_mul_ps(_mm_set1_ps(cfg->groundScaleA), P);
-            ground2[0] = _mm_mul_ps(_mm_set1_ps(cfg->groundScaleB), P);
-            SH_AddGroundBounce(nBands, buf490, &ground2[0], &ground2[1]);
+        if (out->groundFlag >= 0 && ground != 0 && Math::LengthSquared(out->pos) > 10.0f) {
+            Vector3 local;
+            {
+                sunZ = sun->z;
+                sunY = sun->y;
+                sunX = sun->x;
+                local.x = m.m[0] * sunX + m.m[1] * sunY + m.m[2] * sunZ;
+                local.y = m.m[3] * sunX + m.m[4] * sunY + m.m[5] * sunZ;
+                local.z = m.m[6] * sunX + m.m[7] * sunY + m.m[8] * sunZ;
+            }
+            FUN_00794e60(&local.x, nBands, tmp, buf490);
+            __m128 P;
+            {
+                float q[4];
+                const float* g = ground->Query(q, &out->pos);
+                P = _mm_set_ps(g[3], g[2], g[1], g[0]);
+            }
+            {
+                __m128 a = _mm_mul_ps(_mm_set1_ps(cfg->groundScaleA), P);
+                __m128 b = _mm_mul_ps(_mm_set1_ps(cfg->groundScaleB), P);
+                SH_AddGroundBounce(nBands, buf490, &b, &a);
+            }
             SP::RotateSH(&m, nBands, buf490, buf180);
         } else {
-            FUN_00794e60(&dir->x, nBands, tmp, buf180);
+            FUN_00794e60(&sun->x, nBands, tmp, buf180);
         }
     }
 
@@ -2702,15 +2775,9 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
         float zh[8];
         CalcConeZH(cfg->zhColor[3], zh);
         for (int i = 0; i < nBands; i++) {
-            float z = zh[i];
-            const float* colour = cfg->zhColor;
-            float r0 = z * (colour[0] * blend);
-            float r1 = z * (blend * colour[1]);
-            float r2 = z * (blend * colour[2]);
-            float r3 = z * (blend * colour[3]);
-            rz[i] = _mm_set_ps(r3, r2, r1, r0);
+            rz[i] = Math::ConeBand(cfg->zhColor, blend, zh[i]);
         }
-        if (blend >= 1.0f)
+        if (blend >= one)
             FUN_00794e60(&m.m[6], nBands, rz, buf180);
         else
             FUN_00794e70(&m.m[6], nBands, rz, buf180);
@@ -2720,21 +2787,23 @@ void EnvLW::UpdateEnvLightSample(EnvSample* out)
     out->bandsByte = (unsigned char)nOut;
     for (int i = 0; i < nOut; i++)
         out->coeffs[i] = buf180[i];
-    out->sunDir = *dir;
+    out->sunDir = *sun;
     out->blendA = (cfg->baseB - cfg->baseA) * blend + cfg->baseA;
-    out->hdr = R;
-    {
-        const __m128 w = _mm_set1_ps(blend);
-        __m128 hdr = out->hdr;
-        ((float*)&hdr)[3] = *(const float*)&w;
-        out->hdr = hdr;
-    }
+    out->hdr = light;
+    Math::SetW(out->hdr, _mm_set_ps(blend, blend, blend, blend));
 
-    if (cfg->vecBegin != cfg->vecEnd) {
-        int cnt = (int)(cfg->vecEnd - cfg->vecBegin);
-        const int n = *((nOut < cnt) ? &nOut : &cnt);
+    const LightCfg* settings = cfg;
+    if (settings->vecBegin != settings->vecEnd) {
+        _ReadWriteBarrier();
+        int cnt = (int)(settings->vecEnd - settings->vecBegin);
+        const int* count = (nOut < cnt) ? &nOut : &cnt;
+        int n;
+        if (count)
+            n = *count;
+        else
+            n = *count;
         for (int i = 0; i < n; i++)
-            out->coeffs[i] = _mm_add_ps(this->cfg->vecBegin[i], out->coeffs[i]);
+            out->coeffs[i] = _mm_add_ps(cfg->vecBegin[i], out->coeffs[i]);
     }
 }
 

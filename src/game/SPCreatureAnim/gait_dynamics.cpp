@@ -5280,91 +5280,102 @@ static inline void GetReach(const float* limits, float x, float& range, float& e
 // @ 0x009d42b0
 void RetailDynamicsFoot::UpdateFootOffset(RetailGaitParams* p)
 {
+    typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+    struct VecOp {
+        static __forceinline void Assign(Vec3& o, const Vec3& v) { o.x = v.x; o.y = v.y; o.z = v.z; }
+        static __forceinline Vec3 Times(const Vec3& v, float s) { Vec3 r; r.x = s * v.x; r.y = s * v.y; r.z = s * v.z; return r; }
+        static __forceinline void Scale(Vec3& o, const Vec3& v, float s) { o.x = v.x * s; o.y = v.y * s; o.z = v.z * s; }
+    };
+
     if (gEnableCurveGait == 0 || curve_64 == 0 || curve_68 == 0)
         ff8 = cosf((1.0f - p->f_88) * 1.5707964f);
     else
         ff8 = 0.0f;
-
-    {
-        float x = p->f_a8;
-        float y = p->f_ac;
-        float z = p->f_b0;
-        const float half = ff8 * -0.5f;
-        x *= half;
-        y *= half;
-        z *= half;
-        const float t = phase;
-        off.x = x * t;
-        off.y = y * t;
-        off.z = z * t;
-    }
+    const float half = ff8 * -0.5f;
+    Vec3 dir;
+    dir.x = p->f_a8 * half;
+    dir.y = p->f_ac * half;
+    dir.z = p->f_b0 * half;
+    VecOp::Assign(*reinterpret_cast<Vec3*>(&off), VecOp::Times(dir, phase));
     ffc = 1.0f;
     fec = (p->f_b4 * phase) * -0.5f;
 
-    if (gEnableCurveGait != 0 && curve_64 != 0 && curve_68 != 0) {
-        rw::math::fpu::Vector3Template<float, 0> rest;
-        rest.x = rest_angle[0];
-        rest.y = rest_angle[1];
-        rest.z = rest_angle[2];
-        rw::math::fpu::Vector4Template<float, 0> out;
-        SampleBlendPos(&out, 0.0f);
-
-        const float ext = creature->WalkExtent()->GetMaxExtent();
-        const float e = CalcBendBlendFactor(p, ext);
-        ff4   = e;
-        rest.z = e * out.z + rest.z;
-
-        const float f15 = p->f_f8;
-        float s = 1.0f;
-        if (gEnableGaitBend != 0)
-            s = 1.0f - SmoothStep5(ext, 0.0f, kHermiteRange, 0.0f, 1.0f) * f_c0;
-
-        float xa = ((rest.x - f15) * p->f_84) * s + f15;
-        const float x = rest_angle[0];
-        const float sg = (1e-06f > x) ? -1.0f : ((x > 1e-06f) ? 1.0f : 0.0f);
-        rest.x = sg * e * out.x + xa;
-
-        FootSpan* span = &creature->mFootSpan;
-        if (span != 0 && span->Count() == 2) {
-            const RetailBodyStatic* body = &creature->static_data->bodies_begin[index];
-            float B;
-            float fv2;
-            GetReach(&body->f138, x, B, fv2);
-            if (fv2 > 1e-06f && B / fv2 <= 1.0f) {
-                const float r = LengthSqVec3(&d.x);
-                if (r > DAT_01551258) {
-                    const float dx = d.x;
-                    const float ratio = fabsf(dx) / sqrtf(r);
-                    float bf = SignWithEpsilon(fv2, x);
-                    if (fv2 > 1e-06f)
-                        bf = dx / fv2 * bf;
-                    bf = bf > -1.0f ? (bf > 1.0f ? 1.0f : bf) : -1.0f;
-                    rest.y = rest.y - bf * kBendBlendScale * ratio * B;
-                }
-            }
-        }
-
-        const float X  = d.x * out.y + rest.x;
-        const float Y  = d.y * out.y + rest.y;
-        const float Z  = d.z * out.y + rest.z;
-        const float sn = sinf(fec);
-        const float cs = cosf(fec);
-        rw::math::fpu::Vector3Template<float, 0> turned;
-        turned.x = cs * X - sn * Y;
-        turned.y = cs * Y + sn * X;
-        turned.z = Z;
-        rw::math::fpu::Vector3Template<float, 0> offset;
-        offset.x = pos[0] - turned.x;
-        offset.y = pos[1] - turned.y;
-        offset.z = pos[2] - turned.z;
-        vel_pos[0] = offset.x;
-        vel_pos[1] = offset.y;
-        vel_pos[2] = offset.z;
-    } else {
+    if (gEnableCurveGait == 0 || curve_64 == 0 || curve_68 == 0) {
         vel_pos[0] = 0.0f;
         vel_pos[1] = 0.0f;
         vel_pos[2] = 0.0f;
+        return;
     }
+
+    Vec3 rest;
+    rest.x = rest_angle[0];
+    rest.y = rest_angle[1];
+    rest.z = rest_angle[2];
+    Vec3 out;
+    SampleBlendPos(reinterpret_cast<Vec4f*>(&out), 0.0f);
+
+    float ext = creature->WalkExtent()->GetMaxExtent();
+    const float outZ = out.z;
+    float e = CalcBendBlendFactor(p, ext);
+    // __restrict: the store does not order the gEnableGaitBend test below.
+    float* __restrict bend = &ff4;
+    *bend = e;
+    rest.z = e * outZ + rest.z;
+
+    const float f15 = p->f_f8;
+    float s = 1.0f;
+    if (gEnableGaitBend != 0) {
+        float r = SmoothStep5(ext, 0.0f, kHermiteRange, 0.0f, 1.0f);
+        s = 1.0f - r * f_c0;
+    }
+
+    rest.x = ((rest.x - f15) * p->f_84) * s + f15;
+    float rx = rest_angle[0];
+    float sg = (kEpsilonSmall > rx) ? -1.0f : ((rx > kEpsilonSmall) ? 1.0f : 0.0f);
+    rest.x = rest.x + (e * sg) * out.x;
+
+    FootSpan* span = &creature->mFootSpan;
+    if (span != 0 && span->Count() == 2) {
+        // The reach limits of the body, +0x138 and +0x13c.
+        const float* limits = &creature->static_data->bodies_begin[index].f138;
+        Vec3 lim;
+        lim.x = limits[0];
+        lim.y = limits[1];
+        lim.z = limits[2];
+        const float excess = fabsf(rx) - lim.x;
+        if (excess > kEpsilonSmall && lim.y / excess <= 1.0f) {
+            float r = LengthSqVec3(&d.x);
+            if (DAT_01551258 < r) {
+                float w = fabsf(d.x) / sqrtf(r);
+                float bf = SignWithEpsilon(0.0f, rx);
+                const float over = fabsf(rx) - lim.x;
+                if (over > kEpsilonSmall)
+                    bf = (d.x / over) * bf;
+                bf = (bf > -1.0f) ? ((bf > 1.0f) ? 1.0f : bf) : -1.0f;
+                rest.y = rest.y - ((bf * kBendBlendScale) * w) * lim.y;
+            }
+        }
+    }
+
+    Vec3 up;
+    VecOp::Scale(up, *reinterpret_cast<const Vec3*>(&d.x), out.y);
+    Vec3 at;
+    at.x = up.x + rest.x;
+    at.y = up.y + rest.y;
+    at.z = up.z + rest.z;
+    const float sn = sinf(fec);
+    const float cs = cosf(fec);
+    Vec3 turned;
+    turned.x = cs * at.x - sn * at.y;
+    turned.y = cs * at.y + sn * at.x;
+    turned.z = at.z;
+    Vec3 offset;
+    offset.x = pos[0] - turned.x;
+    offset.y = pos[1] - turned.y;
+    offset.z = pos[2] - turned.z;
+    vel_pos[0] = offset.x;
+    vel_pos[1] = offset.y;
+    vel_pos[2] = offset.z;
 }
 
 static __forceinline void SetVector(float* out, const Vec3Copy_009cfa90& v)

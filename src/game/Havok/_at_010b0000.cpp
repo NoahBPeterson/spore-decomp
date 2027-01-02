@@ -19,8 +19,10 @@ public:
     hkVector4 m_col0;
     hkVector4 m_col1;
     hkVector4 m_col2;
-    HK_FORCE_INLINE hkReal& operator()(int row, int col) { return (&m_col0)[col](row); }
-    HK_FORCE_INLINE const hkReal& operator()(int row, int col) const { return (&m_col0)[col](row); }
+    HK_FORCE_INLINE hkVector4& getColumn(int i) { hkVector4* columns = &m_col0; return columns[i]; }
+    HK_FORCE_INLINE const hkVector4& getColumn(int i) const { return (&m_col0)[i]; }
+    HK_FORCE_INLINE hkReal& operator()(int row, int col) { hkVector4& c = getColumn(col); return c(row); }
+    HK_FORCE_INLINE const hkReal& operator()(int row, int col) const { return getColumn(col)(row); }
     HK_FORCE_INLINE void setZero() {
         m_col0.setZero4();
         m_col1.setZero4();
@@ -31,9 +33,9 @@ public:
         (*this)(0, 0) = s(0, 0);
         (*this)(1, 1) = s(1, 1);
         (*this)(2, 2) = s(2, 2);
-        m_col0.w = 0;
-        m_col1.w = 0;
-        m_col2.w = 0;
+        getColumn(0).w = 0;
+        getColumn(1).w = 0;
+        getColumn(2).w = 0;
         (*this)(1, 0) = s(0, 1);
         (*this)(0, 1) = s(1, 0);
         (*this)(2, 0) = s(0, 2);
@@ -45,6 +47,7 @@ public:
 class hkMatrix6 {
 public:
     hkMatrix3_s010b_0b50 m_m[2][2];   // [row][column]
+    HK_FORCE_INLINE hkMatrix3_s010b_0b50& getBlock(int row, int col) { return m_m[row][col]; }
     HK_FORCE_INLINE void setZero() {
         m_m[0][0].setZero();
         m_m[0][1].setZero();
@@ -59,9 +62,12 @@ class hkVelocityAccumulator { public:
 struct hkp1Lin2AngJacobian {
     hkVector4 m_linear0;            // +0x00
     hkVector4 m_angular[2];         // +0x10, +0x20
+    HK_FORCE_INLINE const hkVector4& getLinear() const { const hkVector4* rows = &m_linear0; return rows[0]; }
+    HK_FORCE_INLINE const hkVector4& getAngular(int body) const { return m_angular[body]; }
 };
 struct hkp2AngJacobian {
     hkVector4 m_angular[2];         // +0x00, +0x10
+    HK_FORCE_INLINE const hkVector4& getAngular(int body) const { return m_angular[body]; }
 };
 struct hkPoweredChainConstraintMatrices {
     hkMatrix6 m_m0;
@@ -86,15 +92,15 @@ extern "C" void hkPoweredChain_ComputeConstraintMatrixLuDecomposition_ForOneRow(
 // The vector operations below are spelled out per component: cl keeps the x87 order of the original only this way.
 static HK_FORCE_INLINE void setMul4(hkVector4& self, const hkVector4& a, const hkVector4& b)
 {
-    self.x = a.x * b.x; self.y = a.y * b.y; self.z = a.z * b.z; self.w = a.w * b.w;
+    self.x = a(0) * b(0); self.y = a(1) * b(1); self.z = a(2) * b(2); self.w = a(3) * b(3);
 }
 static HK_FORCE_INLINE void setMul4(hkVector4& self, hkReal scale, const hkVector4& a)
 {
-    self.x = scale * a.x; self.y = scale * a.y; self.z = scale * a.z; self.w = scale * a.w;
+    self.x = scale * a(0); self.y = scale * a(1); self.z = scale * a(2); self.w = scale * a(3);
 }
 static HK_FORCE_INLINE void mul4(hkVector4& self, const hkVector4& a)
 {
-    self.x *= a.x; self.y *= a.y; self.z *= a.z; self.w *= a.w;
+    self.x *= a(0); self.y *= a(1); self.z *= a(2); self.w *= a(3);
 }
 static HK_FORCE_INLINE void add4(hkVector4& self, const hkVector4& a)
 {
@@ -102,7 +108,7 @@ static HK_FORCE_INLINE void add4(hkVector4& self, const hkVector4& a)
 }
 static HK_FORCE_INLINE void sub4(hkVector4& self, const hkVector4& a)
 {
-    self.x -= a.x; self.y -= a.y; self.z -= a.z; self.w -= a.w;
+    self.x -= a(0); self.y -= a(1); self.z -= a(2); self.w -= a(3);
 }
 static HK_FORCE_INLINE hkReal horizontalAdd3(const hkVector4& a) { return a.z + a.y + a.x; }
 
@@ -132,13 +138,13 @@ static HK_FORCE_INLINE hkReal linearDot2(const hkp1Lin2AngJacobian& a, const hkp
     __declspec(align(16)) hkVector4 linear;
     __declspec(align(16)) hkVector4 angularA;
     __declspec(align(16)) hkVector4 angularB;
-    setMul4(linear, a.m_linear0, b.m_linear0);
-    setMul4(angularA, a.m_angular[0], b.m_angular[0]);
-    setMul4(angularB, a.m_angular[1], b.m_angular[1]);
+    setMul4(linear, a.getLinear(), b.getLinear());
+    setMul4(angularA, a.getAngular(0), b.getAngular(0));
+    setMul4(angularB, a.getAngular(1), b.getAngular(1));
     __declspec(align(16)) hkVector4 linearA;
     __declspec(align(16)) hkVector4 linearB;
-    setMul4(linearA, invA.w, linear);
-    setMul4(linearB, invB.w, linear);
+    setMul4(linearA, invA(3), linear);
+    setMul4(linearB, invB(3), linear);
     mul4(angularA, invA);
     mul4(angularB, invB);
     add4(linearA, linearB);
@@ -151,10 +157,10 @@ static HK_FORCE_INLINE hkReal linearCoupling(const hkp1Lin2AngJacobian& a, const
 {
     __declspec(align(16)) hkVector4 linear;
     __declspec(align(16)) hkVector4 angular;
-    setMul4(linear, a.m_linear0, b.m_linear0);
-    setMul4(angular, a.m_angular[1], b.m_angular[0]);
+    setMul4(linear, a.getLinear(), b.getLinear());
+    setMul4(angular, a.getAngular(1), b.getAngular(0));
     __declspec(align(16)) hkVector4 scaled;
-    setMul4(scaled, inv.w, linear);
+    setMul4(scaled, inv(3), linear);
     mul4(angular, inv);
     sub4(angular, scaled);
     return horizontalAdd3(angular);
@@ -177,6 +183,93 @@ static HK_FORCE_INLINE hkReal angularDotLate(const hkVector4& aA, const hkVector
 }
 static HK_FORCE_INLINE void scaleBy(hkReal& element, const hkReal& scale) { element = scale * element; }
 static HK_FORCE_INLINE void increaseBy(hkReal& element, const hkReal& amount) { element = element + amount; }
+static HK_FORCE_INLINE hkReal angularDotAt(const char* accumulators, const hkVector4& aA, const hkVector4& bA, int offsetA,
+                                          const hkVector4& aB, const hkVector4& bB, int offsetB)
+{
+    __declspec(align(16)) hkVector4 productA;
+    __declspec(align(16)) hkVector4 productB;
+    setMul4(productA, aA, bA);
+    setMul4(productB, aB, bB);
+    mul4(productA, invMassesAt(accumulators, offsetA));
+    mul4(productB, invMassesAt(accumulators, offsetB));
+    add4(productA, productB);
+    return horizontalAdd3(productA);
+}
+template <class T> static HK_FORCE_INLINE const T* addByteOffset(const T* base, int offset) { return (const T*)((const char*)base + offset); }
+// Angular rows of a constraint times its linear rows.
+static HK_FORCE_INLINE void buildAngularLinearBlock(hkMatrix3_s010b_0b50& block, const hkp1Lin2AngJacobian* linJacs, int linOffset,
+    const hkp2AngJacobian* angJacs, int angOffset, const char* accumulatorsBase, const int* next)
+{
+    for (int k = 0; k < 3; k++) {
+        for (int r = 0; r < 3; r++) {
+            const int linRow = linOffset + r * (int)sizeof(hkp1Lin2AngJacobian);
+            const hkp2AngJacobian& angK = addByteOffset(angJacs, angOffset)[k];
+            block(k, r) =
+                angularDotAt(accumulatorsBase, angK.getAngular(0),
+                               (*(const hkp1Lin2AngJacobian*)(linRow + (const char*)linJacs)).getAngular(0), next[-1],
+                               angK.getAngular(1), (*(const hkp1Lin2AngJacobian*)(linRow + (const char*)linJacs)).getAngular(1), next[0]);
+        }
+    }
+}
+// The diagonal blocks J_i M^-1 J_i^T (+ CFM) and the couplings J_i M^-1 J_(i+1)^T of all constraints.
+static HK_FORCE_INLINE void buildConstraintMatrix(int numConstraints, const hkPoweredChainCfm* cfm, const hkp1Lin2AngJacobian* linJacs,
+    const hkp2AngJacobian* angJacs, const int* accumulatorOffsets, const char* accumulatorsBase, hkPoweredChainConstraintMatrices* matrices)
+{
+    const int* offs = accumulatorOffsets;
+    hkPoweredChainConstraintMatrices* mtx = matrices;
+    for (int i = 0; i < numConstraints; i++, offs++, mtx++) {
+        const int* next = offs + 1;
+        const int linSize = 3 * sizeof(hkp1Lin2AngJacobian);
+        const int angSize = 3 * sizeof(hkp2AngJacobian);
+        const int linOffset = i * linSize;
+        const int angOffset = i * angSize;
+        hkMatrix6& diag = (*mtx).m_m3;
+
+        // Diagonal block, symmetric 3x3 parts.
+        for (int j = 0; j < 3; j++) {
+            for (int k = j; k < 3; k++) {
+                const hkp2AngJacobian& angK = addByteOffset(angJacs, angOffset)[k];
+                const hkVelocityAccumulator* accA =
+                    (const hkVelocityAccumulator*)(accumulatorsBase + next[-1]);
+                const hkVelocityAccumulator* accB =
+                    (const hkVelocityAccumulator*)(accumulatorsBase + next[0]);
+                hkReal v = linearDot2(addByteOffset(linJacs, linOffset)[j], addByteOffset(linJacs, linOffset)[k], accA->m_invMasses, accB->m_invMasses);
+                diag.m_m[0][0](j, k) = v;
+                diag.m_m[0][0](k, j) = v;
+                v = angularDot2(angK.getAngular(0), addByteOffset(angJacs, angOffset)[j].getAngular(0), angK.getAngular(1),
+                                        addByteOffset(angJacs, angOffset)[j].m_angular[1], accA->m_invMasses, accB->m_invMasses);
+                diag.m_m[1][1](j, k) = v;
+                diag.m_m[1][1](k, j) = v;
+            }
+            scaleBy(diag.m_m[0][0](j, j), cfm->m_cfmLinMul);
+            scaleBy(diag.m_m[1][1](j, j), cfm->m_cfmAngMul);
+            increaseBy(diag.m_m[0][0](j, j), cfm->m_cfmLinAdd);
+            increaseBy(diag.m_m[1][1](j, j), cfm->m_cfmAngAdd);
+        }
+
+        // Angular rows x linear rows; the upper right block is its transpose.
+        buildAngularLinearBlock(diag.m_m[1][0], linJacs, linOffset, angJacs, angOffset, accumulatorsBase, next);
+        diag.m_m[0][1].setTranspose(diag.m_m[1][0]);
+
+        // Coupling with the next constraint through the shared body.
+        hkMatrix6& offDiag = (*mtx).m_m4;
+        if (i < numConstraints - 1) {
+            for (int r = 0; r < 3; r++) {
+                for (int k = 0; k < 3; k++) {
+                    const hkVector4& nextLin = linJacs[i * 3 + 3 + k].m_angular[0];
+                    const hkVector4& nextAng = angJacs[(i + 1) * 3 + k].m_angular[0];
+                    const hkVelocityAccumulator* acc = (const hkVelocityAccumulator*)(accumulatorsBase + next[0]);
+                    offDiag.m_m[0][0](r, k) = linearCoupling(linJacs[i * 3 + r], linJacs[i * 3 + 3 + k], acc->m_invMasses);
+                    offDiag.m_m[1][1](r, k) = angularDot(angJacs[i * 3 + r].m_angular[1], nextAng, acc->m_invMasses);
+                    offDiag.getBlock(0, 1)(r, k) = angularDot(linJacs[i * 3 + r].m_angular[1], nextAng, acc->m_invMasses);
+                    offDiag.m_m[1][0](r, k) = angularDot(angJacs[i * 3 + r].m_angular[1], nextLin, acc->m_invMasses);
+                }
+            }
+        } else {
+            offDiag.setZero();
+        }
+    }
+}
 // ---- items of slice s010b0b50 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -219,76 +312,13 @@ extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition_s010b_17a
 // ---- items of slice s010b17a0 end
 
 // @ 0x010b0b50
-extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition( int numConstraints, const hkPoweredChainCfm* cfm, hkPoweredChainMotorInfo* motorInfos, const hkp1Lin2AngJacobian* linJacs, const hkp2AngJacobian* angJacs, const int* accumulatorOffsets, const char* accumulatorsBase, hkPoweredChainConstraintMatrices* matrices)
+extern "C" void hkPoweredChain_BuildConstraintMatrixAndLuDecomposition( int numConstraints, const hkPoweredChainCfm* cfm, hkPoweredChainMotorInfo* motorInfos, const hkp1Lin2AngJacobian* linJacs, const hkp2AngJacobian* angJacs, const int* accumulatorOffsets, const char* accumulatorsBase, hkPoweredChainConstraintMatrices* matrices, int matricesSize)
 {
     __declspec(align(16)) hkMatrix6 prevOffDiagonal;
     prevOffDiagonal.setZero();
     hkMatrix6* prevOffDiagonalPtr = &prevOffDiagonal;
 
-    for (int i = 0; i < numConstraints; i++) {
-        const hkp1Lin2AngJacobian* lin = linJacs + i * 3;
-        const hkp2AngJacobian* ang = angJacs + i * 3;
-        const int linOffset = i * (3 * sizeof(hkp1Lin2AngJacobian));
-        const int angOffset = i * (3 * sizeof(hkp2AngJacobian));
-        hkMatrix6& diag = matrices[i].m_m3;
-
-        // Diagonal block, symmetric 3x3 parts.
-        for (int j = 0; j < 3; j++) {
-            for (int k = j; k < 3; k++) {
-                const hkp1Lin2AngJacobian& linK = lin[k];
-                const hkp2AngJacobian& angK = ang[k];
-                const hkVelocityAccumulator* accA =
-                    (const hkVelocityAccumulator*)(accumulatorsBase + accumulatorOffsets[i]);
-                const hkVelocityAccumulator* accB =
-                    (const hkVelocityAccumulator*)(accumulatorsBase + accumulatorOffsets[i + 1]);
-                hkReal v = linearDot2(linK, lin[j], accA->m_invMasses, accB->m_invMasses);
-                diag.m_m[0][0](j, k) = v;
-                diag.m_m[0][0](k, j) = v;
-                hkReal va = angularDot2(angK.m_angular[0], ang[j].m_angular[0], angK.m_angular[1],
-                                        ang[j].m_angular[1], accA->m_invMasses, accB->m_invMasses);
-                diag.m_m[1][1](j, k) = va;
-                diag.m_m[1][1](k, j) = va;
-            }
-            scaleBy(diag.m_m[0][0](j, j), cfm->m_cfmLinMul);
-            scaleBy(diag.m_m[1][1](j, j), cfm->m_cfmAngMul);
-            increaseBy(diag.m_m[0][0](j, j), cfm->m_cfmLinAdd);
-            increaseBy(diag.m_m[1][1](j, j), cfm->m_cfmAngAdd);
-        }
-
-        // Angular rows x linear rows; the upper right block is its transpose.
-        for (int k = 0; k < 3; k++) {
-            for (int r = 0; r < 3; r++) {
-                const int linRow = linOffset + r * (int)sizeof(hkp1Lin2AngJacobian);
-                const hkp2AngJacobian& angK = ((const hkp2AngJacobian*)((const char*)angJacs + angOffset))[k];
-                diag.m_m[1][0](k, r) =
-                    angularDotLate(angK.m_angular[0], (*(const hkp1Lin2AngJacobian*)(linRow + (const char*)linJacs)).m_angular[0],
-                                   angK.m_angular[1], (*(const hkp1Lin2AngJacobian*)(linRow + (const char*)linJacs)).m_angular[1],
-                                   accumulatorsBase, accumulatorOffsets[i], accumulatorOffsets[i + 1]);
-            }
-        }
-        diag.m_m[0][1].setTranspose(diag.m_m[1][0]);
-
-        // Coupling with the next constraint through the shared body.
-        hkMatrix6& offDiag = matrices[i].m_m4;
-        if (i < numConstraints - 1) {
-            for (int r = 0; r < 3; r++) {
-                for (int k = 0; k < 3; k++) {
-                    const hkVelocityAccumulator* acc =
-                        (const hkVelocityAccumulator*)(accumulatorsBase + accumulatorOffsets[i + 1]);
-                    offDiag.m_m[0][0](r, k) = linearCoupling(linJacs[i * 3 + r], linJacs[(i + 1) * 3 + k], acc->m_invMasses);
-                    offDiag.m_m[1][1](r, k) =
-                        angularDot(ang[r].m_angular[1], angJacs[(i + 1) * 3 + k].m_angular[0], acc->m_invMasses);
-                    offDiag.m_m[0][1](r, k) =
-                        angularDot(linJacs[i * 3 + r].m_angular[1], angJacs[(i + 1) * 3 + k].m_angular[0], acc->m_invMasses);
-                    offDiag.m_m[1][0](r, k) =
-                        angularDot(ang[r].m_angular[1], linJacs[(i + 1) * 3 + k].m_angular[0], acc->m_invMasses);
-                }
-            }
-        } else {
-            offDiag.setZero();
-        }
-    }
-
+    buildConstraintMatrix(numConstraints, cfm, linJacs, angJacs, accumulatorOffsets, accumulatorsBase, matrices);
     for (int i = 0; i < numConstraints; i++) {
         hkBool_s010b_0b50 notLast;
         notLast.m_bool = (char)(numConstraints - 1 - i != 0);

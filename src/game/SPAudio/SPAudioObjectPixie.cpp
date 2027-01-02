@@ -34,7 +34,7 @@ extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
-void  operator delete(void*);
+void  operator delete(void*) throw();
 void  operator delete[](void*);
 inline void* operator new(unsigned int, void* p) { return p; }
 inline void  operator delete(void*, void*) {}
@@ -115,6 +115,9 @@ void operator delete[](void* p) throw();                                        
 namespace SP { namespace Pollen { struct String8 { void TrimLeft(); void TrimRight(); }; } }  // SPEditors/_at_00610000.cpp
 namespace eastl { template <typename T> T* uninitialized_copy_ptr(T* first, T* last, T* dest); }
 
+// 0x00454cb0 writes the string it is called on and that string's buffer (which it may reallocate).
+namespace eastl { template <> __declspec(noalias) void basic_string<char, allocator>::assign(const char* pBegin, const char* pEnd); }
+
 // eastl::string8 with the members GetToken uses.
 struct TokenString : eastl::string8 {
     enum { npos = -1 };
@@ -153,7 +156,6 @@ struct TokenString : eastl::string8 {
     }
 };
 
-bool  __stdcall GetToken(TokenString& str, TokenString& out);                        // 0x00a3d920
 int   __cdecl DestroyPixieSlotRangeCount(unsigned* first, unsigned* last, int acc); // 0x00a3d8a0
 void  __stdcall DestroyPixieSlotRange(unsigned* first, unsigned* last);            // 0x00a3da70
 static __forceinline char* CopyText(const char* first, const char* last, char* destination)
@@ -280,6 +282,13 @@ struct VecAtom {
         Atom tmp = value;
         ((TrackVec*)this)->DoInsertValue((int*)e, (int*)&tmp);
     }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Atom();
+        else
+            reinterpret_cast<TrackVec*>(this)->DoInsertValue(reinterpret_cast<int*>(mpEnd), (int*)(&static_cast<const Atom&>(Atom())));
+    }
 };
 
 struct tItem {          // 0x20 (3 dwords + vector<Atom>)
@@ -296,7 +305,7 @@ struct VecTItem {
     int    mA2;         // +0x10
 
     tItem*    AllocCopy(int n, tItem* first, tItem* last); // 0x00a3daf0
-    void      DestroyItems(tItem* first, tItem* last);     // 0x00bdc770
+    void      DestroyItems(tItem* first, tItem* last) throw();     // 0x00bdc770
     VecTItem* AssignItems(const VecTItem* x);              // 0x00a3e130
     void      PushBackDefault();                           // 0x00a3fb00
     VecTItem(const VecTItem& s);                           // 0x00a3db50
@@ -344,6 +353,23 @@ struct XmlReader {
     const wchar_t* Name();                         // 0x00900690
 };
 
+// The strings Pixie::ReadSlot owns. The first constructor also hands back ConvertToString8's return value.
+struct PixieSlotText : eastl::string8 {
+    PixieSlotText()
+    {
+        mpBegin = reinterpret_cast<char*>(gEmptyString16);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+    PixieSlotText(const wchar_t* text, eastl::string8*& result) { result = EA::ConvertToString8(this, text, (size_t)-1); }
+    explicit PixieSlotText(const wchar_t* text) { EA::ConvertToString8(this, text, (size_t)-1); }
+    ~PixieSlotText()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+
 namespace EA { namespace IO { class IStream; } }
 struct XmlTextReader : XmlReader {
     char mData[0x84];
@@ -364,6 +390,7 @@ struct Pixie {          // 0x34
     PixieSlot* FindByIndex(int key);   // 0x00a3d430
     PixieSlot* FindByName(int key);    // 0x00a3d480
     bool ReadSlot(XmlReader* r);
+    bool GetToken(TokenString& str, TokenString& out);   // 0x00a3d920
     bool Read();                       // 0x00a3e930
     ~Pixie() throw()
     {
@@ -552,7 +579,7 @@ int DestroyPixieSlotRangeCount(unsigned* first, unsigned* last, int acc)
 }
 
 // @ 0x00a3d920
-bool __stdcall GetToken(TokenString& str, TokenString& out)
+bool Pixie::GetToken(TokenString& str, TokenString& out)
 {
     if (str.length() == 0)
         return false;
@@ -950,79 +977,65 @@ void VecPixieSlot::DoInsertValue(PixieSlot* pos, const PixieSlot& value)
 // @ 0x00a3e4c0
 bool Pixie::ReadSlot(XmlReader* r)
 {
-    const wchar_t* pNum = r->GetAttribute(L"number");
-    const wchar_t* pName = r->GetAttribute(L"name");
-    if (!r->Read()) return false;
-    int number = static_cast<int>(_wtol(pNum));
-    {
-        cString8 str8;
-        EA::ConvertToString8Impl(&str8, pName, 0xffffffff);
-        PixieSlot slot(number, str8.mpBegin);
-        mSlots.push_back(slot);
-    }
-    PixieSlot* sl = mSlots.mpEnd - 1;
+    const wchar_t* const pNumber = r->GetAttribute(L"number");
+    const wchar_t* const pName = r->GetAttribute(L"name");
+    if (!r->Read())
+        return false;
+    const int number = (int)_wtol(pNumber);
+    eastl::string8* converted;
+    const char* text;
+    mSlots.push_back(PixieSlot(number, (PixieSlotText(pName, converted), text = converted->mpBegin)));
+    PixieSlot* const slot = mSlots.mpEnd - 1;
     for (;;) {
-        int type = r->GetTokenType();
-        if (type == 1) {
-            if (wcscmp(r->Name(), L"pattr") != 0) return false;
-            const wchar_t* pn = r->GetAttribute(L"name");
-            const wchar_t* pv = r->GetAttribute(L"value");
-            sl->mItems.PushBackDefault();
-            tItem* it = sl->mItems.mpEnd - 1;
-            it->a = 2;
+        if (r->GetTokenType() == 1) {
+            if (wcscmp(r->Name(), L"pattr") != 0)
+                return false;
+            const wchar_t* const pItemName = r->GetAttribute(L"name");
+            const wchar_t* const pItemValue = r->GetAttribute(L"value");
+            slot->mItems.PushBackDefault();
+            tItem* const item = slot->mItems.mpEnd - 1;
+            item->a = 2;
             {
-                cString8 sName;
-                EA::ConvertToString8Impl(&sName, pn, 0xffffffff);
-                EA::Audio::Eapd::t_symbol sym;
-                EA::Audio::Eapd::gensym(&sym, sName.mpBegin);
-                it->b = sym.mHash;
-                it->c = sym.mpName;
+                EA::Audio::Eapd::t_symbol symbol;
+                reinterpret_cast<EA::Audio::Eapd::t_symbol&>(item->b) =
+                    *EA::Audio::Eapd::gensym(&symbol, (PixieSlotText(pItemName, converted), text = converted->mpBegin));
             }
-            Atom zeroAtom;
-            zeroAtom.a_type = 0;
-            zeroAtom.w0.i = 0;
-            zeroAtom.w1.i = 0;
-            it->v.push_back(zeroAtom);
-            Atom* last = it->v.mpEnd - 1;
-            last->a_type = 2;
-            last->w0.i = it->b;
-            last->w1.pName = it->c;
+            item->v.push_back();
+            Atom* const head = item->v.mpEnd - 1;
+            head->a_type = 2;
+            head->w0.i = item->b;
+            head->w1.pName = item->c;
             {
-                cString8 sValue;
-                EA::ConvertToString8Impl(&sValue, pv, 0xffffffff);
-                cString8 out16;
-                out16.mpBegin = reinterpret_cast<char*>(gEmptyString16);
-                out16.mpEnd = reinterpret_cast<char*>(gEmptyString16);
-                out16.mpCapacity = reinterpret_cast<char*>(gEmptyString16) + 1;
-                while (GetToken(*reinterpret_cast<TokenString*>(&sValue), *reinterpret_cast<TokenString*>(&out16))) {
-                    it->v.push_back(zeroAtom);
-                    Atom* at = it->v.mpEnd - 1;
+                PixieSlotText value(pItemValue);
+                PixieSlotText token;
+                while (GetToken(reinterpret_cast<TokenString&>(value), reinterpret_cast<TokenString&>(token))) {
+                    item->v.push_back();
+                    Atom* const atom = item->v.mpEnd - 1;
                     bool numeric = true;
-                    for (char* p = out16.mpBegin; *p != 0; ++p) {
-                        if ((*p < '0' || *p > '9') && *p != '.') { numeric = false; break; }
-                    }
+                    for (const char* p = token.mpBegin; *p && numeric; ++p)
+                        numeric = (*p >= '0' && *p <= '9') || *p == '.';
                     if (numeric) {
-                        at->a_type = 1;
-                        at->w0.f = static_cast<float>(strtod(out16.mpBegin, 0));
+                        char* end;
+                        atom->a_type = 1;
+                        atom->w0.f = (float)strtod(token.mpBegin, &end);
                     } else {
-                        at->a_type = 2;
-                        EA::Audio::Eapd::t_symbol sym2;
-                        EA::Audio::Eapd::gensym(&sym2, out16.mpBegin);
-                        at->w0.i = sym2.mHash;
-                        at->w1.pName = sym2.mpName;
+                        EA::Audio::Eapd::t_symbol symbol;
+                        atom->a_type = 2;
+                        reinterpret_cast<EA::Audio::Eapd::t_symbol&>(atom->w0) =
+                            *EA::Audio::Eapd::gensym(&symbol, token.mpBegin);
                     }
                 }
                 r->Read();
             }
-            continue;
-        }
-        if (type == 2) {
+        } else if (r->GetTokenType() == 2) {
             if (wcscmp(r->Name(), L"slot") == 0) {
                 r->Read();
                 return true;
             }
+            r->Read();
+        } else if (!r->Read()) {
+            return false;
         }
-        if (!r->Read()) return false;
     }
 }
 

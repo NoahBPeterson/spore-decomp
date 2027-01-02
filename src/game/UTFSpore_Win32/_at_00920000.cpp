@@ -898,41 +898,38 @@ Range* NormalizeSeparators(Range* r)
 // @ 0x00920f30
 Range* FUN_00920f30(Range* r, char flag)
 {
+    struct Sep {
+        static __forceinline bool Is(wchar_t c) { return c == L'\\' || c == L'/'; }
+    };
     wchar_t* src = r->begin;
-    wchar_t* last = r->end;
+    wchar_t* const last = r->end;
     wchar_t* dst = src;
-    bool bAbsolute = false;
-    if (src + 2 <= last && (src[0] == L'\\' || src[0] == L'/') &&
-        (src[1] == L'\\' || src[1] == L'/'))
-        bAbsolute = true;
-    if (HasAltSeparator(src, last))
-        bAbsolute = true;
+    const bool bAbsolute = (src + 2 <= last && Sep::Is(src[0]) && Sep::Is(src[1])) || HasAltSeparator(src, last);
     // leading run of separators is copied verbatim (UNC prefix)
     while (src < last) {
-        wchar_t c = *src;
-        if (c != L'\\' && c != L'/')
+        if (!Sep::Is(*src))
             break;
         if (flag)
-            c = L'\\';
-        *dst++ = c;
+            *dst++ = L'\\';
+        else
+            *dst++ = *src;
         ++src;
     }
     while (src < last) {
-        if (src + 1 < last && src[0] == L'.' && (src[1] == L'\\' || src[1] == L'/')) {
+        if (src + 1 < last && src[0] == L'.' && Sep::Is(src[1])) {
             src += 2;
-            while (src < last && (*src == L'\\' || *src == L'/'))
+            while (src < last && Sep::Is(*src))
                 ++src;
             continue;
         }
-        if (src + 2 < last && src[0] == L'.' && src[1] == L'.' &&
-            (src[2] == L'\\' || src[2] == L'/')) {
-            wchar_t* begin = r->begin;
+        if (src + 2 < last && src[0] == L'.' && src[1] == L'.' && Sep::Is(src[2])) {
+            wchar_t* const begin = r->begin;
             if (dst > begin) {
-                wchar_t* p = SkipComponentBack(begin, dst);
+                wchar_t* const p = SkipComponentBack(begin, dst);
                 if (p > begin || !bAbsolute) {
                     src += 3;
                     dst = p;
-                    while (src < last && (*src == L'\\' || *src == L'/'))
+                    while (src < last && Sep::Is(*src))
                         ++src;
                     continue;
                 }
@@ -940,11 +937,12 @@ Range* FUN_00920f30(Range* r, char flag)
         }
         while (src < last) {
             wchar_t c = *src++;
-            if (c == L'\\' || c == L'/') {
+            if (Sep::Is(c)) {
                 if (flag)
-                    c = L'\\';
-                *dst++ = c;
-                while (src < last && (*src == L'\\' || *src == L'/'))
+                    *dst++ = L'\\';
+                else
+                    *dst++ = c;
+                while (src < last && Sep::Is(*src))
                     ++src;
                 break;
             }
@@ -952,17 +950,17 @@ Range* FUN_00920f30(Range* r, char flag)
                 *dst++ = c;
                 if (src >= last)
                     break;
-                if (*dst == L'\\' || *dst == L'/')
-                    continue;
-                break;
+                if (!Sep::Is(*dst))
+                    break;
+            } else {
+                *dst++ = c;
             }
-            *dst++ = c;
         }
     }
+    // erase [dst, last), the terminator moves too
     if (dst != last) {
-        wchar_t* e = r->end;
-        memmove(dst, last, (size_t)(e - last + 1) * sizeof(wchar_t));
-        r->end = dst + (e - last);
+        memmove(dst, last, (size_t)((r->end - last) + 1) * sizeof(wchar_t));
+        r->end -= last - dst;
     }
     return r;
 }

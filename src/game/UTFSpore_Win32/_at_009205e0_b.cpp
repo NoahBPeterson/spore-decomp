@@ -74,5 +74,5 @@ struct SymbolNode {
     SymbolNode* mpNext;     // +0xc
 };
 
-// @ 0x00920f30  (canonicalize a path range: separators, "." and "..")
+// @ 0x00920f30  (source in _at_00920000.cpp; canonicalize a path range: separators, "." and "..")
 Range* FUN_00920f30(Range* r, char flag);
