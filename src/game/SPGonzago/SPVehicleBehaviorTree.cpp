@@ -2424,6 +2424,9 @@ struct VehiclePtrVec {
     cVehicle_s00dc_f2e0** mpEnd;            // +0x54
     cVehicle_s00dc_f2e0** mpCapacity;       // +0x58
     void erase(cVehicle_s00dc_f2e0** first, cVehicle_s00dc_f2e0** last);   // 0x00e25bd0
+
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline cVehicle_s00dc_f2e0* operator[](int i) const { return mpBegin[i]; }
 };
 }
 namespace SP {
@@ -2432,9 +2435,7 @@ public:
     char pad0[0x34];
     InvitedVehicles mInvitedVehicles;   // +0x34
     char pad4c[0x50 - 0x4c];
-    cVehicle_s00dc_f2e0** mpVehiclesBegin;  // +0x50
-    cVehicle_s00dc_f2e0** mpVehiclesEnd;    // +0x54
-    cVehicle_s00dc_f2e0** mpVehiclesCapacity;   // +0x58
+    VehiclePtrVec mVehicles;     // +0x50
     char pad5c[0x78 - 0x5c];
     uint32_t mGroupMoveId;       // +0x78
     FormationVec mFormations;    // +0x7c
@@ -2444,9 +2445,9 @@ public:
 
     __forceinline void ClearBaseMembers()
     {
-        cVehicle_s00dc_f2e0** pVehicleEnd = mpVehiclesEnd;
-        cVehicle_s00dc_f2e0** pVehicleBegin = mpVehiclesBegin;
-        ((VehiclePtrVec*)&mpVehiclesBegin)->erase(pVehicleBegin, pVehicleEnd);
+        cVehicle_s00dc_f2e0** pVehicleEnd = mVehicles.mpEnd;
+        cVehicle_s00dc_f2e0** pVehicleBegin = mVehicles.mpBegin;
+        mVehicles.erase(pVehicleBegin, pVehicleEnd);
 
         InvitedVehicles* pInvited = &mInvitedVehicles;
         ((Tree00eb6280*)pInvited)->Erase((Node00eb6280*)pInvited->mAllocator);
@@ -9946,9 +9947,9 @@ inline uint32_t GetLocomotion(cVehicle_s00dc_f2e0* p) { return p->mLocomotion; }
 namespace SP {
 void cVehicleGroupOrder_s00dc_f2e0::FormationMoveToTargets(int)
 {
-    int numVehicles = (int)(mpVehiclesEnd - mpVehiclesBegin);
+    int numVehicles = mVehicles.size();
     for (int i = 0; i < numVehicles; i++) {
-        cVehicle_s00dc_f2e0* pVehicle = mpVehiclesBegin[i];
+        cVehicle_s00dc_f2e0* pVehicle = mVehicles[i];
         cSpatialObject_s00dc_f2e0* pTarget = ((cSpatialObject_s00dc_f2e0*)((::CStub*)pVehicle)->GetChaseTarget());
         if (pTarget) {
             int current = -1;
@@ -10171,7 +10172,7 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
     cAttackerView* const pVehicle = (cAttackerView*)pAttacker;
     if (mpCity->IsDestroyed())
         return 0;
-    if (mpVehiclesBegin == mpVehiclesEnd)
+    if (mVehicles.mpBegin == mVehicles.mpEnd)
         return 0;
     if (((cCivilization_s00dc_f2e0*)((SP::cCity*)mpCity.get())->GetCivilization())->GetOwnerId() == mAttackerId)
         return 0;
