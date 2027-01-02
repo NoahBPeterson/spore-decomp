@@ -34,6 +34,7 @@
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?HotloadLevelEditorProp@cGameEditInputStrategy@port_00d160c0@@QAEXXZ  00d160c0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?RemoveDead@Selection@port_00d164d0@@QAEXXZ  00d164d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??0cPropertyListNameSortForCopy@SP@@QAE@I@Z  00d196f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?HandleUIMessage@cGameEditInputStrategyForUiEvents@@UAE_NPAVIWindow@@ABUUIMessage@@@Z  00d197a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??$quick_sort@PAIUcPropertyListNameSortForManipulation@@@eastl@@YAXPAI0UcPropertyListNameSortForManipulation@@@Z  00d1a180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ??$sort@PAIUcPropertyListNameSortForManipulation@@@eastl@@YAXPAI0UcPropertyListNameSortForManipulation@@@Z  00d1a250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?FUN_00d15440@cGameEditInputStrategyForRotate@SP@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d15440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

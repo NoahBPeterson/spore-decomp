@@ -255,7 +255,6 @@ namespace Text {
 
 // ---- items of slice s0093d740 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* g_opInvokeFn;                   // 0x0154eb48: EA::Variant type-proc
-extern "C" void* __cdecl FUN_013cc480(void*, const void*, unsigned);   // 0x013cc480
 namespace EA {
 struct Variant_s0093_d740 {
     union {
@@ -362,21 +361,37 @@ struct HashTable {
     }
     void Insert(HashInsertResult* out, int* key, HashTrueType);   // 0x0093E470
 };
-typedef eastl::string16 WStr_s0093_d740;
-struct WStrVec {
-    WStr_s0093_d740* mpBegin;      // +0x00
-    WStr_s0093_d740* mpEnd;        // +0x04
-    WStr_s0093_d740* mpEndCap;     // +0x08
-};
-extern void __fastcall FUN_00553e60(WStrVec* self, int, unsigned n);      // 0x00553e60 vector<WStr>::resize
-static void WStr_EraseRange(WStr_s0093_d740* t, unsigned pos, unsigned n);  // defined below; used by a stub's inline body
-static void WStr_StripQuotes(WStr_s0093_d740* t) {
-    if (t->mpBegin != t->mpEnd && t->mpBegin[0] == 0x22 && t->mpEnd[-1] == 0x22) {
-        unsigned len = (unsigned)(t->mpEnd - t->mpBegin);
-        WStr_EraseRange(t, len - 1, 1);
-        WStr_EraseRange(t, 0, 1);
+// A word of the command line: the string's members that this file expands in line, and erase(position, count), which
+// retail calls.
+struct CommandWord : eastl::string16 {
+    wchar_t& operator[](unsigned i) { return mpBegin[i]; }
+    CommandWord& assignCount(const wchar_t* text, unsigned count)
+    {
+        assign(text, &text[count]);
+        return *this;
     }
-}
+    CommandWord& erase(unsigned position, unsigned count);                // 0x004228e0
+    static const unsigned& SmallerOf(const unsigned& a, const unsigned& b) { return b < a ? b : a; }
+    __forceinline void eraseInline(unsigned position, unsigned count)
+    {
+        eraseRange(mpBegin + position, mpBegin + position + SmallerOf(count, length() - position));
+    }
+    __forceinline void eraseRange(wchar_t* first, wchar_t* last)
+    {
+        if (first != last) {
+            memmove(first, last, (static_cast<unsigned>(mpEnd - last) + 1) * sizeof(wchar_t));
+            mpEnd -= last - first;
+        }
+    }
+};
+struct CommandWords {
+    CommandWord* mpBegin;
+    CommandWord* mpEnd;
+    CommandWord* mpCapacity;
+    unsigned size() const { return static_cast<unsigned>(mpEnd - mpBegin); }
+    CommandWord& operator[](unsigned i) { return mpBegin[i]; }
+    void resize(unsigned count);                                          // 0x00553e60
+};
 // ---- items of slice s0093d740 end
 
 // ---- items of slice s0093e5f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1415,96 +1430,105 @@ wstring::wstring(const wchar_t* pFirst, eastl_size_t nCount, const allocator_s00
 }
 }  // namespace eastl
 
-// @ 0x0093d740
-int VariantToString(const unsigned short* srcArg, int n, unsigned short sep, void** outVec, int f)
-{
-    const wchar_t* src = (const wchar_t*)srcArg;
-    WStrVec* out = (WStrVec*)outVec;
-    int count = 0;
-
-    const wchar_t* end;
-    if (n == -1) {
-        const wchar_t* q = src;
-        while (*q) ++q;
-        end = q;
-    } else {
-        end = src + n;
+// The stretch of the command line between its outer blanks, copied because the words are cut from it.
+struct CommandText : CommandWord {
+    __forceinline CommandText(const wchar_t* text, unsigned count) { RangeInitialize(text, text + count); }
+    ~CommandText()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
-
-    const wchar_t* p = src;
-    while (p < end && (*p == 0x20 || *p == 9)) ++p;
-    if (p == end) return 0;
-
-    const wchar_t* e = end - 1;
-    while (e >= src && (*p == 0x20 || *p == 9)) --e;
-    int len = (int)(e + 1 - p);
-
-    wchar_t* buf;
-    bool allocated = (len + 1 > 1);
-    if (allocated) {
-        buf = (wchar_t*)operator new[]((unsigned)((len + 1) * 2), (const char*)0x13ebb38, 0, 0, (const char*)0x13f2150, 0xd1);
-    } else {
-        buf = gEmptyString16;
+    __forceinline void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        AllocateSelf(static_cast<unsigned>(last - first) + 1);
+        memcpy(mpBegin, first, static_cast<unsigned>(last - first) * sizeof(wchar_t));
+        mpEnd = mpBegin + (last - first);
+        *mpEnd = 0;
     }
-    memcpy(buf, p, (size_t)((unsigned)(len * 2)));
-    buf[len] = 0;
-
-    int totalLen = len;
-    int i = 0;
-    int start = 0;
-    int quoteCount = 0;
-    int byteOffset = 0;
-
-    if (totalLen != 0) {
-        for (;;) {
-            if ((unsigned)count >= (unsigned)f) break;
-            wchar_t c = buf[i];
-            bool isSep = (sep == 0x20) ? (c == sep || c == 9) : (c == sep);
-            if (isSep && (quoteCount & 1) == 0) {
-                // A separator boundary always yields a token (possibly empty); the
-                // trailing/final emit is the only one that skips empty tokens.
-                if ((unsigned)(out->mpEnd - out->mpBegin) / 16 <= (unsigned)count)
-                    FUN_00553e60(out, 0, (unsigned)(count + 1));
-                WStr_s0093_d740* t = &out->mpBegin[count];
-                t->assign(buf + start, buf + i);
-                if (sep != 0x20) {
-                    int tlen = (int)(t->mpEnd - t->mpBegin);
-                    int k = tlen - 1;
-                    while (k >= 0 && (t->mpBegin[k] == 0x20 || t->mpBegin[k] == 9)) --k;
-                    if (k < tlen - 1) t->resize((unsigned)(k + 1));
-                }
-                WStr_StripQuotes(t);
-                ++count;
-                byteOffset += 16;
-                if (i + 1 < totalLen) {
-                    int j = i + 1;
-                    while (j < totalLen && (buf[j] == 0x20 || buf[j] == 9)) ++j;
-                    i = j - 1;
-                }
-                start = i + 1;
-                quoteCount = 0;
-            } else if (!isSep && c == 0x22) {
-                ++quoteCount;
-            }
-            ++i;
-            if (i >= totalLen) break;
+    __forceinline void AllocateSelf(unsigned count)
+    {
+        if (count > 1) {
+            mpBegin = static_cast<wchar_t*>(operator new[](count * sizeof(wchar_t), "EASTL", 0, 0,
+                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1));
+            mpCapacity = mpBegin + count;
+        } else {
+            mpBegin = gEmptyString16;
+            mpCapacity = gEmptyString16 + 1;
         }
     }
+};
 
-    {
-        int tokenLen = i - start;
-        if (tokenLen != 0 && (unsigned)count < (unsigned)f) {
-            if ((unsigned)(out->mpEnd - out->mpBegin) / 16 <= (unsigned)count)
-                FUN_00553e60(out, 0, (unsigned)(count + 1));
-            WStr_s0093_d740* t = &out->mpBegin[count];
-            t->assign(buf + start, buf + i);
-            WStr_StripQuotes(t);
+static __forceinline bool IsBlank(const wchar_t& c) { return c == L' ' || c == L'\t'; }
+
+// Splits a command line into words at the separator (a space also splits at tabs), leaving separators between double
+// quotes alone and taking the quotes off a word that is quoted as a whole.  Returns the number of words, at most
+// `limit`.  A length of -1 means the text is zero-terminated.
+// @ 0x0093d740
+int VariantToString(const unsigned short* srcArg, int length, unsigned short separator, void** outArg, int limit)
+{
+    const wchar_t* const text = reinterpret_cast<const wchar_t*>(srcArg);
+    const wchar_t* first = text;
+    const wchar_t* last = text + length;
+    unsigned count = 0;
+    if (length == -1)
+        last = text + wcslen(text);
+    while (first < last && IsBlank(*first))
+        ++first;
+    if (first != last) {
+        // retail tests *first here too, so blanks at the end stay
+        --last;
+        while (last >= text && IsBlank(*first))
+            --last;
+        CommandText buffer(first, (last + 1) - first);
+        CommandWords& words = *reinterpret_cast<CommandWords*>(outArg);
+        unsigned i = 0;
+        const unsigned size = buffer.length();
+        unsigned start = 0;
+        unsigned quotes = 0;
+        for (; i < size && count < static_cast<unsigned>(limit); ++i) {
+            const wchar_t& c = buffer[i];
+            const bool separates = separator == L' ' ? c == separator || c == L'\t' : c == separator;
+            if (separates) {
+                if ((quotes & 1) == 0) {
+                    if (words.size() <= count)
+                        words.resize(count + 1);
+                    CommandWord& word = words[count];
+                    word.assignCount(&buffer[start], i - start);
+                    if (separator != L' ' && !word.empty()) {
+                        const int wordLength = static_cast<int>(word.length());
+                        int end = wordLength - 1;
+                        while (end >= 0 && IsBlank(word[end]))
+                            --end;
+                        if (end < wordLength - 1)
+                            word.resize(end + 1);
+                    }
+                    if (!word.empty() && word[0] == L'"' && word[word.length() - 1] == L'"') {
+                        word.eraseInline(words[count].length() - 1, 1);
+                        if (!word.empty())
+                            word.erase(0, 1);
+                    }
+                    while (i + 1 < size && IsBlank(buffer[i + 1]))
+                        ++i;
+                    ++count;
+                    start = i + 1;
+                    quotes = 0;
+                }
+            } else if (c == L'"') {
+                ++quotes;
+            }
+        }
+        if (i - start > 0 && count < static_cast<unsigned>(limit)) {
+            if (words.size() <= count)
+                words.resize(count + 1);
+            words[count].assignCount(&buffer[start], i - start);
+            if (words[count][0] == L'"' && words[count][words[count].length() - 1] == L'"') {
+                words[count].eraseInline(words[count].length() - 1, 1);
+                if (!words[count].empty())
+                    words[count].eraseInline(0, 1);
+            }
             ++count;
         }
     }
-
-    (void)byteOffset;
-    if (allocated) operator delete[](buf);
     return count;
 }
 
@@ -1590,15 +1614,6 @@ bool EA::Variant_s0093_d740::Construct(unsigned short type, unsigned short flags
     dataArg.Construct(0x10, 0x20, src, width, isAtomic);
     Variant_s0093_d740* args[3] = { &dataArg, &typeArg, &flagsArg };
     return ((VariantTypeProc_s0093_d740)g_opInvokeFn)(2, this, args, 3, 0, 0);
-}
-
-// (not retail's 0x0093df20, which is Variant::SetBool above)
-static void WStr_EraseRange(WStr_s0093_d740* t, unsigned pos, unsigned n)
-{
-    wchar_t* dest = t->mpBegin + pos;
-    unsigned size = (unsigned)(t->mpEnd - t->mpBegin);
-    FUN_013cc480(dest, dest + n, (size - pos - n) * 2 + 2);
-    t->mpEnd -= n;
 }
 
 // @ 0x0093dfa0

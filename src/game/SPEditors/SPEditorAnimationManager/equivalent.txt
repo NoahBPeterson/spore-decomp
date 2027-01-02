@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/SPEditors/SPEditorAnimationManager.cpp  ?GetAnimation@cSPEditorAnimationManager_s0059_d300@SP@@QAE_NPAUAnimRequest@2@PAUAnimResult@2@PAUAnimContext@2@@Z  0059dc70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

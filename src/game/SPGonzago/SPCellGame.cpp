@@ -2687,7 +2687,6 @@ void FUN_00e6cad0(cCellDef* def, Vector3 key, float* a, float* b);   // 00e6cad0
 static __declspec(noinline) void FUN_00e6d790(cCell* c, Vector3f* center, float* radius);   // 00e6d790 (esi = cell, edi = center, [esp+4] = radius)
 // 00e868f0: declared above
 extern "C" int FUN_00bbbdd0(void* physics, int index, const float* lo, const float* hi, int filter);   // 00bbbdd0 (thunk to 00bbb120)
-union P8 { uint8 flag; float radius; };
 // ---- items of slice s00e74a20 end
 
 // this callee is defined in this TU as `char FUN_00e68630(int)` (0x00e68630, below): declared here so that the slice's
@@ -14377,7 +14376,7 @@ static __forceinline const cLevelInfo_s00e7_4a20* StageLevel_s00e74a20(const cCe
 }
 
 // @ 0x00e74a20
-int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId, int level, float sizeScale, float size, P8 radiusOrFlag, const Quat* orient, int filter)
+int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId, int level, float sizeScale, float size, bool applyScale, const Quat* orient, int filter)
 {
     cDefRef ref;
     cCellDef* def = GetCellDef(defId, &ref);
@@ -14425,7 +14424,7 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
     cell->mField0ac = 10.0f;
     cell->mMass = FUN_00e4f9d0(defId) * size * size;
     cell->mInvMass = 1.0f / cell->mMass;
-    if (radiusOrFlag.flag) {
+    if (applyScale) {
         cell->mTransform.mModificationCount++;
         cell->mTransform.mScale = cell->mSize;
     }
@@ -14469,8 +14468,9 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
     cell->mField35c = group;
 
     Vector3f center;
-    FUN_00e6d790((cCell*)cell, &center, &radiusOrFlag.radius);
-    cell->mField360 = FUN_00e868f0(group, &center, radiusOrFlag.radius, id);
+    float radius;
+    FUN_00e6d790((cCell*)cell, &center, &radius);
+    cell->mField360 = FUN_00e868f0(group, &center, radius, id);
     if (group == gspCellGame_s00e7_4a20->midPlayerCell) {
         int f = filter;
         if (f == -1) {
@@ -14482,10 +14482,10 @@ int __cdecl CreateCell(int group, const Vector3* pos, float elevation, int defId
                 f = id;
         }
         float lo[2], hi[2];
-        hi[0] = center.x + radiusOrFlag.radius;
-        hi[1] = center.y + radiusOrFlag.radius;
-        lo[0] = center.x - radiusOrFlag.radius;
-        lo[1] = center.y - radiusOrFlag.radius;
+        hi[0] = center.x + radius;
+        hi[1] = center.y + radius;
+        lo[0] = center.x - radius;
+        lo[1] = center.y - radius;
         cell->mField364 = FUN_00bbbdd0(gspCellGame_s00e7_4a20->mpPhysics, cell->mIndex, lo, hi, f);
     } else {
         cell->mField364 = -1;

@@ -430,7 +430,8 @@ bool SP::cSPEditorAnimationManager_s0059_d300::GetAnimation(SP::AnimRequest* req
                             SP::Property* wp;
                             if (list.mpObject && list->GetProperty(0x029eb123, wp) && wp->mnType == 10) {
                                 const uint32_t* pv = (const uint32_t*)wp->GetValuePtr();
-                                if (ctx->Matches(*pv)) weight = 0.0f;
+                                const uint32_t id = *pv;
+                                if (ctx->Matches(id)) weight = 0.0f;
                             }
                             weights.push_back(weight);
                         }
