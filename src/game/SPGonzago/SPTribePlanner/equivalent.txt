@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/SPTribePlanner.cpp  ?Update@Planner@planner_00ce48f0@@QAEX_K@Z  00ce48f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

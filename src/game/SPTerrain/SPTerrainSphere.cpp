@@ -9132,20 +9132,6 @@ static __forceinline RwVector3 SurfaceRaisedTo(const cSPVector3& v, float h) { c
 static __forceinline RwVector3 SurfaceDirectionOf(const RwVector3& v) { return Divide(v, sqrtf(SurfaceSquaredLength(v))); }
 static __forceinline RwVector3 SurfaceCrossOf(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
 
-// The point at height `h` in the direction of `v`: normalized, then raised, component by component.
-static __forceinline RwVector3 SurfacePointOf(const cSPVector3& v, float h)
-{
-    const float scale = 1.0f / sqrtf(SurfaceSquaredLength(v) + 1e-08f);
-    cSPVector3 point(v);
-    point.x = point.x * scale;
-    point.y = v.y * scale;
-    point.z = v.z * scale;
-    point.x = point.x * h;
-    point.y = point.y * h;
-    point.z = point.z * h;
-    return point;
-}
-
 // @ 0x00f9d080
 namespace SP {
 cSurfaceOrientation cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat, float pitch) const
@@ -9154,8 +9140,18 @@ cSurfaceOrientation cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(con
     const cSurfaceOrientation& reference = (const cSurfaceOrientation&)baseQuat;
     RwMatrix33 basis;
     ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
+    cSPVector3 ground;
+    ground.y = 0.0f;
     const float height = mpMapSet->GetHeightAt(pos);
-    cSPVector3 ground(SurfacePointOf(position, height));
+    // The point below `position` at the terrain's height: normalized, then raised.
+    ground = position;
+    const float scale = 1.0f / sqrtf(SurfaceSquaredLength(position) + 1e-08f);
+    ground.x = position.x * scale;
+    ground.y = position.y * scale;
+    ground.z = position.z * scale;
+    ground.x = ground.x * height;
+    ground.y = ground.y * height;
+    ground.z = ground.z * height;
     cSPVector3 ahead(SurfaceSumOf(ground, SurfaceScaledBy(basis.yAxis, pitch)));
     cSPVector3 side(SurfaceSumOf(ground, SurfaceScaledBy(basis.xAxis, pitch)));
     const float aheadHeight = mpMapSet->GetHeightAt((const Vector3&)ahead);

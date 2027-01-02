@@ -1490,11 +1490,20 @@ static __forceinline int ModeOf(const bool& flag) { return *(const u8*)&flag & 3
 static __forceinline u32 FramesSince(int frame, int previous) { return (frame >= previous ? frame : 100) - previous; }
 static __forceinline int FramesUntil(int frame, int next) { return next >= frame ? next - frame : next; }
 
+// The same between two keys. The position key wraps the difference, the others the frame.
+template <typename Key>
+static __forceinline u32 KeyFramesSince(const Key& key, const Key& previous) { return FramesSince(key.id, previous.id); }
+template <>
+__forceinline u32 KeyFramesSince<GaitPosKey>(const GaitPosKey& key, const GaitPosKey& previous)
+{
+    return key.id >= previous.id ? key.id - previous.id : 100 - previous.id;
+}
+
 // The slope with which the curve leaves the key before time t. The bend key reads its frame once, the others twice.
 template <typename Key>
 static __forceinline float LeaveSlope(const Key& before, const Key& from, const Key& to, int i)
 {
-    const float since = (float)FramesSince(from.id, before.id);
+    const float since = (float)KeyFramesSince(from, before);
     const float until = (float)FramesUntil(from.id, to.id);
     switch (ModeOf(CurveValue<Key>::Slot(from, i).d)) {
     case kTangentSpline:
@@ -1548,7 +1557,7 @@ static __forceinline float ArriveSlope(const Key& from, const Key& to, const Key
 template <>
 __forceinline float ArriveSlope<GaitPosKey>(const GaitPosKey& from, const GaitPosKey& to, const GaitPosKey& after, int i)
 {
-    const float since = (float)FramesSince(to.id, from.id);
+    const float since = (float)KeyFramesSince(to, from);
     const float until = (float)FramesUntil(to.id, after.id);
     switch (ModeOf(CurveValue<GaitPosKey>::Slot(to, i).c)) {
     case kTangentSpline:
@@ -1597,7 +1606,9 @@ GaitPosKey Curve3c44::Eval(float t, const int* range) const
         return result;
     }
     const int previous = first > 0 ? first - 1 : first;
-    const int next = last < count - 1 ? last + 1 : last;
+    int next = last;
+    if (next < count - 1)
+        ++next;
     const GaitPosKey& before = mpBegin[previous];
     const GaitPosKey& after = mpBegin[next];
 

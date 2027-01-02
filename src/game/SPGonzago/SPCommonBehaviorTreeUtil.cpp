@@ -1127,14 +1127,19 @@ static __forceinline RwVector_d9aa20 Add_d9aa20(const RwVector_d9aa20& a, const 
 static __forceinline RwVector_d9aa20 Rotate_d9aa20(const float* m, const RwVector_d9aa20& v)
 {
     RwVector_d9aa20 r;
-    float x = 0.0f;
-    x += m[6] * v.z;
-    x += m[3] * v.y;
+    // Bind the Y term first so cl can accumulate into the earlier Z product.
+    float xFromY;
+    float& xy = xFromY;
+    const float& xFromZ = m[6] * v.z;
+    xy = m[3] * v.y;
+    float x = xFromZ + xFromY;
     x += m[0] * v.x;
     r.x = x;
     float y = 0.0f;
-    y += m[7] * v.z;
-    y += m[4] * v.y;
+    const float& yFromY = m[4] * v.y;
+    y += yFromY;
+    const float& yFromZ = m[7] * v.z;
+    y += yFromZ;
     y += m[1] * v.x;
     r.y = y;
     float z = 0.0f;
