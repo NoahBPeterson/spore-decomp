@@ -1888,8 +1888,7 @@ struct RefVc_s0048c8d0_3 {
 };
 struct RefBox_s0048c8d0_3 { RefVc_s0048c8d0_3* p; __forceinline int c() { return p->s2(); } };
 
-namespace SP { struct cSPEditorBlock_s004541f0; }
-namespace eastl { struct BlockVector { void push_back(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>& value); }; }   // 0x004541f0
+#include "SPEditors/BlockVector.h"
 template<class T> __forceinline bool NonZero_s0048c8d0(T v) { return v != 0; }
 template<class T> __forceinline T Keep_s0048c8d0(T v) { return v; }
 
@@ -1927,7 +1926,7 @@ void GetSymmetricBlocks(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPE
             if (v_l24 != 0) {
                 ((RefBox_s0048c8d0_0*)&v_l24)->c();
             }
-            ((eastl::BlockVector*)&out)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)&v_l24);
+            ((eastl::BlockVector*)&out)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)&v_l24);
             if (v_l24 != 0) {
                 ((RefBox_s0048c8d0_1*)&v_l24)->c();
             }
@@ -1937,7 +1936,7 @@ void GetSymmetricBlocks(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPE
             if (v_l28_g != 0) {
                 ((RefBox_s0048c8d0_2*)&v_l28_g)->c();
             }
-            ((eastl::BlockVector*)&out)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)&v_l28_g);
+            ((eastl::BlockVector*)&out)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)&v_l28_g);
             if (v_l28_g != 0) {
                 ((RefBox_s0048c8d0_3*)&v_l28_g)->c();
             }

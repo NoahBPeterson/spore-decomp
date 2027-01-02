@@ -4,13 +4,13 @@
 #define GAME_SPEDITORS_EDITORKEYCALLEES_H
 #include "cSPVector3.h"
 #include "game/types.h"
+#include "SPEditors/BlockVector.h"
 
 struct cSPEditorBlock_s0045_11d0 { int GetSomeId(); };                                                    // 0x004511d0
 struct cSPEditorBlock_s004a_0b70;
 cSPEditorBlock_s004a_0b70* FUN_4a0b70(int typeID, int groupID, float scale);                              // 0x004a0b70
 extern "C" void __cdecl FUN_0048c790(int block, int pile, int flags);                                     // 0x0048c790
 extern "C" bool __cdecl FUN_0049dd20(int block, int pile, int recurse);                                   // 0x0049dd20
-namespace eastl { struct BlockVector { ~BlockVector(); }; }                                               // 0x00453eb0
 struct IObject;
 struct ObjectPtr { IObject* mp; __declspec(noalias) ObjectPtr(const ObjectPtr& x); };                     // 0x005725d0
 struct EditorUI2 { void DoSaveAndExit(); };                                                               // 0x005dfb40

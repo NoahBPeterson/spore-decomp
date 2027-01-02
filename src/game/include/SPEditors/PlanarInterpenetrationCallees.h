@@ -2,13 +2,9 @@
 #ifndef GAME_SPEDITORS_PLANARINTERPENETRATIONCALLEES_H
 #define GAME_SPEDITORS_PLANARINTERPENETRATIONCALLEES_H
 #include "EA/AutoRefCount.h"
+#include "SPEditors/BlockVector.h"
 
-namespace SP { struct cSPEditorBlock_s004541f0; }
-namespace eastl {
-struct BlockVector {
-    EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* erase(EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* first, EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* last);  // 0x00454280
-};
-}
+
 struct cRefCounted;
 struct RefPtrVec {
     __declspec(noalias) void DoInsertValue(cRefCounted** position, cRefCounted** value);  // 0x00454ee0

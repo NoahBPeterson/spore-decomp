@@ -26,6 +26,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "cSPVector3.h"
 #include "Spui/cUIHints.h"
 #include "SP/cSPEditorModel.h"
+#include "SPEditors/BlockVector.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock; }
 namespace SP { class cSPEditorBlock_s004a_c610; }
@@ -1054,15 +1055,6 @@ SP::cSPEditorManipulationCellPinning::~cSPEditorManipulationCellPinning()
 eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditorManipulationCellPinning::GetPileList()
 {  return eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> >(mPileList, eastl::false_type_s005a_ad00());}
 
-namespace SP { struct cSPEditorBlock_s004541f0; }
-namespace eastl {
-class BlockVector {
- public:
-  void push_back(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>& value);
-  ~BlockVector();
-  EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* erase(EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* first, EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* last);   // 0x00454280
-};
-}
 
 struct cRefCounted;
 struct RefPtrVec { void DoInsertValue(cRefCounted** position, cRefCounted** value); };   // 0x00454ee0
@@ -1156,12 +1148,13 @@ class cIApp;
 cIApp* App();   // 0x0067dd10
 }
 // the blocks a pick leaves out
-struct IgnoredBlocks : eastl::BlockVector {
+struct IgnoredBlocks {
   EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>* mpBegin;
   EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>* mpEnd;
   EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>* mpCapacity;
   int mAllocator[2];
   __forceinline IgnoredBlocks() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+  __forceinline ~IgnoredBlocks() { ((eastl::BlockVector*)this)->~BlockVector(); }
   __forceinline void push_back(const EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00>& block)
   {
     if (mpEnd < mpCapacity)
@@ -1231,7 +1224,7 @@ bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int button, float x, fl
     int end = ((int*)&mPileList)[1];
     int begin = ((int*)&mPileList)[0];
     eastl::BlockVector* pile = (eastl::BlockVector*)&mPileList;
-    pile->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)begin, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)end);
+    pile->erase((EA::AutoRefCount<SP::cSPEditorBlock>*)begin, (EA::AutoRefCount<SP::cSPEditorBlock>*)end);
     FUN_0048c790((int)*blockRef, (int)pile, 0);
     int last = ((int*)&mPileList)[1];
     int it = *(int*)pile;
@@ -1250,7 +1243,7 @@ bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int button, float x, fl
                 it = (int)SP::RemoveCopyBlocks((AutoRef<cBlock>*)(it + 4), (AutoRef<cBlock>*)last, (AutoRef<cBlock>*)it, (const AutoRef<cBlock>*)blockRef);
         }
     }
-    pile->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)it, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
+    pile->erase((EA::AutoRefCount<SP::cSPEditorBlock>*)it, (EA::AutoRefCount<SP::cSPEditorBlock>*)last);
     FUN_004961d0((int)*blockRef, (int)pile);
     if (!model->UsingSymmetry())
         ReleaseRefs((RefObj_s004a_7c30*)*blockRef, (SocketUintVector*)pile);
@@ -1365,7 +1358,7 @@ bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
 // Kept in its own namespace so these stand-ins do not disturb the byte-exact functions above.
 // real definitions the stand-ins below forward to
 namespace SP { class cIApp; cIApp* App(); class cSPEditorEffects; cSPEditorEffects* EditorEffects();
-Vector3* normalized_safe(Vector3* out, const Vector3* v); struct cSPEditorBlock_s004541f0; }
+Vector3* normalized_safe(Vector3* out, const Vector3* v); }
 struct cSPVector3* Vector3_Normalize(struct cSPVector3* out, const struct cSPVector3* v);
 namespace sp7a0 { struct Vec_s005ab7a0; }
 int IsValidDirection(const sp7a0::Vec_s005ab7a0& v);
@@ -1492,7 +1485,7 @@ struct BVec_s005ab7a0 {
   BVec_s005ab7a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   __forceinline ~BVec_s005ab7a0() { ((::eastl::BlockVector*)this)->~BlockVector(); }
   __forceinline void push_back(const EA::AutoRefCount<Block_s005ab7a0>& v) {
-    ((::eastl::BlockVector*)this)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)&v);
+    ((::eastl::BlockVector*)this)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock>*)&v);
   }
 };
 struct Skin_s005ab7a0 {

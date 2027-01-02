@@ -24,6 +24,8 @@ struct Singleton {
 #include <string.h>
 #include <math.h>
 #include "SP/EditorUtils/ExportContainers.h"
+#include "SP/cSPEditorBlock.h"
+#include "SPEditors/BlockVector.h"
 struct RefObj;
 RefObj ** copy_ref_backward(RefObj **, RefObj **, RefObj **);
 namespace s00736b00 { struct Mesh; }
@@ -137,20 +139,14 @@ struct RefPtrVec { cRefCounted** mpBegin; cRefCounted** mpEnd; cRefCounted** mpC
     void DoInsertValue(cRefCounted** position, cRefCounted** value);
     void DoFree(cRefCounted** p, unsigned n);
 };
-namespace SP { struct cSPEditorBlock_s004541f0 { virtual void v0(); virtual int AddRef(); virtual int Release(); }; }
 namespace eastl {
-typedef EA::AutoRefCount<SP::cSPEditorBlock_s004541f0> BlockRef;
+typedef EA::AutoRefCount<SP::cSPEditorBlock> BlockRef;
 inline BlockRef* copy(BlockRef* first, BlockRef* last, BlockRef* result)
 {
     const bool b = false, a = false, c = false;
     ScratchSlots<2>();
     return (eastl::BlockRef *)(copy_ref_forward((RefObj **)first, (RefObj **)last, (RefObj **)result));
 }
-struct BlockVectorBase { BlockRef* mpBegin; BlockRef* mpEnd; BlockRef* mpCapacity; sp_vector_allocator mAllocator; ~BlockVectorBase(); };  // 0x425990
-struct BlockVector : BlockVectorBase {
-    void push_back(const BlockRef& value);
-    BlockRef* erase(BlockRef* first, BlockRef* last);
-};
 // @ 0x004541f0
 void BlockVector::push_back(const BlockRef& value)
 {
