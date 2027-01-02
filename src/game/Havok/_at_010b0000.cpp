@@ -696,8 +696,9 @@ static HK_FORCE_INLINE void getJacVel(hkVector4& out, const hkVector4& angA, con
 
 // Velocity seen by a stabilised (user-tau) 1Lin2Ang Jacobian: the summed velocities weighted by
 // kSum plus the current-substep velocities (vel - sumVel) weighted by kVel.
+template<class Damping>
 static HK_FORCE_INLINE float getStabilizedRelVel(const hk1Lin2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
-                                        const hkVelocityAccumulator_s010b8b30& b, float tau, float invIntegrate, float kVel)
+                                        const hkVelocityAccumulator_s010b8b30& b, float tau, float invIntegrate, Damping kVel)
 {
 	HK_ALIGNED_VECTOR4 curLinA;
 	HK_ALIGNED_VECTOR4 curAngA;
@@ -750,6 +751,13 @@ static HK_FORCE_INLINE float getStabilizedRelVel(const hk2AngJacobian_s010b8b30&
 }
 
 // Apply an impulse along the angular parts (the masses are already scaled by the impulse).
+static HK_FORCE_INLINE float getStabilizedError(const hk2AngJacobian_s010b8b30& j, const hkVelocityAccumulator_s010b8b30& a,
+                                        const hkVelocityAccumulator_s010b8b30& b, float tau, float invIntegrate, const float& kVel)
+{
+	const float vel = getStabilizedRelVel(j, a, b, tau, invIntegrate, kVel);
+	return tau * j.getRhs() - vel;
+}
+
 static HK_FORCE_INLINE void applyAngular(hkVelocityAccumulator_s010b8b30& a, hkVelocityAccumulator_s010b8b30& b,
                                 hkVector4& massA, hkVector4& massB, const hkVector4& angA, const hkVector4& angB)
 {
@@ -1144,7 +1152,7 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 			do
 			{
 				const hkJacobianAngularLimitsSchema_s010b8b30* s = static_cast<const hkJacobianAngularLimitsSchema_s010b8b30*>(schema);
-				float rhs = s->m_tau * j->getRhs() - getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, info.m_damping);
+				float rhs = getStabilizedError(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, info.m_damping);
 				float over = rhs - s->m_maxLimit;
 				if (over > 0.0f)
 				{
@@ -1227,7 +1235,7 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 			{
 				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 				const hkJacobianUserTauSchema_s010b8b30* s = static_cast<const hkJacobianUserTauSchema_s010b8b30*>(schema);
-				float vel = getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
+				float vel = getStabilizedRelVel<const float&>(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
 				float impulse = (s->m_tau * j->getRhs() - vel) * j->getInvJacDiag();
 				applyImpulse(*j, a, b, impulse);
 				tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
@@ -1291,7 +1299,7 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 				hkJacobianMotorSchema_s010b8b30* s = (hkJacobianMotorSchema_s010b8b30*)schema;
 				float rhs = s->m_velocityDelta + j->m_linear0.w;
 				j->m_linear0.w = rhs;
-				float vel = getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
+				float vel = getStabilizedRelVel<const float&>(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, s->m_damping);
 				float impulse = clampMotorImpulse(*s, (rhs * s->m_tau - vel) * j->getInvJacDiag());
 				applyImpulse(*j, a, b, impulse);
 				tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
