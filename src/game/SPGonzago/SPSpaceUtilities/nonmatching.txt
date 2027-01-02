@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-01042aa0 1458 regalloc: ArcStep (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): rewritten from retail with the vector helpers, 87% to 96% close, same shape, size 1735 vs 1712; retail evaluates the target-radius sum in x87 from memory (ours SSE) and uses other xmm registers/slots; explicit sum, out-param temporaries, in-place across and MinOf reference did not move it; quick check 5/60 emulator inputs differ (not traced; likely the rounding of that x87 sum in the self-cancelling dir/pos terms)
