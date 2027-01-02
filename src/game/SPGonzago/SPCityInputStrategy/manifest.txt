@@ -44,3 +44,4 @@
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?Func_CF30B0@CityInputStrategy_s00cf_2fd0@@QAEXPAXUcSPVector3@@H@Z  00cf30b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?UpdateObjectPlacement@cCityInputStrategy@@QAEIPAX0@Z  00cf18b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityInputStrategy.cpp  ?HandleMessage@cCityInputStrategy_s00cf5540@cf5540@@UAE_NIPAUIMessage_s00cf5540@2@@Z  00cf5540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityInputStrategy.cpp  ?DoObjectInteraction@CityInputStrategy_s00cf_3bf0@@QAEHPAUObj_s00cf_3bf0@@H@Z  00cf3bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

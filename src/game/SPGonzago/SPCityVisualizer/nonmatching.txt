@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00ad12a0 2636 complete casting-manager tribe population update; same 86-entry ordered call/vcall sequence, size 0.89x; cTransform default-ctor copies (orig goes through per-row temps), frame 0xfc vs 0x104 from the eastl vector local layout
 00ac8d80 162 complete; SSE sphere-list point test, unrolled/hoist schedule differs (171 vs 111 bytes); flags /O2 /MD /Gy /EHsc /TP /arch:SSE; difftest PASS (100% cov)
 00ad0590  302  Complete vector insert/relocate with 0x20-byte record copies and growth path; difftest UNSUPPORTED (0/400 valid, fault read/write/pool-limit), residual is register allocation and compare/operand ordering (375 vs 369 bytes). flags /O2 /MD /Gy /EHsc /TP.
 00d5a260 1765 locomotion steering update: complete; branch layout, register allocation and x87/SSE mix differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

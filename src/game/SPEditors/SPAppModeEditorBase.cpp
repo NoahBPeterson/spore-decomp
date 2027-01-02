@@ -476,7 +476,10 @@ public:
     __forceinline void ClearEditorEffects() { ClearAll(); }
 };
 struct Counted_s0047_8930;
-struct RefPtr { RefPtr& operator=(Counted_s0047_8930*); };  // defined in SPGonzago/InteractionAgent.cpp
+struct RefPtr {
+    RefPtr& operator=(Counted_s0047_8930*);   // defined in SPGonzago/InteractionAgent.cpp
+    RefPtr* assign(void** src);               // 0x00ac8980
+};
 class cString8 { public: void RangeInitialize(int); };       // defined in SPGonzago/InteractionAgent.cpp
 struct ResourceKey_s0040_4660;
 struct Unknown;
@@ -9514,7 +9517,7 @@ struct HandlePtr {
 namespace SP {
 struct SkinPtr {
     cSPEditorSkin_s0058_8570* mpObject;
-    SkinPtr(const SkinPtr& p);                                     // 0x00ac8980
+    __forceinline SkinPtr(const SkinPtr& p) { ((::RefPtr*)this)->assign((void**)&p.mpObject); }
     operator cSPEditorSkin_s0058_8570*() const { return mpObject; }
 };
 }

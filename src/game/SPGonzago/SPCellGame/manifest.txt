@@ -552,3 +552,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e6cbd0@@YAHHHIPAD0@Z  00e6cbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sAverageNodes@@YAXAAV?$Vector3Template@M$0A@@fpu@math@rw@@0HPBW4FluidIndex@SP@@@Z  00e553a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7d370@@YAXHPAHD@Z  00e7d370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?SP_sUpdateCellPosition@@YAXPAUcCell@@PAUcSPCellData@SP@@M@Z  00e7c080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

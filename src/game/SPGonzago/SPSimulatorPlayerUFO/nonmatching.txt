@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ffcab0 - regalloc: Update(int deltaMs) rewritten from retail; exact size (1340 bytes), frame and instruction count, 99% close. Helped: Lerp and view-position results as temporaries passed to const cSPVector3&. Left: this and the star/planet pointer are in swapped registers (retail has this in edi), three vector temporaries in another slot order, some xmm numbering. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 010021a0 39 regalloc: complete, c2force-equivalent: in the search for a civilization, retail keeps the iterator in edi and the manager in ebp, cl swaps them here.

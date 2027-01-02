@@ -59,3 +59,4 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?ReadCameraConfig@cSPUILayoutManager_s00ba_a930@@QAEXXZ  00baa930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bad440@Self440@@QAEXPAUObj440@@PAUCfg440@@@Z  00bad440  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bad080@Self440@@QAEXPAVKey@ResourceMan@EA@@PAUKeyVec_s00ba_c830@@@Z  00bad080  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bac830@Self440@@QAEXPAUKeyVec_s00ba_c830@@HHH_N0@Z  00bac830  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

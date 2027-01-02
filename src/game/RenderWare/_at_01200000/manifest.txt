@@ -117,3 +117,4 @@
 ../src/game/RenderWare/_at_01200000.cpp  ?addEdge@hkUnionFind@@QAEXHH@Z  01209540  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?backStepMotionState@hkSweptTransformUtil@@SAXMAAVhkMotionState@@@Z  0120a260  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
 ../src/game/RenderWare/_at_01200000.cpp  ?freezeMotionState@hkSweptTransformUtil@@SAXMAAVhkMotionState@@@Z  0120a570  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/_at_01200000.cpp  ?FUN_012010e0@@YAHPAH0H0@Z  012010e0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

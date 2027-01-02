@@ -188,3 +188,4 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Build@StarTool_e6f0@migrated_bae6f0@@QAEXXZ  00bae6f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba9d60@@YAEPAX0@Z  00ba9d60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?Method@CModeObj@@QAEXHIPAX@Z  00ba48b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?BuildPlanet@cStarManager_s00ba_8830@@QAEXPAX0MM0@Z  00ba8c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

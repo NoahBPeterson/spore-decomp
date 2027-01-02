@@ -23,3 +23,4 @@
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?CopyVertexVectors@@YA_NPAUcMeshData@SP@@0@Z  007754d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  _BuildRuntimeModelFromKey  007760a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  __unwindfunclet$_BuildRuntimeModelFromKey$0  012137f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?FUN_00775760@@YAHPAUInst@@PAURefVec@@PAPAX2UResKey3@@H@Z  00775760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

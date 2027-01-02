@@ -529,7 +529,7 @@ void hkMultiThreadedSimulation::processJobs(hkMtThreadStructure& tl)
             {
                 hkBuildJacobianTask* task = taskHeader->m_tasks;
                 taskHeader->m_tasks = task->m_next;
-                // delete task (cl 15 would call the scalar deleting destructor out of line)
+                // delete task, written out
                 task->~hkBuildJacobianTask();
                 hkBuildJacobianTask::operator delete(task);
             }

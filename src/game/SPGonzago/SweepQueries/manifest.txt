@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SweepQueries.cpp  ?SweepSphereVsNoun@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@0MPAUcSweepResult_s00af_7c60@@PAM@Z  00af82e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SweepQueries.cpp  ?SweepSegmentVsBox@@YA_NPAUSPShape@@HPBV?$Vector3Template@M$0A@@fpu@math@rw@@11PAMMPBUSPBox@@PBUcSPBoundingBox@@HH@Z  00af5060  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SweepQueries.cpp  ?FUN_00af4870@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@0MMPAXPAM@Z  00af4870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SweepQueries.cpp  ?SweepSide@@YAHPAXMP6AM0PBV?$Vector3Template@M$0A@@fpu@math@rw@@1MPAUHit@@@Z11MPBU5@2H4HPAMH@Z  00af6400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

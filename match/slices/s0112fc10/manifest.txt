@@ -1,1 +1,2 @@
 slices/s0112fc10/s0112fc10.cpp  ?AiffPlayer_setupFromBlock@core@audio@rw@@YAPAUAiffPlayer@123@PAUAiffFormat@123@PAXHHPAUStream@123@PAHHPAU4123@@Z  011304b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+slices/s0112fc10/s0112fc10.cpp  ?AiffPlayer_processBuffer@core@audio@rw@@YAXPAXPAUAiffPlayer@123@@Z  01130060  /O2 /MD /Gy /TP /arch:SSE /fp:fast

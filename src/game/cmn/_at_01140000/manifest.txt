@@ -82,3 +82,4 @@
 ../src/game/cmn/_at_01140000.cpp  ?LinearInterpolate@core@audio@rw@@YAXIPBMPAMPAI2I@Z  0114cd30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?PolySynth@CMpegBase_s01148050@@QAEXHPAM0@Z  01148050  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include /fp:fast
 ../src/game/cmn/_at_01140000.cpp  ?AdjustOffset@EALayer3Core_s01149f70@@QAEHPAM@Z  0114a680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Process@Scp0@core@audio@rw@@SAHPAV1234@PAUAudioProcessContext@234@@Z  0114ceb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

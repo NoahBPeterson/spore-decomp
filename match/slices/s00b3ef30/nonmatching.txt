@@ -5,4 +5,3 @@
 # scalar/SSE registers and hoists destination-pointer loads ahead of the source
 # loads, which a single-object rebuild cannot steer from C++.  Equivalence
 # verdicts are at the end of each line.
-00b3ef30  450  complete; cSpatialProxy::FUN_00b3ef30 (triangle-strip collision fan: build the 0x1a0-byte working set via FUN_00b3d8d0, eastl_vector_insert the seed edge, then per triangle compute the cross products and the plane distance and feed FUN_00b3eb90); codegen diverges (475 vs 451 bytes - loop-carried value kept in different xmm registers and the epilogue differs); equiv FAIL (5/5 valid inputs mismatch on the eax return, whose high bits the original leaves as the outCount pointer after a `xor al,al` char return) b71 lead: 94% of retail's instruction order, 128 of 128 instructions; next is the value types, temporaries and order of locals.

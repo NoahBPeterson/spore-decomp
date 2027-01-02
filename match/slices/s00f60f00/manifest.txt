@@ -1,1 +1,2 @@
 # source  symbol  original VA  [flags override]
+slices/s00f60f00/effect.cpp  ?UpdateByFrames@cParticlesEffect@Swarm@EA@@QAEXM@Z  00f61600  /O2 /MD /Gy /TP /arch:SSE /fp:fast

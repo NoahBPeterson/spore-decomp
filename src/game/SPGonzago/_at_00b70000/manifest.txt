@@ -168,3 +168,4 @@
 ../src/game/SPGonzago/_at_00b70000.cpp  ?QueryNear@cObstacleManager@SP@@QAEXPAUObstaclePoint@@MIPAUPointerVec@@@Z  00b7a1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?Sample@Mgr@@QAEXPAM0@Z  00b7b070  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b70000.cpp  ?ClearTable@Spawner@@QAEXPAUHashTable@@_K@Z  00b77b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b70000.cpp  ?sub_b78880@cSPPieMenu@@QAE_NPAX00H@Z  00b78880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

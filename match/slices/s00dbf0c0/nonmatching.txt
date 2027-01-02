@@ -1,1 +1,0 @@
-00dbfad0  787  complete  SP::UFO_STRAFE_ATTACK_TARGET_Tick; LTCG register ABI (10 args), whole body reordered [equiv: UNSUPPORTED] b71 lead: 97% of retail's instruction order, 276 of 278 instructions; next is the value types, temporaries and order of locals.
