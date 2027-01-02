@@ -10577,55 +10577,8 @@ static __forceinline RowMap::iterator CallFind(Matrix* pMatrix, int nRow)
     return RowMap::iterator((RowMap::node_type*)pNode);
 }
 static __forceinline RowMap::iterator Find(Matrix* pMatrix, int nRow) { return pMatrix->mRows.find(nRow); }
-static __forceinline RowMap::node_type* FindNode(Matrix* pMatrix, int nRow)
-{
-    RowMap::node_type* pCurrent  = (RowMap::node_type*)pMatrix->mRows.mAnchor.mpNodeParent;
-    RowMap::node_type* pRangeEnd = (RowMap::node_type*)&pMatrix->mRows.mAnchor;
-    while (pCurrent) {
-        if (!(pCurrent->mValue.first < nRow)) {
-            pRangeEnd = pCurrent;
-            pCurrent  = (RowMap::node_type*)pCurrent->mpNodeLeft;
-        } else {
-            pCurrent = (RowMap::node_type*)pCurrent->mpNodeRight;
-        }
-    }
-    if (pRangeEnd == (RowMap::node_type*)&pMatrix->mRows.mAnchor || nRow < pRangeEnd->mValue.first)
-        pRangeEnd = (RowMap::node_type*)&pMatrix->mRows.mAnchor;
-    return pRangeEnd;
-}
-static __forceinline RowMap::iterator FindAssign(Matrix* pMatrix, int nRow) { return RowMap::iterator(FindNode(pMatrix, nRow)); }
-static __forceinline RowIterator BeginRow1(Matrix* pMatrix, int nRow)
-{
-    RowMap::node_type* const pNode = FindNode(pMatrix, nRow);
-    if (pNode != (RowMap::node_type*)&pMatrix->mRows.mAnchor) {
-        Row& row = pNode->mValue.second;
-        return RowIterator(pMatrix, &row, row.mCells.begin());
-    }
-    return RowIterator(pMatrix, 0, CellMap::iterator((CellMap::node_type*)0));
-}
-static __forceinline RowMap::node_type* FindNodeOther(Matrix* pMatrix, int nRow)
-{
-    RowMap::node_type* pCurrent  = (RowMap::node_type*)pMatrix->mRows.mAnchor.mpNodeParent;
-    RowMap::node_type* pRangeEnd = (RowMap::node_type*)&pMatrix->mRows.mAnchor;
-    while (pCurrent) {
-        if (!(pCurrent->mValue.first < nRow)) {
-            pRangeEnd = pCurrent;
-            pCurrent  = (RowMap::node_type*)pCurrent->mpNodeLeft;
-        } else {
-            pCurrent = (RowMap::node_type*)pCurrent->mpNodeRight;
-        }
-    }
-    return (pRangeEnd == (RowMap::node_type*)&pMatrix->mRows.mAnchor || nRow < pRangeEnd->mValue.first) ? (RowMap::node_type*)&pMatrix->mRows.mAnchor : pRangeEnd;
-}
-static __forceinline RowIterator EndRow1(Matrix* pMatrix, int nRow)
-{
-    const RowMap::iterator itRow(FindNodeOther(pMatrix, nRow));
-    if (itRow != pMatrix->mRows.end()) {
-        Row& row = itRow->second;
-        return RowIterator(pMatrix, &row, row.mCells.end());
-    }
-    return RowIterator(pMatrix, 0, CellMap::iterator((CellMap::node_type*)0));
-}
+static __forceinline RowIterator BeginRow(Matrix* pMatrix, int nRow) { return RowBegin(pMatrix, Find(pMatrix, nRow)); }
+static __forceinline RowIterator EndRow(Matrix* pMatrix, int nRow) { return RowEnd(pMatrix, Find(pMatrix, nRow)); }
 }
 
 // The matrix of the cells by columns and by rows.
@@ -10754,19 +10707,18 @@ void WinGridView_s0097_8df0::SortColumnsByRow(int nRow, int nDescending, bool bA
     }
     for (int row = first; row < first + count; row++) {
         SP::SimpleVector<CellData_s0097_8df0*> rowCells;
-        CellRows::RowIterator itRow = CellRows::BeginRow1(RowsOf(this), row);
-        for (const CellRows::RowIterator itEnd = CellRows::EndRow1(RowsOf(this), row); itRow != itEnd; ++itRow) {
+        CellRows::RowIterator itRow = CellRows::BeginRow(RowsOf(this), row);
+        for (const CellRows::RowIterator itEnd = CellRows::EndRow(RowsOf(this), row); itRow != itEnd; ++itRow) {
             CellData_s0097_8df0* const pCell = itRow.GetData();
             if (pCell)
                 rowCells.push_back(pCell);
         }
-        const unsigned n = rowCells.size();
-        for (unsigned i = 0; i < n; i++)
+        for (unsigned i = 0; i < rowCells.size(); i++)
             EraseCell(pMatrix, rowCells.mpBegin[i]->nColumn, rowCells.mpBegin[i]->nRow);
 
         // back in at the columns' new places; cells of columns the sort row does not have go to the right
         unsigned nextCol = cols.size();
-        for (unsigned i = 0; i < n; i++) {
+        for (unsigned i = 0; i < rowCells.size(); i++) {
             CellData_s0097_8df0* const pCell = rowCells.mpBegin[i];
             const unsigned col = pCell->nColumn;
             unsigned j = 0;

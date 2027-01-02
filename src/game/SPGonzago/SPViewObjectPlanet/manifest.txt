@@ -4,3 +4,4 @@
 ../src/game/SPGonzago/SPViewObjectPlanet.cpp  ?UpdateSelectionEffect@cCreatureCameraEffects@@QAEXXZ  00e978e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectPlanet.cpp  ?AddModelGroupImpostors@cCreatureCameraEffects@@QAEXXZ  00e97350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectPlanet.cpp  ?MakeView@cCreatureCameraEffects@@UAEPAUcEffectsViewBase@@PAVcGameData@SP@@@Z  00e98500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectPlanet.cpp  ?Update@cCreatureCameraEffects_s00e9_7bf0@@QAEXHH@Z  00e97bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

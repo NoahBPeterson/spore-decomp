@@ -1,0 +1,2 @@
+015b6de8 kUFOForward
+016dd410 gPlanetCamSnapDistance

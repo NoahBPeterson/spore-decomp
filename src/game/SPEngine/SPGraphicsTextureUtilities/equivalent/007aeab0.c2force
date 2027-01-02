@@ -1,8 +1,0 @@
-# 0x007aeab0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsTextureUtilities.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?findendpoints@@YAIPBI0PAI1HH@Z 127
-swap ?findendpoints@@YAIPBI0PAI1HH@Z 138
-swap ?findendpoints@@YAIPBI0PAI1HH@Z 139
-swap ?findendpoints@@YAIPBI0PAI1HH@Z 141
-spill ?findendpoints@@YAIPBI0PAI1HH@Z lastGreen0#3
-order ?findendpoints@@YAIPBI0PAI1HH@Z 93 2 < 1

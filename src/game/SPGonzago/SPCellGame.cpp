@@ -15409,13 +15409,15 @@ static __forceinline bool MayDrop_s00e771d0(const LootTable_s00e771d0* table, co
     const int part = UnlockedPart_s00e771d0(entry.mCell);
     if (part == 0)
         return true;
-    if (((const int*)((const char*)gspCellGame->mpSerializableData + 0x34))[part] != 0)
+    const int* const dropped = (const int*)((const char*)gspCellGame->mpSerializableData + 0x34);
+    if (dropped[part] != 0)
         return false;
     if (table->mbOnlyFromOwners && !FUN_00e699b0((int*)key, part))
         return false;
     if (FUN_00e5d340())
         return false;
-    return InView_s00e771d0(*(const Vector3*)pos, 0.75f) || gspCellGame->mField_518c;
+    const Vector3& point = *(const Vector3*)pos;
+    return InView_s00e771d0(point, 0.75f) || gspCellGame->mField_518c;
 }
 
 static __forceinline int RandomCount(int n){ return (int)SP::sMathRandom.RandomUint32Uniform(n);}
@@ -15471,7 +15473,8 @@ void sDropLoot(int type, void* key, int effectGroup, float* pos, float radius, i
                     pMade = &gspCellGame->mCameraCell;
                 }
                 for (int i = 0; i < count; i++) {
-                    const float distance = (float)(SP::sMathRandom.RandomDoubleUniform() * (maxDistance - minDistance) + minDistance);
+                    const float range = maxDistance - minDistance;
+                    const float distance = (float)(SP::sMathRandom.RandomDoubleUniform() * range + minDistance);
                     LootPoint_s00e771d0 position;
                     position = Plus(*(const LootPoint_s00e771d0*)pos, TimesL(distance, AsLootPoint_s00e771d0(SP::sRandomDirection2())));
                     const LootPoint_s00e771d0 velocity = HeadingTimes_s00e771d0(AsLootPoint_s00e771d0(SP::sRandomDirection2()), table->mSpeed);

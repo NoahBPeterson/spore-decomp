@@ -28,6 +28,14 @@ public:
     void removePhantom(HkRef* phantom);   // 0x01083400
 };
 #endif
+#if defined(STANDIN_UFO_SPEED) && !defined(GAME_SPGONZAGO_STANDIN_UFO_SPEED)
+#define GAME_SPGONZAGO_STANDIN_UFO_SPEED
+namespace mig_s00c37a90 {
+struct cSPGameDataUFO_s00c37a90 {        // SPGonzago/SPGameDataUFO.cpp
+    float GetStandardSpeedForAltitude();  // 0x00c38840
+};
+}
+#endif
 #if defined(STANDIN_CTRIBEHUT) && !defined(GAME_SPGONZAGO_STANDIN_CTRIBEHUT)
 #define GAME_SPGONZAGO_STANDIN_CTRIBEHUT
 class cTribeHut {                        // SPGonzago/SPTribeHut.cpp

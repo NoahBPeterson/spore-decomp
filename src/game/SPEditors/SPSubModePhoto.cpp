@@ -1005,9 +1005,13 @@ void cSPPlayModeSubModePhoto_s0063_e880::FUN_0063f060()
     }
     {
         uint32_t* p2 = (uint32_t*)pad[2];
-        IRangeTarget* t2 = (IRangeTarget*)(*(void**)(*(char**)&pad[0] + 0x8c));
-        uint64_t val = *(uint64_t*)(p2 + 5) | *(uint64_t*)(p2 + 1);
-        t2->SetRange(&val, &zero, 6);
+        uint32_t high = p2[6] | p2[2];
+        IRangeTarget* t2 = (IRangeTarget*)((cPhotoOwner*)pad[0])->f8c;
+        uint32_t low = p2[5] | p2[1];
+        union { uint64_t value; uint32_t word[2]; } range;
+        range.word[1] = high;
+        range.word[0] = low;
+        t2->SetRange(&range.value, &zero, 6);
     }
 }
 

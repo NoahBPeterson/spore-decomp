@@ -386,23 +386,7 @@ namespace SP {
 class cSPSpacePlanetCameraController {
 public:
     void UpdateCameraPitchRotation(float seconds, float pitch, cSPVector3* lookAt, cSPVector3* eye);  // 0x01019950, PlanetCameraPitch.cpp
-};
-class cSPSpacePlanetCameraController_s0101_9090 {
-public:
-    void UpdateYaw(float seconds);                                                       // 0x01019090
-
-    // ---- retail layout (offsets verified against 0x0101d130 / 0x01019090) ----
-    uint32_t pad00[0x78 / 4];
-    float    mPitch;                   // +0x78 (camera pitch angle)
-    uint32_t pad7c[(0x90 - 0x7c) / 4];
-    float    mYawInput;                // +0x90 (yaw rotation input, radians)
-    Vector3  mEyeDirection;            // +0x94
-    uint32_t padA0[(0xcc - 0xa0) / 4];
-    bool     mZooming;                 // +0xcc
-    uint8_t  padCD[(0x13c - 0xcd)];
-    bool     mApproachFollow;          // +0x13c
-    uint8_t  pad13d[(0x198 - 0x13d)];
-    uint32_t mFlags;                   // +0x198 (bit 0 = pitch tracking, bit 1 = yaw follow)
+    void UpdateYaw(float seconds);                                                                    // 0x01019090, PlanetCameraYaw.cpp
 };
 }
 // ---- items of slice s01019090 end
@@ -1880,155 +1864,6 @@ float cSPSpacePlanetCameraController_s0101_80e0::GetCurrentZoom()
 }
 }  // namespace SP
 
-// @ 0x01019090
-void SP::cSPSpacePlanetCameraController_s0101_9090::UpdateYaw(float seconds)
-{
-    SP::cSPGameDataUFO_s00c37a90* ufo = ((cSPGameDataUFO_s00c37a90*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
-    SP::cSPGameDataUFO_s00c37a90* posUfo = ((cSPGameDataUFO_s00c37a90*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory());
-
-    const Vector3* pPos;
-    if (posUfo->At<bool>(0x74c) && !(::SP::GameTimeManager()->mCachedPauseState & 1))
-        pPos = &posUfo->At<Vector3>(0x750);
-    else
-        pPos = posUfo->Spatial()->GetPosition();
-
-    // Planet normal at the camera anchor.
-    Vector3 p;
-    p.x = pPos->x;
-    p.y = pPos->y;
-    p.z = pPos->z;
-    float inv = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
-    Vector3 n;
-    n.x = p.x * inv;
-    n.y = p.y * inv;
-    n.z = p.z * inv;
-
-    // Keep the eye direction tangent: dir = normalize(p x (eyeDir x n)).
-    Vector3& dir = mEyeDirection;
-    Vector3 side;
-    side.x = n.z * dir.y - n.y * dir.z;
-    side.y = dir.z * n.x - n.z * dir.x;
-    side.z = n.y * dir.x - dir.y * n.x;
-    Vector3 t;
-    t.x = side.z * p.y - side.y * p.z;
-    t.y = p.z * side.x - side.z * p.x;
-    t.z = side.y * p.x - p.y * side.x;
-    float tInv = 1.0f / sqrtf(t.x * t.x + t.z * t.z + t.y * t.y);
-    t.x = tInv * t.x;
-    t.y = t.y * tInv;
-    t.z = t.z * tInv;
-    dir = t;
-
-    if (!(::SP::GameTimeManager()->mCachedPauseState & 1) && !(mFlags & 2))
-    {
-        // Follow the UFO's heading projected onto the tangent plane.
-        Vector3 fwd;
-        const Vector3* f = QuaternionRotate(&fwd, &kUFOForward, ufo->Spatial()->GetOrientation());
-        float d = (f->z * n.z + f->y * n.y) + f->x * n.x;
-        Vector3 h;
-        h.x = f->x - d * n.x;
-        h.y = f->y - n.y * d;
-        h.z = f->z - n.z * d;
-        float hInv = 1.0f / sqrtf(h.x * h.x + h.z * h.z + h.y * h.y + 1e-08f);
-        h.x = hInv * h.x;
-        h.y = hInv * h.y;
-        h.z = hInv * h.z;
-        dir = h;
-    }
-    else if (!(::SP::GameTimeManager()->mCachedPauseState & 1) && (mFlags & 2) && (mApproachFollow || ufo->At<bool>(0x74c)))
-    {
-        mApproachFollow = true;
-        Vector3 fwd;
-        const Vector3* f = QuaternionRotate(&fwd, &kUFOForward, ufo->Spatial()->GetOrientation());
-        float d = (n.z * f->z + n.y * f->y) + f->x * n.x;
-        Vector3 h;
-        h.x = f->x - d * n.x;
-        h.y = f->y - n.y * d;
-        h.z = f->z - n.z * d;
-        float hInv = 1.0f / sqrtf(h.x * h.x + h.z * h.z + h.y * h.y + 1e-08f);
-
-        float e = (dir.x * n.x + n.y * dir.y) + n.z * dir.z;
-        Vector3 w;
-        w.x = dir.x - e * n.x;
-        w.y = dir.y - n.y * e;
-        w.z = dir.z - n.z * e;
-        float wInv = 1.0f / sqrtf(w.x * w.x + w.z * w.z + w.y * w.y + 1e-08f);
-
-        float c = (((wInv * w.x) * (hInv * h.x) + (wInv * w.z) * (hInv * h.z)) + (wInv * w.y) * (hInv * h.y));
-        float lo = -1.0f;
-        float hi = 1.0f;
-        c = MinSS(MaxSS(c, lo), hi);
-        float angle = (float)acos(c);
-        float threshold = (ufo->At<float>(0x604) == 0.0f) ? 0.02f : 0.1f;
-        if (fabsf(angle) < threshold)
-            mFlags &= ~2u;
-    }
-
-    if (mYawInput != 0.0f)
-    {
-        float half = mYawInput * 0.5f;
-        float s = sinf(half);
-        Quaternion q;
-        q.x = n.x * s;
-        q.y = n.y * s;
-        q.z = n.z * s;
-        float c = cosf(half);
-        volatile float cMem = c;
-        float qInv = 1.0f / sqrtf(c * c + q.z * q.z + q.x * q.x + q.y * q.y);
-        Quaternion qn;
-        qn.x = qInv * q.x;
-        qn.y = qInv * q.y;
-        qn.z = qInv * q.z;
-        qn.w = qInv * cMem;
-        Vector3 rotated;
-        const Vector3* r = QuaternionRotate(&rotated, &dir, &qn);
-        dir.x = r->x;
-        dir.y = r->y;
-        dir.z = r->z;
-    }
-
-    // Steer the eye direction towards the UFO when it is moving away from the anchor.
-    Vector3 anchorToUfo;
-    anchorToUfo.x = pPos->x - ufo->At<float>(0x750);
-    anchorToUfo.y = pPos->y - ufo->At<float>(0x754);
-    anchorToUfo.z = pPos->z - ufo->At<float>(0x758);
-    float dist = sqrtf(anchorToUfo.x * anchorToUfo.x + anchorToUfo.z * anchorToUfo.z + anchorToUfo.y * anchorToUfo.y);
-    if (dist > 1.5258789e-05f)
-    {
-        float invDist = 1.0f / dist;
-        Vector3 u;
-        u.x = invDist * (ufo->At<float>(0x750) - pPos->x);
-        u.y = invDist * (ufo->At<float>(0x754) - pPos->y);
-        u.z = invDist * (ufo->At<float>(0x758) - pPos->z);
-        float dp = (n.z * u.z + n.y * u.y) + u.x * n.x;
-        if (fabsf(dp) < (float)cos(0.8726646192371845))
-        {
-            Vector3 v;
-            v.x = u.x - n.x * dp;
-            v.y = u.y - n.y * dp;
-            v.z = u.z - n.z * dp;
-            float vInv = 1.0f / sqrtf(v.x * v.x + v.z * v.z + v.y * v.y);
-            Vector3 target;
-            target.x = vInv * v.x;
-            target.y = vInv * v.y;
-            target.z = vInv * v.z;
-
-            const Vector3& vel = ufo->At<Vector3>(0x724);
-            float speed = sqrtf((vel.x * vel.x + vel.y * vel.y) + vel.z * vel.z);
-            float one = 1.0f;
-            float ratio = speed / ufo->GetStandardSpeedForAltitude();
-            const float& step = Min(ratio, one);
-            if (!(0.0f > (dir.z * target.z + dir.y * target.y) + target.x * dir.x) && !ufo->At<bool>(0x608) &&
-                sqrtf(pPos->x * pPos->x + pPos->y * pPos->y + pPos->z * pPos->z) < PlanetRadiusAt(pPos) + gPlanetCamSnapDistance)
-            {
-                Vector3 toward;
-                const Vector3* r = RotateTowards(&toward, &dir, &target, step * seconds);
-                dir = *r;
-            }
-        }
-    }
-}
-
 // @ 0x01019f50
 void cSPSpacePlanetCameraController_s0101_9f50::SetSourceInterpolation(cViewer* viewer, float weight)
 {
@@ -2856,8 +2691,7 @@ public:
     __forceinline float GetDefaultPullOut() { return Shared()->FUN_01017d30(); }  // 0x01017d30
     __forceinline float GetReferenceHeight() { return Shared()->FUN_01017bb0(); }  // 0x01017bb0
     void  GetUFOAnchor(float seconds, Vector3* out);                // 0x01017ce0
-    __forceinline ::SP::cSPSpacePlanetCameraController_s0101_9090* Base9090() { return reinterpret_cast<::SP::cSPSpacePlanetCameraController_s0101_9090*>(this); }
-    __forceinline void UpdateYaw(float seconds) { Base9090()->UpdateYaw(seconds); }  // 0x01019090
+    __forceinline void UpdateYaw(float seconds) { reinterpret_cast<::SP::cSPSpacePlanetCameraController*>(this)->UpdateYaw(seconds); }  // 0x01019090
     __forceinline void UpdateCameraPitchRotation(float seconds, float pitch, Vector3* lookAt, Vector3* eye) { reinterpret_cast<::SP::cSPSpacePlanetCameraController*>(this)->UpdateCameraPitchRotation(seconds, pitch, Real(lookAt), Real(eye)); }  // 0x01019950
     void  ApplyZoom(float seconds, Vector3* eye, Vector3* lookAt, Vector3* up, Vector3* anchor,
                     float maxZoom, float zoomDelta, float extra);   // 0x0101c780

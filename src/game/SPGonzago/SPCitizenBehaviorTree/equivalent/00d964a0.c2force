@@ -1,7 +1,0 @@
-# 0x00d964a0: c2's choices that make cl 15.00 build retail's bytes from SPCitizenBehaviorTree.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?Policeman_Tick@CitizenTree@SP@@YA_NPAUCCB_s00c0_ce80@@HHHHPAUPolicemanState@12@HM@Z 14 14 < 18 < 15
-swap ?Policeman_Tick@CitizenTree@SP@@YA_NPAUCCB_s00c0_ce80@@HHHHPAUPolicemanState@12@HM@Z 376
-swap ?Policeman_Tick@CitizenTree@SP@@YA_NPAUCCB_s00c0_ce80@@HHHHPAUPolicemanState@12@HM@Z 468
-scratch ?Policeman_Tick@CitizenTree@SP@@YA_NPAUCCB_s00c0_ce80@@HHHHPAUPolicemanState@12@HM@Z t1636 eax
-reg ?Policeman_Tick@CitizenTree@SP@@YA_NPAUCCB_s00c0_ce80@@HHHHPAUPolicemanState@12@HM@Z local2039 xmm4

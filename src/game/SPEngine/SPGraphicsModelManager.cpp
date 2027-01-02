@@ -2100,13 +2100,23 @@ struct DrawVariant { uint32_t mVariant; DrawColor mColor; };
 struct DrawCompare { char mUnused; };     // passed as one zero byte
 static __forceinline bool HasDrawFlag(const cDrawModelInfo_s0074_f200* info, int bit) { return ((info->mFlags >> bit) & 1) != 0; }
 static __forceinline uint32_t GetSignBit(float f) { return *(const uint32_t*)&f >> 31; }
+// How many of the four values are negative.
 static __forceinline int8_t GetSignCount(const DrawColor& v)
 {
-    int8_t count = (int8_t)GetSignBit(v.a);
-    count += (int8_t)GetSignBit(v.b);
-    count += (int8_t)GetSignBit(v.g);
-    count += (int8_t)GetSignBit(v.r);
+    const DrawColor values(v.r, v.g, v.b, v.a);
+    const uint32_t* const bits = (const uint32_t*)&values;
+    int8_t count = (int8_t)(bits[0] >> 31);
+    count += (int8_t)(bits[1] >> 31);
+    count += (int8_t)(bits[2] >> 31);
+    count += (int8_t)(bits[3] >> 31);
     return count;
+}
+static __forceinline void SetLayerBlend(uint32_t mode)
+{
+    SetBlendMode(mode);
+    g_renderStateDirty |= 0x40100;
+    gSkinnerRasterDelta = 0;
+    DAT_016f9244 = 8;
 }
 struct cModelWorld_s0074_f200 {
     char pad0[0x8a4];
@@ -7904,9 +7914,9 @@ bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* pStart, const cSPVe
         vector.z = g_f1485720;
         PickBasis lineBasis;
         basis = *(const PickBasis*)BuildBasis((Matrix33_s0074_e2b0*)&lineBasis, &direction, &vector);
-        const ::cSPVector3 low(-radius, -radius, -radius);
-        bounds.mMax = ::cSPVector3(radius, radius, length + radius);
-        bounds.mMin = low;
+        const PickBounds box = {::cSPVector3(-radius, -radius, -radius), ::cSPVector3(radius, radius, length + radius)};
+        bounds.mMax = box.mMax;
+        bounds.mMin = box.mMin;
     }
     HitPair hit;
     if (mHierGrid.mGridsBegin != mHierGrid.mGridsEnd && ((AppProperties*)SP::sAppProperties)->mpValues->mValue > 1) {
@@ -8195,12 +8205,9 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
 
     if (flags & 0x800) {
         if (!bAlpha)
-            SetBlendMode(0x10002);
+            SetLayerBlend(0x10002);
         else
-            SetBlendMode(0x60005);
-        g_renderStateDirty |= 0x40100;
-        DAT_016f9244 = 8;
-        gSkinnerRasterDelta = 0;
+            SetLayerBlend(0x60005);
     }
 
     if (!(flags & 0x8000)) {
