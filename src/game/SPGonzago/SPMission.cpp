@@ -202,10 +202,8 @@ struct E12Vec { void FUN_00aeb5b0(void* value); };
 struct Service_s00ae_d4d0;
 Service_s00ae_d4d0* GetService_s00ae_d4d0();
 struct BannerList { int FUN_00ba6dc0(unsigned int id); };                    // 0x00ba6dc0
-struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned int mask); };
 struct cSelf_s00bb_9bd0 { bool FUN_00bb9bd0(); };
 struct cBioElemSort_s00bb_9c30 { bool FUN_00bb9c30(); };
-struct cEmpire_s00c3_0cb0 { int FUN_00c30cb0(); };
 extern "C" void* __fastcall cEmpireFUN_00c30c60(void* self);
 extern "C" void* __fastcall cEmpireFUN_00c30c80(void* self);
 extern "C" int __fastcall cEmpireGetWeaponryLevel(void* self);

@@ -7257,25 +7257,21 @@ struct Tag_mVehicleIsScanned;
 struct Tag_mWormholesUsed;
 template<typename T> bool AlwaysValid() { return ::SP::AlwaysTrue(); }
 template<typename T> bool Read4(ISerializerReadStream* stream, void* data) { return ReadInt32(stream, data); }
-template<typename T> bool Write4(ISerializerWriteStream* stream, void* data)
-{ return ::WriteUint32Value(reinterpret_cast< ::ISerializer*>(stream), static_cast<unsigned int const*>(data)); }
+template<typename T> bool Write4(::ISerializer* stream, unsigned int const* data) { return ::WriteUint32Value(stream, data); }
 template<typename T> bool ReadKeyAs(ISerializerReadStream* stream, void* data) { return ::ReadKey_00ae3430(stream, data); }
-template<typename T> bool WriteFloatAs(ISerializerWriteStream* stream, void* data) { return ::FUN_00ac88f0(stream, static_cast<float*>(data)); }
-template<typename T> bool ToXmlUint32List(void* out, const char* name, int data)
+template<typename T> bool WriteFloatAs(void* stream, float* data) { return ::FUN_00ac88f0(stream, data); }
+template<typename T> bool ToXmlUint32List(ContainerWriter::Writer* out, const char* name, const ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >::Vector* data)
 {
-    typedef ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > UintList;
-    return ContainerWriter::WriteVector<UintList>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const UintList::Vector*>(data));
+    return ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >(out, name, data);
 }
 template<typename T> bool ReadUint8As(ISerializerReadStream* stream, void* data) { return ReadUint8(stream, data); }
 template<typename T> bool WriteUint8As(ISerializerWriteStream* stream, void* data) { return ::WriteUint8_00bb9d00(stream, data); }
-template<typename T> bool ReadKeyBoolMap(ISerializerReadStream* stream, void* data)
-{ return ::SP::FUN_00c7b390(reinterpret_cast<ISerializerReadStream_s00c7_aef0*>(stream), static_cast< ::PlayerKeyFlags*>(data)); }
-template<typename T> bool WriteElem16VectorAs(ISerializerWriteStream* stream, void* data)
-{ return ::WriteElem16Vector(reinterpret_cast< ::ISerializer*>(stream), *static_cast<cVector<CElem16>*>(data)); }
-template<typename T> bool ToXmlKeyBoolMap(void* out, const char* name, int data)
+template<typename T> bool ReadKeyBoolMap(ISerializerReadStream_s00c7_aef0* stream, ::PlayerKeyFlags* data)
+{ return ::SP::FUN_00c7b390(stream, data); }
+template<typename T> bool WriteElem16VectorAs(::ISerializer* stream, cVector<CElem16>& items) { return ::WriteElem16Vector(stream, items); }
+template<typename T> bool ToXmlKeyBoolMap(ContainerWriter::Writer* out, const char* name, const ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::BoolType> >::Vector* data)
 {
-    typedef ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::BoolType> > KeyBools;
-    return ContainerWriter::WriteVector<KeyBools>(static_cast<ContainerWriter::Writer*>(out), name, reinterpret_cast<const KeyBools::Vector*>(data));
+    return ContainerWriter::WriteVector<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::BoolType> > >(out, name, data);
 }
 }  // namespace Simulator
 
