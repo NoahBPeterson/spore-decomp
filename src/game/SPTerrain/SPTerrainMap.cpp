@@ -3033,7 +3033,6 @@ struct PoolAllocator {
     PoolNode* mpFreeHead;                                   // +0x10 (0x016c9b68)
 };
 extern PoolAllocator sPool;                                 // 0x016c9b58
-PoolNode* AllocPoolNode();  // 0x00f75fc0
 static inline float InlineSqrt(float x) { return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(x))); }
 float gReferenceAxis[3];    // 0x016c9ba0
 float gDegenerateFrame[6];  // 0x016c9bac
@@ -4488,23 +4487,6 @@ bool AttachPointUpdater::UpdateAttachPoint(AttachPoint* io)
     }
     io->mPosition = pos;
     return true;
-}
-
-// @ 0x00f75fc0
-PoolNode* AllocPoolNode()
-{
-    PoolNode* p;
-    do {
-        p = sPool.mpFreeHead;
-        if (p)
-            break;
-    } while (((EA::Allocator::FixedAllocatorBase*)&sPool)->AddCore(0, 0));
-    if (!p)
-        return 0;
-    sPool.mpFreeHead = p->mpNext;
-    p->mField4 = 0;
-    p->mpNext = 0;
-    return p;
 }
 
 // A camera-facing card: the frame it is drawn in and the part of the texture it shows.
@@ -7395,179 +7377,318 @@ struct SwarmEffect_00f7bd70
     char* mpOwner;                          // +0x218, component at +8
 };
 
-// @ 0x00f7b520
-int Swarm_s00f7_b520::FUN_00f7b520(int param_2, float* param_3, int param_4)
-{
-    char* s = (char*)this;
-    float f2, f3, f4, f5, f6, f16;
-    int   i9, i15;
-    char* p14;
-    char* p7; char* p8;
-    void* u13;
-    char  c11;
+// ---- commands of an effect drawn on the terrain: the same source as Swarm's 0x00aaffd0, compiled for another class ----
+namespace s00f7b520_ns {
 
-    if (param_2 < 0x102) {
-        if (param_2 == 0x101) {
-            *(float*)(s + 0x128) = param_3[0];
-            *(float*)(s + 0x130) = param_3[1];
-            *(float*)(s + 0x138) = param_3[2];
-            *(float*)(s + 300)   = param_3[3];
-            *(float*)(s + 0x134) = param_3[4];
-            *(float*)(s + 0x13c) = param_3[5];
-            return 1;
-        }
-        switch (param_2) {
-        case 0:
-            *(float*)(s + 0x140) = param_3[0];
-            return 1;
-        case 1:
-            *(float*)(s + 0x148) = param_3[0];
-            return 1;
-        case 3:
-            *(float*)(s + 0x144) = param_3[0];
-            return 1;
-        case 4:
-            *(float*)(s + 0x14c) = param_3[0];
-            return 1;
-        case 5:
-            f2 = param_3[1];
-            f3 = param_3[2];
-            *(float*)(s + 0x154) = param_3[0];
-            *(float*)(s + 0x158) = f2;
-            *(float*)(s + 0x15c) = f3;
-            return 1;
-        case 6:
-            i15 = param_4 / 3;
-            i9 = *(int*)(s + 0x18);
-            while (i9 < i15) {
-                char* node = (char*)AllocPoolNode();
-                if (FUN_00f79bf0(node) != 0) {
-                    *(char**)(node + 4) = *(char**)(s + 0x14);
-                    *(char**)node       = s + 0x10;
-                    *(char**)(s + 0x14) = node;
-                    *(char**)*(char**)(node + 4) = node;
-                    *(int*)(s + 0x18) = *(int*)(s + 0x18) + 1;
-                }
-                i9 = *(int*)(s + 0x18);
-            }
-            i9 = *(int*)(s + 0x18);
-            p14 = *(char**)(s + 0x10);
-            while (i15 < i9) {
-                p7 = *(char**)(p14 + 4);
-                p8 = *(char**)p14;
-                *(char**)p7 = p8;
-                *(char**)(p8 + 4) = p7;
-                *(char**)p14 = 0;
-                *(char**)(p14 + 4) = 0;
-                *(int*)(s + 0x18) = *(int*)(s + 0x18) - 1;
-                FUN_00f7a6a0(p14);
-                p14 = p8;
-                i9 = *(int*)(s + 0x18);
-            }
-            p14 = *(char**)(s + 0x10);
-            if (0 < i15) {
-                do {
-                    *(float*)(p14 + 0x38) = param_3[0];
-                    *(float*)(p14 + 0x3c) = param_3[1];
-                    f16 = param_3[2];
-                    param_3 += 3;
-                    --i15;
-                    *(float*)(p14 + 0x40) = f16;
-                    p14 = *(char**)p14;
-                } while (i15 != 0);
-            }
-            return 1;
-        case 9:
-            *(float*)(s + 0x6c) = param_3[0];
-            *(float*)(s + 0x70) = param_3[1];
-            *(float*)(s + 0x74) = param_3[2];
-            return 1;
-        case 10:
-            *(float*)(s + 0x78) = param_3[0];
-            return 1;
-        case 0xb:
-            f2 = param_3[5];
-            f3 = param_3[3];
-            f4 = param_3[4];
-            f16 = (((*(float*)(s + 0xa4) - param_3[2]) * f2 +
-                    (*(float*)(s + 0xa0) - param_3[1]) * f4) +
-                   (*(float*)(s + 0x9c) - param_3[0]) * f3) /
-                  ((f4 * f4 + f3 * f3) + f2 * f2);
-            f2 = param_3[5];
-            f5 = param_3[1];
-            f6 = param_3[2];
-            *(float*)(s + 0x6c) = param_3[0] + f3 * f16;
-            *(float*)(s + 0x70) = f4 * f16 + f5;
-            *(float*)(s + 0x74) = f2 * f16 + f6;
-            *(float*)(s + 0x78) = (float)(0.0f <= f16);
-            FUN_007cda70((float*)(s + 0x6c));
-            return 1;
-        case 0xd:
-            i9 = *(int*)(s + 0x1c);
-            i15 = param_4 / 3;
-            if (*(int*)(i9 + 8) < 0) {
-                char auStack_38[56];
-                u13 = FUN_007d5590(auStack_38, s + 0xa8, s + 0xe0, s + 0x1fc);
-                EA::Swarm::CreatePathPoints(i15, param_3, *(int*)(i9 + 0x44), u13);
-                return 1;
-            }
-            i9 = *(int*)(s + 0x18);
-            while (i9 < i15) {
-                char* node = (char*)AllocPoolNode();
-                if (FUN_00f79bf0(node) != 0)
-                    FUN_00f58620(node);
-                i9 = *(int*)(s + 0x18);
-            }
-            i9  = *(int*)(s + 0x18);
-            u13 = *(void**)(s + 0x10);
-            while (i15 < i9) {
-                void* nx = FUN_00aa8ea0(NodeIter10((int*)u13)).p;
-                *(int*)(s + 0x18) = *(int*)(s + 0x18) - 1;
-                FUN_00f7a6a0((char*)u13);
-                u13 = nx;
-                i9 = *(int*)(s + 0x18);
-            }
-            p14 = *(char**)(s + 0x10);
-            if (0 < i15) {
-                do {
-                    *(float*)(p14 + 0x10) = param_3[0];
-                    *(float*)(p14 + 0x14) = param_3[1];
-                    f16 = param_3[2];
-                    param_3 += 3;
-                    --i15;
-                    *(float*)(p14 + 0x18) = f16;
-                    p14 = *(char**)p14;
-                } while (i15 != 0);
-            }
-            return 1;
-        case 0xe:
-            if (-1 < *(int*)(s + 0x21c)) {
-                void* obj = *(void**)(s + 0x24);
-                int* v = (int*)((PFN_Get)*(void**)(*(int*)obj + 0x20))(obj);
-                return ((PFN_Slot)*(void**)(*v + 0x74))(v, 0, *(int*)(s + 0x21c), 0, param_4, (int)param_3);
-            }
-            if (-1 < *(int*)(s + 0x218)) {
-                void* obj = *(void**)(s + 0x24);
-                int* v = (int*)((PFN_Get)*(void**)(*(int*)obj + 0x20))(obj);
-                return ((PFN_Slot)*(void**)(*v + 0x74))(v, 1, *(int*)(s + 0x218), 0, param_4, (int)param_3);
-            }
-            break;
-        case 0x10:
-            if (param_4 == 2 ||
-                (int)(param_3[2] < 0.0f ? param_3[2] - 0.5f : param_3[2] + 0.5f) ==
-                    (int)*(uchar*)(*(int*)(s + 0x1c) + 0x131)) {
-                *(float*)(s + 0x164) = param_3[0];
-                *(float*)(s + 0x168) = param_3[1];
-                return 1;
-            }
-            break;
-        case 0x12:
-            *(float*)(s + 0x150) = param_3[0];
-            return 1;
+struct SwarmVec3 { float x, y, z; };
+
+struct SwarmXform {
+    u16 mFlags;
+    u16 mModificationCount;
+    SwarmVec3 mTranslation;
+    float mScale;
+    float mRotation[9];
+    __forceinline void InverseTransformPoint(SwarmVec3& v) const   // 0x007cda70
+    { reinterpret_cast<const EA::Swarm::cTransform*>(this)->BackTransformPoint(reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>&>(v)); }
+};
+
+struct cListLink {
+    cListLink* mpNext;
+    cListLink** mppPrev;
+    u32 mPad08[2];
+    SwarmVec3 mField10;
+    u32 mPad1C[7];
+    SwarmVec3 mField38;
+    __forceinline cListLink* Unlink()
+    {
+        cListLink** const prev = mppPrev;
+        cListLink* const next = mpNext;
+        *prev = next;
+        next->mppPrev = prev;
+        mpNext = 0;
+        mppPrev = 0;
+        return next;
+    }
+};
+
+struct cParticleList {
+    cListLink* mpHead;
+    cListLink* mpTail;
+    // eastl's iterator, passed and returned by value
+    struct iterator {
+        cListLink* mpNode;
+        iterator(cListLink* p) : mpNode(p) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+    };
+    iterator erase(iterator i);   // 0x00aa8ea0
+};
+
+struct cParticlesDescription {
+    u32 mPad00[2];
+    u32 mField08;
+    u8  mPad0C[0x44 - 0x0C];
+    float mField44;
+    u8  mPad48[0x131 - 0x48];
+    u8  mByte131;
+};
+
+struct cParticleStream;
+
+struct cParticleStreamOwner {
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual void v08() = 0;
+    virtual void v0C() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1C() = 0;
+    virtual cParticleStream* GetStream() = 0;
+};
+
+struct cParticleStream {
+    virtual void v00() = 0; virtual void v04() = 0; virtual void v08() = 0; virtual void v0C() = 0;
+    virtual void v10() = 0; virtual void v14() = 0; virtual void v18() = 0; virtual void v1C() = 0;
+    virtual void v20() = 0; virtual void v24() = 0; virtual void v28() = 0; virtual void v2C() = 0;
+    virtual void v30() = 0; virtual void v34() = 0; virtual void v38() = 0; virtual void v3C() = 0;
+    virtual void v40() = 0; virtual void v44() = 0; virtual void v48() = 0; virtual void v4C() = 0;
+    virtual void v50() = 0; virtual void v54() = 0; virtual void v58() = 0; virtual void v5C() = 0;
+    virtual void v60() = 0; virtual void v64() = 0; virtual void v68() = 0; virtual void v6C() = 0;
+    virtual void v70() = 0;
+    virtual bool v74(int mode, int id, int zero, int count, const float* data) = 0;
+};
+
+struct cSwarmField {
+    u32 mPad00[6];
+    cParticleList mParticles;   // +0x18
+    i32 mParticleCount;                   // +0x20
+    __forceinline void AddParticle()
+    {
+        cListLink* const p = NewParticle();
+        if (InitParticle(p)) AddNode(p);
+    }
+    // the same list insertion, expanded in place for the first of the two loops
+    __forceinline void AddParticleInline()
+    {
+        cListLink* const p = NewParticle();
+        if (InitParticle(p)) {
+            cParticleList& list = mParticles;
+            p->mppPrev = (cListLink**)list.mpTail;
+            p->mpNext = (cListLink*)&list;
+            list.mpTail = p;
+            *p->mppPrev = p;
+            ++mParticleCount;
         }
     }
-    return 0;
+    __forceinline void RemoveParticle(cParticleList::iterator& p)
+    {
+        cListLink* const particle = p.mpNode;
+        p.mpNode = particle->Unlink();
+        --mParticleCount;
+        DestroyParticle(particle);
+    }
+    __forceinline void FreeParticle(cListLink* const particle)
+    {
+        --mParticleCount;
+        DestroyParticle(particle);
+    }
+    cListLink* NewParticle();            // 0x00f75fc0
+    bool InitParticle(cListLink* p);     // 0x00f79bf0
+    void AddNode(cListLink* p);          // 0x00f58620
+    void DestroyParticle(cListLink* p);  // 0x00f7a6a0
+};
+
+SwarmXform* __cdecl MultiplyTransforms_007d5590(SwarmXform* out,
+    const SwarmXform* a, const SwarmXform* b);
+void __cdecl BuildPath_00a7ab40(int count, const SwarmVec3* data, float speed,
+    const void* opts, void* samples);
+
+// @ 0x00f75fc0
+// Takes a particle from the pool, which grows when it is empty.
+cListLink* cSwarmField::NewParticle()
+{
+    PoolNode* p;
+    do {
+        p = sPool.mpFreeHead;
+        if (p)
+            break;
+    } while (((EA::Allocator::FixedAllocatorBase*)&sPool)->AddCore(0, 0));
+    if (!p)
+        return 0;
+    sPool.mpFreeHead = p->mpNext;
+    p->mField4 = 0;
+    p->mpNext = 0;
+    return (cListLink*)p;
 }
+
+// The view of an effect that its commands act on; the particle core starts 8 bytes before it.
+struct cParticlesEffectView {
+    u32 mPad00[4];
+    cParticleList mParticles;                 // +0x10
+    i32 mParticleCount;                                 // +0x18
+    cParticlesDescription* mDesc;             // +0x1c
+    u32 mPad20;
+    cParticleStreamOwner* mWorld;                   // +0x24
+    u32 mPad28[(0x6C - 0x28) / 4];
+    SwarmVec3 mPlanePoint;                    // +0x6c
+    float mPlaneSide;                                   // +0x78
+    u32 mPad7C[(0x9C - 0x7C) / 4];
+    SwarmVec3 mTarget;                        // +0x9c
+    SwarmXform mXform0;                       // +0xa8
+    SwarmXform mXform1;                       // +0xe0
+    u32 mPad118[(0x128 - 0x118) / 4];
+    float mField128, mField12C, mField130, mField134, mField138, mField13C;
+    float mField140, mField144, mField148, mField14C, mField150;
+    cSPVector3 mField154;
+    u32 mPad160;
+    float mField164, mField168;
+    u32 mPad16C[(0x1FC - 0x16C) / 4];
+    u8 mSamples[0x1C];                                  // +0x1fc
+    i32 mField218;
+    i32 mField21C;
+    cSwarmField* Core() { return (cSwarmField*)((char*)this - 8); }
+    bool SetParameter(int opcode, const float* data, int count);
+};
+// A point or direction of the line that command 0xB projects onto.
+struct LineVector { float x, y, z; LineVector() {} LineVector(float a, float b, float c) : x(a), y(b), z(c) {} LineVector(const LineVector& o) : x(o.x), y(o.y), z(o.z) {} };
+static __forceinline LineVector Subtract(const LineVector& a, const LineVector& b) { return LineVector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float DotOffset(LineVector a, LineVector b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+static __forceinline float DotSelf(LineVector a, LineVector b) { return a.z * b.z + a.x * b.x + a.y * b.y; }
+
+// @ 0x00f7b520
+// Takes one command for the effect; returns false for a command it does not know.
+bool __thiscall cParticlesEffectView::SetParameter(int opcode, const float* data, int count)
+{
+    switch (opcode)
+    {
+    case 0: {
+        const float value = data[0];
+        mField140 = value;
+        return true;
+    }
+    case 1: {
+        const float value = data[0];
+        mField148 = value;
+        return true;
+    }
+    case 3: {
+        const float value = data[0];
+        mField144 = value;
+        return true;
+    }
+    case 4: {
+        const float value = data[0];
+        mField14C = value;
+        return true;
+    }
+    case 0x12: {
+        const float value = data[0];
+        mField150 = value;
+        return true;
+    }
+    case 5:
+        mField154 = cSPVector3(data[0], data[1], data[2]);
+        return true;
+    case 6: {
+        const int target = count / 3;
+        while (mParticleCount < target)
+            Core()->AddParticleInline();
+        cParticleList::iterator it(mParticles.mpHead);
+        while (mParticleCount > target)
+            Core()->RemoveParticle(it);
+        cListLink* p = mParticles.mpHead;
+        const SwarmVec3* const points = (const SwarmVec3*)data;
+        for (int i = 0; i < target; ++i) {
+            cListLink* const particle = p;
+            p = p->mpNext;
+            particle->mField38 = points[i];
+        }
+        return true;
+    }
+    case 0x10:
+        if (count == 2 || SseRoundToInt(data[2]) == mDesc->mByte131) {
+            mField164 = data[0];
+            mField168 = data[1];
+            return true;
+        }
+        return false;
+    case 9: {
+        const SwarmVec3& point = *(const SwarmVec3*)data;
+        mPlanePoint = point;
+        return true;
+    }
+    case 0xA: {
+        const float sign = data[0];
+        mPlaneSide = sign;
+        return true;
+    }
+    case 0xB: {
+        // Projects the target onto the line through start, and notes which way along the line it lies.
+        const LineVector& start = *(const LineVector*)data;
+        const LineVector& direction = *(const LineVector*)(data + 3);
+        const LineVector point(start);
+        const LineVector heading(data[3], data[4], data[5]);
+        const LineVector offset = Subtract(*(const LineVector*)&mTarget, LineVector(point.x, point.y, point.z));
+        const float t = DotOffset(offset, heading) / DotSelf(*(const LineVector*)(data + 3), *(const LineVector*)(data + 3));
+        LineVector step;
+        step.x = direction.x * t;
+        step.y = direction.y * t;
+        step.z = direction.z * t;
+        *(LineVector*)&mPlanePoint = LineVector(step.x + start.x, step.y + point.y, step.z + point.z);
+        mPlaneSide = (float)(t >= 0.0f);
+        mXform1.InverseTransformPoint(mPlanePoint);
+        return true;
+    }
+    case 0xE:
+        if (mField21C >= 0) {
+            cParticleStream* const stream = mWorld->GetStream();
+            return stream->v74(0, mField21C, 0, count, data);
+        }
+        if (mField218 >= 0) {
+            cParticleStream* const stream = mWorld->GetStream();
+            return stream->v74(1, mField218, 0, count, data);
+        }
+        return false;
+    case 0xD: {
+        const int target = count / 3;
+        cParticlesDescription* const desc = mDesc;
+        if ((u8)(desc->mField08 >> 31) & 1) {
+            SwarmXform xf;
+            BuildPath_00a7ab40(target, (const SwarmVec3*)data, desc->mField44,
+                                MultiplyTransforms_007d5590(&xf, &mXform0, &mXform1), mSamples);
+            return true;
+        }
+        while (mParticleCount < target)
+            Core()->AddParticle();
+        cParticleList& particles = mParticles;
+        cParticleList::iterator it(particles.mpHead);
+        while (mParticleCount > target) {
+            cListLink* const particle = it.mpNode;
+            it = particles.erase(it);
+            Core()->FreeParticle(particle);
+        }
+        cListLink* p = particles.mpHead;
+        const SwarmVec3* const points = (const SwarmVec3*)data;
+        for (int i = 0; i < target; ++i) {
+            cListLink* const particle = p;
+            p = p->mpNext;
+            particle->mField10 = points[i];
+        }
+        return true;
+    }
+    case 0x101:
+        mField128 = data[0];
+        mField130 = data[1];
+        mField138 = data[2];
+        mField12C = data[3];
+        mField134 = data[4];
+        mField13C = data[5];
+        return true;
+    }
+    return false;
+}
+
+} // namespace s00f7b520_ns
 
 namespace s00f7ba80 {
 struct Vector {

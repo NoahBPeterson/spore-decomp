@@ -44,7 +44,6 @@ struct cTransform {  // defined in SPEngine/SPAppGameModelDescription.cpp
     void RotateZ(float);  // 0x007d1ac0
 }; }
 struct PoolNode;
-PoolNode* AllocPoolNode();  // 0x00f75fc0
 extern EA::Random::RandomLinearCongruential sRandom;
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
