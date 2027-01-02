@@ -1,3 +1,3 @@
 # va  diff-bytes  reason
 010fdf80 5607 complete hkPredGskCylinderAgent3::process (hkPredGskAgent3::process + cylinder<->capsule hysteresis, temp capsule bodies, GSK cache id remap); x87/register allocation and stack layout differ flags: /O2 /MD /Gy /EHsc /TP
-010fc700 84 regalloc: rewritten around the body of its exact twin hkAgentNnMachine_processAgent (0x010fc180); same size and the same instructions in the same order. Only stack slots differ: the original also keeps the second time stamp in a slot of its own (0x4c), which moves the small locals by 4 bytes; flags: /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+010fc700 42 regalloc: rewritten around the body of its exact twin hkAgentNnMachine_processAgent (0x010fc180); same size and the same instructions in the same order. Only stack slots differ: the original also keeps the second time stamp in a slot of its own (0x4c), which moves the small locals by 4 bytes; flags: /vc71 /O2 /MD /Gy /TP /Isrc/game/include
