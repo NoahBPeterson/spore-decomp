@@ -5,16 +5,17 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
+#include "EA/ArgScript/cIParser.h"
 #include "EA/IO/IStream.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
 #include "EA/IO/StreamAdapter.h"
 #include <string.h>
 extern "C" void* ReadIntVector(EA::IO::IStream* stream, void* vec) throw(...);  // 0x007d27d0
-struct AppPropsFields { AppPropsFields(); };  // 0x0083cdd0, defined in UTFSpore_Win32/instantiate.cpp
-struct BasicString;
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Swarm {
 struct cEffectsParser {  // defined in SPEngine/SPAppCloudDescription.cpp
@@ -30,7 +31,6 @@ namespace EA { namespace IO { bool StreamWrite(::EA::IO::IStream*, void const*, 
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { class IStream; } }
 
-#include "EA/Text/Font.h"
 using EA::ArgScript::cArguments;
 using EA::ArgScript::cCommandBase;
 using EA::IO::IStream;
@@ -38,8 +38,19 @@ using EA::IO::IStream;
 typedef unsigned char      uint8;
 typedef unsigned int       uint32;
 typedef unsigned __int64   uint64;
-struct Vec2f { float x, y; Vec2f() {} Vec2f(const Vec2f& o) : x(o.x), y(o.y) {} };
-struct Vec3f { float x, y, z; Vec3f() {} Vec3f(const Vec3f& o) : x(o.x), y(o.y), z(o.z) {} };
+// The vectors of the description are copied member by member as floats.
+struct Vec2f : rw::math::fpu::Vector2Template<float, 0> {
+    typedef rw::math::fpu::Vector2Template<float, 0> Base;
+    Vec2f() {}
+    Vec2f(const Vec2f& o) { x = o.x; y = o.y; }
+    using Base::operator=;
+};
+struct Vec3f : rw::math::fpu::Vector3Template<float, 0> {
+    typedef rw::math::fpu::Vector3Template<float, 0> Base;
+    Vec3f() {}
+    Vec3f(const Vec3f& o) { x = o.x; y = o.y; z = o.z; }
+    using Base::operator=;
+};
 
 // unnamed retail callees and globals (address in the comment)
 static const float kFive = 5.0f;                                             // 0x01486110  5.0f
@@ -59,43 +70,26 @@ static __forceinline char* EmptyString() { return reinterpret_cast<char*>(gEmpty
 // ---- declarations for functions migrated in from slices ----
 void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 extern "C" void* const kRefCountBaseVtbl[];
-// s00f49cf0: brush-effect registrar vtables and command-name globals
-extern "C" char kVtblBrushRibbon_s00f49cf0[];       // 0x0148def0
-extern "C" char kVtblBrushIntensity_s00f49cf0[];    // 0x0148df3c
-extern "C" char kVtblBrushSize_s00f49cf0[];         // 0x0148df54
-extern "C" char kVtblBrushSpacing_s00f49cf0[];      // 0x0148df6c
-extern "C" char kVtblBrushLife_s00f49cf0[];         // 0x0148df84
-extern "C" char kVtblBrushRate_s00f49cf0[];         // 0x0148df9c
-extern "C" char kVtblBrushTexture_s00f49cf0[];      // 0x0148dfb4
-extern "C" char kVtblBrushFilter_s00f49cf0[];       // 0x0148dfd8
-extern "C" char kVtblBrushCond_s00f49cf0[];         // 0x0148dff0
-extern "C" char kVtblBrushFractalCond_s00f49cf0[];  // 0x0148e008
-extern "C" char kVtblBrushCondRange_s00f49cf0[];    // 0x0148e020
-extern "C" char kVtblBrushGradientCondRange_s00f49cf0[]; // 0x0148e038
-extern "C" char kVtblBrushRotate_s00f49cf0[];       // 0x0148e050
-extern "C" char* gBrushRibbonName_s00f49cf0 = "ribbon";        // 0x015b09f8 "ribbon"
-extern "C" char* gBrushIntensityName_s00f49cf0 = "intensity";     // 0x015b09bc "intensity"
-extern "C" char* gBrushIntensity255Name_s00f49cf0 = "intensity255";  // 0x015b09c0 "intensity255"
-extern "C" char* gBrushSizeName_s00f49cf0 = "size";          // 0x015b09c4 "size"
-extern "C" char* gBrushSpacingName_s00f49cf0 = "spacing";       // 0x015b09ec "spacing"
-extern "C" char* gBrushLifeName_s00f49cf0 = "life";          // 0x015b09cc "life"
-extern "C" char* gBrushRateName_s00f49cf0 = "rate";          // 0x015b09d0 "rate"
-extern "C" char* gBrushTextureName_s00f49cf0 = "texture";       // 0x015b09d4 "texture"
-extern "C" char* gBrushFilterName_s00f49cf0 = "filter";        // 0x015b09d8 "filter"
-extern "C" char* gBrushCondName_s00f49cf0 = "cond";          // 0x015b09dc "cond"
-extern "C" char* gBrushFractalCondName_s00f49cf0 = "fractalCond";   // 0x015b09e8 "fractalCond"
-extern "C" char* gBrushFractalCondRangeName_s00f49cf0 = "fractalCondRange"; // 0x015b09f0 "fractalCondRange"
-extern "C" char* gBrushCondRangeName_s00f49cf0 = "condRange";     // 0x015b09e0 "condRange"
-extern "C" char* gBrushGradientCondRangeName_s00f49cf0 = "gradientCondRange"; // 0x015b09e4 "gradientCondRange"
-extern "C" char* gBrushRotateName_s00f49cf0 = "rotate";        // 0x015b09f4 "rotate"
-// s00f4aaf0: brush-effect command / read helpers
-extern "C" char kBrushEffectCmdVtbl[];    // 0x0148decc
-extern "C" void FUN_00b51bc6();                     // 0x00b51bc6 (stored at +0x38)
-extern "C" char* g15b099c = "brushEffect";       // 0x015b099c "brushEffect"
-extern "C" void* g15b09a0;       // 0x015b09a0
-extern "C" void* g15b09a4;       // 0x015b09a4
-extern "C" void* g15b09a8;       // 0x015b09a8
-extern "C" char kGroupBrushCmdVtbl[];     // 0x0148deb0
+// The script's command names.
+char* g_sBrushEffect = "brushEffect";              // 0x015b099c
+char* g_sSpBrushEffect = "spBrushEffect";          // 0x015b09a0
+char* g_sBrush = "brush";                          // 0x015b09a4
+char* g_sSpBrush = "spBrush";                      // 0x015b09a8
+char* g_sIntensity = "intensity";                  // 0x015b09bc
+char* g_sIntensity255 = "intensity255";            // 0x015b09c0
+char* g_sSize = "size";                            // 0x015b09c4
+char* g_sLife = "life";                            // 0x015b09cc
+char* g_sRate = "rate";                            // 0x015b09d0
+char* g_sTexture = "texture";                      // 0x015b09d4
+char* g_sFilter = "filter";                        // 0x015b09d8
+char* g_sCond = "cond";                            // 0x015b09dc
+char* g_sCondRange = "condRange";                  // 0x015b09e0
+char* g_sGradientCondRange = "gradientCondRange";  // 0x015b09e4
+char* g_sFractalCond = "fractalCond";              // 0x015b09e8
+char* g_sSpacing = "spacing";                      // 0x015b09ec
+char* g_sFractalCondRange = "fractalCondRange";    // 0x015b09f0
+char* g_sRotate = "rotate";                        // 0x015b09f4
+char* g_sRibbon = "ribbon";                        // 0x015b09f8
 static __forceinline void ReadWord(EA::IO::IStream* s, void* dst) { EA::IO::ReadInt32(s, static_cast<int*>(dst), 1, 0); }
 static __forceinline void ReadFlag(EA::IO::IStream* s, void* dst) { EA::IO::ReadBool8(s, static_cast<bool*>(dst)); }
 
@@ -288,76 +282,50 @@ public:
 struct DescInstaller {   // defined in Swarm/EffectsParser.cpp
     void InstallA(const char* name, int index, int arg);   // 0x00a6f9c0
 };
-// Retail cEffectsParser has one extra vtable slot before ParseBool (+0x94) compared to dev cIParser (+0x90).
-struct cEffectsParser {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
-    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
-    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
-    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
-    virtual void v36();
-    virtual char   ParseBool(const char* s);            // +0x94
-    virtual float  ParseFloat(const char* s);           // +0x98
-    virtual int    ParseInt(const char* s);             // +0x9c
-    virtual void   v40();                               // +0xa0
-    virtual Vec2f* ParseVec2(Vec2f* out, const char* s);// +0xa4
-    virtual Vec3f* ParseVec3(Vec3f* out, const char* s);// +0xa8
+// What the commands of a "brushEffect" block fill in.
+struct cTerrainBrushState : EA::ArgScript::cState {
+    enum { kStateID = 0xb51bc6 };
+    cTerrainBrushState() : EA::ArgScript::cState(kStateID) {}
+    int mPad04;
+    cTerrainBrushDescription mDesc;       // +0x08
+    EA::Swarm::cEffectsParser* mParser;   // +0x110
+    int mPad114;
 };
 
-struct cBrushCommandDesc {
-    void*  mHeader0;                  // +0x00
-    uint32 mHeader4;                  // +0x04
-    cTerrainBrushDescription mDesc;   // +0x08
-    cEffectsParser* mParser;          // +0x110  (same object as cBrushCommand::mParser)
-    uint32 mReserved114;              // +0x114
+// "brushEffect ... end"
+struct cBrushEffectCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cBlockCommandBase> {  // vtable 0x0148decc
+    int mPad34;
+    cTerrainBrushState mBrushState;       // +0x38
+    eastl::cleared_string8 mDescName;     // +0x150
+    virtual void Execute(cArguments* args);                                                  // 0x00f4aaf0
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x00f49cf0
+    virtual void OnEndBlock(bool failed);                                                    // 0x00f4abc0
 };
 
-struct cBrushCommand {
-    void*           vtbl;             // +0x00
-    cEffectsParser* mParser;          // +0x04
-    uint32          mRefCount;        // +0x08
-    cBrushCommandDesc* mDesc;         // +0x0c
-
-    void Ribbon(cArguments* args);    // 0x00f49260
-    void Life(cArguments* args);      // 0x00f49350
-    void Rate(cArguments* args);      // 0x00f49390
-    void Texture(cArguments* args);   // 0x00f493d0
-    void Filter(cArguments* args);    // 0x00f49660
-    void Cond(cArguments* args);      // 0x00f49780
-    void Cond2(cArguments* args);     // 0x00f499a0
+// "brush" inside an effect
+struct cGroupBrushCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, cCommandBase> {  // vtable 0x0148deb0
+    virtual void Execute(cArguments* args);                                                  // 0x00f48b50
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x0052e520
 };
 
-struct cMetaCommandBase {
-    void* vtbl;          // +0x00
-    void* mParser;       // +0x04
-    void* mRefCount;     // +0x08
-    void* mUserData;     // +0x0c
-    void OnRegister(void* a, void* b) {       // 0x0083c7f0
-        reinterpret_cast<cCommandBase*>(this)->cCommandBase::OnRegister(
-            static_cast<EA::ArgScript::cIParser*>(a), static_cast<EA::ArgScript::cState*>(b));
-    }
+// The commands of the block.
+struct cBrushCommand : EA::ArgScript::cCommandStateT<cTerrainBrushState, cCommandBase> {
+    EA::ArgScript::cIParser* Parser() const { return mParser; }
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x00f49250
 };
-
-struct cBrushCommandBase : cMetaCommandBase {
-    void OnRegister(void* a, void* b);        // 0x00f49250
-};
-
-struct cBrushSubCommand : cCommandBase {
-    cBrushCommandDesc* mDesc;                 // +0x0c
-    cEffectsParser* EffectsParser() const {
-        return reinterpret_cast<cEffectsParser*>(mParser);
-    }
-};
-
-struct cBrushCondRangeCommand : cBrushSubCommand { void Execute(cArguments* args); }; // 0x00f49b30
-struct cBrushVecCommand       : cBrushSubCommand { void Execute(cArguments* args); }; // 0x00f49c50
-struct cBrushFloatsCommand    : cBrushSubCommand { void Execute(cArguments* args); }; // 0x00f4a130
-struct cBrushSizeCommand      : cBrushSubCommand { void Execute(cArguments* args); }; // 0x00f4a3b0
-struct cBrushVaryCommand      : cBrushSubCommand { void Execute(cArguments* args); }; // 0x00f4a4c0
+struct cBrushRibbonCommand : cBrushCommand { virtual void Execute(cArguments* args); };             // vtable 0x0148def0
+struct cBrushIntensityCommand : cBrushCommand { virtual void Execute(cArguments* args); };          // vtable 0x0148df3c
+struct cBrushSizeCommand : cBrushCommand { virtual void Execute(cArguments* args); };               // vtable 0x0148df54
+struct cBrushSpacingCommand : cBrushCommand { virtual void Execute(cArguments* args); };            // vtable 0x0148df6c
+struct cBrushLifeCommand : cBrushCommand { virtual void Execute(cArguments* args); };               // vtable 0x0148df84
+struct cBrushRateCommand : cBrushCommand { virtual void Execute(cArguments* args); };               // vtable 0x0148df9c
+struct cBrushTextureCommand : cBrushCommand { virtual void Execute(cArguments* args); };            // vtable 0x0148dfb4
+struct cBrushFilterCommand : cBrushCommand { virtual void Execute(cArguments* args); };             // vtable 0x0148dfd8
+struct cBrushCondCommand : cBrushCommand { virtual void Execute(cArguments* args); };               // vtable 0x0148dff0
+struct cBrushFractalCondCommand : cBrushCommand { virtual void Execute(cArguments*) {} };           // vtable 0x0148e008; no longer does anything
+struct cBrushCondRangeCommand : cBrushCommand { virtual void Execute(cArguments* args); };          // vtable 0x0148e020
+struct cBrushGradientCondRangeCommand : cBrushCommand { virtual void Execute(cArguments* args); };  // vtable 0x0148e038
+struct cBrushRotateCommand : cBrushCommand { virtual void Execute(cArguments* args); };             // vtable 0x0148e050
 
 // ---- stand-ins for functions migrated in from slices ----
 // s00f47ed0: cTerrainBrushState destructor (0x00f48b00)
@@ -366,80 +334,6 @@ inline void ReleaseBlock_s00f48b00(void* p)
     if (p != 0 && *(int*)((char*)p - 4) != 0)
         operator delete[](p);
 }
-// s00f49b30: brush-effect registrar (0x00f49cf0)
-#define VFN_s00f49cf0(o, off, T) ((T)(*(void***)(o))[((off) >> 2)])
-typedef void  (__thiscall *TC_vpp_s00f49cf0)(void*, void*, void*);
-struct __declspec(novtable) cCommandBase_s00f49cf0 : cCommandBase {
-    void* state;     // +0x0c
-    void OnRegister(void* p, void* s);                     // 0x0083c780
-    void SetUserData(void* p) { ((EA::Text::Font*)this)->EA::Text::Font::SetUserData(p); }   // 0x00fd9450
-};
-#define CMD_CLASS_s00f49cf0(NAME, VT) \
-    struct __declspec(novtable) NAME : cCommandBase_s00f49cf0 { NAME() { *(void**)this = VT; } };
-CMD_CLASS_s00f49cf0(cCmdRibbon_s00f49cf0, kVtblBrushRibbon_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdIntensity_s00f49cf0, kVtblBrushIntensity_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdIntensity255_s00f49cf0, kVtblBrushIntensity_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdSize_s00f49cf0, kVtblBrushSize_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdSpacing_s00f49cf0, kVtblBrushSpacing_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdLife_s00f49cf0, kVtblBrushLife_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdRate_s00f49cf0, kVtblBrushRate_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdTexture_s00f49cf0, kVtblBrushTexture_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdFilter_s00f49cf0, kVtblBrushFilter_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdCond_s00f49cf0, kVtblBrushCond_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdFractalCond_s00f49cf0, kVtblBrushFractalCond_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdFractalCondRange_s00f49cf0, kVtblBrushFractalCond_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdCondRange_s00f49cf0, kVtblBrushCondRange_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdGradientCondRange_s00f49cf0, kVtblBrushGradientCondRange_s00f49cf0)
-CMD_CLASS_s00f49cf0(cCmdRotate_s00f49cf0, kVtblBrushRotate_s00f49cf0)
-struct cBrushEffectRegistrar_s00f49cf0 : cCommandBase_s00f49cf0 {
-    char  pad10[0x20];   // +0x10
-    void* f30;           // +0x30
-    void* f34;           // +0x34
-    char  stbuf[0x110];  // +0x38  embedded state
-    void* f148;          // +0x148
-    void OnRegister(cArguments* parser, void* state);      // 0x00f49cf0
-};
-
-// s00f4aaf0: brush-effect command / read helpers
-struct BasicString {
-    void* mpBegin;  void* mpEnd;  void* mpCapacity;  uint32 mAlloc;
-    BasicString *assign(char const *first, char const *last);      // 0x00454cb0
-};
-struct AppPropsFields_s00f4aaf0 : AppPropsFields {
-    void* vtbl;                  // +0x00
-    void* mComponent;            // +0x04
-    uint32 pad08[10];            // +0x08..+0x30
-    cEffectsParser* mParser;     // +0x30
-    uint32 pad34;                // +0x34
-    uint32 mStateID;             // +0x38
-    uint32 pad3c;                // +0x3c
-};
-struct cBrushEffectBase_s00f4aaf0 : AppPropsFields_s00f4aaf0 {
-    cBrushEffectBase_s00f4aaf0() { vtbl = (void*)kBrushEffectCmdVtbl; mStateID = (uint32)(uintptr_t)FUN_00b51bc6; }
-};
-struct cBrushEffectCommand_s00f4aaf0 : cBrushEffectBase_s00f4aaf0 {
-    cBrushEffectCommand_s00f4aaf0();
-    cTerrainBrushDescription mDesc;  // +0x40
-    void* pad148;                    // +0x148
-    uint32 pad14c;                   // +0x14c
-    BasicString mDescName;     // +0x150
-    void Execute(cArguments*);       // 0x00f4aaf0
-    void Build(char whenZero);       // 0x00f4abc0
-};
-struct Registrar_s00f4ac10 {
-    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
-    virtual void v4();
-    virtual void RegisterKey(void* key, void* cmd);     // +0x14
-    virtual void RegisterGroup(void* key, void* cmd);   // +0x18
-};
-struct __declspec(novtable) cCmdBase_s00f4ac10 : cCommandBase {
-    void* state;
-};
-struct __declspec(novtable) cGroupBrushCommand_s00f4ac10 : cCmdBase_s00f4ac10 {
-    cGroupBrushCommand_s00f4ac10() { *(void**)this = &kGroupBrushCmdVtbl; }
-};
-
-// @ 0x00f48b00
 // cTerrainBrushState destructor: releases three heap blocks then resets the vptr.
 __declspec(noinline) cTerrainBrushDescription::~cTerrainBrushDescription()
 {
@@ -648,331 +542,280 @@ BrushDescription_00f49040::BrushDescription_00f49040()
 }
 
 // @ 0x00f49250
-void cBrushCommandBase::OnRegister(void* a, void* b)
+void cBrushCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mUserData = b;
-    cMetaCommandBase::OnRegister(a, b);
+    mState = &static_cast<cTerrainBrushState&>(*state);
+    cCommandBase::OnRegister(parser, state);
 }
 
 // @ 0x00f49260
-void cBrushCommand::Ribbon(cArguments* args)
+void cBrushRibbonCommand::Execute(cArguments* args)
 {
-    mDesc->mDesc.mRibbonBrush = true;
+    mState->mDesc.mRibbonBrush = true;
     const char* const* a = args->OptionArguments("cap", 1);
     if (a != 0)
-        mDesc->mDesc.mRibbonCap = mParser->ParseBool(a[0]);
+        mState->mDesc.mRibbonCap = mParser->ParseBool(a[0]);
     a = args->OptionArguments("numTiles", 1);
     if (a != 0)
-        mDesc->mDesc.mRibbonNumTiles = mParser->ParseInt(a[0]);
+        mState->mDesc.mRibbonNumTiles = mParser->ParseInt(a[0]);
     a = args->OptionArguments("numSteps", 1);
     if (a != 0)
-        mDesc->mDesc.mRibbonNumSteps = mParser->ParseInt(a[0]);
+        mState->mDesc.mRibbonNumSteps = mParser->ParseInt(a[0]);
     a = args->OptionArguments("numTextureStrips", 1);
     if (a != 0)
-        mDesc->mDesc.mRibbonNumTextureStrips = mParser->ParseInt(a[0]);
+        mState->mDesc.mRibbonNumTextureStrips = mParser->ParseInt(a[0]);
     a = args->OptionArguments("numSkip", 1);
     if (a != 0)
-        mDesc->mDesc.mRibbonNumSkip = mParser->ParseInt(a[0]);
+        mState->mDesc.mRibbonNumSkip = mParser->ParseInt(a[0]);
 }
 
 // @ 0x00f49350
-void cBrushCommand::Life(cArguments* args)
+void cBrushLifeCommand::Execute(cArguments* args)
 {
     int count;
     const char* const* a = args->MainArguments(&count, 0, 0x7fffffff);
     if (count > 0)
-        mDesc->mDesc.mLifetime = mParser->ParseFloat(a[0]);
+        mState->mDesc.mLifetime = mParser->ParseFloat(a[0]);
 }
 
 // @ 0x00f49390
-void cBrushCommand::Rate(cArguments* args)
+void cBrushRateCommand::Execute(cArguments* args)
 {
     int count;
     const char* const* a = args->MainArguments(&count, 1, 0x7fffffff);
     if (count > 0)
-        mDesc->mDesc.mImprintsPerSecond = mParser->ParseFloat(a[0]);
+        mState->mDesc.mImprintsPerSecond = mParser->ParseFloat(a[0]);
 }
 
 // @ 0x00f493d0
-void cBrushCommand::Texture(cArguments* args)
+void cBrushTextureCommand::Execute(cArguments* args)
 {
     int count;
     const char* const* a = args->MainArguments(&count, 0, 1);
-    mDesc->mDesc.mLevelVary = 0.0f;
+    mState->mDesc.mLevelVary = 0.0f;
     if (count > 0)
-        mDesc->mDesc.mTexture = static_cast<uint64>(((EA::Swarm::cEffectsParser*)mDesc->mParser)->LookupRes(0, a[0]));
+        mState->mDesc.mTexture = static_cast<uint64>(mState->mParser->LookupRes(0, a[0]));
 
     const char* const* d = args->OptionArguments("draw", &count, 1, 3);
     if (d != 0) {
-        mDesc->mDesc.mDrawMode = ParseEnum(d[0], kDrawModeTable);
-        mDesc->mDesc.mLevelValue = 0.0f;
-        mDesc->mDesc.mLevelRangeValue2 = 0.0f;
-        mDesc->mDesc.mLevelRangeValue1 = 0.0f;
+        mState->mDesc.mDrawMode = ParseEnum(d[0], kDrawModeTable);
+        mState->mDesc.mLevelValue = 0.0f;
+        mState->mDesc.mLevelRangeValue2 = 0.0f;
+        mState->mDesc.mLevelRangeValue1 = 0.0f;
         if (count > 1) {
-            if (mDesc->mDesc.mDrawMode == 3) {
-                mDesc->mDesc.mLevelValue = SseClamp(mParser->ParseFloat(d[1]), -2.0f, 1.0f);
+            if (mState->mDesc.mDrawMode == 3) {
+                mState->mDesc.mLevelValue = SseClamp(mParser->ParseFloat(d[1]), -2.0f, 1.0f);
             } else {
-                mDesc->mDesc.mLevelRangeValue1 = SseClamp(mParser->ParseFloat(d[1]), -1.0f, 1.0f);
-                mDesc->mDesc.mLevelRangeValue2 = SseClamp(mParser->ParseFloat(d[2]), -1.0f, 1.0f);
+                mState->mDesc.mLevelRangeValue1 = SseClamp(mParser->ParseFloat(d[1]), -1.0f, 1.0f);
+                mState->mDesc.mLevelRangeValue2 = SseClamp(mParser->ParseFloat(d[2]), -1.0f, 1.0f);
             }
         }
     }
 
     a = args->OptionArguments("vary", 1);
     if (a != 0)
-        mDesc->mDesc.mLevelVary = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
+        mState->mDesc.mLevelVary = ParseRangedFloat(mParser, a[0], 0.0f, 1.0f);
 
     a = args->OptionArguments("offset", 1);
     if (a != 0) {
-        Vec2f v;
-        mDesc->mDesc.mTextureOffset = *mParser->ParseVec2(&v, a[0]);
+        mState->mDesc.mTextureOffset = mParser->ParseVector2(a[0]);
     }
 
     a = args->OptionArguments("gaussian", &count, 0, 1);
     if (a != 0) {
-        mDesc->mDesc.mDoGaussian = true;
+        mState->mDesc.mDoGaussian = true;
         if (count == 1)
-            mDesc->mDesc.mGaussianSlope = mParser->ParseFloat(a[0]);
+            mState->mDesc.mGaussianSlope = mParser->ParseFloat(a[0]);
         else
-            mDesc->mDesc.mGaussianSlope = 1.0f;
+            mState->mDesc.mGaussianSlope = 1.0f;
     }
 
     a = args->OptionArguments("cube", 0);
     if (a != 0)
-        mDesc->mDesc.mDoCubeMap = true;
+        mState->mDesc.mDoCubeMap = true;
 }
 
 // @ 0x00f49660
-void cBrushCommand::Filter(cArguments* args)
+void cBrushFilterCommand::Execute(cArguments* args)
 {
     int count;
     const char* const* a = args->MainArguments(&count, 0, 0x7fffffff);
     if (count >= 1) {
         int unused;
-        mDesc->mDesc.mDoFiltering = true;
+        mState->mDesc.mDoFiltering = true;
         int skip = 1;
         if (LookupName8(a[0], kTable18, &unused))
             skip = 0;
-        mDesc->mDesc.mKernelType = ParseEnum(a[1 - skip], kSmoothTable);
-        if (mDesc->mDesc.mKernelType == 0)
-            mDesc->mDesc.mDoFiltering = false;
+        mState->mDesc.mKernelType = ParseEnum(a[1 - skip], kSmoothTable);
+        if (mState->mDesc.mKernelType == 0)
+            mState->mDesc.mDoFiltering = false;
         if (count == 3 - skip) {
-            uint8 kt = mDesc->mDesc.mKernelType;
+            uint8 kt = mState->mDesc.mKernelType;
             if (kt == 0x0f || kt == 0x10 || kt == 0x14)
-                mDesc->mDesc.mDeltaAmount = mParser->ParseFloat(a[2 - skip]);
+                mState->mDesc.mDeltaAmount = mParser->ParseFloat(a[2 - skip]);
             else
-                mDesc->mDesc.mKernelOp = ParseEnum(a[2 - skip], kReplaceTable);
+                mState->mDesc.mKernelOp = ParseEnum(a[2 - skip], kReplaceTable);
         }
     } else {
-        mDesc->mDesc.mDoFiltering = false;
+        mState->mDesc.mDoFiltering = false;
     }
 }
 
 // @ 0x00f49780
-void cBrushCommand::Cond(cArguments* args)
+void cBrushCondCommand::Execute(cArguments* args)
 {
     int count;
     const char* const* a = args->MainArguments(&count, 0, 0x7fffffff);
-    mDesc->mDesc.mCondOp = ParseEnum(a[0], kCondOpTable);
-    if (mDesc->mDesc.mCondOp == 3 && count == 3) {
-        mDesc->mDesc.mCondN1 = mParser->ParseFloat(a[1]);
-        mDesc->mDesc.mCondN2 = mParser->ParseFloat(a[2]);
+    mState->mDesc.mCondOp = ParseEnum(a[0], kCondOpTable);
+    if (mState->mDesc.mCondOp == 3 && count == 3) {
+        mState->mDesc.mCondN1 = mParser->ParseFloat(a[1]);
+        mState->mDesc.mCondN2 = mParser->ParseFloat(a[2]);
     } else if (count == 2) {
-        mDesc->mDesc.mCondN1 = mParser->ParseFloat(a[1]);
+        mState->mDesc.mCondN1 = mParser->ParseFloat(a[1]);
     } else {
-        mDesc->mDesc.mCondOp = 0;
+        mState->mDesc.mCondOp = 0;
     }
 
-    mDesc->mDesc.mFallOffOp = 0;
+    mState->mDesc.mFallOffOp = 0;
     count = 0;
     const char* const* f = args->OptionArguments("falloff", &count, 1, 2);
     if (f != 0) {
         if (count > 0)
-            mDesc->mDesc.mFallOffN1 = mParser->ParseFloat(f[0]);
+            mState->mDesc.mFallOffN1 = mParser->ParseFloat(f[0]);
         if (count > 1)
-            mDesc->mDesc.mFallOffN2 = mParser->ParseFloat(f[1]);
-        uint8 op = mDesc->mDesc.mCondOp;
+            mState->mDesc.mFallOffN2 = mParser->ParseFloat(f[1]);
+        uint8 op = mState->mDesc.mCondOp;
         if (op == 3) {
-            if (count == 2 && mDesc->mDesc.mCondN1 > mDesc->mDesc.mFallOffN1
-                           && mDesc->mDesc.mFallOffN2 > mDesc->mDesc.mCondN2)
-                mDesc->mDesc.mFallOffOp = 1;
+            if (count == 2 && mState->mDesc.mCondN1 > mState->mDesc.mFallOffN1
+                           && mState->mDesc.mFallOffN2 > mState->mDesc.mCondN2)
+                mState->mDesc.mFallOffOp = 1;
         } else if (op == 1) {
-            if (count == 1 && mDesc->mDesc.mCondN1 > mDesc->mDesc.mFallOffN1)
-                mDesc->mDesc.mFallOffOp = 1;
+            if (count == 1 && mState->mDesc.mCondN1 > mState->mDesc.mFallOffN1)
+                mState->mDesc.mFallOffOp = 1;
         } else if (op == 2) {
-            if (count == 1 && mDesc->mDesc.mFallOffN1 > mDesc->mDesc.mCondN1)
-                mDesc->mDesc.mFallOffOp = 1;
+            if (count == 1 && mState->mDesc.mFallOffN1 > mState->mDesc.mCondN1)
+                mState->mDesc.mFallOffOp = 1;
         }
     }
 
-    mDesc->mDesc.mFallOffN1 = (mDesc->mDesc.mFallOffN1 + 1.0f) * 0.5f;
-    mDesc->mDesc.mCondN1 = (mDesc->mDesc.mCondN1 + 1.0f) * 0.5f;
-    mDesc->mDesc.mCondN2 = (mDesc->mDesc.mCondN2 + 1.0f) * 0.5f;
-    mDesc->mDesc.mFallOffN2 = (mDesc->mDesc.mFallOffN2 + 1.0f) * 0.5f;
+    mState->mDesc.mFallOffN1 = (mState->mDesc.mFallOffN1 + 1.0f) * 0.5f;
+    mState->mDesc.mCondN1 = (mState->mDesc.mCondN1 + 1.0f) * 0.5f;
+    mState->mDesc.mCondN2 = (mState->mDesc.mCondN2 + 1.0f) * 0.5f;
+    mState->mDesc.mFallOffN2 = (mState->mDesc.mFallOffN2 + 1.0f) * 0.5f;
 }
 
 // @ 0x00f499a0
-void cBrushCommand::Cond2(cArguments* args)
+void cBrushCondRangeCommand::Execute(cArguments* args)
 {
     int count;
     const char* const* a = args->MainArguments(&count, 0, 0x7fffffff);
-    mDesc->mDesc.mCondOp = ParseEnum(a[0], kCondOpTable);
-    mDesc->mDesc.mFallOffOp = 0;
-    if (mDesc->mDesc.mCondOp == 3 && count == 5) {
-        mDesc->mDesc.mFallOffOp = 1;
-        mDesc->mDesc.mFallOffN1 = mParser->ParseFloat(a[1]);
-        mDesc->mDesc.mCondN1 = mParser->ParseFloat(a[2]);
-        mDesc->mDesc.mCondN2 = mParser->ParseFloat(a[3]);
-        mDesc->mDesc.mFallOffN2 = mParser->ParseFloat(a[4]);
+    mState->mDesc.mCondOp = ParseEnum(a[0], kCondOpTable);
+    mState->mDesc.mFallOffOp = 0;
+    if (mState->mDesc.mCondOp == 3 && count == 5) {
+        mState->mDesc.mFallOffOp = 1;
+        mState->mDesc.mFallOffN1 = mParser->ParseFloat(a[1]);
+        mState->mDesc.mCondN1 = mParser->ParseFloat(a[2]);
+        mState->mDesc.mCondN2 = mParser->ParseFloat(a[3]);
+        mState->mDesc.mFallOffN2 = mParser->ParseFloat(a[4]);
     } else if (count == 3) {
-        mDesc->mDesc.mFallOffOp = 1;
-        mDesc->mDesc.mFallOffN1 = mParser->ParseFloat(a[2]);
-        mDesc->mDesc.mCondN1 = mParser->ParseFloat(a[1]);
+        mState->mDesc.mFallOffOp = 1;
+        mState->mDesc.mFallOffN1 = mParser->ParseFloat(a[2]);
+        mState->mDesc.mCondN1 = mParser->ParseFloat(a[1]);
     } else {
-        mDesc->mDesc.mCondOp = 0;
+        mState->mDesc.mCondOp = 0;
     }
 
-    mDesc->mDesc.mFallOffN1 = (mDesc->mDesc.mFallOffN1 + 1.0f) * 0.5f;
-    mDesc->mDesc.mCondN1 = (mDesc->mDesc.mCondN1 + 1.0f) * 0.5f;
-    mDesc->mDesc.mCondN2 = (mDesc->mDesc.mCondN2 + 1.0f) * 0.5f;
-    mDesc->mDesc.mFallOffN2 = (mDesc->mDesc.mFallOffN2 + 1.0f) * 0.5f;
+    mState->mDesc.mFallOffN1 = (mState->mDesc.mFallOffN1 + 1.0f) * 0.5f;
+    mState->mDesc.mCondN1 = (mState->mDesc.mCondN1 + 1.0f) * 0.5f;
+    mState->mDesc.mCondN2 = (mState->mDesc.mCondN2 + 1.0f) * 0.5f;
+    mState->mDesc.mFallOffN2 = (mState->mDesc.mFallOffN2 + 1.0f) * 0.5f;
 }
 
 // @ 0x00f49b30
-void cBrushCondRangeCommand::Execute(cArguments* args)
+void cBrushGradientCondRangeCommand::Execute(cArguments* args)
 {
     int n;
     const char* const* a = args->MainArguments(&n, 0, 0x7fffffff);
-    mDesc->mDesc.mGradientCondOp = static_cast<uint8>(ParseEnum(a[0], kCondOpTable));
-    mDesc->mDesc.mGradientFallOffOp = 0;
-    if (mDesc->mDesc.mGradientCondOp == 3 && n == 5) {
-        mDesc->mDesc.mGradientFallOffOp = 1;
+    mState->mDesc.mGradientCondOp = static_cast<uint8>(ParseEnum(a[0], kCondOpTable));
+    mState->mDesc.mGradientFallOffOp = 0;
+    if (mState->mDesc.mGradientCondOp == 3 && n == 5) {
+        mState->mDesc.mGradientFallOffOp = 1;
         _ReadWriteBarrier();
-        mDesc->mDesc.mGradientFallOffN1 = EffectsParser()->ParseFloat(a[1]);
+        mState->mDesc.mGradientFallOffN1 = mParser->ParseFloat(a[1]);
         _ReadWriteBarrier();
-        mDesc->mDesc.mGradientCondN1 = EffectsParser()->ParseFloat(a[2]);
+        mState->mDesc.mGradientCondN1 = mParser->ParseFloat(a[2]);
         _ReadWriteBarrier();
-        mDesc->mDesc.mGradientCondN2 = EffectsParser()->ParseFloat(a[3]);
+        mState->mDesc.mGradientCondN2 = mParser->ParseFloat(a[3]);
         _ReadWriteBarrier();
-        mDesc->mDesc.mGradientFallOffN2 = EffectsParser()->ParseFloat(a[4]);
+        mState->mDesc.mGradientFallOffN2 = mParser->ParseFloat(a[4]);
         return;
     }
     if (n == 3) {
-        mDesc->mDesc.mGradientFallOffOp = 1;
+        mState->mDesc.mGradientFallOffOp = 1;
         _ReadWriteBarrier();
-        mDesc->mDesc.mGradientFallOffN1 = EffectsParser()->ParseFloat(a[2]);
+        mState->mDesc.mGradientFallOffN1 = mParser->ParseFloat(a[2]);
         _ReadWriteBarrier();
-        mDesc->mDesc.mGradientCondN1 = EffectsParser()->ParseFloat(a[1]);
+        mState->mDesc.mGradientCondN1 = mParser->ParseFloat(a[1]);
         return;
     }
-    mDesc->mDesc.mGradientCondOp = 0;
+    mState->mDesc.mGradientCondOp = 0;
 }
 
 // @ 0x00f49cf0
-void cBrushEffectRegistrar_s00f49cf0::OnRegister(cArguments* parser, void* state)
+void cBrushEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    this->f30 = state ? (void*)((char*)state - 0xc) : 0;
-    cCommandBase_s00f49cf0::OnRegister(parser, state);
-    this->f148 = this->f30;
-    this->SetUserData(this->stbuf);
-
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushRibbon", 0, 0, 0, 0) cCmdRibbon_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushRibbonName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushIntensity", 0, 0, 0, 0) cCmdIntensity_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushIntensityName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushIntensity255", 0, 0, 0, 0) cCmdIntensity255_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushIntensity255Name_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushSize", 0, 0, 0, 0) cCmdSize_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushSizeName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushSpacing", 0, 0, 0, 0) cCmdSpacing_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushSpacingName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushLife", 0, 0, 0, 0) cCmdLife_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushLifeName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushRate", 0, 0, 0, 0) cCmdRate_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushRateName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushTexture", 0, 0, 0, 0) cCmdTexture_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushTextureName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushFilter", 0, 0, 0, 0) cCmdFilter_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushFilterName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushCond", 0, 0, 0, 0) cCmdCond_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushCondName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushFractalCond", 0, 0, 0, 0) cCmdFractalCond_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushFractalCondName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushFractalCondRange", 0, 0, 0, 0) cCmdFractalCondRange_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushFractalCondRangeName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushCondRange", 0, 0, 0, 0) cCmdCondRange_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushCondRangeName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushGradientCondRange", 0, 0, 0, 0) cCmdGradientCondRange_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushGradientCondRangeName_s00f49cf0, c);
-    }
-    {
-        cCommandBase_s00f49cf0* c = new ("ArgScript/BrushRotate", 0, 0, 0, 0) cCmdRotate_s00f49cf0;
-        VFN_s00f49cf0(this, 0x18, TC_vpp_s00f49cf0)(this, gBrushRotateName_s00f49cf0, c);
-    }
+    mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
+    mBrushState.mParser = mState;
+    SetChildState(&mBrushState);
+    RegisterCommand(g_sRibbon, new ("ArgScript/BrushRibbon", 0, 0, 0, 0) cBrushRibbonCommand);
+    RegisterCommand(g_sIntensity, new ("ArgScript/BrushIntensity", 0, 0, 0, 0) cBrushIntensityCommand);
+    RegisterCommand(g_sIntensity255, new ("ArgScript/BrushIntensity255", 0, 0, 0, 0) cBrushIntensityCommand);
+    RegisterCommand(g_sSize, new ("ArgScript/BrushSize", 0, 0, 0, 0) cBrushSizeCommand);
+    RegisterCommand(g_sSpacing, new ("ArgScript/BrushSpacing", 0, 0, 0, 0) cBrushSpacingCommand);
+    RegisterCommand(g_sLife, new ("ArgScript/BrushLife", 0, 0, 0, 0) cBrushLifeCommand);
+    RegisterCommand(g_sRate, new ("ArgScript/BrushRate", 0, 0, 0, 0) cBrushRateCommand);
+    RegisterCommand(g_sTexture, new ("ArgScript/BrushTexture", 0, 0, 0, 0) cBrushTextureCommand);
+    RegisterCommand(g_sFilter, new ("ArgScript/BrushFilter", 0, 0, 0, 0) cBrushFilterCommand);
+    RegisterCommand(g_sCond, new ("ArgScript/BrushCond", 0, 0, 0, 0) cBrushCondCommand);
+    RegisterCommand(g_sFractalCond, new ("ArgScript/BrushFractalCond", 0, 0, 0, 0) cBrushFractalCondCommand);
+    RegisterCommand(g_sFractalCondRange, new ("ArgScript/BrushFractalCondRange", 0, 0, 0, 0) cBrushFractalCondCommand);
+    RegisterCommand(g_sCondRange, new ("ArgScript/BrushCondRange", 0, 0, 0, 0) cBrushCondRangeCommand);
+    RegisterCommand(g_sGradientCondRange, new ("ArgScript/BrushGradientCondRange", 0, 0, 0, 0) cBrushGradientCondRangeCommand);
+    RegisterCommand(g_sRotate, new ("ArgScript/BrushRotate", 0, 0, 0, 0) cBrushRotateCommand);
 }
 
 // @ 0x00f49c50
-void cBrushVecCommand::Execute(cArguments* args)
+void cBrushRotateCommand::Execute(cArguments* args)
 {
-    Vec3f tmp;
     int n;
     const char* const* a = args->MainArguments(&n, 1, 0x7fffffff);
-    const Vec3f* r = EffectsParser()->ParseVec3(&tmp, a[0]);
-    mDesc->mDesc.mRot = *r;
+    mState->mDesc.mRot = mParser->ParseVector3(a[0]);
     const char* const* o = args->OptionArguments(kOptVary, 1);
-    if (o) {
-        const Vec3f* r2 = EffectsParser()->ParseVec3(&tmp, o[0]);
-        mDesc->mDesc.mRotVary = *r2;
-    }
+    if (o)
+        mState->mDesc.mRotVary = mParser->ParseVector3(o[0]);
 }
 
 // @ 0x00f4a130
-void cBrushFloatsCommand::Execute(cArguments* args)
+void cBrushIntensityCommand::Execute(cArguments* args)
 {
     int n;
     const char* const* a = args->MainArguments(&n, 1, 0x7fffffff);
 
-    FloatVector* v = &mDesc->mDesc.mIntensityCurve;
+    FloatVector* v = &mState->mDesc.mIntensityCurve;
     v->erase(v->mpBegin, v->mpEnd);
     for (int i = 0; i < n; i++) {
-        float f = EffectsParser()->ParseFloat(a[i]);
-        mDesc->mDesc.mIntensityCurve.push_back(f);
+        float f = Parser()->ParseFloat(a[i]);
+        mState->mDesc.mIntensityCurve.push_back(f);
     }
 
     const char* const* o = args->OptionArguments(kOptVary, 1);
     if (o)
-        mDesc->mDesc.mIntensityVary = ParseRangedFloat(mParser, o[0], 0.0f, 1.0f);
+        mState->mDesc.mIntensityVary = ParseRangedFloat(mParser, o[0], 0.0f, 1.0f);
 
     BrushString s((*args)[0]);
     if (s.substr(s.length() - 3) == "255") {
-        FloatVector* w = &mDesc->mDesc.mIntensityCurve;
+        FloatVector* w = &mState->mDesc.mIntensityCurve;
         for (uint32 i = 0; i < static_cast<uint32>(w->mpEnd - w->mpBegin); ++i)
             w->mpBegin[i] = w->mpBegin[i] * (1.0f / 255.0f);
     }
@@ -984,38 +827,38 @@ void cBrushSizeCommand::Execute(cArguments* args)
     int n;
     const char* const* a = args->MainArguments(&n, 1, 0x7fffffff);
 
-    FloatVector* v = &mDesc->mDesc.mSizeCurve;
+    FloatVector* v = &mState->mDesc.mSizeCurve;
     v->erase(v->mpBegin, v->mpEnd);
     for (int i = 0; i < n; i++) {
-        float f = EffectsParser()->ParseFloat(a[i]);
-        mDesc->mDesc.mSizeCurve.push_back(f);
+        float f = mParser->ParseFloat(a[i]);
+        mState->mDesc.mSizeCurve.push_back(f);
     }
 
     const char* const* o = args->OptionArguments(kOptVary, 1);
     if (o)
-        mDesc->mDesc.mSizeVary = ParseRangedFloat(mParser, o[0], 0.0f, 1.0f);
+        mState->mDesc.mSizeVary = ParseRangedFloat(mParser, o[0], 0.0f, 1.0f);
 
     if (args->OptionArguments(kOptGlobal, &n, 0, 1))
-        mDesc->mDesc.mFilterGlobal = 1;
+        mState->mDesc.mFilterGlobal = 1;
 }
 
 // @ 0x00f4a4c0
-void cBrushVaryCommand::Execute(cArguments* args)
+void cBrushSpacingCommand::Execute(cArguments* args)
 {
     int n;
     const char* const* a = args->MainArguments(&n, 1, 0x7fffffff);
 
-    mDesc->mDesc.mSpacingVary = 0.0f;
-    FloatVector* v = &mDesc->mDesc.mSpacingCurve;
+    mState->mDesc.mSpacingVary = 0.0f;
+    FloatVector* v = &mState->mDesc.mSpacingCurve;
     v->erase(v->mpBegin, v->mpEnd);
     for (int i = 0; i < n; i++) {
-        float f = EffectsParser()->ParseFloat(a[i]);
-        mDesc->mDesc.mSpacingCurve.push_back(f);
+        float f = mParser->ParseFloat(a[i]);
+        mState->mDesc.mSpacingCurve.push_back(f);
     }
 
     const char* const* o = args->OptionArguments(kOptVary, 1);
     if (o)
-        mDesc->mDesc.mSpacingVary = ParseRangedFloat(mParser, o[0], 0.0f, 1.0f);
+        mState->mDesc.mSpacingVary = ParseRangedFloat(mParser, o[0], 0.0f, 1.0f);
 }
 
 // @ 0x00f4a5d0
@@ -1101,151 +944,44 @@ cTerrainBrushDescription::cTerrainBrushDescription(const cTerrainBrushDescriptio
 {
 }
 
-cBrushEffectCommand_s00f4aaf0::cBrushEffectCommand_s00f4aaf0()
-{
-    mDescName.mpBegin = EmptyString();
-    mDescName.mpEnd = EmptyString();
-    mDescName.mpCapacity = EmptyString() + 1;
-}
-
 // @ 0x00f4aaf0
-void cBrushEffectCommand_s00f4aaf0::Execute(cArguments* args)
+void cBrushEffectCommand::Execute(cArguments* args)
 {
-    int argc;
-    const char* const* main = args->MainArguments(&argc, 1, 3);
-    const char* s = *main;
-    const char* e = s + strlen(s);
-    mDescName.assign(s, e);
-    mDesc = cTerrainBrushDescription();
-    if (argc > 1) {
-        void* found = (void*)((EA::Swarm::cEffectsParser_s535880*)mParser)->GetInheritedDescription((int)main, argc, (void*)0x20);
-        if (found)
-            mDesc = *(cTerrainBrushDescription*)found;
+    int count;
+    const char* const* names = args->MainArguments(&count, 1, 3);
+    const char* name = names[0];
+    mDescName.assign(name, name + strlen(name));
+    mBrushState.mDesc = cTerrainBrushDescription();
+    if (count > 1) {
+        const void* inherited = (const void*)((EA::Swarm::cEffectsParser_s535880*)mState)->GetInheritedDescription((int)names, count, (void*)0x20);
+        if (inherited)
+            mBrushState.mDesc = *static_cast<const cTerrainBrushDescription*>(inherited);
     }
-    mDesc.mWaterLevelIsZero = false;
+    mBrushState.mDesc.mWaterLevelIsZero = false;
     if (args->OptionArguments("waterLevelIsZero", 0))
-        mDesc.mWaterLevelIsZero = true;
-    void** vt = *(void***)mComponent;
-    ((void (__thiscall*)(void*, void*))vt[0x8c / 4])(mComponent, this);
+        mBrushState.mDesc.mWaterLevelIsZero = true;
+    mParser->StartBlock(this);
 }
 
 // @ 0x00f4abc0
-void cBrushEffectCommand_s00f4aaf0::Build(char whenZero)
+void cBrushEffectCommand::OnEndBlock(bool failed)
 {
-    if (whenZero == 0) {
-        void* p = new ("Terrain/TerrainBrushDescription/cTerrainBrushDescription", 0, 0, 0, 0)
-            cTerrainBrushDescription(mDesc);
-        ((DescInstaller*)mParser)->InstallA((const char*)mDescName.mpBegin, 0x20, (int)p);
+    if (!failed) {
+        cTerrainBrushDescription* desc = new ("Terrain/TerrainBrushDescription/cTerrainBrushDescription", 0, 0, 0, 0)
+            cTerrainBrushDescription(mBrushState.mDesc);
+        ((DescInstaller*)mState)->InstallA(mDescName.mpBegin, 0x20, (int)desc);
     }
 }
-void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
-extern "C" void _ReadWriteBarrier(void);
-#pragma intrinsic(_ReadWriteBarrier)
-struct il2c_vc0_s00f4ac10 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(int, int);
-};
-struct il2c_vc1_s00f4ac10 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(int, int);
-};
-struct il2c_vc2_s00f4ac10 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5();
-    virtual void s6(int, int);
-};
-struct il2c_vc3_s00f4ac10 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5();
-    virtual void s6(int, int);
-};
-struct il2c_vc4_s00f4ac10 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5();
-    virtual void s6(int, int);
-};
-struct il2c_vc5_s00f4ac10 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5();
-    virtual int s6(int, int);
-};
-extern "C" unsigned char g_0148deb0[];
-extern "C" unsigned char g_0148decc[];
-extern "C" unsigned char g_0148e234[];
-extern "C" unsigned char g_0148e24c[];
-extern "C" unsigned char g_015b099c[];
-extern "C" unsigned char g_015b09a0[];
-extern "C" unsigned char g_015b09a4[];
-extern "C" unsigned char g_015b09a8[];
-extern "C" unsigned char g_01667bac[];
-extern "C" unsigned char g_01667bad[];
-struct C_00f49040_s00f4ac10 { void FUN_00f49040(); };
 // @ 0x00f4ac10
-void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10* groups, Registrar_s00f4ac10* commands)
+void SWARM_TerrainBrushAddCommands(EA::ArgScript::cIBlockCommand* groupCommands, EA::ArgScript::cIParser* parser)
 {
-    int t1052;
-    int t1007 = (int)operator new[](352, (char const *)g_0148e24c, 0, 0, (char const *)0, 0);
-    if (t1007 != 0) {
-        ((AppPropsFields*)t1007)->AppPropsFields::AppPropsFields();
-        *(int*)t1007 = (int)g_0148decc;
-        _ReadWriteBarrier();
-        *(int*)((char*)t1007 + 56) = (int)((int)&FUN_00b51bc6);
-        ((C_00f49040_s00f4ac10*)(t1007 + 64))->FUN_00f49040();
-        *(int*)((char*)t1007 + 336) = (int)g_01667bac;
-        *(int*)((char*)t1007 + 340) = (int)g_01667bac;
-        *(int*)((char*)t1007 + 344) = (int)g_01667bad;
-    } else {
-        t1007 = 0;
-    }
-    ((il2c_vc0_s00f4ac10*)commands)->s5((int)(*(int*)g_015b09a4), t1007);
-    int t1028 = (int)operator new[](352, (char const *)g_0148e24c, 0, 0, (char const *)0, 0);
-    if (t1028 != 0) {
-        ((AppPropsFields*)t1028)->AppPropsFields::AppPropsFields();
-        *(int*)t1028 = (int)g_0148decc;
-        _ReadWriteBarrier();
-        *(int*)((char*)t1028 + 56) = (int)((int)&FUN_00b51bc6);
-        ((C_00f49040_s00f4ac10*)(t1028 + 64))->FUN_00f49040();
-        *(int*)((char*)t1028 + 336) = (int)g_01667bac;
-        *(int*)((char*)t1028 + 340) = (int)g_01667bac;
-        *(int*)((char*)t1028 + 344) = (int)g_01667bad;
-    } else {
-        t1028 = 0;
-    }
-    ((il2c_vc1_s00f4ac10*)commands)->s5((int)(*(int*)g_015b09a8), t1028);
-    int t1047 = (int)operator new[](16, (char const *)g_0148e234, 0, 0, (char const *)0, 0);
-    if (t1047 != 0) {
-        ((EA::ArgScript::cCommandBase*)t1047)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(int*)t1047 = (int)g_0148deb0;
-        t1052 = t1047;
-    } else {
-        t1052 = 0;
-    }
-    ((il2c_vc2_s00f4ac10*)groups)->s6((int)(*(int*)g_015b099c), t1052);
-    int t1064 = (int)operator new[](16, (char const *)g_0148e234, 0, 0, (char const *)0, 0);
-    if (t1064 != 0) {
-        ((EA::ArgScript::cCommandBase*)t1064)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(int*)t1064 = (int)g_0148deb0;
-    } else {
-        t1064 = 0;
-    }
-    ((il2c_vc3_s00f4ac10*)groups)->s6((int)(*(int*)g_015b09a4), t1064);
-    int t1079 = (int)operator new[](16, (char const *)g_0148e234, 0, 0, (char const *)0, 0);
-    if (t1079 != 0) {
-        ((EA::ArgScript::cCommandBase*)t1079)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(int*)t1079 = (int)g_0148deb0;
-    } else {
-        t1079 = 0;
-    }
-    ((il2c_vc4_s00f4ac10*)groups)->s6((int)(*(int*)g_015b09a0), t1079);
-    int t1094 = (int)operator new[](16, (char const *)g_0148e234, 0, 0, (char const *)0, 0);
-    if (t1094 != 0) {
-        ((EA::ArgScript::cCommandBase*)t1094)->EA::ArgScript::cCommandBase::cCommandBase();
-        *(int*)t1094 = (int)g_0148deb0;
-    } else {
-        t1094 = 0;
-    }
-    ((il2c_vc5_s00f4ac10*)groups)->s6((int)(*(int*)g_015b09a8), t1094);
+    parser->RegisterCommand(g_sBrush, new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand);
+    parser->RegisterCommand(g_sSpBrush, new ("ArgScript/BrushEffect", 0, 0, 0, 0) cBrushEffectCommand);
+    groupCommands->RegisterCommand(g_sBrushEffect, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand);
+    groupCommands->RegisterCommand(g_sBrush, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand);
+    groupCommands->RegisterCommand(g_sSpBrushEffect, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand);
+    groupCommands->RegisterCommand(g_sSpBrush, new ("ArgScript/GroupBrush", 0, 0, 0, 0) cGroupBrushCommand);
 }
 
 // @ 0x00f4adf0
