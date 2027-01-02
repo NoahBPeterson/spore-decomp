@@ -1,1 +1,1 @@
-009abe90 2 regalloc: size exact, c2force-equivalent (one register directive): retail keeps this in ebx and the baked animation in ebp, ours the reverse
+009abe90  36  regalloc: size exact, c2force-equivalent, but this takes ebp instead of ebx because c2trace shows a +100 penalty for taking the last register of imm0. Naming the baked pointer before BuildBaked, reversing the replace branch and moving the length calculation ahead of CacheValue all retain the swap (priority 31 for this vs 28 for the baked animation in the original source).

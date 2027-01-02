@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-011e4e70  354  inline: rw_ArenaSectionsInitialize: complete. The zeroed Resource temporaries and the two loops (retail counts down with separate index registers) are shaped differently.
+011e4e70 338 regalloc: rw_ArenaSectionsInitialize (329/397) reaches 396 bytes with Resource& as passed by SPGraphicsArenaUtils, separate zeroed Resource blocks, counts +5/+3 kept across loops and desc.base[0] assigned BaseResourceDescriptor(numTypes * 4 + 12, 4) before advancing the types pointer. Incrementing the input and output pointers with ids[i+3] fixes the frame and first loop but steps edx by 4, while indexing both arrays produces the required 12 minus input address and spills it to an extra stack slot.
