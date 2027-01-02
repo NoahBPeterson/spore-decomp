@@ -1,2 +1,1 @@
 # va diff reason
-007f20d0  -  stub: placeholder body (ours 1 bytes, retail 247 bytes); needs real source. Was noted as complete: cArithmeticaProgram::LookupRun - ours 189B vs orig 247B; the original carries an SEH/__CxxFrameHandler frame with a trylevel-0 protected region around the two stack assign calls that our source does not emit; equiv PASS (252 valid, 90.0% cov)

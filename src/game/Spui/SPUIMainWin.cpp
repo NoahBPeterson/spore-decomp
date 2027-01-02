@@ -2112,12 +2112,14 @@ bool SPUIMainWin::SaveReadme(int mode)
         ReadmeWString path(SP_GetPluginsDir());
         path.append(L"README.txt");
         wchar_t* p = path.mpBegin;
-        if (!EA::Process::OpenFile(p)) {
-            path.assign(SP_GetPluginsDir());
-            path.append(L"../../../Spore/SporeApp/README.txt");
-            p = path.mpBegin;
-            EA::Process::OpenFile(p);
+        if (EA::Process::OpenFile(p)) {
+            path.FreeBuf(p);
+            return true;
         }
+        path.assign(SP_GetPluginsDir());
+        path.append(L"../../../Spore/SporeApp/README.txt");
+        p = path.mpBegin;
+        EA::Process::OpenFile(p);
         path.FreeBuf(p);
         return true;
     }

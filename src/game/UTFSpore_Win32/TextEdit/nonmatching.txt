@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0098e9d0  374  schedule: RecalculateCursorPosition. Scratch pick 5 loads the paragraph begin into ECX after clearing the dirty bit and preparing the comparator. Retail loads it before both. After SetParagraphCache the line end holds EAX, so the relative index goes to EDX. Explicit first/last pointers, named indices and inline upper_bound wrappers move both loads but do not fix their order. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

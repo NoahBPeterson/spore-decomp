@@ -3275,14 +3275,15 @@ extern "C" void vp6_filter_block(u8* src, s16* dst, int stride, int* f1, int* f2
     FilterBlock2dBil_SecondPass(g_vp6_scratch, (u16*)dst, 8, 8, 8, 8, f2);
 }
 
-static __forceinline void FilterBlock(const u8* src, s16* dst, int stride, int step, const int* filter)
+static __forceinline void FilterBlock(const u8* src, s16* dst, int stride, const int* filter, int step)
 {
     for (int y = 0; y < 8; y++) {
         for (int x = 0; x < 8; x++) {
-            dst[y * 8 + x] = (s16)((src[0] * filter[0] + src[step] * filter[1] + 64) >> 7);
+            dst[x] = (s16)((src[0] * filter[0] + src[step] * filter[1] + 64) >> 7);
             src++;
         }
         src += stride - 8;
+        dst += 8;
     }
 }
 
@@ -3296,11 +3297,11 @@ extern "C" void vp6_filter_row(u8* p1, u8* p2, s16* dst, int stride, int fA, int
         diff = first - p2;
     }
     if (diff == 1) {
-        FilterBlock(p1, dst, stride, diff, g_vp6_filter[fA]);
+        FilterBlock(p1, dst, stride, g_vp6_filter[fA], 1);
         return;
     }
     if (diff == stride) {
-        FilterBlock(p1, dst, stride, stride, g_vp6_filter[fB]);
+        FilterBlock(p1, dst, stride, g_vp6_filter[fB], stride);
         return;
     }
     if (diff == stride - 1) p1--;

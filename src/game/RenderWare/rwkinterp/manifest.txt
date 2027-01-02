@@ -41,3 +41,4 @@
 ../src/game/RenderWare/rwkinterp.cpp  ?SampleTrackKeys@@YAXPAULanes@@PBQBDHMPBUKeyFormat@@PBUTrackInfo@@@Z  01200010  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?ControllerEvaluate@@YIXPAX@Z  011fdd70  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwkinterp.cpp  ?EmitCurrent@Interpolator_s011fe2c0@oldanimation@rw@@QAEXXZ  011fe3f0  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include
+../src/game/RenderWare/rwkinterp.cpp  ?ControllerLayout@@YA?AUMemoryDescriptor@@IUKeyShape@@I@Z  011fdf00  /O2 /MD /Gy /EHsc /TP /vc71 /Isrc/game/include

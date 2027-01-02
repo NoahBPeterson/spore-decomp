@@ -641,6 +641,7 @@ struct hkWorldRayCastOutput : hkShapeRayCastOutput {
     const class hkCollidable_s00b6_5b10* m_rootCollidable;
     hkWorldRayCastOutput() : m_rootCollidable(0) {}
     void reset() { m_rootCollidable = 0; m_hitFraction = 1.0f; }
+    hkBool_s00b6_5b10 hasHit() const { return m_rootCollidable != 0; }
 };
 class hkRayHitCollector { public:
     virtual void addRayHit(const hkShapeRayCastOutput& hitInfo) = 0;
@@ -653,6 +654,8 @@ class hkClosestRayHitCollector : public hkRayHitCollector { public:
     hkWorldRayCastOutput m_rayHit;
     hkClosestRayHitCollector() { reset(); }
     void reset() { m_rayHit.reset(); hkRayHitCollector::reset(); }
+    hkBool_s00b6_5b10 hasHit() const { return m_rayHit.hasHit(); }
+    const hkWorldRayCastOutput& getHit() const { return m_rayHit; }
 };
 // Array with room for N elements inside the object; heap storage is returned to the thread's allocator.
 template <class T, int N> class hkHitArray { public:
@@ -5419,8 +5422,8 @@ void __cdecl FUN_00b66ed0(const float* rayData, void* world, u32 filterInfo, C10
     hkWorldRayCastInput input;
     input.m_enableShapeCollectionFilter = false;
     input.m_filterInfo = filterInfo;
-    input.m_from = ray.m_origin;
     input.m_to = ray.m_origin;
+    input.m_from = ray.m_origin;
     input.m_to.addMul4(ray.m_length, ray.m_direction);
 
     if (ray.m_filter) {
@@ -5442,8 +5445,8 @@ void __cdecl FUN_00b66ed0(const float* rayData, void* world, u32 filterInfo, C10
     } else {
         hkClosestRayHitCollector collector;
         ((hkWorld_s00b6_5b10*)world)->castRay(input, collector);
-        if (collector.m_rayHit.m_rootCollidable)
-            StoreRayHit(ray, input, collector.m_rayHit, result);
+        if (collector.hasHit())
+            StoreRayHit(ray, input, collector.getHit(), result);
         else
             result.m_status = 0;
     }

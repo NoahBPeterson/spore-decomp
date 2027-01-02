@@ -1,3 +1,0 @@
-# 0x00dcc0a0: c2's choices that make cl 15.00 build retail's bytes from SPVehicleBehaviorTree.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?FUN_00dcc0a0@@YA_NPAUVehicle@vehicle_patrol@@HHHHPAUPatrolState@2@HM@Z data edi

@@ -1,7 +1,0 @@
-# 0x00b3d9c0: c2's choices that make cl 15.00 build retail's bytes from _at_00b30000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?GetPosition@cSpatialProxy@@QAEXPAM@Z local16 xmm1
-reg ?GetPosition@cSpatialProxy@@QAEXPAM@Z local17 xmm2
-scratch ?GetPosition@cSpatialProxy@@QAEXPAM@Z t226 edx
-order ?GetPosition@cSpatialProxy@@QAEXPAM@Z 4 10 < 7
-swap ?GetPosition@cSpatialProxy@@QAEXPAM@Z 33

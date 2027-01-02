@@ -625,6 +625,8 @@ void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 struct EABlockCookie { int users; };                          // EAAllocate keeps its owner count just before a block
 inline bool EABlockInUse(void* block) { return ((EABlockCookie*)block)[-1].users != 0; }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
+// Declared nothrow in this file only: the constructor at 0x00776730 has no exception state for this call.
+template <> __declspec(nothrow) Matrix3& Matrix3::Assign(const Matrix3& m);   // 0x0041cb40
 static inline void AssignMatrix(Matrix3& dst, const Matrix3& src) throw() { dst.Assign(src); }
 struct TransformPose {
     short flags;                                              // +0x00
@@ -917,7 +919,7 @@ struct RehashPolicyC { float mfMaxLoadFactor, mfGrowthFactor; uint32_t mnNextRes
     {
         if (bucketCount < 2) {
             mnBuckets = 1; mpBuckets = eastl::gpEmptyBucketArray; mnCount = 0; rp.mnNextResize = 0;
-        } else {   // not taken for cShaderPreviewB, but it can throw, so the members before it need a cleanup
+        } else {   // not taken for cShaderPreviewA and B, but it can throw, so the members before it need a cleanup
             mpBuckets = operator new[]((bucketCount + 1) * sizeof(void*), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
             memset(mpBuckets, 0, bucketCount * sizeof(void*));
             mnBuckets = bucketCount; mnCount = 0; rp.mnNextResize = bucketCount;
@@ -2013,7 +2015,7 @@ void ShaderPreviewB::Destroy()
 }
 
 // @ 0x00776730
-cShaderPreviewA::cShaderPreviewA() : scaleFlags(0), pad17a(0), v17c(g_vec3)
+cShaderPreviewA::cShaderPreviewA() : hash(0), scaleFlags(0), pad17a(0), v17c(g_vec3)
 {
     scale = 1.0f;
     AssignMatrix(mat, g_identity3);

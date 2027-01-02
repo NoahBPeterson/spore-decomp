@@ -48,7 +48,15 @@ extern "C" char kEastlAllocFile[];   // 0x013ebb38 EASTL allocator.h path
 struct EString;
 struct EStringIterResult { EString* current; };  // POD mirror of VectorCopy::Iterator<EString>
 extern "C" EStringIterResult __cdecl FUN_00555aa0(EStringIterResult* result, EString* first, EString* last, EString* dest, VectorCopy::Tag tag); // 0x00555aa0 eastl::uninitialized_copy<basic_string>
-namespace eastl { template <class T> bool operator==(const basic_string<T, allocator>& a, const T* b); }   // 0x00555020
+#pragma intrinsic(strlen, memcmp)
+namespace eastl {
+// The body is here, as in EASTL's header: cl then knows that the call changes nothing in the program it searches.
+template <class T> __declspec(noinline) bool operator==(const basic_string<T, allocator>& a, const T* p)   // 0x00555020
+{
+  const uint32_t n = (uint32_t)strlen(p);
+  return (a.length() == n) && (memcmp(a.c_str(), p, n) == 0);
+}
+}
 extern "C" void*    __cdecl sub_ac4440(const void* first, const void* last, void* dest);   // 0x00ac4440 eastl::do_copy_00edba80 (8-byte elements)
 extern "C" void*    __cdecl copy8(void* out, const void* first, const void* last, void* dest, void* tag) throw(...);   // 0x0076ffd0 eastl::copy
 typedef void* (__cdecl* UninitCopy16Call)(void* out, const void* first, const void* last, void* dest, void* tag);
@@ -573,30 +581,22 @@ template <class T> struct StackVector {
     return *this;
   }
 };
+// Types of their own, not StackVector<T> directly: that gives retail's registers in LookupRun.
+struct FloatStack : StackVector<float> {};
+struct IntStack : StackVector<uint32_t> {};
 struct OperandStacks {
-  StackVector<float>    mFloats;                        // +0x00
-  StackVector<uint32_t> mInts;                          // +0x14
+  FloatStack mFloats;                                   // +0x00
+  IntStack   mInts;                                     // +0x14
 };
 
 // @ 0x007f20d0
 void cArithmeticaProgram::LookupRun(void* key)
 {
-  struct Label { uint32_t token, start; };
-  struct LabelVector {
-    Label* mpBegin; Label* mpEnd;
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    Label& operator[](unsigned i) { return mpBegin[i]; }
-  };
-  LabelVector& labels = *(LabelVector*)&mLabels;
-  unsigned i = 0;                                       // retail tests the count before it reads the first label
-  if (i < (unsigned)((Label*)mLabels.e - (Label*)mLabels.b)) {
-    const Label* label = labels.mpBegin;
-    for (; i < (unsigned)((Label*)mLabels.e - (Label*)mLabels.b); ++i, ++label) {
-      if (*(const eastl::basic_string<char, eastl::allocator>*)&mTokens.b[label->token] == (const char*)key) {
-        *(OperandStacks*)&mVM = OperandStacks();
-        mVM.Execute(&mInstructions, mVariables.b, (int)labels[i].start, -1);
-        return;
-      }
+  for (unsigned i = 0; i < mLabels.size(); ++i) {
+    if (*(const eastl::basic_string<char, eastl::allocator>*)&mTokens[mLabels[i].first] == (const char*)key) {
+      *(OperandStacks*)&mVM = OperandStacks();
+      mVM.Execute(&mInstructions, mVariables.b, (int)mLabels[i].second, -1);
+      return;
     }
   }
 }
