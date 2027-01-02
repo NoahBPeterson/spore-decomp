@@ -35,26 +35,6 @@ void* __cdecl operator new[](unsigned int size, const char* name, int a, unsigne
                              const char* file, int line);
 namespace EA {
 namespace Text {
-inline unsigned int Strlen(const char* pString) {
-    const char* pBegin = pString + 1;
-    while (*pString++)
-        ;
-    return (unsigned int)(pString - pBegin);
-}
-}
-}
-namespace EA {
-namespace Text {
-inline unsigned int Strlen(const wchar_t* pString) {
-    const wchar_t* pBegin = pString + 1;
-    while (*pString++)
-        ;
-    return (unsigned int)(pString - pBegin);
-}
-}
-}
-namespace EA {
-namespace Text {
 struct WStr {
     wchar_t* mpBegin;     // +0
     wchar_t* mpEnd;       // +4
@@ -174,274 +154,261 @@ unsigned int GetCharacterSize(int encoding)
 }
 }  // namespace EA::Text
 
+namespace EA { namespace Text {
+enum {
+    kEncodingPlatform = 1,        // the platform's own text, here UTF-16
+    kEncodingSystemCodePage = 2,  // the code page of GetACP
+    kEncodingASCII = 4,
+    kEncodingUTF8 = 8,
+    kEncodingUTF16 = 0x10
+    // every other value is a Windows code page
+};
+
+// The code page that kEncodingSystemCodePage stands for, asked for once.
+inline unsigned int GetSystemCodePage()
+{
+    if (g_defaultCodePage == 0)
+        g_defaultCodePage = GetACP();
+    return g_defaultCodePage;
+}
+
+// The six payload bits of a UTF-8 continuation byte; any other byte gives 0x40 or more.
+inline unsigned char TrailBits(unsigned char c)
+{
+    return (unsigned char)(c ^ 0x80);
+}
+
+inline bool IsASCII(const unsigned char* pText, unsigned int nLength)
+{
+    for (unsigned int i = 0; i < nLength; ++i) {
+        if (pText[i] > 0x7f)
+            return false;
+    }
+    return true;
+}
+}}  // namespace EA::Text
+
 // @ 0x0093c950
 namespace EA { namespace Text {
 int ConvertEncoding(const void* pSource, unsigned int nSourceLength, int sourceEncoding, void* pDest, int* pDestLength, int destEncoding)
 {
-    unsigned int nLength = nSourceLength;
-    unsigned int srcCP = sourceEncoding;
-    unsigned int dstCP;
-    unsigned int i;
-    unsigned int n;
-    int bUsedDefault;
-    char cDefault;
-
     if (nSourceLength == 0) {
         *pDestLength = 0;
         return 0;
     }
 
-    if (nSourceLength == 0xffffffff) {
-        if ((int)sourceEncoding > 0x20) {
-            if ((int)sourceEncoding > 0x4af && (int)sourceEncoding < 0x4b2)
-                nLength = Strlen((const wchar_t*)pSource);
-            else
-                nLength = Strlen((const char*)pSource);
-        } else if (sourceEncoding != 0x20) {
-            if (sourceEncoding != 0x10)
-                nLength = Strlen((const char*)pSource);
-            else
-                nLength = Strlen((const wchar_t*)pSource);
-        } else {
-            nLength = Strlen32((const int*)pSource);
-        }
+    if (nSourceLength == 0xffffffff) {  // the text is zero terminated
+        const unsigned int nCharacterSize = GetCharacterSize(sourceEncoding);
+        if (nCharacterSize == 1)
+            nSourceLength = strlen((const char*)pSource);
+        else if (nCharacterSize == 2)
+            nSourceLength = wcslen((const wchar_t*)pSource);
+        else
+            nSourceLength = Strlen32((const int*)pSource);
     }
 
-    if (sourceEncoding == 1) {
-        srcCP = 0x10;
-    } else if (sourceEncoding == 2) {
-        srcCP = g_defaultCodePage;
-        if (srcCP == 0) {
-            srcCP = GetACP();
-            g_defaultCodePage = srcCP;
-        }
-    }
+    if (sourceEncoding == kEncodingPlatform)
+        sourceEncoding = kEncodingUTF16;
+    else if (sourceEncoding == kEncodingSystemCodePage)
+        sourceEncoding = GetSystemCodePage();
 
-    if (destEncoding == 1) {
-        dstCP = 0x10;
-    } else {
-        dstCP = destEncoding;
-        if (destEncoding == 2) {
-            dstCP = g_defaultCodePage;
-            if (dstCP == 0) {
-                dstCP = GetACP();
-                g_defaultCodePage = dstCP;
-            }
-        }
-    }
+    if (destEncoding == kEncodingPlatform)
+        destEncoding = kEncodingUTF16;
+    else if (destEncoding == kEncodingSystemCodePage)
+        destEncoding = GetSystemCodePage();
 
     // Pure 7-bit data is treated as ASCII.
-    if (srcCP != 0x10) {
-        i = 0;
-        if (nLength != 0) {
-            do {
-                if (((const unsigned char*)pSource)[i] > 0x7f)
-                    break;
-                ++i;
-            } while (i < nLength);
-        }
-        if (nLength == 0 || i >= nLength)
-            srcCP = 4;
-    }
+    if (sourceEncoding != kEncodingUTF16 && IsASCII((const unsigned char*)pSource, nSourceLength))
+        sourceEncoding = kEncodingASCII;
 
-    bool bCopy;
-    if (srcCP == dstCP)
-        bCopy = true;
-    else if (srcCP == 4)
-        bCopy = (dstCP != 0x10);
-    else if (srcCP == 0x10)
-        bCopy = false;
-    else
-        bCopy = (dstCP == 4);
-
-    if (bCopy) {
+    if (sourceEncoding == destEncoding || (sourceEncoding == kEncodingASCII && destEncoding != kEncodingUTF16) || (sourceEncoding != kEncodingUTF16 && destEncoding == kEncodingASCII)) {
+        // Same representation: plain copy.
         if (pSource != pDest) {
-            if (*pDestLength <= nLength)
-                nLength = *pDestLength;
+            if (nSourceLength >= (unsigned int)*pDestLength)
+                nSourceLength = *pDestLength;
             if (pDest) {
-                unsigned int nBytes = nLength;
-                if (dstCP == 0x10)
-                    nBytes = nLength * 2;
-                memcpy(pDest, pSource, nBytes);
+                if (destEncoding == kEncodingUTF16)
+                    memcpy(pDest, pSource, nSourceLength * 2);
+                else
+                    memcpy(pDest, pSource, nSourceLength);
             }
         }
-        *pDestLength = nLength;
-        return nLength;
+        *pDestLength = nSourceLength;
+        return nSourceLength;
     }
 
-    if (srcCP == 0x10 && dstCP == 4) {
+    if (sourceEncoding == kEncodingUTF16 && destEncoding == kEncodingASCII) {
         // UTF-16 -> ASCII (truncating)
-        if (*pDestLength <= nLength)
-            nLength = *pDestLength;
+        if (nSourceLength >= (unsigned int)*pDestLength)
+            nSourceLength = *pDestLength;
         if (pDest) {
-            const wchar_t* pSrc = (const wchar_t*)pSource;
-            const wchar_t* pSrcEnd = pSrc + nLength;
-            char* pDst = (char*)pDest;
-            for (; pSrc < pSrcEnd; ++pSrc) {
-                *pDst = (char)*pSrc;
-                ++pDst;
-            }
+            const wchar_t* pSourceCurrent = (const wchar_t*)pSource;
+            const wchar_t* const pSourceEnd = pSourceCurrent + nSourceLength;
+            char* pDestCurrent = (char*)pDest;
+            while (pSourceCurrent < pSourceEnd)
+                *pDestCurrent++ = (char)*pSourceCurrent++;
         }
-        *pDestLength = nLength;
-        return nLength;
+        *pDestLength = nSourceLength;
+        return nSourceLength;
     }
 
     if (pSource == pDest)
         return 0;
 
-    if (srcCP == 8) {
-        if (dstCP == 0x10) {
-            // UTF-8 -> UTF-16
-            unsigned int nCapacity = *pDestLength;
-            wchar_t* pDst = (wchar_t*)pDest;
-            const unsigned char* p = (const unsigned char*)pSource;
-            const unsigned char* pEnd = p + nLength;
-            if (p < pEnd) {
-                int nRemain = (int)(pEnd - p);
-                while (pDst < (wchar_t*)pDest + nCapacity) {
-                    unsigned char c = *p;
-                    unsigned short w;
-                    if (c < 0x80) {
-                        w = c;
-                        ++p;
-                        --nRemain;
-                    } else {
-                        unsigned char t1, t2;
-                        if (c < 0xc2)
-                            break;
-                        if (c < 0xe0) {
-                            if (nRemain < 2 || (t1 = p[1] ^ 0x80, t1 > 0x3f))
-                                break;
-                            w = (unsigned short)((unsigned short)(c & 0x1f) << 6 | (unsigned short)t1);
-                            p += 2;
-                            nRemain -= 2;
-                        } else if (c < 0xf0) {
-                            if (nRemain < 3 || (t1 = p[1] ^ 0x80, t1 > 0x3f) ||
-                                (t2 = p[2] ^ 0x80, t2 > 0x3f) || (c < 0xe1 && p[1] < 0xa0))
-                                break;
-                            w = (unsigned short)(((unsigned short)c << 6 | (unsigned short)t1) << 6 |
-                                                 (unsigned short)t2);
-                            p += 3;
-                            nRemain -= 3;
-                        } else {
-                            if (c > 0xf7 || nRemain < 4 || (p[1] ^ 0x80) > 0x3f ||
-                                (t1 = p[2] ^ 0x80, t1 > 0x3f) || (t2 = p[3] ^ 0x80, t2 > 0x3f) ||
-                                (c < 0xf1 && p[1] < 0x90))
-                                break;
-                            w = (unsigned short)(((unsigned short)p[1] << 6 | (unsigned short)t1) << 6 |
-                                                 (unsigned short)t2);
-                            p += 4;
-                            nRemain -= 4;
-                        }
-                    }
-                    if (pDest)
-                        *pDst = w;
-                    ++pDst;
-                    if (pEnd <= p)
-                        break;
-                }
-            }
-            *pDestLength = (unsigned int)(pDst - (wchar_t*)pDest);
-            return (unsigned int)(p - (const unsigned char*)pSource);
-        }
-    } else if (srcCP != 0x10) {
-        if (srcCP == 4 && dstCP == 0x10) {
-            // ASCII -> UTF-16 (zero extend)
-            if (*pDestLength <= nLength)
-                nLength = *pDestLength;
-            if (pDest) {
-                i = 0;
-                if (nLength != 0) {
-                    wchar_t* pDst = (wchar_t*)pDest;
-                    do {
-                        *pDst = (unsigned short)((const unsigned char*)pSource)[i];
-                        ++i;
-                        ++pDst;
-                    } while (i < nLength);
-                }
-            }
-            *pDestLength = nLength;
-            return nLength;
-        }
-    } else if (dstCP == 8) {
-        // srcCP == 0x10
-        // UTF-16 -> UTF-8
-        unsigned int nCapacity = *pDestLength;
-        char* pDst = (char*)pDest;
-        const wchar_t* p = (const wchar_t*)pSource;
-        while (p < (const wchar_t*)pSource + nLength) {
-            unsigned short w = *p;
-            unsigned int cp = w;
-            int nSeq;
-            ++p;
-            if (cp < 0x80)
-                nSeq = 1;
-            else if (cp < 0x800)
-                nSeq = 2;
-            else if (cp < 0x10000)
-                nSeq = 3;
-            else if (cp < 0x200000)
-                nSeq = 4;
-            else if (cp < 0x4000000)
-                nSeq = 5;
-            else {
-                if (cp > 0x7fffffff)
-                    break;
-                nSeq = 6;
-            }
-            if ((char*)pDest + nCapacity < pDst + nSeq)
+    if (sourceEncoding == kEncodingUTF8 && destEncoding == kEncodingUTF16) {
+        // UTF-8 -> UTF-16
+        const unsigned char* pSourceCurrent = (const unsigned char*)pSource;
+        wchar_t* pDestCurrent = (wchar_t*)pDest;
+        const unsigned char* const pSourceEnd = pSourceCurrent + nSourceLength;
+        wchar_t* const pDestEnd = pDestCurrent + *pDestLength;
+
+        while (pSourceCurrent < pSourceEnd && pDestCurrent < pDestEnd) {
+            const unsigned char c = *pSourceCurrent;
+            wchar_t character;
+
+            if (c < 0x80) {
+                character = c;
+                ++pSourceCurrent;
+            } else if (c < 0xc2) {
                 break;
-            if (pDest) {
-                switch (nSeq) {
-                    case 6:
-                        pDst[5] = (char)(cp & 0x3f | 0x80);
-                        cp = (cp >> 6) | 0x4000000;
-                    case 5:
-                        pDst[4] = (char)(cp & 0x3f | 0x80);
-                        cp = (cp | 0x8000000) >> 6;
-                    case 4:
-                        pDst[3] = (char)(cp & 0x3f | 0x80);
-                        cp = (cp | 0x400000) >> 6;
-                    case 3:
-                        pDst[2] = (char)(cp & 0x3f | 0x80);
-                        cp = (cp | 0x20000) >> 6;
-                    case 2:
-                        pDst[1] = (char)(cp & 0x3f | 0x80);
-                        cp = (cp | 0x3000) >> 6;
-                    case 1:
-                        pDst[0] = (char)cp;
-                }
+            } else if (c < 0xe0) {
+                if (pSourceEnd - pSourceCurrent < 2 || TrailBits(pSourceCurrent[1]) >= 0x40)
+                    break;
+                character = (wchar_t)(((wchar_t)(c & 0x1f) << 6) | (wchar_t)TrailBits(pSourceCurrent[1]));
+                pSourceCurrent += 2;
+            } else if (c < 0xf0) {
+                if (pSourceEnd - pSourceCurrent < 3 || TrailBits(pSourceCurrent[1]) >= 0x40 || TrailBits(pSourceCurrent[2]) >= 0x40 ||
+                    (c < 0xe1 && pSourceCurrent[1] < 0xa0))
+                    break;
+                character = (wchar_t)(((((wchar_t)c << 6) | (wchar_t)TrailBits(pSourceCurrent[1])) << 6) | (wchar_t)TrailBits(pSourceCurrent[2]));
+                pSourceCurrent += 3;
+            } else if (c < 0xf8) {
+                if (pSourceEnd - pSourceCurrent < 4 || TrailBits(pSourceCurrent[1]) >= 0x40 || TrailBits(pSourceCurrent[2]) >= 0x40 ||
+                    TrailBits(pSourceCurrent[3]) >= 0x40 || (c < 0xf1 && pSourceCurrent[1] < 0x90))
+                    break;
+                // Retail builds the character from the second byte on, without the lead byte.
+                character = (wchar_t)(((((wchar_t)pSourceCurrent[1] << 6) | (wchar_t)TrailBits(pSourceCurrent[2])) << 6) | (wchar_t)TrailBits(pSourceCurrent[3]));
+                pSourceCurrent += 4;
+            } else {
+                break;
             }
-            pDst += nSeq;
+
+            if (pDest)
+                *pDestCurrent++ = character;
+            else
+                ++pDestCurrent;
         }
-        *pDestLength = (unsigned int)(pDst - (char*)pDest);
-        return (unsigned int)(p - (const wchar_t*)pSource);
+
+        *pDestLength = (int)(pDestCurrent - (wchar_t*)pDest);
+        return (int)(pSourceCurrent - (const unsigned char*)pSource);
     }
 
-    if (dstCP == 8)
-        return ConvertEncoding_via_UTF16(pSource, nLength, srcCP, pDest, pDestLength, 8);
-    if (srcCP == 8 && dstCP != 0x10)
-        return ConvertEncoding_via_UTF16(pSource, nLength, 8, pDest, pDestLength, dstCP);
-    n = 0;
-    if (srcCP == 0x10) {
-        if (dstCP != 0x10) {
-            cDefault = ' ';
-            bUsedDefault = 0;
-            if (!pDest)
-                return 0;
-            n = WideCharToMultiByte(dstCP, 0, (const wchar_t*)pSource, nLength, (char*)pDest,
-                                    *pDestLength, &cDefault, &bUsedDefault);
+    if (sourceEncoding == kEncodingUTF16 && destEncoding == kEncodingUTF8) {
+        // UTF-16 -> UTF-8
+        const wchar_t* pSourceCurrent = (const wchar_t*)pSource;
+        const wchar_t* const pSourceEnd = pSourceCurrent + nSourceLength;
+        unsigned char* pDestCurrent = (unsigned char*)pDest;
+        unsigned char* const pDestEnd = pDestCurrent + *pDestLength;
+
+        while (pSourceCurrent < pSourceEnd) {
+            unsigned int c = *pSourceCurrent++;
+            unsigned int nSize;
+
+            if (c < 0x80)
+                nSize = 1;
+            else if (c < 0x800)
+                nSize = 2;
+            else if (c < 0x10000)
+                nSize = 3;
+            else if (c < 0x200000)
+                nSize = 4;
+            else if (c < 0x4000000)
+                nSize = 5;
+            else if (c <= 0x7fffffff)
+                nSize = 6;
+            else
+                break;
+
+            if (pDestCurrent + nSize > pDestEnd)
+                break;
+
+            if (pDest) {
+                switch (nSize) {  // every case continues with the next lower byte
+                    case 6:
+                        pDestCurrent[5] = (unsigned char)((c & 0x3f) | 0x80);
+                        c = (c >> 6) | 0x4000000;
+                    case 5:
+                        pDestCurrent[4] = (unsigned char)((c & 0x3f) | 0x80);
+                        c = (c >> 6) | 0x200000;
+                    case 4:
+                        pDestCurrent[3] = (unsigned char)((c & 0x3f) | 0x80);
+                        c = (c >> 6) | 0x10000;
+                    case 3:
+                        pDestCurrent[2] = (unsigned char)((c & 0x3f) | 0x80);
+                        c = (c >> 6) | 0x800;
+                    case 2:
+                        pDestCurrent[1] = (unsigned char)((c & 0x3f) | 0x80);
+                        c = (c >> 6) | 0xc0;
+                    case 1:
+                        pDestCurrent[0] = (unsigned char)c;
+                }
+            }
+            pDestCurrent += nSize;
         }
-    } else if (dstCP == 0x10) {
-        // multi-byte code page -> UTF-16
+
+        *pDestLength = (int)(pDestCurrent - (unsigned char*)pDest);
+        return (int)(pSourceCurrent - (const wchar_t*)pSource);
+    }
+
+    if (sourceEncoding == kEncodingASCII && destEncoding == kEncodingUTF16) {
+        // ASCII -> UTF-16 (zero extend)
+        wchar_t* pDestCurrent = (wchar_t*)pDest;
+
+        if (nSourceLength >= (unsigned int)*pDestLength)
+            nSourceLength = *pDestLength;
+        if (pDestCurrent) {
+            for (unsigned int i = 0; i < nSourceLength; ++i)
+                *pDestCurrent++ = ((const unsigned char*)pSource)[i];
+        }
+        *pDestLength = nSourceLength;
+        return nSourceLength;
+    }
+
+    if (destEncoding == kEncodingUTF8)
+        return ConvertEncoding_via_UTF16(pSource, nSourceLength, sourceEncoding, pDest, pDestLength, destEncoding);
+    if (sourceEncoding == kEncodingUTF8 && destEncoding != kEncodingUTF16)
+        return ConvertEncoding_via_UTF16(pSource, nSourceLength, sourceEncoding, pDest, pDestLength, destEncoding);
+
+    if (sourceEncoding != kEncodingUTF16 && destEncoding == kEncodingUTF16) {
+        // code page -> UTF-16
         if (!pDest)
             return 0;
-        n = MultiByteToWideChar(srcCP, 0, (const char*)pSource, nLength, (wchar_t*)pDest, *pDestLength);
+        const int nResult = MultiByteToWideChar(sourceEncoding, 0, (const char*)pSource, nSourceLength, (wchar_t*)pDest, *pDestLength);
+        if (nResult) {
+            *pDestLength = nResult;
+        } else {
+            nSourceLength = 0;
+            *pDestLength = 0;
+        }
+        return nSourceLength;
     }
-    if (n != 0) {
-        *pDestLength = n;
-        return nLength;
+
+    if (sourceEncoding == kEncodingUTF16 && destEncoding != kEncodingUTF16) {
+        // UTF-16 -> code page
+        const char cDefault = ' ';
+        int bUsedDefault = 0;
+        if (!pDest)
+            return 0;
+        const int nResult = WideCharToMultiByte(destEncoding, 0, (const wchar_t*)pSource, nSourceLength, (char*)pDest, *pDestLength, &cDefault, &bUsedDefault);
+        if (nResult) {
+            *pDestLength = nResult;
+        } else {
+            nSourceLength = 0;
+            *pDestLength = 0;
+        }
+        return nSourceLength;
     }
+
     *pDestLength = 0;
     return 0;
 }

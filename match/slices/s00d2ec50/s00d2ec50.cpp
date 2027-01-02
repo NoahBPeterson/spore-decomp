@@ -8,9 +8,9 @@
 // Classification (see manifest.txt / nonmatching.txt / partial.txt):
 //   byte-exact C++ (manifest)  : 00d2ede0, 00d2ee20
 //   complete, not byte-exact   : 00d2ec50 (nonmatching.txt)
-//   naked asm transcription    : 00d2ee70, 00d2f2a0, 00d2f3c0, 00d2f630, 00d2f710,
+//   naked asm transcription    : 00d2f2a0, 00d2f3c0, 00d2f630, 00d2f710,
 //                                00d2f880 (partial.txt -- docs/matching.md "No assembly transcription")
-// The six transcriptions are byte-exact copies of the retail instruction stream; they are kept
+// The other transcriptions are byte-exact copies of the retail instruction stream; they are kept
 // because their x87 stack schedule / register allocation is not reproducible from C++.
 //
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
@@ -35,17 +35,8 @@ struct IRefCount {                                       // +0x00 AddRef, +0x04 
     virtual void Release();
 };
 
-struct IVt7 : VPad<7, IEmpty> {                          // +0x1c
-    virtual void* v_1c();
-};
 struct IVt11 : VPad<11, IEmpty> {                        // +0x2c
     virtual void* v_2c();
-};
-struct IVt20 : VPad<20, IEmpty> {                        // +0x50
-    virtual void* v_50();
-};
-struct IVt23 : VPad<11, IVt11> {                         // +0x5c (keeps +0x2c)
-    virtual void* v_5c(void*);
 };
 struct IVt29 : VPad<17, IVt11> {                         // +0x74
     virtual float v_74();
@@ -75,9 +66,6 @@ struct cLocomotive {                                     // embedded at avatar +
     float* GetVelocity();                                // 0x00d20610 (non-virtual)
     IVtCc mSpatial;                                      // +0x00 -> slots 0xc8/0xcc
 };
-struct cViewer {
-    void GetCameraLocationInfo(int, float*, int, float*);  // 0x007c3d30 (thiscall)
-};
 
 // thiscall members of the planet model (ecx = the model; each pops its stack arguments)
 struct cPlanetModel {
@@ -88,9 +76,6 @@ struct cPlanetModel {
 extern "C" {
 void* __stdcall FUN_00b3d320(void*, int);
 void* __cdecl FUN_00b3d350();                             // SP::PlanetModel (the global cPlanetModel*)
-void* __cdecl FUN_00b3d300();                             // SP::NounManager
-u8    __cdecl FUN_008d2fb0(u32);                          // IsModifierKeyDown
-void* __cdecl FUN_0067dd10();                             // SP::App
 void* __cdecl FUN_00d40cc0(void*);                        // SP::ClaimNearbyNestForAvatar
 }
 
@@ -101,7 +86,6 @@ float* __fastcall FUN_00d20610(void* loco);   // thiscall: ecx = the locomotive
 // globals
 // =============================================================================================
 extern "C" {
-float g_13ec4b8;                                         // 0x013ec4b8  1e-8f
 float g_1485720;                                         // 0x01485720  1.0f
 float g_147a5f4;                                         // 0x0147a5f4
 float g_13f9428;                                         // 0x013f9428  0.001f
@@ -231,316 +215,6 @@ void FUN_00d2ec50(cCreature* self, float* pTarget)
         return;
     }
     *(Plain_s00d2_ec50*)&target = *(const Plain_s00d2_ec50*)&((Planet_s00d2_ec50*)FUN_00b3d350())->GetGroundPosition(target);
-}
-
-// =============================================================================================
-// 00d2ee70  GetCameraMoveVectors
-// =============================================================================================
-// Transported as __declspec(naked) __asm: 1 KB of intertwined SSE + x87 (two inline x87
-// normalisation blocks with the embedded-object slot-0x5c call between them); the x87 stack
-// schedule and the interleaving cannot be reproduced from C++ (~894 differing bytes).
-// @ 0x00d2ee70  GetCameraMoveVectors
-__declspec(naked) void GetCameraMoveVectors(float* fwd, float* right) {
-    __asm {
-        sub  esp, 0x1c
-        push ebx
-        push esi
-        call FUN_00b3d300
-        mov  ecx, eax
-        call cGameNounManager::GetAvatar
-        push 0x3ea
-        mov  ebx, eax
-        call FUN_008d2fb0
-        add  esp, 4
-        test al, al
-        jne  L_ee70_main
-        push 0x3e9
-        call FUN_008d2fb0
-        add  esp, 4
-        test al, al
-        je   L_ee70_main
-        mov  eax, dword ptr [ebx + 0xc0]
-        mov  edx, dword ptr [eax + 0x2c]
-        lea  esi, [ebx + 0xc0]
-        mov  ecx, esi
-        call edx
-        fld  dword ptr [eax + 8]
-        movss xmm2, dword ptr [eax]
-        fld  dword ptr [eax + 4]
-        movss dword ptr [esp + 8], xmm2
-        fld  dword ptr [esp + 8]
-        lea  ecx, [esp + 0x18]
-        fmul st, st(0)
-        push ecx
-        fld  st(1)
-        mov  ecx, esi
-        fmulp st(2), st
-        faddp st(1), st
-        fld  st(1)
-        fmulp st(2), st
-        faddp st(1), st
-        fadd dword ptr [g_13ec4b8]
-        fsqrt
-        fld1
-        fdivrp st(1), st
-        fstp dword ptr [esp + 0xc]
-        movss xmm0, dword ptr [esp + 0xc]
-        movaps xmm1, xmm0
-        mulss xmm1, xmm2
-        movss dword ptr [esp + 0x10], xmm1
-        movaps xmm1, xmm0
-        mulss xmm1, dword ptr [eax + 4]
-        mulss xmm0, dword ptr [eax + 8]
-        mov  eax, dword ptr [esi]
-        mov  edx, dword ptr [eax + 0x5c]
-        movss dword ptr [esp + 0x14], xmm1
-        movss dword ptr [esp + 0x18], xmm0
-        call edx
-        mov  edx, dword ptr [eax]
-        mov  ecx, dword ptr [esp + 0x28]
-        movss xmm1, dword ptr [esp + 0x10]
-        movss xmm3, dword ptr [esp + 0x14]
-        mov  dword ptr [ecx], edx
-        mov  edx, dword ptr [eax + 4]
-        mov  dword ptr [ecx + 4], edx
-        mov  eax, dword ptr [eax + 8]
-        mov  dword ptr [ecx + 8], eax
-        movss xmm4, dword ptr [ecx + 8]
-        movss xmm5, dword ptr [ecx + 4]
-        movss xmm6, dword ptr [ecx]
-        movaps xmm0, xmm1
-        mulss xmm0, xmm5
-        movaps xmm2, xmm3
-        mulss xmm2, xmm4
-        addss xmm0, xmm2
-        movss xmm2, dword ptr [esp + 0xc]
-        movaps xmm7, xmm2
-        mulss xmm7, xmm6
-        addss xmm0, xmm7
-        movaps xmm7, xmm2
-        mulss xmm7, xmm0
-        movss dword ptr [esp + 0x18], xmm7
-        subss xmm6, dword ptr [esp + 0x18]
-        movaps xmm7, xmm1
-        mulss xmm7, xmm0
-        movss dword ptr [esp + 0x1c], xmm7
-        subss xmm5, dword ptr [esp + 0x1c]
-        movaps xmm7, xmm3
-        mulss xmm7, xmm0
-        subss xmm4, xmm7
-        movss dword ptr [esp + 0x14], xmm4
-        fld  dword ptr [esp + 0x14]
-        fmul st, st(0)
-        movss dword ptr [esp + 0x10], xmm5
-        fld  dword ptr [esp + 0x10]
-        movss dword ptr [esp + 0xc], xmm6
-        fmul st, st(0)
-        faddp st(1), st
-        fld  dword ptr [esp + 0xc]
-        fmul st, st(0)
-        faddp st(1), st
-        fadd dword ptr [g_13ec4b8]
-        fsqrt
-        pop  esi
-        pop  ebx
-        fld1
-        fdivrp st(1), st
-        fstp dword ptr [esp]
-        movss xmm7, dword ptr [esp]
-        mulss xmm5, xmm7
-        movss dword ptr [esp + 8], xmm5
-        mov  eax, dword ptr [esp + 8]
-        movaps xmm0, xmm7
-        mulss xmm0, xmm6
-        movss dword ptr [esp + 4], xmm0
-        mov  edx, dword ptr [esp + 4]
-        mov  dword ptr [ecx], edx
-        mov  dword ptr [ecx + 4], eax
-        mov  eax, dword ptr [esp + 0x24]
-        mulss xmm4, xmm7
-        movss dword ptr [esp + 0xc], xmm4
-        mov  edx, dword ptr [esp + 0xc]
-        mov  dword ptr [ecx + 8], edx
-        movss xmm0, dword ptr [ecx + 4]
-        movss xmm4, dword ptr [ecx + 8]
-        movaps xmm6, xmm1
-        mulss xmm6, xmm4
-        movaps xmm5, xmm3
-        mulss xmm5, xmm0
-        subss xmm5, xmm6
-        movss dword ptr [esp + 4], xmm5
-        movss xmm5, dword ptr [ecx]
-        mov  ecx, dword ptr [esp + 4]
-        movaps xmm6, xmm2
-        mulss xmm6, xmm4
-        mulss xmm3, xmm5
-        subss xmm6, xmm3
-        mulss xmm1, xmm5
-        mulss xmm2, xmm0
-        mov  dword ptr [eax], ecx
-        movss dword ptr [esp + 8], xmm6
-        mov  edx, dword ptr [esp + 8]
-        subss xmm1, xmm2
-        movss dword ptr [esp + 0xc], xmm1
-        mov  ecx, dword ptr [esp + 0xc]
-        mov  dword ptr [eax + 4], edx
-        mov  dword ptr [eax + 8], ecx
-        add  esp, 0x1c
-        ret
-      L_ee70_main:
-        push edi
-        call FUN_0067dd10
-        mov  edx, dword ptr [eax]
-        mov  ecx, eax
-        mov  eax, dword ptr [edx + 0x50]
-        call eax
-        mov  edx, dword ptr [eax]
-        mov  ecx, eax
-        mov  eax, dword ptr [edx + 0x1c]
-        call eax
-        mov  esi, dword ptr [esp + 0x30]
-        mov  edi, dword ptr [esp + 0x2c]
-        push esi
-        push 0
-        push edi
-        push 0
-        mov  ecx, eax
-        call cViewer::GetCameraLocationInfo
-        mov  edx, dword ptr [ebx + 0xc0]
-        mov  eax, dword ptr [edx + 0x2c]
-        lea  ecx, [ebx + 0xc0]
-        call eax
-        fld  dword ptr [eax + 8]
-        movss xmm1, dword ptr [eax]
-        fld  dword ptr [eax + 4]
-        movss dword ptr [esp + 0xc], xmm1
-        fld  dword ptr [esp + 0xc]
-        movss xmm4, dword ptr [edi + 4]
-        fmul st, st(0)
-        movss xmm6, dword ptr [edi]
-        fld  st(1)
-        movss xmm5, dword ptr [edi + 8]
-        fmulp st(2), st
-        faddp st(1), st
-        fld  st(1)
-        fmulp st(2), st
-        faddp st(1), st
-        fld  dword ptr [g_13ec4b8]
-        fadd st(1), st
-        fxch st(1)
-        fsqrt
-        fld1
-        fld  st(0)
-        fdivrp st(2), st
-        fxch st(1)
-        fstp dword ptr [esp + 0xc]
-        movss xmm3, dword ptr [esp + 0xc]
-        movaps xmm0, xmm3
-        mulss xmm0, xmm1
-        movaps xmm1, xmm3
-        mulss xmm1, dword ptr [eax + 4]
-        mulss xmm3, dword ptr [eax + 8]
-        movaps xmm2, xmm1
-        mulss xmm2, xmm4
-        movaps xmm7, xmm0
-        mulss xmm7, xmm6
-        addss xmm2, xmm7
-        movaps xmm7, xmm5
-        mulss xmm7, xmm3
-        addss xmm2, xmm7
-        movaps xmm7, xmm0
-        mulss xmm7, xmm2
-        movss dword ptr [esp + 0x1c], xmm7
-        subss xmm6, dword ptr [esp + 0x1c]
-        movaps xmm7, xmm1
-        mulss xmm7, xmm2
-        movss dword ptr [esp + 0x20], xmm7
-        subss xmm4, dword ptr [esp + 0x20]
-        movaps xmm7, xmm3
-        movss dword ptr [esp + 0x10], xmm6
-        fld  dword ptr [esp + 0x10]
-        fmul st, st(0)
-        mulss xmm7, xmm2
-        subss xmm5, xmm7
-        movss dword ptr [esp + 0x18], xmm5
-        fld  dword ptr [esp + 0x18]
-        fmul st, st(0)
-        movss dword ptr [esp + 0x14], xmm4
-        faddp st(1), st
-        fld  dword ptr [esp + 0x14]
-        fmul st, st(0)
-        faddp st(1), st
-        fadd st, st(2)
-        fsqrt
-        fdivr st, st(1)
-        fstp dword ptr [esp + 0xc]
-        movss xmm7, dword ptr [esp + 0xc]
-        mulss xmm4, xmm7
-        movaps xmm2, xmm7
-        mulss xmm2, xmm6
-        mulss xmm5, xmm7
-        movss dword ptr [esp + 0x10], xmm2
-        mov  ecx, dword ptr [esp + 0x10]
-        mov  dword ptr [edi], ecx
-        movss dword ptr [esp + 0x14], xmm4
-        mov  edx, dword ptr [esp + 0x14]
-        mov  dword ptr [edi + 4], edx
-        movss dword ptr [esp + 0x18], xmm5
-        mov  eax, dword ptr [esp + 0x18]
-        mov  dword ptr [edi + 8], eax
-        movss xmm6, dword ptr [esi]
-        movss xmm4, dword ptr [esi + 4]
-        movss xmm5, dword ptr [esi + 8]
-        movaps xmm2, xmm1
-        mulss xmm2, xmm4
-        movaps xmm7, xmm6
-        mulss xmm7, xmm0
-        addss xmm2, xmm7
-        movaps xmm7, xmm5
-        mulss xmm7, xmm3
-        addss xmm2, xmm7
-        mulss xmm0, xmm2
-        subss xmm6, xmm0
-        movss dword ptr [esp + 0x10], xmm6
-        fld  dword ptr [esp + 0x10]
-        fmul st, st(0)
-        mulss xmm3, xmm2
-        subss xmm5, xmm3
-        movss dword ptr [esp + 0x18], xmm5
-        fld  dword ptr [esp + 0x18]
-        fmul st, st(0)
-        mulss xmm1, xmm2
-        subss xmm4, xmm1
-        movss dword ptr [esp + 0x14], xmm4
-        faddp st(1), st
-        pop  edi
-        fld  dword ptr [esp + 0x10]
-        fmul st, st(0)
-        faddp st(1), st
-        faddp st(2), st
-        fxch st(1)
-        fsqrt
-        fdivp st(1), st
-        fstp dword ptr [esp + 8]
-        movss xmm1, dword ptr [esp + 8]
-        movaps xmm0, xmm1
-        mulss xmm0, xmm6
-        mulss xmm4, xmm1
-        movss dword ptr [esp + 0xc], xmm0
-        mov  ecx, dword ptr [esp + 0xc]
-        mulss xmm5, xmm1
-        movss dword ptr [esp + 0x10], xmm4
-        mov  edx, dword ptr [esp + 0x10]
-        mov  dword ptr [esi], ecx
-        movss dword ptr [esp + 0x14], xmm5
-        mov  eax, dword ptr [esp + 0x14]
-        mov  dword ptr [esi + 4], edx
-        mov  dword ptr [esi + 8], eax
-        pop  esi
-        pop  ebx
-        add  esp, 0x1c
-        ret
-    }
 }
 
 // =============================================================================================
