@@ -3690,6 +3690,7 @@ bool TE::TerrainEditorStub_s00f68d50::LoadBuffersForQuadBrush(const Vec3_s00f68d
                                                  const cBrushTextureInfo_s00f68d50& texInfo, int numSubdiv)
 {
     // Vertex and index counts after the subdivisions: every pass cuts each triangle in four.
+    // They are updated through pointers because retail keeps the loop; written directly, the compiler replaces it with a formula.
     int n = numVerts - 2;
     int nv = numVerts;
     int ni = 3 * n;

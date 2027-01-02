@@ -8724,6 +8724,7 @@ void View::ShutdownView()
     }
 }
 
+// @ 0x00eeaf00
 // The entry as View reaches it through its vtable.
 struct EntryCalls {
     virtual void AddRef();
@@ -8762,7 +8763,6 @@ static inline Entry* AsEntry(EntryCalls* p) { return (Entry*)p; }
 // Adds an entry to the gradient: in the middle of the widest gap between the entries (the ends count as entries at 0
 // and 1), with the colour between its neighbours; next to the only entry, on the far side of the middle; or at 0 with
 // the default colour when there is none.
-// @ 0x00eeaf00
 __declspec(noinline) void View::Rebuild(uint8_t notify)
 {
     bool added = false;
