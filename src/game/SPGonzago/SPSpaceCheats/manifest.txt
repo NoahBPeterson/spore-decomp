@@ -23,3 +23,4 @@
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?Execute@cCommandRaidCheat@@QAEXPAVcArguments@ArgScript@EA@@@Z  010251e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ?Execute@cCommandToolCheat@nSpaceCheats@SP@@UAEXPAVcArgumentsView@ArgScript@EA@@@Z  010234a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceCheats.cpp  ??0ToolItemVector_s0102_34a0@@QAE@ABU0@@Z  01023100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceCheats.cpp  ??0MissionVector@nSpaceCheats@SP@@QAE@ABU012@@Z  00ba95a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
