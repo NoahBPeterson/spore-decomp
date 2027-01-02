@@ -352,12 +352,6 @@ struct ScrollInfo {
 namespace EA {
 namespace XHTML {
 namespace Layout {
-class Typesetter {
-public:
-    void AddLineBreak(void* item, const void* pickBox);          // 0x0089b250
-    void AddTextRun(const wchar_t* s, unsigned n);               // 0x0089b1e0
-    void* GetApp();                                              // 0x006e64f0
-};
 }
 }
 }
@@ -509,7 +503,7 @@ void EA::XHTML::Layout::RenderingContext_s008e_dc30::Place(void* item, int style
         unsigned int e2 = b + (unsigned int)size;
         mMax564 = tmax(mMax564, e2);
     }
-    EA::XHTML::Layout::Typesetter* sub = (EA::XHTML::Layout::Typesetter*)((char*)this + 4);
+    EA::Text::Typesetter* sub = (EA::Text::Typesetter*)((char*)this + 4);
     ((EA::Text::Typesetter*)sub)->AddStyleChange((EA::Text::TextStyle const*)style);
     sub->AddTextRun((const wchar_t*)*(int*)((char*)item + 0x18),
                     *(unsigned int*)((char*)item + 0x1c));

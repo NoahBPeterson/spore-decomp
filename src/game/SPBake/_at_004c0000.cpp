@@ -24,6 +24,7 @@ extern "C" char g_13f05a8[];
 #include "SP/EditorUtils/ExportContainers.h"
 void operator delete[](void*);
 #include <string.h>
+#include "SPBake/LimbScaleCallees.h"
 extern "C" char vtbl_cEditorResource[];
 namespace mig_s00425240 { struct ObjectVector { void Free(); }; }
 struct UIntVecOut { void push_back(const unsigned int& v); };
@@ -298,15 +299,9 @@ public:
 
 // ---- items of slice s004c4650 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-struct cSPVector3 {
-    float x, y, z;
-    cSPVector3() {}
-    cSPVector3(const cSPVector3& v) : x(v.x), y(v.y), z(v.z) {}
-    cSPVector3& operator=(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
-};
 }
 namespace SP {
-} namespace skinpart_s004ccb70 { struct Block_s004ccb70; } namespace SP { using ::skinpart_s004ccb70::Block_s004ccb70;
+} namespace skinpart_s004ccb70 {  } namespace SP { TransformSource;
 }
 namespace SP {
 template <class T> class AutoRefCount_s004c_4650 {
@@ -364,38 +359,6 @@ public:
 };
 }
 namespace SP {
-class SkinPart_s004ccb70 : public cSkinObject_s004c_4650 {
-public:
-    char pad9c[0xa4 - 0xc];
-    RefVec mOrderedBlocks;        // +0xa4 (erase/resize through RefVec)
-    char padac[0xc0 - 0xb0];
-    void** mBlockMatInfosBegin;   // +0xc0
-    void** mBlockMatInfosEnd;     // +0xc4
-    char padc8[0xd0 - 0xc8];
-    uint32_t mDrawMaterial;       // +0xd0
-    uint32_t mInstance;           // +0xd4
-    char padd8[0xfc - 0xd8];
-    void* mDiffuseTex;            // +0xfc
-    void* mNormalTex;             // +0x100
-    char pad104[0x120 - 0x104];
-    float mSkinResolutionRealtime;    // +0x120
-    float mSkinResolutionHighQuality; // +0x124
-    float mSkinResolution;            // +0x128
-
-    void AddRef() { _InterlockedIncrement((long*)((char*)this + 4)); }
-    void Release() { if (_InterlockedDecrement((long*)((char*)this + 4)) == 0) Destroy(); }
-    void Destroy();
-
-    bool BuildSkeleton();                              // 0x4ca6e0
-    void RebuildSkinA();                               // 0x4cb340
-    void RebuildSkinB();                               // 0x4cb820
-    void Shutdown();                                   // 0x4cced0
-    Block_s004ccb70* GetBlockOnSkin(cSPVector3 pos);    // 0x4ccb70
-    void SetDefaultMaterial(uint32_t id);              // 0x4cd020
-    void SetSkinResolutions(float realtime, float highQuality);  // 0x4cd060
-    bool PickSkinPart(cSPVector3 lod, cSPVector3 dir, cSPVector3* outPos,
-                      cSPVector3* outNormal, float* outDist, char flag);  // 0x4ccae0
-};
 }
 namespace SP {
 class cSPEditorSkinManager_s004c_4650 {
@@ -403,10 +366,10 @@ public:
     char pad0[0x10];
     void* mModel;                        // +0x10
     void* mSceneObjectModelWorld;        // +0x14
-    AutoRefCount_s004c_4650<SkinPart_s004ccb70> mTorsoSkin;    // +0x18
-    AutoRefCount_s004c_4650<SkinPart_s004ccb70> mCompleteSkin; // +0x1c
+    AutoRefCount_s004c_4650<SP::cSPEditorSkinPart> mTorsoSkin;    // +0x18
+    AutoRefCount_s004c_4650<SP::cSPEditorSkinPart> mCompleteSkin; // +0x1c
     char pad20[0x48 - 0x20];
-    struct BlockPart { void* block; AutoRefCount_s004c_4650<SkinPart_s004ccb70> part; };
+    struct BlockPart { void* block; AutoRefCount_s004c_4650<SP::cSPEditorSkinPart> part; };
     struct BlockVec {
         BlockPart* mpBegin;              // +0x48
         BlockPart* mpEnd;                // +0x4c
@@ -430,7 +393,7 @@ public:
     void EnablePaint(char enable);                                 // 0x4c4650
     bool PickSkin(uint32_t which, cSPVector3 lod, cSPVector3 dir,
                   cSPVector3* outPos, cSPVector3* outNormal, float* outDist, char flag);
-    Block_s004ccb70* GetBlockOnSkin(uint32_t which, cSPVector3 pos);
+    TransformSource* GetBlockOnSkin(uint32_t which, cSPVector3 pos);
     void DetachSkinParts();                                        // 0x4c4eb0
     void SetDefaultMaterial(uint32_t id);
     void SetDefaultMaterialToDetachedLimb(uint32_t id, const void* block);
@@ -2143,20 +2106,20 @@ namespace SP {
 
 // @ 0x004c4d30
 namespace SP {
-Block_s004ccb70* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint32_t which, cSPVector3 pos)
+TransformSource* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint32_t which, cSPVector3 pos)
 {
     switch (which) {
     case 0:
-        return mTorsoSkin->GetBlockOnSkin(pos);
+        return (TransformSource *)(mTorsoSkin->GetBlockOnSkin(pos));
         break;
     case 1:
-        return mCompleteSkin->GetBlockOnSkin(pos);
+        return (TransformSource *)(mCompleteSkin->GetBlockOnSkin(pos));
         break;
     case 2: {
-        Block_s004ccb70* result = 0;
+        TransformSource* result = 0;
         for (int i = 0, n = mBlockTransforms.Size(); result == 0 && i < n; ++i) {
             if (mBlockTransforms.mpBegin[i].block != 0) {
-                result = mBlockTransforms[i].part->GetBlockOnSkin(pos);
+                result = (TransformSource *)(mBlockTransforms[i].part->GetBlockOnSkin(pos));
             }
         }
         return result;
@@ -2180,14 +2143,13 @@ void cSPEditorSkinManager_s004c_4650::DetachSkinParts()
         mCompleteSkin->Shutdown();
     }
     while (!mBlockTransforms.Empty()) {
-        SkinPart_s004ccb70* last = mBlockTransforms.Back().part;
+        SP::cSPEditorSkinPart* last = mBlockTransforms.Back().part;
         last->Shutdown();
         ((::PairVec*)&mBlockTransforms)->PopBack6070();
     }
 }
 }  // namespace SP
 
-struct C_004cd020_s004c5030 { int FUN_004cd020(unsigned int); };
 // @ 0x004c5030
 namespace SP {
 void cSPEditorSkinManager_s004c_4650::SetDefaultMaterialToDetachedLimb(uint32_t id, const void* block)
@@ -2213,7 +2175,7 @@ void cSPEditorSkinManager_s004c_4650::SetDefaultMaterialToDetachedLimb(uint32_t 
             }
             int v_l40 = *(int*)((char*)v_l16_i + 196);
             if (v_l36_i != v_l40) {
-                ((C_004cd020_s004c5030*)v_l16_i)->FUN_004cd020(id);
+                ((SP::cSPEditorSkinPart*)v_l16_i)->SetDefaultMaterial(id);
                 break;
             }
         }

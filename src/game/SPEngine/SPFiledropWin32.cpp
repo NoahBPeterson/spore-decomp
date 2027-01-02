@@ -15,6 +15,8 @@ extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
 extern unsigned char g_guid_014dd504[16];  // 0x014dd504 IID
 extern unsigned char g_guid_014dd514[16];  // 0x014dd514 IID
 #include <intrin.h>
+struct DropSource;
+void PostFileListMessage411e1e8d(DropSource *);
 void PostNewMessage6bbc90(void *);
 struct DropSource;
 void PostFileListMessage(DropSource *);
@@ -29,7 +31,6 @@ extern "C" __declspec(dllimport) long __stdcall InterlockedDecrement(long*);
 extern "C" __declspec(dllimport) int  __stdcall RevokeDragDrop(HWND);
 extern "C" __declspec(dllimport) int  __stdcall CoLockObjectExternal(void*, int, int);
 extern "C" __declspec(dllimport) int  __stdcall OleUninitialize(void);
-void __cdecl FUN_00688dd0(void*);
 struct HasStg { char pad[0x1c]; void* mpStg; void Release(); };
 struct RefObj { void** vtbl; long mRefCount; };
 extern "C" int   __cdecl memcmp(const void*, const void*, size_t);
@@ -140,7 +141,7 @@ int __stdcall FUN_006bba40(void* p)
 {
     char* c = (char*)p;
     if (c[0xc]) {
-        FUN_00688dd0(c + 0x24);
+        PostFileListMessage411e1e8d((DropSource *)(c + 0x24));
         ReleaseStgMedium(c + 0x24);
         c[0xc] = 0;
     }

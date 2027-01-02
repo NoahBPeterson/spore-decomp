@@ -25,6 +25,7 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include "Spui/cUIHints.h"
+#include "SP/cSPEditorModel.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cSPEditorBlock; }
 namespace SP { class cSPEditorBlock_s004a_c610; }
@@ -34,11 +35,7 @@ struct cSPEditorModel_s004a_c610 {  // defined in SPBake/_at_004a0000.cpp
     SP::cSPEditorBlock_s004a_c610* GetUnmatchedSpine();  // 0x004ac710
 }; }
 namespace SP {
-class cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
-public:
-    SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
-    bool UsingSymmetry() const;  // 0x004adc40
-}; }
+ }
 void operator delete[](void*);  // 0x00f47380
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 
@@ -121,10 +118,6 @@ public:
     virtual void r0();
     virtual void r1();
     int mnRefCount;
-};
-class cBlockSet {
-public:
-    int Count();                 // 0x004accf0
 };
 class cBlockEntry {
 public:
@@ -880,13 +873,13 @@ void cPinning::Update(int)
 }
 
 // @ 0x005aa5d0
-void __stdcall ClampToPinned(Vector3* out, float a, float y, float z, cBlockSet* set)
+void __stdcall ClampToPinned(Vector3* out, float a, float y, float z, SP::cSPEditorModel* set)
 {
     Vector3 lo, hi;
     lo.x = 0.0f; lo.y = g_lowInit; lo.z = 0.0f;
     hi.x = 0.0f; hi.y = g_highInit; hi.z = 0.0f;
     int i = 0;
-    int n = set->Count();
+    int n = set->GetBlockCount();
     for (; i < n; i++) {
         // Bit 7 of the block's flags: testing it as a shifted byte keeps retail's shr/test al,1 pair.
         unsigned char fl = (unsigned char)(((cBlockEntry*)((SP::cSPEditorModel*)set)->GetBlock(i))->mFlags >> 7);
@@ -1233,7 +1226,7 @@ bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int button, float x, fl
     if (symmetric != 0) {
         orientation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)(block + 96));
         ((cEditorBlock_s005ab5c0*)*blockRef)->SetUserOrientation(*(const Orientation_s005ab5c0*)g_015e8950);
-        ((cSPEditorBlock_s0044_8fa0*)*blockRef)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)&orientation, false);
+        ((cSPEditorBlock_s0044_8fa0*)*blockRef)->SetOrientationAndRefresh(*(const ::cSPMatrix3*)&orientation, false);
     }
     int end = ((int*)&mPileList)[1];
     int begin = ((int*)&mPileList)[0];
@@ -1355,7 +1348,7 @@ bool SP::cSPEditorManipulationCellPinning::OnMouseUp(int, float, float, int)
     ((OrientationForNormalFn)&EditorUtils::FUN_49c210)(&placement, mBlock, (const cSPVector3&)mBlock.mpObject->mSurfaceNormal);
     orientation = orientation * (const PinningMath::Orientation&)*Matrix3_Transposed(&inverse, (const Matrix3*)&placement);
     ((cEditorBlock_s005ab5c0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetUserOrientation((const Orientation_s005ab5c0&)orientation);
-    ((cSPEditorBlock_s0044_8fa0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)&placement, false);
+    ((cSPEditorBlock_s0044_8fa0*)(SP::cSPEditorBlock_s005a_ad00*)mBlock)->SetOrientationAndRefresh(*(const ::cSPMatrix3*)&placement, false);
   }
   if (mBlock && mBlock.mpObject->mSocketConnector.mpObject && !mHadParentOnMouseDown)
     PostBlockEvent(this, SP::cSPEditorAnimatedEventInfo::kEventBlockAdded);
@@ -1439,7 +1432,6 @@ __forceinline Vec_s005ab7a0 normalized_safe_s005ab7a0(const Vec_s005ab7a0& v) {
 }
 
 struct MwModel_s005ab7a0;
-struct Model_s005ab7a0 { bool IsSymmetryEnabled(); };  // 0x004adc40
 struct IWorld_s005ab7a0 {
   virtual ~IWorld_s005ab7a0() {}
   virtual void SetRegionState(MwModel_s005ab7a0* model, int region, unsigned int* pState, int flags);  // +0x114
@@ -1457,7 +1449,7 @@ struct Block_s005ab7a0 {
   unsigned int pad14;
   IWorld_s005ab7a0* mModelWorld;  // +0x18
   unsigned int pad1c[3];
-  Model_s005ab7a0* mEditorModel;  // +0x28
+  SP::cSPEditorModel* mEditorModel;  // +0x28
   unsigned int pad2c[7];
   Vec_s005ab7a0 mPosition;              // +0x48
   Vec_s005ab7a0 mHistoryPosition;       // +0x54
@@ -1583,9 +1575,9 @@ struct Pin_s005ab7a0 : Manip_s005ab7a0, Ref_s005ab7a0 {
   __forceinline bool GetPlacement(Vec_s005ab7a0 a, Vec_s005ab7a0 b, Vec_s005ab7a0* pos, Mat_s005ab7a0* orient, Vec_s005ab7a0* normal) {
     return ((::cCellPinning*)this)->GetPlacement(*(const Vector3*)&a, *(const Vector3*)&b, (Vector3*)pos, (::Mat3*)orient, (Vector3*)normal);
   }
-  __forceinline Vec_s005ab7a0 ClampToPinnedRange(Vec_s005ab7a0 v, Model_s005ab7a0* model) {
+  __forceinline Vec_s005ab7a0 ClampToPinnedRange(Vec_s005ab7a0 v, SP::cSPEditorModel* model) {
     Vec_s005ab7a0 r;
-    ::ClampToPinned((Vector3*)&r, v.x, v.y, v.z, (::cBlockSet*)model);
+    ::ClampToPinned((Vector3*)&r, v.x, v.y, v.z, (::SP::cSPEditorModel*)model);
     return r;
   }
 };
@@ -1794,7 +1786,7 @@ bool Pin_s005ab7a0::DoOnMouseMove(float x, float y, int) {
 
   int symmetryIndex = mBlock->GetSymmetryIndex();
   int sign = mBlock->CalculateSymmetrySign();
-  bool symmetryEnabled = mBlock->mEditorModel ? mBlock->mEditorModel->IsSymmetryEnabled() : true;
+  bool symmetryEnabled = mBlock->mEditorModel ? mBlock->mEditorModel->UsingSymmetry() : true;
   mBlock->SetBaseJointScale(sign);
   if (symmetryEnabled && NeedsSymmetricModel_s005ab7a0(symmetryIndex, sign, mBlock->IsSymmetricModel(0)))
     mBlock->SetModelBasedOnSymmetrySign(sign, 0, 1, 0, 0);
@@ -1935,9 +1927,6 @@ struct Handle {  // rotation handle; AddRef slot 0, Release slot 1
     void F438700(Block* b);                  // 0x00438700
     void F438a40(Block* b);                  // 0x00438a40
 };
-struct Model {
-    bool F4adc40();  // 0x004adc40
-};
 struct AnimInfo {  // SP::cSPEditorAnimatedEventInfo (size 0x30)
     virtual void vs0();
     virtual int AddRef();
@@ -1956,7 +1945,7 @@ struct Block {
     virtual int AddRef();
     virtual int Release();
     uint32_t pad_c[(0x28 - 4) / 4];
-    Model* mModel;            // +0x28
+    SP::cSPEditorModel* mModel;            // +0x28
     uint32_t pad_2c[(0x48 - 0x2c) / 4];
     float mX, mY, mZ;         // +0x48
     uint32_t pad_54[(0x33c - 0x54) / 4];
@@ -2036,7 +2025,7 @@ static __forceinline void PostEditorEvent(PinRot* self, uint32_t id) {
     if (info)
         info->AddRef();
     Block* block = self->mBlock;
-    Model* model = block == 0 ? 0 : block->mModel;
+    SP::cSPEditorModel* model = block == 0 ? 0 : block->mModel;
     ((SP::cSPEditorAnimatedEventInfo*)info)->MessagePost((SP::cSPEditorAnimatedEventInfo::eAnimatedEvent)id, (SP::cSPEditorBlock*)block,
             (SP::cSPEditorModel*)model, 0, false, 0.0f, false, -1, 1.0f);
     if (info)
@@ -2147,12 +2136,12 @@ bool mig5ac950::PinRot::DoOnMouseDown(int, float x, float y, int z) {
     mX = x;
     mY = y;
     mZ = z;
-    Model* model = mBlock->mModel;
+    SP::cSPEditorModel* model = mBlock->mModel;
     mBlock->F448a80();
     PileList list;
     ::FUN_0048c790((int)mBlock.mpObject, (int)&list, 0);
     F4961d0(mBlock, &list);
-    if (!model->F4adc40())
+    if (!model->UsingSymmetry())
       ::ReleaseRefs((::RefObj_s004a_7c30*)mBlock.mpObject, (::SocketUintVector*)&list);
     ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)mBlock.mpObject, (unsigned int)&list, 0);
     Block* cb = mBlock;
@@ -2254,7 +2243,7 @@ bool mig5ac950::PinRot::DoOnMouseUp2(int, float, float, int) {
 }
 
 namespace mig5ac950 {
-inline Model* GetModel(Block* block) { return block->mModel; }
+inline SP::cSPEditorModel* GetModel(Block* block) { return block->mModel; }
 inline cSPVector3 AddVectors(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline void AssignVector(Vector3& out, const Vector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
 inline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
@@ -2308,7 +2297,7 @@ bool mig5ac950::PinMove::DoMouseMove(float x, float y, int) {
         blk->F448e90((V3*)&hit, 1);
       }
     }
-    if (GetModel(mBlock) != 0 && mBlock->mModel->F4adc40()) {
+    if (GetModel(mBlock) != 0 && mBlock->mModel->UsingSymmetry()) {
       Block* moved = mBlock;
       ::F4982b0((::X982*)moved, 0, 4.0f, 1);
     }

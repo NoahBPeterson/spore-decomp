@@ -26,6 +26,8 @@
 #include "SP/Audio/cListener.h"
 #include "EA/Variant.h"
 #include "EA/Allocator/ZoneObject.h"
+struct SoundEffect;
+SoundEffect * CreateSoundEffect(void *);
 struct ResourceKey;
 namespace SP {
 class cIApp; class cIConfigManager; class cIModelManager; class cICheatManager; class cViewer;
@@ -738,7 +740,6 @@ __forceinline ResourceMgrVtbl* GetResourceManager() { return (ResourceMgrVtbl*)S
 
 void FUN_00a3cdb0(); // 0x00a3cdb0
 void FUN_00a3cea0(); // 0x00a3cea0
-void FUN_00a37680(); // 0x00a37680
 __forceinline void ReleaseGroupRef(void* pGroup, int unused) { PostSoundMessage((unsigned int)pGroup, unused); }  // 0x00572020
 int* __fastcall GetSoundHandle(unsigned int name);                 // 0x005727b0
 extern "C" void Start3dSoundByName_00571f80(void* pSound, int nVoice, float x, float y, float z) throw(...); // 0x00571f80
@@ -1265,7 +1266,7 @@ bool SP::Audio::cAudioSystem::PreInit(void* pCommandLine)
     if (GetResourceManager()->LoadManifest(desc) == 0)
         return false;
     FUN_00a3cea0();
-    gFn1675f58 = (void*)&FUN_00a37680;
+    gFn1675f58 = (void*)&CreateSoundEffect;
     return true;
 }
 

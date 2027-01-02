@@ -7,13 +7,13 @@
 // unnamed retail callees and globals (address in the comment)
 extern "C" __declspec(dllimport) int   __cdecl _stricmp(const char* a, const char* b);
 extern "C" __declspec(dllimport) int   __cdecl tolower(int);
-extern "C" int   __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, void* args);   // 0x00938400
 extern "C" unsigned int __cdecl strlen(const char*);
 extern char gEmptyString[];
 extern char gSprintfBuf[];      // 0x0164f780
 extern char gSprintfAppendBuf[];  // 0x0164fb80
 #include "eastl/allocator.h"
 #include "EA/ArgScript/cError.h"
+int Vsnprintf8(char *, unsigned int, char const *, char *);
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -23,7 +23,6 @@ using EA::ArgScript::cError;
 typedef unsigned char  uint8;
 extern "C" __declspec(dllimport) int   __cdecl _stricmp(const char* a, const char* b);
 extern "C" __declspec(dllimport) int   __cdecl tolower(int);
-extern "C" int   __cdecl Vsnprintf8(char* buf, unsigned n, const char* fmt, void* args);   // 0x00938400
 extern char gEmptyString[];
 namespace eastl {
 struct allocator_s0084_0250 { unsigned char pad[4]; };

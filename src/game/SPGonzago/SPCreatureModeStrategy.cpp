@@ -405,6 +405,7 @@ namespace G7 { void StageChangeHandler(unsigned int); }  // 0x00ba1c60
 struct cTimeOfDay { void FUN_00bc2f00(float, void*); };  // 0x00bc2f00
 struct CreatureBase { void FUN_00c02c20(int); void func42E0(); unsigned int FUN_00c03190(unsigned __int64, float, int, int, int, int); };
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
+#include "SP/cSPUIEventLog.h"
 extern "C" SP::cSPCreatureAnimal* FUN_00c099e0(int, int*, int, int, int, int);
 extern "C" bool __fastcall FUN_00c0b780(CB*) throw(...);
 extern "C" bool __fastcall FUN_00c0b7a0(CB*) throw(...);
@@ -599,7 +600,7 @@ struct cMinimapLayer {
             buf.mpObject = 0;
             old->Release();
         }
-        ((::SP::cStaticBuffer*)draw->mpBuffer)->Flush();
+        ((::cStaticBuffer*)draw->mpBuffer)->Flush();
         buf.mpObject = draw->mpBuffer;
         draw->mpBuffer = 0;
     }
@@ -1542,7 +1543,6 @@ struct TTutorialRef {
   int mMagic;                                             // +0x08
 };
 namespace SP {
-struct cSPUIEventLog;
 }
 namespace SP {
 struct cGameNounManager_s00d3_8930;
@@ -1557,7 +1557,7 @@ namespace SP {
 struct cSPCreatureBase_s00d3_8930;
 }
 namespace SP {
-cSPUIEventLog* __stdcall EventLog(int a, int b, int c);   // 0x00b3d3e0
+SP::cSPUIEventLog* __stdcall EventLog(int a, int b, int c);   // 0x00b3d3e0
 }
 namespace SP {
 __forceinline cGameNounManager_s00d3_8930* NounManager_s00d3_8930() { return (cGameNounManager_s00d3_8930*)::SP::NounManager(); }  // 0x00b3d300
@@ -1566,9 +1566,6 @@ namespace SP {
 __forceinline cTriggerMgr* GetTriggerMgr() { return (cTriggerMgr*)::SP::TribeRelationshipManager(); }  // 0x00b3d4d0
 }
 namespace SP {
-struct cSPUIEventLog {
-  void RemoveAllEventsOfSameType();                       // 0x00dd7620
-};
 }
 namespace SP {
 struct cGameNounManager_s00d3_8930 {
@@ -3085,9 +3082,6 @@ struct GlobInstC {
   void** mBegin;  // +0xbc
   void** mEnd;    // +0xc0
 };
-struct EventLogC {
-  void PostFeedbackEvent(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5); // 0x00dd8640
-};
 __forceinline EA::IO::IStream* GetStream(SP::cIObjectDatabaseIStream* reader) {
   return reader->GetRecord()->GetStream();
 }
@@ -4514,7 +4508,7 @@ void cPlanetModel_s00b8_c330::UpdateMinimap(int arg0, int arg1, int modeOverride
         static __forceinline bool IsReady(cTerrainSphere_s00b8_c330* sphere) { return sphere && sphere->IsReady(); }
         static __forceinline bool IsValid(const Vector3& pos) { return pos != g_InvalidPosition; }
         static __forceinline Vector3 Subtract(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return Vector3(r); }
-        static __forceinline void FlushDraw(cStaticBufferDraw_s00b8_c330* draw) { ((::SP::cStaticBuffer*)draw->mpBuffer)->Flush(); }
+        static __forceinline void FlushDraw(cStaticBufferDraw_s00b8_c330* draw) { ((::cStaticBuffer*)draw->mpBuffer)->Flush(); }
         static __forceinline void TakeBuffer(StaticBufferRef& buf, cStaticBufferDraw_s00b8_c330* draw)
         {
             buf.mpObject = draw->mpBuffer;
@@ -4756,13 +4750,11 @@ extern "C" unsigned char g_0169e3b8[];
 extern "C" unsigned char g_0169e3bc[];
 struct C_00675e80_s00d2e580 { int FUN_00675e80(unsigned int); };
 struct C_00b1fdb0_s00d2e580 { int FUN_00b1fdb0(); };
-extern "C" int __cdecl FUN_00b3d300(...);
-extern "C" int __cdecl FUN_00b5b800(...);
 // @ 0x00d2e580
 void RefreshViewScale()
 {
     float t1018, t1020, t1022;
-    int t1006 = (int)((C_00b1fdb0_s00d2e580*)FUN_00b3d300())->FUN_00b1fdb0();
+    int t1006 = (int)((C_00b1fdb0_s00d2e580*)SP::NounManager())->FUN_00b1fdb0();
     int il2c_f1 = 0;
     int il2c_f2 = 0;
     int il2c_f3 = 0;
@@ -4803,7 +4795,7 @@ void RefreshViewScale()
     }
     if (((float)((float)(*(float*)g_0169e3b4))) != (float)(*(float*)g_0169e13c) || (t1020 = (float)((float)(*(float*)g_0169e3b8)), !(!(t1020 != (float)(*(float*)g_0169e140)) && (t1022 = (float)((float)(*(float*)g_0169e3bc)), t1022 == (float)(*(float*)g_0169e144))))) {
         if ((unsigned char)((int)((C_00675e80_s00d2e580*)((int)GetController_00675250()))->FUN_00675e80(76627681)) == (unsigned char)0) {
-            if ((int)FUN_00b5b800() != (int)g_01654c10) {
+            if ((int)SP::GetCurrentGameMode() != (int)g_01654c10) {
                 int t1037 = (int)((il2c_vc0_s00d2e580*)((t1006 + 192)))->s11();
                 float t10 = (float)(*(float*)g_0169e3b4) - *(float*)t1037;
                 float t11 = (float)(*(float*)g_0169e3b8) - *(float*)((char*)t1037 + 4);
@@ -6619,12 +6611,11 @@ struct il2c_vc0_s00d3aea0 {
 };
 extern "C" unsigned char g_0169e294[];
 struct C_00b1fdb0_s00d3aea0 { int FUN_00b1fdb0(); };
-extern "C" int __cdecl FUN_00b3d300(...);
 // @ 0x00d3aea0
 void SkipToGame()
 {
     int v_l24[6];
-    (v_l24[0]) = ((int)((C_00b1fdb0_s00d3aea0*)FUN_00b3d300())->FUN_00b1fdb0());
+    (v_l24[0]) = ((int)((C_00b1fdb0_s00d3aea0*)SP::NounManager())->FUN_00b1fdb0());
     (v_l24[1]) = 0;
     (v_l24[2]) = 0;
     int t1011 = (int)(*(int*)g_0169e294);
@@ -8991,7 +8982,6 @@ extern "C" unsigned char g_0167ea38[];
 extern "C" unsigned char g_0169e370[];
 struct C_00989360_s00d40b40 { int FUN_00989360(); };
 struct C_00b21340_s00d40b40 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
 extern "C" int __cdecl FUN_00b3d350(...);
 struct C_00c6acc0_s00d40b40 { int FUN_00c6acc0(); };
 // @ 0x00d40b40
@@ -9000,13 +8990,13 @@ __declspec(noinline) int GetDesiredAvatarHerd(uint8_t includeLoose)
     int t1015;
     float t1059, t1061, t1063, t1065, t1066, t1067, t1068, t1069, t1070;
     int t1076;
-    int t1010 = ((int)((C_00989360_s00d40b40*)FUN_00b3d300())->FUN_00989360());
+    int t1010 = ((int)((C_00989360_s00d40b40*)SP::NounManager())->FUN_00989360());
     int t1011 = (int)FUN_00b3d350();
     if (includeLoose != 0 || (t1015 = (int)((int)(*(int*)g_0169e370)), !(t1015 >= *(int*)((char*)t1010 + 288) && t1015 <= *(int*)((char*)t1010 + 292)))) {
         int t29 = (int)((::SP::cPlanetModel_s00b8_7dc0*)t1011)->GetCellValue((const rw::math::fpu::Vector3Template<float, 0>*)((C_00c6acc0_s00d40b40*)t1010)->FUN_00c6acc0());
         float t27 = (float)(3.402823466e38f);
         int t1045 = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)(int)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-        int t1037 = (int)FUN_00b3d300();
+        int t1037 = (int)SP::NounManager();
         int t1038 = (int)((C_00b21340_s00d40b40*)t1037)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00accc30, (unsigned int)&FUN_00b1e500, 29245838);
         int t1043 = t1038 + 4;
         int t1041 = *(int*)t1043;
@@ -12338,12 +12328,6 @@ namespace SP { __forceinline cApp* App() { return (cApp*)::SP::App(); } }
 class cCameraController { public: __forceinline void SetMinDistance(float f) { ((::SP::cCreatureCamera_s00d2_5ac0*)this)->UpdateCamera(f); } };   // 0x00d25ca0
 cCameraController* GetCameraController(void* window);   // 0x00b60a50
 
-class cEditorLauncher
-{
-public:
-    class cEditorEntry* Find(uint32_t id);   // 0x00b6fa60
-    void Select(uint32_t id);                // 0x00b707a0
-};
 class cEditorEntry
 {
 public:
@@ -12355,7 +12339,7 @@ public:
     virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
     virtual int GetState();                  // +0x60
 };
-__forceinline cEditorLauncher* EditorLauncher() { return (cEditorLauncher*)::GetCreatureMissionManager(); }  // 0x00d37cb0
+__forceinline MissionMgr* EditorLauncher() { return (MissionMgr*)::GetCreatureMissionManager(); }  // 0x00d37cb0
 
 class cSPPaletteItemRollover;
 class cSPDramaManager
@@ -12636,17 +12620,17 @@ bool cCreatureModeStrategy::HandleMessage(uint32_t messageID, void* msg)
         }
         else if (eventID == GameState()->GetEventID("CRG_ClaimNest"))
         {
-            cEditorLauncher* launcher = EditorLauncher();
+            MissionMgr* launcher = EditorLauncher();
             uint32_t editors[2];
             editors[0] = 0x3a5e2b34;
             editors[1] = 0x51bc3d0;
             for (unsigned int i = 0; i < 2; i++)
             {
                 uint32_t id = editors[i];
-                cEditorEntry* entry = ((cEditorLauncher*)::GetCreatureMissionManager())->Find(id);
+                cEditorEntry* entry = (s00d42ea0::cEditorEntry *)(((MissionMgr*)::GetCreatureMissionManager())->GetMissionByID(id));
                 if (entry && entry->GetState() != 5)
                 {
-                    launcher->Select(id);
+                    launcher->HintClear(id);
                     break;
                 }
             }
@@ -13481,7 +13465,7 @@ bool cCreatureTriggerSystem::EvaluateTrigger(cTriggerRec* record, void* source, 
     }
 
     if (trigger->mMessageID)
-        ((EventLogC*)FUN_00b3d3e0())->PostFeedbackEvent(trigger->mMessageID, 0x68dd6929, 0, 0, 1, 0);
+        ((SP::cSPUIEventLog*)FUN_00b3d3e0())->PostFeedbackEvent(trigger->mMessageID, 0x68dd6929, 0, 0, 1, 0);
 
     if (trigger->mUsesLeft > 0 && trigger->mUsesLeft-- == 1)
         trigger->mbDone = true;

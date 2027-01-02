@@ -3286,7 +3286,6 @@ extern "C" unsigned __int64 __rdtsc(void);
 #pragma intrinsic(__rdtsc)
 extern "C" unsigned char g_013cc2b8[];
 extern "C" unsigned char g_016a1890[];
-struct C_00810590_s00e01d00 { void FUN_00810590(unsigned int); };
 // @ 0x00e01d00
 __declspec(noinline) void UIThing::ShowTransition()
 {
@@ -3304,13 +3303,13 @@ __declspec(noinline) void UIThing::ShowTransition()
     int t1014 = *(int*)&m5c;
     int t1015 = *(int*)((char*)t1014 + 8);
     if (t1015 != 0) {
-        ((C_00810590_s00e01d00*)t1015)->FUN_00810590(0);
+        ((cSPUILayout*)t1015)->SetVisibility(0);
     }
     int t1019 = *(int*)((char*)t1014 + 4);
     if (t1019 != 0) {
         if (*(int*)((char*)t1019 + 16) != 0) {
             int t1020 = *(volatile int*)((char*)t1019 + 16);
-            ((C_00810590_s00e01d00*)t1020)->FUN_00810590(0);
+            ((cSPUILayout*)t1020)->SetVisibility(0);
         }
     }
     if (*(int*)((char*)this + 80) == 1) {

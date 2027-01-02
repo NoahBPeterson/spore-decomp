@@ -290,7 +290,6 @@ struct Grid {
 extern const unsigned int g_GridWinIDs[24];          // 0x01400420
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct IWindow;
-struct cSPUILayout_s0065_0630;
 struct IWindowControl {
     virtual void vf0();
     virtual void vf1();
@@ -403,13 +402,6 @@ struct ResourceKey {
     ResourceKey() {}
     ResourceKey(unsigned int instance, unsigned int type, unsigned int group) : mInstanceID(instance), mTypeID(type), mGroupID(group) {}
 };
-struct cSPUILayout_s0065_0630 {
-    char pad[0x14];
-    cSPUILayout_s0065_0630();                                          // 0x00810000
-    virtual void vf0();
-    virtual void AddRef();
-    virtual void Release();
-};
 struct IProperty {
     char pad0[0x10];
     unsigned short flags;       // +0x10 (0x30 = value is behind a pointer)
@@ -481,7 +473,7 @@ struct cSPUIAssetGrid {
     char pad00[0x08];
     ScrollHandler mScrollHandler;                   // +0x08
     char pad0c[0x0c];
-    cSPUILayout_s0065_0630* mLayout;                           // +0x18
+    cSPUILayout* mLayout;                           // +0x18
     AutoRefCount<IWindow> mWinParent;               // +0x1c
     AutoRefCount<IWindow> mWinRoot;                 // +0x20
     AutoRefCount<IWindow> mWinGrid;                 // +0x24
@@ -3905,7 +3897,7 @@ void ReloadCallback(cSPUIAssetGrid* context, void* unused, bool bLoad)
             if (row) {
                 const ResourceKey rowKey(row->mKey);
                 if (rowKey.mInstanceID) {
-                    cSPUILayout_s0065_0630* dlg = new ("Sporepedia", 0, 0, 0, 0) cSPUILayout_s0065_0630();
+                    cSPUILayout* dlg = new ("Sporepedia", 0, 0, 0, 0) cSPUILayout();
                     if (dlg)
                         dlg->AddRef();
                     ResourceKey key(rowKey.mInstanceID, 0x0510a95b, rowKey.mGroupID);

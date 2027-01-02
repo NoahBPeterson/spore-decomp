@@ -35,13 +35,15 @@ namespace nSPCreatureAnim { float __cdecl SmoothBlend(float a, float b, float t)
 __forceinline float Smoothstep(float a, float b, float t) { return nSPCreatureAnim::SmoothBlend(a, b, t); }
 #include "cSPVector3.h"
 #include "cSPQuaternion.h"
+struct V3;
+struct V4;
+V4 * QuatFromVectors(V4 *, V3 const &, V3 const &, V3 const *);
 namespace nSPCreatureAnim { cSPVector3 __cdecl QuatRotate(const cSPQuaternion& q, const cSPVector3& v); }   // 0x0099c1a0
 typedef Vec3* (__cdecl *QuatRotateOut)(Vec3* out, const Quat* q, const Vec3* v);
 __forceinline Vec3* QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v) { return ((QuatRotateOut)&nSPCreatureAnim::QuatRotate)(out, q, v); }
 extern "C" Quat* __cdecl checkerlib_matrix_to_quaternion(Quat* out, const Mat3* m) throw(...);                         // 0x009a4f10
 Mat3 Matrix33_Multiply(const Mat3& a, const Mat3& b);                                           // 0x009e5c30
 namespace checkerlib { static vector_3 SolvePlaneTarget(const vector_3& off, const vector_3& anchor, const vector_3& n, float d); }   // 0x009ed8c0
-extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0
 
 int g_splineMinCount = 3;    // 0x01550a3c
 int g_ikUseRatioScale = 0;   // 0x0166bffc
@@ -4454,7 +4456,7 @@ void __thiscall IKContext::Update(Body* p)
             e1.x = top1->particle_rest.x - p->particle_rest.x;
             e1.y = top1->particle_rest.y - p->particle_rest.y;
             e1.z = top1->particle_rest.z - p->particle_rest.z;
-            QuaternionFromTwoVectors(&qq, &e1, &d1, 0);
+            QuatFromVectors((V4 *)&qq, *(const V3*)&e1, *(const V3*)&d1, 0);
 
             if (top2 != 0) {
                 float len = sqrtf(d1.x * d1.x + (d1.y * d1.y + d1.z * d1.z));

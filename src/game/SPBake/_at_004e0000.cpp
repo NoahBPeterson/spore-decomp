@@ -21,8 +21,8 @@ struct OwnPtrV1 {  // defined in SPGonzago/SPBlobShadow.cpp
     OwnPtrV1* Reset();  // 0x0041d870
 };
 struct IconVec;
-struct VerbOwner;
-void Collect6720(VerbOwner*, IconVec*);  // 0x004e6720
+namespace SP { class cSPEditorModel; }
+void Collect6720(SP::cSPEditorModel*, IconVec*);  // 0x004e6720
 struct RefVec_s004e_7990;
 extern "C" void FillRefVec18(RefVec_s004e_7990*, unsigned int) throw(...);  // 0x004e7990
 struct VerbObject2;
@@ -2409,7 +2409,7 @@ void UpdateEntry6a10(EntryOwner* owner, IconVec* out)
 extern "C" void BuildDispatch6bc0(void* owner, VerbSink* sink) throw(...)
 {
     RefVec vec;
-    Collect6720((VerbOwner*)owner, (IconVec*)&vec);
+    Collect6720((SP::cSPEditorModel*)owner, (IconVec*)&vec);
     sink->Deliver(&vec);
     // Preserve the unused inline-helper frame storage.
     ScratchSlots<6>();

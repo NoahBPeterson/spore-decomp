@@ -24,6 +24,7 @@
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "cSPTransform.h"
+#include "EA/Swarm/cBoundingBox.h"
 extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);    // 0x007d27d0
 extern "C" void* ReadVec3Vec(void* stream, void* vec) throw(...);      // 0x007ed920
 extern "C" void* FUN_00a85b00(void* stream, void* curve) throw(...);
@@ -6225,9 +6226,6 @@ void Trail_FillStrip(TrailData* self, VertexSink* sink)
 
 #include "EA/Swarm/cGlobalParams.h"
 #include "EA/Swarm/cDistributeEffect.h"
-struct S5 {
-    void m95a0(unsigned char* p);               // 0x006e95a0
-};
 extern float g_01565634;                        // 0x01565634 (35 squared)
 namespace EA { namespace Swarm {
 extern "C" float DAT_01565620;                  // 0x01565620 (FLT_MAX)
@@ -6445,7 +6443,7 @@ void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponen
     float maxSize = mRigidTransform.mScale * mMaxParticleSize;
     maxSize *= m198;
     maxSize *= m194;
-    ((::S5&)mBoundingBox).m95a0((unsigned char*)&mRigidTransform);
+    ((::EA::Swarm::cBoundingBox&)mBoundingBox).Transform(*(const EA::Swarm::cTransform*)((unsigned char*)&mRigidTransform));
     if (mSoundIndex >= 0)
         mpAudioSource->GetHandle()->UpdateFirst(mSoundIndex, mBoundingBox, maxSize);
     else if (mSoundIndex2 >= 0)

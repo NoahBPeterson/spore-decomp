@@ -20,6 +20,7 @@
 #include "EA/Audio/Allocator2.h"
 #include "EA/Thread/Thread.h"
 #include <stddef.h>
+#include "rw/audio/core/Voice.h"
 struct PHNode;
 struct PHTable {  // defined in SPAudio/AudioSystem.cpp
     PHNode** EraseNode(PHNode**, PHNode*, PHNode**);  // 0x00a23db0
@@ -31,9 +32,7 @@ struct AudioObject {  // defined in cmn/system.cpp
     void IsCommandComplete(unsigned int, float);  // 0x0112ccf0
 };
 namespace rw { namespace audio { namespace core {
-struct Voice {  // defined in cmn/voice.cpp
-    void Release();  // 0x0112e950
-}; } } }
+ } } }
 
 // ---- items of slice s00a33ee0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace rw {
@@ -57,7 +56,6 @@ struct PlugInConfig_s00a3_3ee0 {
 namespace rw {
 namespace audio {
 namespace core {
-class Voice_s00a3_3ee0 { };                               // 0x0112e950
 }
 }
 }
@@ -88,7 +86,7 @@ extern System* gSystem;                                             // 0x016e61a
 namespace rw {
 namespace audio {
 namespace core {
-Voice_s00a3_3ee0* __cdecl CreateVoice(int flag, int numPlugins, PlugInConfig_s00a3_3ee0* configs, AttributeSet*** outPlugins, System* sys);  // 0x0112e720
+rw::audio::core::Voice* __cdecl CreateVoice(int flag, int numPlugins, PlugInConfig_s00a3_3ee0* configs, AttributeSet*** outPlugins, System* sys);  // 0x0112e720
 }
 }
 }
@@ -236,7 +234,7 @@ extern "C" AudioSystem* __cdecl GetSystemAT() throw(...);         // 0x00a206f0
 namespace EA {
 namespace Audio {
 struct VoiceContainer_s00a2_6e10 {
-    rw::audio::core::Voice_s00a3_3ee0*          mpVoice;                // +0
+    rw::audio::core::Voice*          mpVoice;                // +0
     rw::audio::core::AttributeSet**        mppPlugins;             // +4
     RawVec<rw::audio::core::PlugInConfig_s00a3_3ee0> mChain;            // +8 (begin), +0xc (end), +0x10 (capacity)
     char            pad14[0x184 - 0x14];
@@ -375,9 +373,6 @@ inline CoreSystem* GetCoreSystem() { return (CoreSystem*)::rw::audio::core::gSys
 }
 namespace EA {
 namespace Audio {
-struct Voice
-{
-};
 }
 }
 namespace EA {

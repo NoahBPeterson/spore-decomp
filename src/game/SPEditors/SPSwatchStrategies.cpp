@@ -91,6 +91,9 @@ namespace SP { class cSPEditorSpeciesManager; cSPEditorSpeciesManager* GetSpecie
 #include "SP/Accessor.h"
 #include "Spui/SPUIHelpers.h"
 #include "SP/GonzagoSystems.h"
+#include "EA/LimitStopwatch.h"
+struct DragDropCaptureWin;
+DragDropCaptureWin * GetDragDropCaptureWin();
 class cPropertyList_s00dd_85c0;
 struct WStr;
 float AngleStepToward(float, float, float);
@@ -927,7 +930,6 @@ class cInputManager {
 };
 }
 namespace SP {
-cInputManager* InputManager();  // 0x00804500
 }
 namespace SP {
 class cRenderManager {
@@ -1099,7 +1101,7 @@ class cSPSwatch_s0066_daf0 : public IWinProc_s005f_2780, public EA::RefCountVTem
   virtual bool HandleMessage(uint32_t messageID, void* message);
 
   bool IsCapturedBySelf() {
-    cInputManager* input = InputManager();
+    cInputManager* input = (SP::cInputManager *)GetDragDropCaptureWin();
     if (((cInputManager_s006c_1100*)input)->IsCapturing()) {
       void* self = CastInterface(0xee3f516e);
       if (self == ((cInputManager_s006c_10e0*)input)->GetCaptured())
@@ -4710,7 +4712,7 @@ namespace SP {
 bool cSPSwatch_s0066_daf0::TakeCapture()
 {
   if (mBaseWindow && !IsCapturedBySelf()) {
-    cInputManager* input = InputManager();
+    cInputManager* input = (SP::cInputManager *)GetDragDropCaptureWin();
     void* self = CastInterface(0xee3f516e);
     return input->SetCapture(mBaseWindow, self);
   }
@@ -4732,7 +4734,7 @@ void cSPSwatch_s0066_daf0::EndInteraction()
 namespace SP {
 bool cSPSwatch_s0066_daf0::HasCapture()
 {
-  cInputManager* input = InputManager();
+  cInputManager* input = (SP::cInputManager *)GetDragDropCaptureWin();
   if (((cInputManager_s006c_1100*)input)->IsCapturing() && SwatchInterface(this) == ((cInputManager_s006c_10e0*)input)->GetCaptured())
     return true;
   return false;
@@ -6587,13 +6589,12 @@ struct C_005f0320_s005f68a0 { void FUN_005f0320(unsigned int); };
 extern "C" int __cdecl FUN_0067dcc0(...);
 struct C_006c10e0_s005f68a0 { int FUN_006c10e0(); };
 struct C_00803bd0_s005f68a0 { void FUN_00803bd0(unsigned int); };
-extern "C" int __cdecl FUN_00804500(...);
 // @ 0x005f68a0 ?Shutdown@cSPSwatch_s005f_5f20@SP@@QAEXXZ
 void SP::cSPSwatch_s005f_5f20::Shutdown()
 {
     int t1018;
     int t1004 = (int)this;
-    int t1005 = (int)FUN_00804500();
+    int t1005 = (int)GetDragDropCaptureWin();
     int t1008 = t1005;
     t1005 = t1008;
     int t1010 = (int)((cInputManager_s006c_1100*)t1005)->IsCapturing();
@@ -6609,7 +6610,7 @@ void SP::cSPSwatch_s005f_5f20::Shutdown()
         t1018 = t1008;
         t1008 = (int)((C_006c10e0_s005f68a0*)t1018)->FUN_006c10e0();
         if (t1010 == t1008) {
-            t1010 = (int)FUN_00804500();
+            t1010 = (int)GetDragDropCaptureWin();
             t1018 = t1010;
             ((C_00803bd0_s005f68a0*)t1018)->FUN_00803bd0(t1005);
         }
@@ -8804,7 +8805,6 @@ extern char vtbl_1489738[];
 // ctor helpers for the two members at +0x80 (thiscall, ret 8)
 struct MemberCtor560 { void ctor(int a, int b); };
 
-struct MemberCtor480 { void ctor(int a, int b); };
 
 struct SwatchItemBase { void ctor(); };
 
@@ -8833,7 +8833,7 @@ int* __fastcall FUN_00ecf150(int* param_1)
     *((char*)param_1 + 0x79) = 0;
     *(volatile int*)&param_1[0x1f] = 0;
     ((MemberCtor560*)((char*)param_1 + 0x80))->ctor(4, 0);
-    ((MemberCtor480*)((char*)param_1 + 0x80))->ctor(0, 0);
+    ((EA::LimitStopwatch*)((char*)param_1 + 0x80))->SetTimeLimit(0, 0);
     return param_1;
 }
 

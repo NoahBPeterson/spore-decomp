@@ -223,6 +223,7 @@ using SP::cSpeciesArchetype;
 using SP::cAnimatingCreature;
 using SP::cSPTimer;
 #include "EA/Variant.h"
+#include "SP/cSPUIEventLog.h"
 
 // definitions in other files
 struct CCM { int FUN_00a02ba0(); void* e040(); bool e0c0(int); };                       // 0x00a02ba0
@@ -3059,7 +3060,6 @@ struct il2c_vc8_s00c24760 {
 extern "C" unsigned char g_01572074[];
 extern "C" unsigned char g_0169b41c[];
 struct C_00c95cc0_s00c24760 { void FUN_00c95cc0(unsigned int); };
-struct C_00dd8640_s00c24760 { void FUN_00dd8640(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 // @ 0x00c24760
 void CitizenCall::FUN_00c24760()
 {
@@ -3081,7 +3081,7 @@ void CitizenCall::FUN_00c24760()
         if ((unsigned char)((int)((il2c_vc5_s00c24760*)t1015)->s22()) != (unsigned char)0) {
             *(int*)((char*)(*(int*)g_0169b41c) + 20) = (int)this;
             *(int*)((char*)(*(int*)g_0169b41c) + 12) = ((int)((cTribe*)t1007)->GetAdultPopulation());
-            ((C_00dd8640_s00c24760*)((int)SP::EventLog()))->FUN_00dd8640(298429737, 405591758, (unsigned int)(((il2c_vc6_s00c24760*)((t1007 + 288)))->s11()), 0, 1, 0);
+            ((SP::cSPUIEventLog*)((int)SP::EventLog()))->PostFeedbackEvent(298429737, 405591758, (const float *)((unsigned int)(((il2c_vc6_s00c24760*)((t1007 + 288)))->s11())), 0, 1, 0);
         }
         ((Stimuli*)((*(int*)&mpFieldb4c) + 8))->Add(0, 512, 5.0f, 0);
     }

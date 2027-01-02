@@ -37,14 +37,6 @@ public:
     void OnLayout(int a, int b);                                        // 0x00B267F0
 }; } using ::SP::cAppModeEditorBasePhoto;
 class cPlayModeUI2 { public: void SetEnabled(uint32_t id, bool b); };   // 0x00634EF0
-class cSPPlayMode : public SP::cSPPlayMode {
-public:
-    void WakeupCreature();                                              // 0x0062A760
-    void SetAllBabySitUp();                                             // 0x00629220
-    char pad0[0xc]; cPlayModeUI2* mpUI;                                 // +0xc
-    char pad1[0x1d - 0x10]; uint8_t mB1d, mB1e;                         // +0x1d, +0x1e
-    char pad2[0x28 - 0x1f]; float mF28, mF2c, mF30;                     // +0x28..
-};
 class cSPPlayModeAnimation2 {
 public:
     virtual void v0(); virtual void v1(); virtual void v2();
@@ -58,7 +50,7 @@ public:
     cAppModeEditorBasePhoto* mEditorBaseMode;                                      // +0x4
     cSPPlayModeAnimation2* mAnim;                                       // +0x8
     void* mSubModeParams;                                               // +0xc
-    cSPPlayMode* mPlayMode;                                             // +0x10
+    SP::cSPPlayMode* mPlayMode;                                             // +0x10
 };
 #define KILL_SETI_AT() { cAudioSys* at = GetSystemAT(); RecordEvent2(0xa03e74b2, at ? at->GetState() : 0); }
 class cSPPlayModeSubModeDance : public cSPPlayModeSubModeBase {

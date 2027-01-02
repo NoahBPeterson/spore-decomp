@@ -15,6 +15,7 @@ extern "C" char g_13f2150[];
 
 #include <string.h>
 #include "SP/EditorBaseHelpers.h"
+namespace EA { namespace Text { unsigned int GetCharacterSize(int); }}
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 struct RBNode;
@@ -65,7 +66,6 @@ namespace Thread {
 
 extern "C" void* __cdecl operator_new_ea(unsigned, const char*, int, int, const char*, int);
 extern "C" int EA_Text_ConvertBinaryDataToASCIIArray(void*, unsigned, void*);
-extern "C" int EA_Text_GetCharacterSize(int);
 extern "C" void EA_Text_ConvertEncoding(void*, int, int, void*, int*, int);
 extern "C" int Vsscanf16(void*, void*, void*);
 extern "C" int EA_Text_ConvertEncoding8(void*, int, int, void*);
@@ -637,7 +637,7 @@ bool IniFileImpl::ConvertAndWriteStream(void* a, int n)
     char* data = buf.mpData;
     int bytes = n * 2;
     if (mEncoding != 0x10) {
-        const int charSize = EA_Text_GetCharacterSize(mEncoding);
+        const int charSize = EA::Text::GetCharacterSize(mEncoding);
         if (buf.mCapacity < static_cast<unsigned>(charSize * n)) {
             buf.Resize(charSize * n);
             data = buf.mpData;
@@ -775,7 +775,6 @@ struct il2c_vc1_s00933980 {
 };
 extern "C" unsigned char g_01667bac[];
 extern "C" unsigned char g_01667bad[];
-extern "C" int __cdecl FUN_0093c920(...);
 extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00933980
 bool IniFileImpl::GetFileLine(WideStr* out)
@@ -788,7 +787,7 @@ bool IniFileImpl::GetFileLine(WideStr* out)
         *(unsigned short*)t1002 = (unsigned short)(0);
         *(int*)((char*)out + 4) = *(int*)(char*)out;
     }
-    if (((int)FUN_0093c920(mEncoding)) == 2) {
+    if (((int)EA::Text::GetCharacterSize(mEncoding)) == 2) {
         t1013 = (int)this;
         return (bool)((unsigned char)(((bool)((il2c_vc0_s00933980*)t1013)->s22((int)out))));
     }

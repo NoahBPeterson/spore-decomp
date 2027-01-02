@@ -10,6 +10,7 @@
 #include <intrin.h>
 #include <new>
 #include <string.h>
+namespace EA { namespace StdC { __int64 StrtoI64(char const *, char * *, int); }}
 extern wchar_t gEmptyString16[];
 extern "C" char vtbl_cEditorResource[];
 extern "C" char g_13f2150[];                     // 0x013f2150 "EASTL"
@@ -78,7 +79,6 @@ extern "C" void __cdecl Mutex_ctor(EA::Thread::Mutex* m, const void* params, boo
 typedef void (__thiscall *ClientHelperThis)(void*);
 
 extern "C" const char* __cdecl HeaderFieldToFieldString(int field) throw(...);
-__int64 __cdecl ParseInt64(const char* s, int, int);
 
 void* __cdecl operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 
@@ -1269,7 +1269,7 @@ __int64 HTTPClientImpl::ReadChunkedResponseData(RetailWorkerThreadInfo* wti)
             break;
         }
         mpReadBuffer[i] = 0;
-        const __int64 chunk = ParseInt64(mpReadBuffer, 0, 16);
+        const __int64 chunk = EA::StdC::StrtoI64(mpReadBuffer, 0, 16);
         if (length == static_cast<int>(mnReadBufferSize)) {   // the line is longer than the buffer: skip its rest
             __int64 rest = length;
             while (rest == static_cast<int>(mnReadBufferSize) && mpReadBuffer[mnReadBufferSize - 1] != '\n') {
@@ -1335,7 +1335,7 @@ bool HTTPClientImpl::ReadResponseBody(RetailWorkerThreadInfo* wti)
     HeaderVector& headers = response->mResponseHeaders;
     const char* value;
     if (headers.FindHeaderByField(0x26, &value, 0)) {   // Content-Length
-        const unsigned __int64 parsed = ParseInt64(value, 0, 10);
+        const unsigned __int64 parsed = EA::StdC::StrtoI64(value, 0, 10);
         length.part.high = static_cast<unsigned>(parsed >> 32);
         length.part.low = static_cast<unsigned>(parsed);
         if (0 == length.value)

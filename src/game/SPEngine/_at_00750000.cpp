@@ -16,6 +16,10 @@ using SP::cJob;
 #include "SP/MeshDataFunctions.h"
 #include "rw/graphics/EmbeddedState.h"
 #include <string.h>
+#include "EA/IO/FileStream.h"
+struct OutMesh_s391f0;
+struct PartList_s391f0;
+void MeshBuildSort(PartList_s391f0 *, OutMesh_s391f0 *);
 extern "C" char vtbl_cILayer[];
 extern "C" char kRefCountBaseVtbl[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
@@ -749,7 +753,6 @@ struct AutoRefC {
         }
     }
 };
-extern "C" void  __cdecl FUN_007391f0(void* vec, void* p);        // push into vector
 extern "C" void  __cdecl FUN_007361e0(void* p);                     // front hook A
 extern "C" void  __cdecl FUN_00734970(void* p);                     // front hook B
 class cMeshGroupObj { public: cMeshGroupObj(); };                   // 0x0040d160, 0x58 bytes
@@ -793,7 +796,7 @@ bool C0755::EnsureFront(void* arg) {
     {
         Mesh_00756b50* const mesh = (Mesh_00756b50*)::new ("Graphics", 0, 0, 0, 0) MeshData;
         MeshRef_007571a0 hold(mesh);
-        FUN_007391f0(v, mesh);
+        MeshBuildSort((PartList_s391f0 *)v, (OutMesh_s391f0 *)mesh);
         ((RefVector*)v)->resize(1);
         RefPtr* const front = (RefPtr*)v->mBegin;
         front->AssignRefPtr((const RefPtr*)&hold);
@@ -941,31 +944,6 @@ void operator delete[](void*);  // 0x00f47380
 
 // Game's FileStream with virtual Open (0x4c) / Close (0x18); standalone stand-in so
 // the canonical EA::IO::FileStream header class is not redefined here.
-class FileStream_s75d4b0 {
-public:
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual bool Close();                                       // 0x18
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual void v30();
-    virtual void v34();
-    virtual void v38();
-    virtual void v3c();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual bool Open(int access, int disposition, int share, int flags);   // 0x4c
-    unsigned int raw[(0x22c - 4) / 4];
-    FileStream_s75d4b0(const char* path);   // 0x00931da0
-};
 
 // Stream: the PNG writer object (0x18 bytes) driven through a FileStream.
 struct Stream;
@@ -1010,7 +988,7 @@ struct PngSprite {
 bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 {
     if (sprite) {
-        FileStream_s75d4b0* fs = new (g_140dc54, 0, 0, 0, 0) FileStream_s75d4b0(path);
+        EA::IO::FileStream* fs = new (g_140dc54, 0, 0, 0, 0) EA::IO::FileStream(path);
 
         Stream st;
         PngInfo info;
@@ -1040,7 +1018,7 @@ bool BuildSceneCache(const char* path, PngSprite* sprite, bool paletted)
 bool DoManagerUpdateImpl(const char* path, PngSprite* sprite, int width, int height, unsigned char* pixels, bool paletted)
 {
     if (sprite && pixels) {
-        FileStream_s75d4b0* fs = new (g_140dc54, 0, 0, 0, 0) FileStream_s75d4b0(path);
+        EA::IO::FileStream* fs = new (g_140dc54, 0, 0, 0, 0) EA::IO::FileStream(path);
 
         Stream st;
         PngInfo info;

@@ -18,6 +18,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "SP/EditorBaseHelpers.h"
+#include "EA/IO/StreamAdapter.h"
 struct WStr6;
 bool EnsureTrailingBackslash(WStr6 *);
 namespace eastl { struct rbtree_node_base; }
@@ -123,7 +124,6 @@ private:
     unsigned int mState[0x34 / 4];
 };
 
-unsigned ReadLine(BufferedFileStream* pBuf, char* pLine, unsigned int nSize);            // 0x0093a8b0
 
 }  // namespace IO
 
@@ -1429,7 +1429,7 @@ bool DatabaseDirectoryFiles::ReadExtensionToTypeMapFile()
                     char line[0x100];
                     unsigned int nLen;
 
-                    while ((nLen = EA::IO::ReadLine(&buffer, line, 0x100)) < 0xfffffffe)
+                    while ((nLen = EA::IO::ReadLine((EA::IO::IStream *)&buffer, line, 0x100)) < 0xfffffffe)
                     {
                         if (nLen >= 12 && line[0] == '0' && (line[1] == 'x' || line[1] == 'X'))
                         {

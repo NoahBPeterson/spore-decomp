@@ -45,6 +45,8 @@
 #include "EA/CommandLine.h"
 #include "SPGonzago/StandInCallees.h"
 #include "Spui/cSPUILayerManager.h"
+void AddWordBreakDictionaryWord(wchar_t const *);
+namespace SP { wchar_t const * GetExecutableDir(); }
 extern wchar_t gEmptyString16[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" void* const kRefCountBaseVtbl[];
@@ -516,7 +518,6 @@ TextStyleManager* __cdecl GetStyleManager(int create);                      // 0
 // Helpers used only by non-manifest/partial functions below
 extern "C" void* __cdecl EffectsRenderer();                                         // 0x0067de00
 void* __cdecl SP_CursorManager();                                           // 0x0067dd50
-const wchar_t* __cdecl SP_GetPluginsDir();                                  // 0x00688cd0
 
 struct DisplayInfo {
     int mWidth;                                                             // +0x00
@@ -1522,7 +1523,6 @@ struct TMgr_s81b {
     virtual void m4(); virtual void m5(); virtual void m6();
     virtual int Get(TKey_s81b*, TRes_s81b** out, int, int, int, int); // 0x1c
 };
-void __cdecl FUN_00889d90(void*);                           // 0x00889d90
 extern char kStr_dnt[];                                     // 0x014186a4
 struct cSPUITooltipManager { static __declspec(noinline) void Init(); };
 
@@ -1549,7 +1549,7 @@ void cSPUITooltipManager::Init()
             TIter_s81b it;
             it.Ctor();
             void* k; void* v;
-            while (o->Next(&it, &k, &v)) FUN_00889d90(k);
+            while (o->Next(&it, &k, &v)) AddWordBreakDictionaryWord((const wchar_t *)k);
         }
         TRes_s81b* t = res;
         if (t) t->Release();
@@ -2109,11 +2109,11 @@ struct ReadmeWString {
 bool SPUIMainWin::SaveReadme(int mode)
 {
     if (mode == 0) {
-        ReadmeWString path(SP_GetPluginsDir());
+        ReadmeWString path(SP::GetExecutableDir());
         path.append(L"README.txt");
         wchar_t* p = path.mpBegin;
         if (!EA::Process::OpenFile(p)) {
-            path.assign(SP_GetPluginsDir());
+            path.assign(SP::GetExecutableDir());
             path.append(L"../../../Spore/SporeApp/README.txt");
             p = path.mpBegin;
             EA::Process::OpenFile(p);

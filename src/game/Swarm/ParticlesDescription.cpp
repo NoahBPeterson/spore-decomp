@@ -27,6 +27,7 @@ void* operator new(unsigned int size, const char* pName, int flags, unsigned deb
 
 #include "sse_helpers.h"
 #include "types.h"
+#include "EA/Swarm/cDistributeEffect.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct SwarmElem { SwarmElem(const SwarmElem&); };                        // 0x00a87280
 namespace EA { namespace ArgScript { class cArguments; }}
@@ -1344,7 +1345,6 @@ using eastl::StoredList_00a66170;
 
 struct RefVecObj   { void FUN_004b5440(); void destroy() { FUN_004b5440(); } void erase(void* a, void* b); };
 
-struct SpVec    { void destroy(); void clear(int a, int b); };
 
 
 // @ 0x00aa04a0
@@ -1372,7 +1372,7 @@ void GObj::dtor()
     p = at<void*>(this, 0x1d4);
     if (p != 0 && at<int>(p, -4) != 0)
         operator delete[](p);
-    ((SpVec*)op(this, 0x1bc))->destroy();
+    ((EA::Swarm::cSurfaceRecVector*)op(this, 0x1bc))->Destroy();
     p = at<void*>(this, 0x19c);
     if (p != 0)
         ((VFn)((void**)*(void**)p)[4 / 4])(p);

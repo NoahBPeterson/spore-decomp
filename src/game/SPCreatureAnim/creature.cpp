@@ -5941,7 +5941,6 @@ extern "C" unsigned char g_015509e4[];
 extern "C" unsigned char g_015509e8[];
 struct C_0097e850_s009ba040 { int FUN_0097e850(); };
 struct C_009b95d0_s009ba040 { void FUN_009b95d0(unsigned int, unsigned int, float, float); };
-struct C_009b9ac0_s009ba040 { void FUN_009b9ac0(unsigned int, unsigned int, float); };
 // @ 0x009ba040
 void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unused, float dt, float scale)
 {
@@ -5970,7 +5969,7 @@ void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unuse
                                         ((C_009b95d0_s009ba040*)t1053)->FUN_009b95d0(t1049, t1025, (float)((float)scale), (float)((float)1));
                                     }
                                     if ((int)(*(int*)g_015509e8) != 0) {
-                                        ((C_009b9ac0_s009ba040*)t1003)->FUN_009b9ac0(t1049, t1025, (float)((float)scale));
+                                        ((nSPCreatureAnim::creature_instance_data*)t1003)->UpdateRootRotation((nSPCreatureAnim::dynamics_root *)t1049, (nSPCreatureAnim::dynamics_phasegroup *)t1025, (float)((float)scale));
                                     }
                                 }
                             }

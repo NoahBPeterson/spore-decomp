@@ -373,7 +373,6 @@ typedef void* (__thiscall* FnP1)(void*, u32);
 typedef void* (__thiscall* FnP0)(void*);
 typedef void  (__thiscall* Fn3S)(void*, u32, const char*);
 __forceinline void* GameTimeManager_s00d0_84d0() { return SP::GameTimeManager(); } // 0x00b3d380
-extern "C" void* __cdecl FUN_0067cac0_s00d0_84d0();                             // 0x0067cac0
 __forceinline u32 SP_GetPlayerEmpireID() { return SP::GetPlayerEmpireID(); }   // 0x01021090
 extern "C" float __cdecl FUN_00bce400(u32);                          // 0x00bce400
 struct CameraCtl {
@@ -1071,7 +1070,6 @@ void* __cdecl FUN_00d07420(u32 a);        // 0xd07420
 void* __cdecl FUN_00d07720(u32 a);        // 0xd07720
 void* __cdecl FUN_00d07a40(cCommunityEditor_s00d0_a160* self); // 0xd07a40
 s32   __cdecl FUN_00c9e7c0_();            // fallback (same idea)
-int GetPropertyInt(unsigned int instanceID, unsigned int groupID, unsigned int propertyID, int def); // 0x00bda3b0 (SPCity.cpp)
 s32   __cdecl FUN_00c9cfd0();             // 0xc9cfd0
 u8    __cdecl FUN_00d09710(IWindow* p);   // 0xd09710
 u8    __cdecl FUN_00d096b0(IWindow* p);   // 0xd096b0
@@ -1334,6 +1332,11 @@ class cEditorBehaviorMessage3 : public cMessageHeader, public cBehaviorMessage_s
 extern const char kEastlAllocatorHeader[];
 #pragma warning(disable : 4100)
 #include <new>
+#include "SP/GonzagoSystems.h"
+int GetPropertyInt(unsigned int, unsigned int, unsigned int, int);
+namespace SP { void * GetActivePlanet(); }
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 inline void* operator new(size_t, void* pWhere, int) { return pWhere; }
 namespace SP {
 class IRefCounted_s00d0_c010 {
@@ -2085,7 +2088,6 @@ extern "C" bool GetPropertyAsText(const cPropertyList* props, uint32_t id, cStri
 namespace SP {
 }
 namespace SP {
-int   GetPropertyInt(uint32_t group, int, uint32_t prop, int def);         // 0x00bda3b0
 }
 namespace SP {
 __forceinline uint32_t ColorRGBToU32(const void* rgb) { return ::ColorRGBToU32((const float*)rgb); } // 0x00458a40
@@ -3228,10 +3230,6 @@ public:
 };
 }
 namespace SP {
-class cUIHints_s00d1_30d0 {
-public:
-    void SetEnabled(int arg, int enabled);             // 0x0067c420
-};
 }
 namespace SP {
 class cRotationRing_s00d1_30d0 {
@@ -3316,7 +3314,7 @@ namespace SP {
 cUIHintManager* UIHintManager();                  // 0x0067caf0
 }
 namespace SP {
-cUIHints_s00d1_30d0* UIHints();                              // 0x0067cac0
+cUIHints* UIHints();                              // 0x0067cac0
 }
 namespace SP {
 __forceinline cAudioState* GetAudioState_s00d1_30d0() { return (cAudioState*)::GetRecorderState(); } // 0x00435e90
@@ -3821,15 +3819,10 @@ struct VecStub {
   void* c;
   void Erase(void* first, void* last);   // 0x00e25bd0 (vector<AutoRefCount<..>>::erase, ret 8)
 };
-Any* NounManager_s00d0_fcc0();                                     // 0x00b3d300
 Any* GetActivePlanet_s00d0_fcc0();                                 // 0x01021260
 void __cdecl FUN_00d49450();                            // 0x00d49450
-Any* FUN_00b3d230_s00d0_fcc0();                                    // 0x00b3d230
-Any* FUN_00b3d400_s00d0_fcc0();                                    // 0x00b3d400
 // 0x00cd40b0: SP::TribeModeStrategy
 Any* GameTimeManager_s00d0_fcc0();                                 // 0x00b3d380
-Any* GameInputManager_s00d0_fcc0();                                // 0x00b3d250
-Cam* FUN_00b3d280_s00d0_fcc0();                                    // 0x00b3d280
 extern Any* g_PropList;                                 // 0x015fd918
 struct cGameData;
 struct Slot {                     // SP::cActionCircle::tSlot (0x18 bytes)
@@ -4635,11 +4628,10 @@ struct PlanetRecord;
 int __stdcall FUN_00bbce40(PlanetRecord* pRecord);
 class TerraformingManager { public: int unlocked_count(int param); };
 namespace SP {
-extern "C" int __cdecl FUN_01021260(...);
 // @ 0x00d07470
 void __fastcall FUN_00d07470(void* this_, int unused)
 {
-    int t1005 = (int)FUN_01021260();
+    int t1005 = (int)SP::GetActivePlanet();
     int t1009 = 0;
     int t1051 = t1009;
     int t1011 = (int)((cPlanet_s00c7_1000*)t1005)->GetItems();
@@ -5302,7 +5294,7 @@ void FUN_00d08f60()
     gt->DecPauseGate(0x4bf38a7);
     void* hud = FUN_0067caf0();
     if (((HudObj*)hud)->IsSet()) {
-        ((cUIHints*)FUN_0067cac0_s00d0_84d0())->SetEnabled(1, 1);
+        ((cUIHints*)SP::HintManager())->SetEnabled(1, 1);
     }
 }
 
@@ -6151,7 +6143,7 @@ s32 cCommunityEditor_s00d0_a160::GetObjectCost(IWindow* pObj, u8 bRefund, u32 ty
         cost = SseMaxZero(cost);
       }
     } else if (ornament) {
-      cost = (float)::GetPropertyInt(SPIDFromName("CommunityEditor"), 0, SPIDFromName("CivicObjectCost"), 10);
+      cost = (float)GetPropertyInt(SPIDFromName("CommunityEditor"), 0, SPIDFromName("CivicObjectCost"), 10);
     } else if (vehicle) {
       cost = (float)((Editor8FA0*)this)->GetVehicleCost(typeKey);
     }
@@ -7035,7 +7027,6 @@ struct il2c_vc0_s00d0cc00 {
     virtual void s0(); virtual void s1(); virtual void s2();
     virtual int s3(int);
 };
-extern "C" int __cdecl FUN_00b3d300(...);
 struct C_00bd9bf0_s00d0cc00 { int FUN_00bd9bf0(); };
 struct C_00d0c820_s00d0cc00 { void FUN_00d0c820(unsigned int, unsigned int, unsigned int); };
 struct C_00f67d90_s00d0cc00 { int FUN_00f67d90(); };
@@ -7054,7 +7045,7 @@ void __thiscall cCommunityEditor_s00d0_c010::OnAssetBrowserSelection(const tVec3
                         ((cCommunityEditor_s00d0_91c0*)t1017)->SetKeyForModelType((unsigned int)mModelType, (ResourceKey const *)pPos);
                     }
                     if ((int)mModelType == (-1712771323)) {
-                        int t1032 = (int)((C_00f67d90_s00d0cc00*)FUN_00b3d300())->FUN_00f67d90();
+                        int t1032 = (int)((C_00f67d90_s00d0cc00*)SP::NounManager())->FUN_00f67d90();
                         *(int*)((char*)t1032 + 4432) = (int)(((int)(*(int*)(char*)pPos)));
                         *(int*)((char*)t1032 + 4436) = (int)(((int)(*(int*)((char*)pPos + 4))));
                         *(int*)((char*)t1032 + 4440) = (int)(((int)(*(int*)((char*)pPos + 8))));
@@ -7910,17 +7901,17 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
             if (city) {
                 int specialty = city->GetVehicleSpecialty();
                 if (SP::GetCurrentGameMode() == SP::kGameModeSpace_s00d0_e170) {
-                    paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDColony"), 0x44);
+                    paletteKey.instanceID = GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDColony"), 0x44);
                 } else {
                     switch (specialty) {
                     case 0:
-                        paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityMilitary"), 0x41);
+                        paletteKey.instanceID = GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityMilitary"), 0x41);
                         break;
                     case 1:
-                        paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityCultural"), 0x42);
+                        paletteKey.instanceID = GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityCultural"), 0x42);
                         break;
                     case 2:
-                        paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityEconomic"), 0x43);
+                        paletteKey.instanceID = GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDCityEconomic"), 0x43);
                         break;
                     }
                 }
@@ -7928,9 +7919,9 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
                 if (mPaletteInstance != 0)
                     paletteKey.instanceID = mPaletteInstance;
                 else if (tribe->IsHerbivore())
-                    paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDTribeHerbivore"), 0x41);
+                    paletteKey.instanceID = GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDTribeHerbivore"), 0x41);
                 else
-                    paletteKey.instanceID = SP::GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDTribeCarnivore"), 0x41);
+                    paletteKey.instanceID = GetPropertyInt(id("CommunityEditor"), 0, id("PaletteIDTribeCarnivore"), 0x41);
             }
 
             mPaletteData = new ("Editor", 0, 0, 0, 0) SP::cSPPalette_s00d0_e170();
@@ -7974,11 +7965,11 @@ void SP::cCommunityEditor_s00d0_e170::Activate(SP::cCommunity_s00d0_e170* commun
                     } else {
                         sp_vector_s00d0_e170<uint32_t> buildings;
                         int population = city->GetCreatureCount();
-                        if (population < SP::GetPropertyInt(id("CommunityEditor"), 0, id("RequiredPopulationForFactory"), 30))
+                        if (population < GetPropertyInt(id("CommunityEditor"), 0, id("RequiredPopulationForFactory"), 30))
                             buildings.push_back(0x51fbb249);
-                        if (population < SP::GetPropertyInt(id("CommunityEditor"), 0, id("RequiredPopulationForTurret"), 40))
+                        if (population < GetPropertyInt(id("CommunityEditor"), 0, id("RequiredPopulationForTurret"), 40))
                             buildings.push_back(0x9f6db313);
-                        if (population < SP::GetPropertyInt(id("CommunityEditor"), 0, id("RequiredPopulationForEntertainment"), 50))
+                        if (population < GetPropertyInt(id("CommunityEditor"), 0, id("RequiredPopulationForEntertainment"), 50))
                             buildings.push_back(0x36f60725);
                         UnlockItemsLocal::Run(mCollectableItems, 0xdcc387f5, buildings);
 
@@ -8319,8 +8310,8 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
   int i;
   if (community != 0) {
   if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-    if (NounManager_s00d0_fcc0() != 0) {
-      Any* civ = NounManager_s00d0_fcc0()->GetPlayerCivilization();
+    if (SP::NounManager() != 0) {
+      Any* civ = (Any *)(SP::NounManager()->GetPlayerCivilization());
       if (civ != 0 && GetActivePlanet_s00d0_fcc0() != 0) {
         Any* x = GetActivePlanet_s00d0_fcc0()->C71040(VCALL0(int, civ, 0x4c));
         if (x != 0)
@@ -8345,7 +8336,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     EA::Messaging::RemoveHandler((EA::Messaging::Server*)srv, (EA::Messaging::IHandler*)ahHandler, (const unsigned int*)ahIds, (unsigned int)ahCount, ahPrio);
   }
   if (lastShop != 0) {
-    Any* o = FUN_00b3d230_s00d0_fcc0();
+    Any* o = (Any *)SP::GonzagoSystem();
     VCALL1(void, int, o, 0x40, lastShop);
   }
   FUN_0067cac0()->UpdateHints(0, 1);
@@ -8389,8 +8380,8 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
           cityModel->Ff1510(&description);
         }
       }
-      if (reasonArg == 0 && FUN_00b3d400_s00d0_fcc0() != 0)
-        ((SP::cUIMissionCardPanel*)FUN_00b3d400_s00d0_fcc0())->SetCardsVisibility(true);
+      if (reasonArg == 0 && SP::Timeline() != 0)
+        ((SP::cUIMissionCardPanel*)SP::Timeline())->SetCardsVisibility(true);
     }
   }
   if (community != 0) {
@@ -8410,7 +8401,7 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
       g_PropList->SetBoolProperty(0x387d0a8, 1);
       GameTimeManager_s00d0_fcc0()->DecPauseGate(0x4bf38a6);
     }
-    Cam* cam = FUN_00b3d280_s00d0_fcc0();
+    Cam* cam = (Cam *)SP::ActiveGameCamera();
     if (cam != 0) {
       if (camArg != 0)
         cam->F11870(camArg);
@@ -8452,14 +8443,14 @@ void CE_s00d0_fcc0::Deactivate(int reasonArg, bool flag)
     Any* ms = ((Any*)SP::MessageServer());
     ((void(__thiscall*)(void*, unsigned, void*, int))VT(ms, 0x14))(ms, 0x3e9a625, this, 0);
     if (flag) {
-      Any* gi = GameInputManager_s00d0_fcc0();
+      Any* gi = (Any *)SP::GameInputManager();
       ((void(__thiscall*)(void*, int, int))VT(gi, 0x64))(gi, 0x3e86, 1);
     }
   }
   unsigned noun = nounId;
   fieldC4 = 0;
   if (noun != 0) {
-    NounManager_s00d0_fcc0()->RemoveNoun(noun);
+    SP::NounManager()->RemoveNoun((SP::cGameData *)noun);
     nounId = 0;
   }
   vA.Erase(vA.b, vA.e);

@@ -886,7 +886,6 @@ void SP::cViewer::SetViewWindow(float a, float b)
     UpdateTransformsInternal();
 }
 
-struct C_007c4940_s007c4b50 { int FUN_007c4940(); };
 // @ 0x007c4b50
 void SP::cViewer::SetAspectRatio(float a)
 {
@@ -899,7 +898,7 @@ void SP::cViewer::SetAspectRatio(float a)
     *(float*)((char*)t1001 + 96) = (float)t1002;
     *(float*)((char*)t1001 + 100) = (float)(t1003 / t1005);
     *(float*)((char*)t1001 + 104) = (float)(t1003 / t1002);
-    ((C_007c4940_s007c4b50*)this)->FUN_007c4940();
+    ((SP::cViewer*)this)->UpdateTransformsInternal();
 }
 
 // @ 0x007c4ba0
@@ -1157,7 +1156,6 @@ __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZB
     return true;
 }
 
-struct C_007c4940_s007c5240 { void FUN_007c4940(); };
 // @ 0x007c5240
 __declspec(noinline) void SP::cViewer::CopyFromViewer(cViewer* src)
 {
@@ -1196,7 +1194,7 @@ __declspec(noinline) void SP::cViewer::CopyFromViewer(cViewer* src)
         *(float*)((char*)t1016 + 100) = (float)t1030;
         *(float*)((char*)t1016 + 104) = (float)t1023;
         t1008 = (int)this;
-        ((C_007c4940_s007c5240*)t1008)->FUN_007c4940();
+        ((SP::cViewer*)t1008)->UpdateTransformsInternal();
     }
 }
 
@@ -1290,7 +1288,6 @@ __declspec(noinline) void SP::cViewer::SetViewport(unsigned short x, unsigned sh
 }
 
 extern "C" unsigned char g_0153c7a8[];
-struct C_007c4940_s007c5350 { int FUN_007c4940(); };
 // @ 0x007c5350
 __declspec(noinline) void SP::cViewer::SetViewAngle(float a)
 {
@@ -1314,7 +1311,7 @@ __declspec(noinline) void SP::cViewer::SetViewAngle(float a)
     *(float*)((char*)t1001 + 96) = (float)t1;
     *(float*)((char*)t1001 + 100) = (float)t1010;
     *(float*)((char*)t1001 + 104) = (float)t1005;
-    ((C_007c4940_s007c5350*)this)->FUN_007c4940();
+    ((SP::cViewer*)this)->UpdateTransformsInternal();
 }
 
 // @ 0x007c53d0

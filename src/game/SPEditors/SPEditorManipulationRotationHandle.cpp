@@ -496,11 +496,6 @@ template <class T>
 inline T* object_cast(cSPEditorHandle_s005b_5a30* p, uint32_t id) { return p ? (T*)p->Cast(id) : 0; }
 }
 namespace SP {
-class cSPEditorModel_s005b_5a30 {
-public:
-    float GetZoomScale();                       // 0x004adaa0
-    bool  IsSymmetryEnabled();                  // 0x004adc40
-};
 }
 namespace SP {
 class cViewer_s005b_5a30 {
@@ -528,7 +523,7 @@ namespace SP {
 } namespace mig_0044e980 { struct TransformSource { void SetSymmetrySign(int sign); }; } using namespace ::SP; class TransformSource {
 public:
     char pad00[0x28];
-    cSPEditorModel_s005b_5a30* mEditorModel;               // +0x28
+    SP::cSPEditorModel* mEditorModel;               // +0x28
     char pad2c[0x48 - 0x2c];
     Vector3 mPosition;                          // +0x48
     Vector3 mHistoryPosition;                   // +0x54
@@ -854,17 +849,13 @@ public:
     virtual void v2();   // +0x08
 };
 class cCamObj { public: char pad[0xc]; Vec3_s00b82470 pos; };
-class cBlockInfo {
-public:
-    bool F4adc40();            // 0x004adc40 (thiscall)
-};
 } namespace SP { using namespace ::mig5a9d40; class cBlock {
 public:
     virtual void v0();
     virtual void AddRef();     // +4
     virtual void Release();    // +8
     char pad[0x28 - 4];
-    cBlockInfo* mInfo;         // +0x28
+    SP::cSPEditorModel* mInfo;         // +0x28
     char pad2[0x48 - 0x2c];
     Vec3_s00b82470 pos;        // +0x48
     char pad3[0x78 - 0x54];
@@ -1001,7 +992,7 @@ bool mig5a9d40::cManipDrag::OnMouse(float x, float y, int)
     MathVec v;
     SP::cViewer* viewer = ((cAppStub* (*)())&SP::App)()->GetViewer();
     viewer->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
-    if (mBlock->mInfo->F4adc40() && mBlock->F_43bc40(1.0f) && ((m00435d40::Entity*)mBlock)->HasAnyBlockFlag()) {
+    if (mBlock->mInfo->UsingSymmetry() && mBlock->F_43bc40(1.0f) && ((m00435d40::Entity*)mBlock)->HasAnyBlockFlag()) {
         cBlock* block = mBlock;
         Plane_s005b_5470 plane((const Vector3C&)g_planeNormal, (const Vector3C&)block->pos);
         float t;
@@ -1301,7 +1292,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
                 Vector3 hit = origin + dir * t - mCameraPlanePoint;
                 Vector3 side = Normalize(Cross(dir, mPlaneNormal));
                 float along = Dot(side, hit);
-                float invZoom = 1.0f / mBlock->mEditorModel->GetZoomScale();
+                float invZoom = 1.0f / mBlock->mEditorModel->GetBounds();
                 mTargetRoll = WrapAngleToPi(mHistoryAppliedRoll + (5.0f * invZoom) * along) * 57.29578f;
             }
         } else {
@@ -1385,7 +1376,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         origin += mMouseOffset;
 
         Vector3 delta;
-        if (mBlock->IsPinned() == 0 && mBlock->mEditorModel->IsSymmetryEnabled()) {
+        if (mBlock->IsPinned() == 0 && mBlock->mEditorModel->UsingSymmetry()) {
             Vector3 handlePos = mBlock->mRotationBallHandle->GetPosition();
             Vector3 center(handlePos.x, mBlock->mPosition.y, mBlock->mPosition.z);
             int symAxis;
@@ -1463,7 +1454,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         int sign = ((SP::cSPEditorBlock*)mBlock)->CalculateSymmetrySign();
         bool symmetryOk;
         if (mBlock->mEditorModel)
-            symmetryOk = mBlock->mEditorModel->IsSymmetryEnabled();
+            symmetryOk = mBlock->mEditorModel->UsingSymmetry();
         else
             symmetryOk = true;
         mBlock->SetSymmetrySign(sign);

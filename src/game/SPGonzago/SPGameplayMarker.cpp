@@ -28,6 +28,7 @@
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
 #include "EA/Variant.h"
+#include "SP/EditorBaseHelpers.h"
 void* Info_AddOffset(SP::cDataSerializerGeneric*);
 extern "C" void FUN_00ac8750();
 void NoOp(void);
@@ -265,8 +266,6 @@ Attribute_s01339640 g_1573ad8[9];   // 0x01573ad8
 
 
 void __cdecl FUN_00693090_3();
-void __cdecl FUN_00572840_1();
-void __cdecl FUN_00572840_2();
 void __cdecl FUN_00b1fbf0_v6();
 void __cdecl FUN_00b1fbf0_v7();
 void __cdecl FUN_00b1fbf0_v8();
@@ -497,7 +496,7 @@ void FUN_01339640()
     { Attribute_s01339640 a;
       a.name = "mId"; a.id = 0x03cd86d3;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = Info_AddOffset;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_1;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)WriteUint32Value;
       a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
       a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = Simulator::ToXmlUint32;
       a.offset = 0x10c;
@@ -505,7 +504,7 @@ void FUN_01339640()
     { Attribute_s01339640 a;
       a.name = "mDefinitionId"; a.id = 0x03cd86d7;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = Info_AddOffset;
-      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)FUN_00572840_2;
+      a.readFunction = (void*)Simulator::ReadInt32; a.writeFunction = (void*)WriteUint32Value;
       a.readTextFunction = (void*)ParseULong; a.writeTextFunction = (void*)FormatInt32;
       a.validateFunction = (void*)SP::AlwaysTrue; a.toXmlFunction = Simulator::ToXmlUint32;
       a.offset = 0x110;

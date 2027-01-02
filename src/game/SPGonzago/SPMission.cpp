@@ -184,6 +184,10 @@ __forceinline MissionWideStringAlloc& MissionWideStringAlloc::assign(const wchar
 #include "SP/SpeciesManagerTypes.h"
 #include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
+#include "SP/cSPMission.h"
+#include "SP/cPlanet.h"
+#include "SP/cRelationshipManager.h"
+void fn27e00(void *);
 struct T12;
 struct Vec12 { T12* erase(T12* first, T12* last); };                          // 0x0050f740
 extern "C" void GetPropertyAsString16();                                      // 0x006a1400
@@ -513,13 +517,9 @@ void cSPMission::ValidateProgressEvent()
 }  // namespace SP
 
 // @ 0x00c44f50
-struct CStr_s00c44f50 {
-    char pad[0x14];
-    bool Load(unsigned int id, unsigned int instanceId, const wchar_t* text);
-};
 void InitStringTable()
 {
-    CStr_s00c44f50* const table = (CStr_s00c44f50*)gMissionPartTexts;
+    SP::cString* const table = (SP::cString*)gMissionPartTexts;
 
     table[0].Load(0x2db6dad3, 0x43af4fa, 0);
     table[1].Load(0x2db6dad3, 0x43af4fb, 0);
@@ -539,7 +539,7 @@ void InitStringTable()
     table[15].Load(0x2db6dad3, 0x43af529, 0);
     table[26].Load(0x2db6dad3, 0x43af52a, 0);
 
-    CStr_s00c44f50* const block = (CStr_s00c44f50*)gMissionIndexedTexts;
+    SP::cString* const block = (SP::cString*)gMissionIndexedTexts;
     for (int i = 0; i < 10; ++i)
         block[i].Load(0x2db6dad3, 0x43af507 + i, 0);
 }
@@ -996,7 +996,6 @@ struct il2c_vc2_s00c45860 {
     virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
     virtual int s9(int, int);
 };
-struct C_00c451e0_s00c45860 { int FUN_00c451e0(); };
 // @ 0x00c45860
 f32 cSPMission_s00c4_5860::GetRewardRelation()
 {
@@ -1006,7 +1005,7 @@ f32 cSPMission_s00c4_5860::GetRewardRelation()
     int t1029;
     int t1003 = (int)this;
     int t1004 = 0;
-    int t1005 = (int)((C_00c451e0_s00c45860*)this)->FUN_00c451e0();
+    int t1005 = (int)((SP::cSPMission*)this)->GetOwnerEmpire();
     if (t1005 != 0) {
         t1004 = *(int*)((char*)t1005 + 84);
     }
@@ -1262,7 +1261,6 @@ struct il2c_vc0_s00c45f90 {
 };
 extern "C" int __fastcall FUN_00ae93f0(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20);   // 0x00ae93f0
 struct C_00aeb7a0_s00c45f90 { int FUN_00aeb7a0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_00c451e0_s00c45f90 { int FUN_00c451e0(); };
 struct C_00ce6950_s00c45f90 { int FUN_00ce6950(); };
 // @ 0x00c45f90
 void cSPMission_s00c4_5860::UpdateHints(u8 param)
@@ -1291,8 +1289,8 @@ void cSPMission_s00c4_5860::UpdateHints(u8 param)
             }
         }
     }
-    if (((int)((C_00c451e0_s00c45f90*)this)->FUN_00c451e0()) != 0) {
-        t1023 = *(int*)((char*)((int)((C_00c451e0_s00c45f90*)this)->FUN_00c451e0()) + 132);
+    if (((int)((SP::cSPMission*)this)->GetOwnerEmpire()) != 0) {
+        t1023 = *(int*)((char*)((int)((SP::cSPMission*)this)->GetOwnerEmpire()) + 132);
     } else {
         t1023 = (-1);
     }
@@ -1301,8 +1299,8 @@ void cSPMission_s00c4_5860::UpdateHints(u8 param)
     if (t1033 != 0) {
         ((Ns00aea5d0::SpaceTool*)(((int)SP::GetCommManager())))->RemoveByPtr((void *)t1033);
     }
-    if (((int)((C_00c451e0_s00c45f90*)this)->FUN_00c451e0()) != 0) {
-        t1051 = *(int*)((char*)((int)((C_00c451e0_s00c45f90*)this)->FUN_00c451e0()) + 132);
+    if (((int)((SP::cSPMission*)this)->GetOwnerEmpire()) != 0) {
+        t1051 = *(int*)((char*)((int)((SP::cSPMission*)this)->GetOwnerEmpire()) + 132);
     } else {
         t1051 = (-1);
     }
@@ -1311,8 +1309,8 @@ void cSPMission_s00c4_5860::UpdateHints(u8 param)
     if (t1061 != 0) {
         ((Ns00aea5d0::SpaceTool*)(((int)SP::GetCommManager())))->RemoveByPtr((void *)t1061);
     }
-    if (((int)((C_00c451e0_s00c45f90*)this)->FUN_00c451e0()) != 0) {
-        t1079 = *(int*)((char*)((int)((C_00c451e0_s00c45f90*)this)->FUN_00c451e0()) + 132);
+    if (((int)((SP::cSPMission*)this)->GetOwnerEmpire()) != 0) {
+        t1079 = *(int*)((char*)((int)((SP::cSPMission*)this)->GetOwnerEmpire()) + 132);
     } else {
         t1079 = (-1);
     }
@@ -2685,15 +2683,12 @@ struct cPlanet;
     bool           IsActivated();                       // 0x00bb9c90
 }; } namespace s00c47e20 { using ::n00bb9950::cStarRecord;
 
-struct cPlanetModel {
-    cStarRecord* SortBanners();                         // 0x00b8de30
-};
 
 struct cPlanet {
     u8            mPad000[0x28];
     u32           mPlanetType;
     u8            mPad02c[0x13c - 0x2c];
-    cPlanetModel* mpModel;
+    SP::cPlanetRecord* mpModel;
 
     u32 GetPlanetTech();                                // 0x00b8dab0
 };
@@ -2750,16 +2745,9 @@ struct cRefVector {
     i32 size() const { return (i32)(mpEnd - mpBegin); }
 };
 
-struct cProperty {
-    u8   mPad00[0x12];
-    u16  mType;
-    f32* GetFloat();
-    i32* GetInt();
-    bool* GetBool();
-};
 
 struct cPropertyList : VPad<9, IEmpty> {
-    virtual bool GetProperty(u32 id, cProperty** out);  // +0x24
+    virtual bool GetProperty(u32 id, EA::Variant** out);  // +0x24
 };
 
 struct tPlanetScoreFlags {
@@ -2770,8 +2758,8 @@ struct tPlanetScoreFlags {
 __forceinline f32 FloatProperty(cPropertyList* props, u32 id, f32 defaultValue)
 {
     f32 value = defaultValue;
-    cProperty* prop;
-    if (props && props->GetProperty(id, &prop) && prop->mType == 13)
+    EA::Variant* prop;
+    if (props && props->GetProperty(id, &prop) && prop->mTypeId == 13)
         value = *prop->GetFloat();
     return value;
 }
@@ -2779,8 +2767,8 @@ __forceinline f32 FloatProperty(cPropertyList* props, u32 id, f32 defaultValue)
 __forceinline i32 IntProperty(cPropertyList* props, u32 id, i32 defaultValue)
 {
     i32 value = defaultValue;
-    cProperty* prop;
-    if (props && props->GetProperty(id, &prop) && prop->mType == 9)
+    EA::Variant* prop;
+    if (props && props->GetProperty(id, &prop) && prop->mTypeId == 9)
         value = *prop->GetInt();
     return value;
 }
@@ -2788,8 +2776,8 @@ __forceinline i32 IntProperty(cPropertyList* props, u32 id, i32 defaultValue)
 __forceinline bool BoolProperty(cPropertyList* props, u32 id, bool defaultValue)
 {
     bool value = defaultValue;
-    cProperty* prop;
-    if (props && props->GetProperty(id, &prop) && prop->mType == 1)
+    EA::Variant* prop;
+    if (props && props->GetProperty(id, &prop) && prop->mTypeId == 1)
         value = *prop->GetBool();
     return value;
 }
@@ -2812,7 +2800,7 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
         return 0;
 
     SP::GetPlayerEmpire();
-    cStarRecord* myStar = mpPlanet->mpModel->SortBanners();
+    cStarRecord* myStar = (n00bb9950::cStarRecord *)mpPlanet->mpModel->GetStarRecord();
     const Vec3& startPos = myStar->GetPosition();
     Vec3 pos;
     pos.x = startPos.x;
@@ -3560,7 +3548,7 @@ extern "C" unsigned char g_0146d414[];
 extern "C" unsigned char g_0168ef20[];
 extern "C" unsigned char g_016e0d08[];
 
-typedef int (cPlanet_s00c5_8920::*PlanetNameFn_s00c491c0)();
+typedef int (SP::cPlanet::*PlanetNameFn_s00c491c0)();
 // @ 0x00c491c0
 extern "C" bool __fastcall FUN_00c491c0(char* self, int edx_unused, int tag, MissionWideStringAlloc* out)   // SP::cSPMission::GetTagString
 {
@@ -3653,7 +3641,7 @@ extern "C" bool __fastcall FUN_00c491c0(char* self, int edx_unused, int tag, Mis
     } else if ((int)(a4) == (int)(-1533418768)) {
         t1018 = (int)(*(int*)((char*)((int)(self)) + 488));
         if (t1018 != (int)0) {
-            t1019 = (int)(((cPlanet_s00c5_8920*)t1018)->*reinterpret_cast<PlanetNameFn_s00c491c0>(&cPlanet_s00c5_8920::GetName))();
+            t1019 = (int)(((SP::cPlanet*)t1018)->*reinterpret_cast<PlanetNameFn_s00c491c0>(&SP::cPlanet::GetName))();
             if (t1019 != (int)(a8)) {
                 t1023 = (int)(*(int*)((char*)(t1019) + 4));
                 t1024 = (int)(*(int*)((char*)(t1019)));
@@ -4317,7 +4305,6 @@ struct il2c_vc1_s00c4a0c0 {
 };
 extern "C" unsigned char g_01601760[];
 extern "C" void __cdecl GetPropertyAsText(...);
-struct C_00a68fb0_s00c4a0c0 { int FUN_00a68fb0(unsigned int); };
 struct C_00c45760_s00c4a0c0 { void FUN_00c45760(unsigned int); };
 // @ 0x00c4a0c0
 void SP::cSPMission::PickRewards()
@@ -4345,11 +4332,11 @@ void SP::cSPMission::PickRewards()
         if (t1012 == 0 || (t1019 = 50, v_l18 == t1017)) {
             t1019 = 100;
         }
-        if (t1012 == 0 || (t1020 = (int)g_01601760, t1021 = (int)((C_00a68fb0_s00c4a0c0*)t1020)->FUN_00a68fb0(100), t1017 = (unsigned char)(t1021 < t1019), t1017 == 0)) {
+        if (t1012 == 0 || (t1020 = (int)g_01601760, t1021 = (int)((EA::Random::RandomLinearCongruential*)t1020)->RandomUint32Uniform(100), t1017 = (unsigned char)(t1021 < t1019), t1017 == 0)) {
             t1019 = 100;
         }
         if (v_l18 != 0) {
-            v_l17 = (unsigned char)(unsigned char)(((int)((C_00a68fb0_s00c4a0c0*)g_01601760)->FUN_00a68fb0(100)) < t1019);
+            v_l17 = (unsigned char)(unsigned char)(((int)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomUint32Uniform(100)) < t1019);
         }
         if (t1017 != 0) {
             *(float*)((char*)t1003 + 160) = v_l16;
@@ -4860,7 +4847,6 @@ extern "C" int __cdecl FUN_00675250(...);
 struct C_00676e90_s00c4b310 { int FUN_00676e90(unsigned int, unsigned int); };
 struct C_00c46b80_s00c4b310 { void FUN_00c46b80(); };
 extern "C" void __cdecl FUN_00e39ab0(...);
-extern "C" int __cdecl FUN_00f27e00(...);
 // @ 0x00c4b310
 void __fastcall Simulator_StartMission(Simulator::cMissionAdventure* pMission)
 {
@@ -4893,7 +4879,7 @@ void __fastcall Simulator_StartMission(Simulator::cMissionAdventure* pMission)
         (fr0.v_l12[0]) = t1030;
         (fr0.v_l12[1]) = 912954125;
         (fr0.v_l12[2]) = (int)(*(int*)g_01574e28);
-        FUN_00f27e00((unsigned int)((int)&fr0.v_l12));
+        fn27e00((void *)((unsigned int)((int)&fr0.v_l12)));
     }
 }
 
@@ -5198,7 +5184,6 @@ struct Attribute_s0133c450 {
 }
 extern Simulator::Attribute_s0133c450 g_1574c48[3];   // 0x01574c48
 void __cdecl FUN_00b1fbf0_2();
-void __cdecl FUN_00c46470_0();
 void __cdecl FUN_00c6c630_0();
 extern "C" void FUN_00c6ce30();                                                      // 0x00c6ce30
 
@@ -5224,7 +5209,7 @@ void FUN_0133c450()
     { Simulator::Attribute_s0133c450 a;
       a.name = "mLandmarkTypes"; a.id = 0x03f2c064;
       a.pCurrentObject = 0; a.setDefaultFunction = 0; a.offsetFunction = (void*)(void (__cdecl *)())&Info_AddOffset;
-      a.readFunction = (void*)FUN_00c6ce30; a.writeFunction = (void*)FUN_00c46470_0;
+      a.readFunction = (void*)FUN_00c6ce30; a.writeFunction = (void*)WriteUintVector;
       a.readTextFunction = (void*)(void (__cdecl *)())&NoOp; a.writeTextFunction = (void*)ClearBuffer;
       a.validateFunction = (void*)FUN_00b1fbf0_2; a.toXmlFunction = (void*)FUN_00c6c630_0;
       a.offset = 0x8;
