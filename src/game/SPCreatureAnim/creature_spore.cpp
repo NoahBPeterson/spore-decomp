@@ -109,7 +109,7 @@ uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int c
 }
 }
 
-Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
+__declspec(noalias) Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
 extern "C" Vec3f* FUN_0099c310(Vec3f* out, const Quat4f* q, const Vec3f* v) throw(...);  // 0x0099c310
 __forceinline Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v) {  // 0x0099c1a0
   return nSPCreatureAnim::QuatRotate((const cSPQuaternion&)q, (const cSPVector3&)v);
@@ -901,148 +901,110 @@ void Elem28FillN(Elem28* dst, ulong n, const Elem28* src)
     }
 }
 
-// @ 0x009c8a90
+// v scaled by s.
+inline ComponentVec3 Scaled(const Vec3f& v, float s) { return ComponentVec3(v.x * s, v.y * s, v.z * s); }
+inline void ScaleBy(float& value, float scale) { value *= scale; }
+inline void Translate(Vec3f& v, const Vec3f& d) { v.x += d.x; v.y += d.y; v.z += d.z; }
+
 namespace {
-template<int Site>
-static __forceinline Vec3f QuatVecTransInvFast(const Quat4f& q, const Vec3f& v, uintptr_t tag, Vec3f* scratch = 0)
-{
+// v rotated by the inverse of q.
+__forceinline Vec3f RotatedByInverse(const Quat4f& q, const Vec3f& v) {
+    const float qy = q.y;
+    const float yw = -(qy * q.w);
+    const float xw = -(q.x * q.w);
+    const float qz = q.z;
+    const float zw = -(qz * q.w);
+    const float xx = -(q.x * q.x);
+    const float xy = qy * q.x;
+    const float xz = qz * q.x;
+    const float yy = -(qy * qy);
+    const float yz = qz * qy;
+    const float zz = -(qz * qz);
+    const float vz = v.z;
     Vec3f r;
-    float qw = q.w, qx = q.x, qy;
-    if (tag & 0x100) qy = q.y; else qy = q.y;
-    if (Site == 2) {
-        float nxw = -(qx * qw), nyw = -(qy * qw);
-        float qz = q.z;
-        float nzw = -(qz * qw), nxx = -(qx * qx);
-        float yx = qy * qx, zx = qz * qx;
-        float nyy = -(qy * qy);
-        float zy = qz * qy, nzz = -(qz * qz);
-        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * g_01470f1c + v.x;
-        r.y = (((nzz + nxx) * v.y + (zy - nxw) * v.z) + (yx + nzw) * v.x) * g_01470f1c + v.y;
-        r.z = (((zy + nxw) * v.y + (nyy + nxx) * v.z) + (zx - nyw) * v.x) * g_01470f1c + v.z;
-    } else {
-        float nxw = -(qx * qw);
-        float qz = q.z;
-        float nzw = -(qz * qw), nxx = -(qx * qx);
-        float yx = qy * qx, zy = qz * qy, nyw = -(qy * qw), zx = qz * qx;
-        float nyy = -(qy * qy), nzz = -(qz * qz);
-        r.x = (((((yx - nzw))) * v.y + (zx + nyw) * v.z) + (nzz + nyy) * v.x) * g_01470f1c + v.x;
-        float p_yy = (nzz + nxx) * v.y;
-        r.y = ((p_yy + (zy - nxw) * v.z) + (yx + nzw) * v.x) * g_01470f1c + v.y;
-        scratch->y = r.y;
-        r.z = (((nyy + nxx) * v.z + (zy + nxw) * v.y) + (zx - nyw) * v.x) * g_01470f1c + v.z;
-    }
+    r.x = ((xy - zw) * v.y + (xz + yw) * vz + (zz + yy) * v.x) * 2.0f + v.x;
+    r.y = ((xy + zw) * v.x + (yz - xw) * vz + (zz + xx) * v.y) * 2.0f + v.y;
+    r.z = ((xz - yw) * v.x + (yz + xw) * v.y + (yy + xx) * vz) * 2.0f + vz;
     return r;
 }
 }  // namespace
 
+// @ 0x009c8a90
 void cBlockBlockCommand::OnEndBlock(bool failed)
 {
     if (failed)
         return;
 
     CreatureBlockParseState* s = mState;
-    RetailBodyStaticData* __restrict b = s->currentBlock;
-    uintptr_t bx = (uintptr_t)b;
-    uintptr_t b2 = bx, b3 = bx, b4 = bx;
-    Vec3f tmp;
-    const Vec3f* r;
+    RetailBodyStaticData* b = s->currentBlock;
+    Vec3f c;
     {
-        float sy = s->boxMax.y + s->boxMin.y;
-        float sx = s->boxMax.x + s->boxMin.x;
+        // the middle of the block's box, turned into the block's frame
         Vec3f mid;
-        mid.x = sx * 0.5f;
-        float sz = s->boxMax.z + s->boxMin.z;
-        _ReadWriteBarrier();
-        mid.y = sy * 0.5f;
-        mid.z = sz * 0.5f;
-        r = QuaternionVectorTransform(&tmp, &b->rest_orientation, &mid);
+        Vec3f sum;
+        const float half = 0.5f;
+        sum.x = s->boxMax.x + s->boxMin.x;
+        sum.y = s->boxMax.y + s->boxMin.y;
+        mid.x = sum.x * half;
+        sum.z = s->boxMax.z + s->boxMin.z;
+        mid.y = sum.y * half;
+        mid.z = sum.z * half;
+        Vec3f out;
+        const Vec3f& center = *QuaternionVectorTransform(&out, &b->rest_orientation, &mid);
+        s = mState;
+        c = Vec3Add(center, s->position);
+        Vec3f& restCenter = b->rest_center;
+        restCenter.x = c.x;
+        restCenter.y = c.y;
+        restCenter.z = c.z;
     }
-    s = mState;
     {
-        const Vec3f& rr = *r;
-        Vec3f c = Vec3Add(rr, s->position);
-        b->rest_center.x = c.x;
-        b->rest_center.y = c.y;
-        b->rest_center.z = c.z;
-
-        Vec3f d;
-        d.x = s->position.x - (&b->rest_center.x)[(b2 + b3) - 2 * bx];
-        d.y = s->position.y - c.y;
-        d.z = s->position.z - c.z;
-        r = FUN_0099c310(&tmp, &b->rest_orientation, &d);
+        const ComponentVec3 offset = Difference(s->position, b->rest_center);
+        Vec3f out;
+        const Vec3f& local = *FUN_0099c310(&out, &b->rest_orientation, &offset);
+        static_cast<ComponentVec3&>(b->local_original_r) = static_cast<const ComponentVec3&>(local);
     }
-    b->local_original_r.x = r->x;
-    b->local_original_r.y = r->y;
-    b->local_original_r.z = r->z;
 
     s = mState;
-    {
-        float half = 0.5f;
-        float dx, dy, dz;
-        if ((uintptr_t)s & 0x100) {
-            dx = s->boxMax.x - s->boxMin.x;
-            dy = s->boxMax.y - s->boxMin.y;
-            dz = s->boxMax.z - s->boxMin.z;
-        } else if ((uintptr_t)s & 0x200) {
-            dx = s->boxMax.x - s->boxMin.x;
-            dy = s->boxMax.y - s->boxMin.y;
-            dz = s->boxMax.z - s->boxMin.z;
-        } else {
-            dx = s->boxMax.x - s->boxMin.x;
-            dy = s->boxMax.y - s->boxMin.y;
-            dz = s->boxMax.z - s->boxMin.z;
-        }
-        float* he = &b->local_half_extents.x;
-        he[0 + (b2 - bx)] = dx * half;
-        he[1 + (b3 - bx)] = dy * half;
-        he[2] = dz * half;
-        if (b->local_half_extents.x <= 0.0f) b->local_half_extents.x = half;
-        if (b->local_half_extents.y <= 0.0f) b->local_half_extents.y = half;
-        if (b->local_half_extents.z <= 0.0f) b->local_half_extents.z = half;
-    }
+    static_cast<ComponentVec3&>(b->local_half_extents) = Scaled(Difference(s->boxMax, s->boxMin), 0.5f);
+    Vec3f& extents = b->local_half_extents;
+    if (extents.x <= 0.0f) extents.x = 0.5f;
+    if (extents.y <= 0.0f) extents.y = 0.5f;
+    if (extents.z <= 0.0f) extents.z = 0.5f;
 
     nSPCreatureAnim::BehaviorTableDedup(&b->caps);
-    int parentIdx = b->parent_bidx;
+    const int parentIdx = b->parent_bidx;
     b->first_child_bidx = -1;
     b->num_children = 0;
-
     if (parentIdx != -1) {
         RetailBodyStaticData* p = mState->staticData->Bodies.mpBegin + parentIdx;
-        p->num_children++;
+        ++p->num_children;
         s = mState;
         {
-            Vec3f vp;
-            vp.x = s->jointPosition.x - p->rest_center.x;
-            vp.y = s->jointPosition.y - p->rest_center.y;
-            vp.z = s->jointPosition.z - p->rest_center.z;
-            const Quat4f& pq = p->rest_orientation;
-            Vec3f rp = QuatVecTransInvFast<1>(pq, vp, (uintptr_t)p, &tmp);
-            b->parent_local_joint_r.x = rp.x;
-            b->parent_local_joint_r.y = rp.y;
-            b->parent_local_joint_r.z = rp.z;
+            // the joint in the parent's frame
+            const ComponentVec3 offset = Difference(s->jointPosition, p->rest_center);
+            const Vec3f rotated = RotatedByInverse(p->rest_orientation, offset);
+            b->parent_local_joint_r.x = rotated.x;
+            b->parent_local_joint_r.y = rotated.y;
+            b->parent_local_joint_r.z = rotated.z;
         }
         {
-            Vec3f vb;
-            vb.x = s->jointPosition.x - b->rest_center.x;
-            vb.y = s->jointPosition.y - b->rest_center.y;
-            vb.z = s->jointPosition.z - b->rest_center.z;
-            const Quat4f& bq = b->rest_orientation;
-            Vec3f rb = QuatVecTransInvFast<2>(bq, vb, (uintptr_t)b);
-            b->local_joint_r.x = rb.x;
-            b->local_joint_r.y = rb.y;
-            b->local_joint_r.z = rb.z;
+            // the joint in the block's own frame
+            const ComponentVec3 offset = Difference(s->jointPosition, b->rest_center);
+            const Vec3f rotated = RotatedByInverse(b->rest_orientation, offset);
+            static_cast<ComponentVec3&>(b->local_joint_r) = ComponentVec3(rotated.x, rotated.y, rotated.z);
         }
-        r = nSPCreatureAnim::ScaledOffset(&tmp, b, 1.0f);
-        b->foot_chain_rest_r.x = r->x;
-        b->foot_chain_rest_r.y = r->y;
-        b->foot_chain_rest_r.z = r->z;
-        _ReadWriteBarrier();
-        b->foot_chain_rest_r_len = (float)sqrt(b->foot_chain_rest_r.x * b->foot_chain_rest_r.x
-                                        + b->foot_chain_rest_r.y * b->foot_chain_rest_r.y
-                                        + b->foot_chain_rest_r.z * b->foot_chain_rest_r.z);
+        {
+            Vec3f out;
+            const Vec3f& footChain = *nSPCreatureAnim::ScaledOffset(&out, b, 1.0f);
+            static_cast<ComponentVec3&>(b->foot_chain_rest_r) = static_cast<const ComponentVec3&>(footChain);
+            const Vec3f& chain = b->foot_chain_rest_r;
+            b->foot_chain_rest_r_len = (float)sqrt(Vec3Length2(chain));
+        }
     }
 
-    b->workspace_radius = FLT_MAX;
+    RetailBodyStaticData& body = *b;
+    body.workspace_radius = FLT_MAX;
     if (b->instance_id == 0xffffffffu) {
         if (b->name[0] == '0' && b->name[1] == 'x')
             b->instance_id = strtol(b->name, 0, 16);
@@ -1050,22 +1012,15 @@ void cBlockBlockCommand::OnEndBlock(bool failed)
             b->instance_id = EA::Hash::FNV1_String8(b->name, 0x811c9dc5, 1);
     }
 
-    float* ey = &b->effects_origin.y;
-    float sc = b->block_scale;
-    CreatureBlockParseState* st = mState;
-    float* ez_0 = &b->effects_origin.z;
-    float* ez_1 = &b->effects_origin.z;
-    float* ez = ez_1;
-    Vec3f& eo = b->effects_origin;
-    eo.x = eo.x * sc;
-    *ey = *ey * sc;
-    *ez = *ez * sc;
-    _ReadWriteBarrier();
-    const Vec3f& lor = b->local_original_r;
-    eo.x = lor.x + eo.x;
-    eo.y = lor.y + eo.y;
-    eo.z = lor.z + eo.z;
-    st->blockIndex++;
+    const float scale = b->block_scale;
+    Vec3f& origin = b->effects_origin;
+    const Vec3f& offset = b->local_original_r;
+    CreatureBlockParseState* const state = mState;
+    ScaleBy(origin.x, scale);
+    ScaleBy(origin.y, scale);
+    ScaleBy(origin.z, scale);
+    Translate(origin, offset);
+    state->blockIndex++;
 }
 
 // @ 0x009c90d0
