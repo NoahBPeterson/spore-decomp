@@ -1,11 +1,25 @@
 {
   "SP::cStarManager": {
-    "evidence": "entry for the nested tStarSearchCriteria; the class itself keeps the PDB layout",
+    "evidence": "entry for the nested tStarSearchCriteria too. Byte-exact 0x00ba6d80 (GetStarRecordFromKey) indexes the vector of 20-byte vectors at +0xc8 with key >> 12 and the chosen one with key & 0xfff, and returns the pointer at +0x14c for key 0. The serializer's attribute table (0x01326120, SPGonzago/SPStarManager.cpp) registers mStarRecordGrid +0xc8, mStarterStarRecords +0xdc, mSavedGameStarRecords +0xf0, mBlackHoles +0x104, mPossibleStartLocations +0x118, mEmpireHomeStarRecords +0x12c, mSol +0x148, mEmpires +0x150: the dev members alone put the grid at +0x6c, so 0x5c bytes without a dev counterpart come before it (the table has mAvailableStarterWorlds at +0xa0 among them), and one pointer sits between mSol and mEmpires. The members after mEmpires are not settled: the table has mNextPoliticalID at +0x1d4, mGrobID +0x1d8, mTradeRouteManager +0x1e0, mpGlobalCLGItems +0x220.",
     "extra_methods": [
       {
         "decl": "unsigned int GetAdventureAsset(SP::cPlanetRecord *)",
         "va": "00bb99e0",
         "evidence": "a method of the star manager in retail with no dev build counterpart: looks the planet up in the map at 0x184 and returns the asset stored there; cPlanetRecord::GetAdventureAsset 0x00b8d9b0 calls it first"
+      }
+    ],
+    "insert": [
+      {
+        "after": "mUseTestArea",
+        "name": "mRetailUint6c",
+        "desc": "arr:23:4:prim:uint",
+        "size": 92
+      },
+      {
+        "after": "mSol",
+        "name": "mKeyZeroStarRecord",
+        "desc": "ptr:struct:SP::cStarRecord",
+        "size": 4
       }
     ]
   },
