@@ -123,57 +123,69 @@ void FUN_00e5b2e0(float param);   // 0x00e5b2e0, src/game/SPGonzago/SPCellGame.c
 // Follow the avatar cell along the camera ground plane: if the level gate allows, cast the
 // camera forward ray onto the up-plane through the avatar and place the cell, then build its
 // facing quaternion.
+struct V3 {
+    float x, y, z;
+    inline V3() {}
+    inline V3(float a, float b, float c) : x(a), y(b), z(c) {}
+    inline V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
+    inline V3 operator-(const V3& o) const { return V3(x - o.x, y - o.y, z - o.z); }
+    inline V3 operator-() const { return V3(-x, -y, -z); }
+    inline V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
+    inline float Dot(const V3& o) const { return y * o.y + z * o.z + x * o.x; }
+};
+struct Q4 { float x, y, z, w; };
+
 // @ 0x00e5b790
 void FUN_00e5b790(float param)
 {
-    if (*(int*)(gCellGame + 0x5158) != 0) return;
+    if (*(int*)(gCellGame + 0x5158) != 0)
+        return;
+
     char* p = (char*)((cObjectPool*)(gCellGame + 0x1c))->GetSafe(*(int*)(gCellGame + 0x411c));
-    if (p == 0) return;
+    if (p == 0)
+        return;
 
     FUN_00e5b2e0(param);
 
-    char tmp[0x18];
-    FUN_00743b50(tmp);
-    int lvl = *(int*)((char*)LayerCatalog_ApplyA(tmp) + 0xd4);
-    FUN_00e82130(tmp);
-
-    bool run = true;
-    if (lvl >= 0) {
-        if (lvl <= 1) {
-            if (FUN_00e50730() == 0 && *(char*)(gCellUI + 0x24) == 0)
-                run = *(char*)(gCellUI + 0x26) != 0;
-        } else if (lvl == 2) {
-            if (FUN_00e50730() == 0)
-                run = *(char*)(gCellUI + 0x26) != 0;
-        }
-    }
-    if (!run) return;
+    int lvl;
     {
-        cViewer* cam = SP_App()->GetViewer();
-        float V[3], U[3];
-        cam->GetCameraRay(V, U);
+        char tmp[0x18];
+        FUN_00743b50(tmp);
+        lvl = *(int*)((char*)LayerCatalog_ApplyA(tmp) + 0xd4);
+        FUN_00e82130(tmp);
+    }
 
-        float k = U[1] * gUp_15a7c44 + U[2] * gUp_15a7c48 + U[0] * gUp_15a7c40;
-        float t = -((V[1] * gUp_15a7c44 + V[2] * gUp_15a7c48 + V[0] * gUp_15a7c40)
-                    - (gFwd_16b3c2c * gUp_15a7c44 + gFwd_16b3c30 * gUp_15a7c48
-                       + gUp_15a7c40 * gFwd_16b3c28)) / k;
-        if (k != 0.0f && 0.0f <= t) {
+    switch (lvl) {
+    case 0:
+    case 1:
+        if ((unsigned char)FUN_00e50730() == 0 && *(char*)(gCellUI + 0x24) == 0 && *(char*)(gCellUI + 0x26) == 0)
+            return;
+        break;
+    case 2:
+        if ((unsigned char)FUN_00e50730() == 0 && *(char*)(gCellUI + 0x26) == 0)
+            return;
+        break;
+    }
+
+    cViewer* cam = SP_App()->GetViewer();
+    V3 rayOrigin, rayDir;
+    cam->GetCameraRay(&rayOrigin.x, &rayDir.x);
+
+    const V3& up = *(const V3*)&gUp_15a7c40;
+    const V3& fwd = *(const V3*)&gFwd_16b3c28;
+    float d = -fwd.Dot(up);
+    float denom = up.Dot(rayDir);
+    if (denom != 0.0f) {
+        float t = -((up.Dot(rayOrigin) + d) / denom);
+        if (t >= 0.0f) {
+            V3 hit = rayOrigin + rayDir * t;
             *(char*)(p + 4) = 0;
-            *(float*)(p + 8)    = V[0] + U[0] * t;
-            *(float*)(p + 0xc)  = V[1] + U[1] * t;
-            *(float*)(p + 0x10) = V[2] + U[2] * t;
+            *(V3*)(p + 8) = hit;
             *(char*)(*(char**)(gCellGame + 0x5190) + 0xe0) = 1;
 
-            float facing[3];
-            facing[0] = -(*(float*)(p + 8) - *(float*)(p + 0x4c));
-            facing[1] = -(*(float*)(p + 0xc) - *(float*)(p + 0x50));
-            facing[2] = -(*(float*)(p + 0x10) - *(float*)(p + 0x54));
-            char scratch[0x18];
-            float* q = (float*)QuaternionFromFacingAndUp(scratch, facing, &gUp_15a7c40);
-            *(float*)(p + 0x14) = q[0];
-            *(float*)(p + 0x18) = q[1];
-            *(float*)(p + 0x1c) = q[2];
-            *(float*)(p + 0x20) = q[3];
+            V3 facing = -(*(V3*)(p + 8) - *(V3*)(p + 0x4c));
+            Q4 scratch;
+            *(Q4*)(p + 0x14) = *(Q4*)QuaternionFromFacingAndUp(&scratch, &facing.x, &gUp_15a7c40);
         }
     }
 }
