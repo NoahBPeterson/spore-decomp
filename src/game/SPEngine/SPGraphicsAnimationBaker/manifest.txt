@@ -8,3 +8,4 @@
 ../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?DoInsertValue@FixedVec4@@QAEXPAIABI@Z  006c1570  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?CollectArenaObjects@@YAXHPAII@Z  006c1680  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  __unwindfunclet$?CollectArenaObjects@@YAXHPAII@Z$0  0120ebc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsAnimationBaker.cpp  ?GetBakedAnimations@cAnimationBaker@@SAXPAVResource@ResourceMan@EA@@PAPAV234@@Z  006c1ae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

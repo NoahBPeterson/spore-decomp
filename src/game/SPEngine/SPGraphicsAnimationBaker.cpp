@@ -446,22 +446,20 @@ void cAnimationBaker::GetBakedAnimations(EA::ResourceMan::Resource* pSource, EA:
 {
     EA::ResourceMan::Key key = pSource->mKey;
     EA::AutoRefCount<EA::ResourceMan::Resource> pResource;
-    bool collect = true;
+    void* pArena = 0;
     if ((key.mGroup & 0xc0000000) == 0x40000000 && (key.mGroup & 0xff0000) == 0x600000 && (key.mGroup & 0x1f000000) == 0) {
         key.mGroup = (key.mGroup & 0xe1ffffff) | 0x1000000;
-        if (SP::ResourceManager()->GetResource(key, pResource.AsPPTypeParam(), 0, 0, 0, 0) && pResource) {
-            void* pArena = pResource->AsInterface((EA::COM::InterfaceId)0x2f4e681b);
-            if (pArena) {
-                *ppBaked = (EA::ResourceMan::Resource*)pArena;
-                (*ppBaked)->AddRef();
-                collect = false;
-            }
-        }
+        if (SP::ResourceManager()->GetResource(key, pResource.AsPPTypeParam(), 0, 0, 0, 0) && pResource)
+            pArena = pResource->AsInterface((EA::COM::InterfaceId)0x2f4e681b);
     } else {
         SP::IDGenerator()->Generate(key, 0x2f4e681b, 1, 0, 0, 0);
     }
-    if (collect)
+    if (pArena) {
+        *ppBaked = (EA::ResourceMan::Resource*)pArena;
+        (*ppBaked)->AddRef();
+    } else {
         CollectArenaObjects((int)pSource, (u32*)ppBaked, (u32)&key);
+    }
     if (*ppBaked)
         SetCachingType(9, *ppBaked);
 }
