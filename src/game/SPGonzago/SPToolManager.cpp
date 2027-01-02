@@ -4135,7 +4135,7 @@ static inline cSPVector3 CenterOf_01051090(const cSPBoundingBox& box)
 }
 
 // What the simulator holds for a tool: a ship or the object under the cursor.
-static inline SP::cCombatant* GetTargetOf_01051090(bool bShip)
+static __forceinline SP::cCombatant* GetTargetOf_01051090(bool bShip)
 {
     if (bShip)
         return (SP::cCombatant*)((tHost_s00ff_c2d0*)GetUFOSimulator())->FUN_00ffc2d0();
