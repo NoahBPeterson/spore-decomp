@@ -4453,34 +4453,72 @@ float hkMath::hkFloor(float x)
     return value.f;
 }
 
+static __forceinline uint32_t sar32(uint32_t value, uint32_t count)
+{
+    count &= 31u;
+    if (count == 0u) {
+        return value;
+    }
+    uint32_t result = value >> count;
+    if ((value & 0x80000000u) != 0u) {
+        result |= 0xFFFFFFFFu << (32u - count);
+    }
+    return result;
+}
+
+static __forceinline uint32_t shl32(uint32_t value, uint32_t count)
+{
+    return value << (count & 31u);
+}
+
 // @ 0x0120ad30
 int hkMath::hkFloatToInt(float x)
 {
-    int u = *(int*)&x;
-    int e = (int)(((unsigned)u >> 23) & 0xff) - 0x7f;
-    int eb = e - 0x17;
-    int c = eb - 1;
-    int cc = c >> 31;
-    int nb = ~cc;
-    eb &= nb;
-    int d = ~((((u & 0x7fffffff) - 1) >> 31));
-    u &= d;
-    int esi = (0x17 - e) & cc;
-    int ecx = (cc & 0x17) - esi;
-    int mask = (int)0xff800000 >> (ecx & 0x1f);
-    mask |= nb;
-    int top = u;
-    int m = ((u & 0x7fffff) | 0x800000) & mask;
-    int msign = top >> 31;
-    int v = m + m - 1;
-    v |= msign;
-    v -= m;
-    v += 1;
-    int em = ~(e >> 31);
-    v &= em;
-    v >>= (esi & 0x1f);
-    v <<= (eb & 0x1f);
-    return v;
+    union { float f; uint32_t i; } value;
+    value.f = x;
+    uint32_t eax = value.i;
+    uint32_t edx = eax;
+    uint32_t ebx, ecx, ebp, edi, esi;
+    edx >>= 23;
+    edx &= 0x000000ffu;
+    edx -= 0x0000007fu;
+    ebx = edx - 0x00000017u;
+    ecx = ebx - 1u;
+    ecx = sar32(ecx, 31u);
+    ebp = ecx;
+    edi = eax & 0x7fffffffu;
+    ebp = ~ebp;
+    ebx &= ebp;
+    esi = 0x00000017u;
+    esi -= edx;
+    esi &= ecx;
+    edi -= 1u;
+    edi = sar32(edi, 31u);
+    edi = ~edi;
+    eax &= edi;
+    ecx &= 0x00000017u;
+    ecx -= esi;
+    edi = 0xff800000u;
+    edi = sar32(edi, ecx);
+    ecx = eax;
+    eax &= 0x007fffffu;
+    eax |= 0x00800000u;
+    edi |= ebp;
+    eax &= edi;
+    edi = eax;
+    ecx = sar32(ecx, 31u);
+    eax = edi + edi - 1u;
+    eax |= ecx;
+    eax -= edi;
+    eax += 1u;
+    edx = sar32(edx, 31u);
+    edx = ~edx;
+    ecx = esi;
+    eax &= edx;
+    eax = sar32(eax, ecx);
+    ecx = ebx;
+    eax = shl32(eax, ecx);
+    return (int32_t)eax;
 }
 
 // @ 0x0120adb0
