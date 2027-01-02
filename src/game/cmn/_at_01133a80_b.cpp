@@ -370,7 +370,7 @@ extern "C" void __cdecl FUN_01134200(float* dst, float* src, float scale, int co
     } while (dst != end);
 }
 
-// @ 0x011341c0  
+// @ 0x011341c0
 
 // @ 0x011342c0  dst[i] += src[i] * scale
 
