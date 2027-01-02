@@ -92,7 +92,7 @@ void FUN_00e52d80(float dt)
     bool tutorialHint = IsTutorialHintDue();
     ShowHudWindow(FindHudWindow(0x5af4ae0), mateHint);
 
-    const float step = dt;
+    const float step = dt;   // the copy gives retail's operand order; it changes no value
     bool showTutorialHint = tutorialHint && AdvanceBlink(gCellUI, step);
     ShowHudWindow(FindHudWindow(0x5af4ae1), showTutorialHint);
 
