@@ -121,3 +121,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0JobObj@@QAE@XZ  00755070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTreeResource@@YAXPAPAXPAX@Z  00753fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?CollectAndCache@ModelTextureBatch@@QAE_NPAVcJob@SP@@@Z  007555d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?BuildKDTreeResource@@YAXPAPAXPAX@Z$0  01212280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

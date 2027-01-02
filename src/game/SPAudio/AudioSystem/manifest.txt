@@ -309,3 +309,6 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?AddRef@Submix@Audio@EA@@UAEHXZ  00671f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Release@Submix@Audio@EA@@UAEHXZ  00ae06a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?MixId@Submix@Audio@EA@@UAEIXZ  00a2fa80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?DestroySubmixes@System@Audio@EA@@UAE_NXZ$0  01218b00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?FUN_00a2e4c0@AudioSystem@@QAEPAXPAX@Z$0  01218b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?ShutdownAT@cSystem@@QAE_NXZ$0  01218ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -1,5 +1,5 @@
 # <va> <diff-bytes> <reason>
-0057af00 3825 complete; same calls/vslots/constants in the same order, size 0.98x; stack-slot layout, register allocation and block order differ
+0057af00 3825 regalloc: c2force-equivalent with four directives. In plain C++ two spill priorities are too high (pHandleModel 27 and the constant 0 28, retail's are at most 23) and every register follows, 4386 vs 4270 bytes; the block pointer of the children scan must also be gone before registers are given, its one use swaps two pairs of stack slots; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0058a950 0 migrate: byte-exact in match/slices/s00589ce0/s00589ce0.cpp, not yet in src/game: renamed stand-ins (NameProvider_s0058_9ce0/EditorUI_s0058_9ce0/RcRelease_s0058_9ce0) and operator new[] spelling change the codegen; bytes differ
 00577e10  5045  complete (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast); x87/SSE scheduling, stack layout and rotation-matrix helper inlining differ
 0057f220  0  other: restored from match/slices/s0057e480/s0057e480.cpp; flags: /O2 /MD /Gy /TP

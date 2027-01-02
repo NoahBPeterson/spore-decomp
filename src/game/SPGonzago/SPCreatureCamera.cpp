@@ -28,7 +28,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
 #include "SP/Audio/cCityMusicNoteEditor.h"
+#include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "EA/Messaging/AutoHandler.h"
+#include "eastl/map.h"
 #include "SP/MathUtilities.h"
 #include "Spui/cSPUICursorManager.h"
 extern "C" void* gpGlobalUI;   // 0x016c7aa4
@@ -1113,11 +1116,12 @@ struct Transform {
     void RotateY(float angle);   // 0x004099b0
     uint16_t mFlags;
     uint16_t mChangeCount;
-    Vector3 mOffset;
+    cSPVector3 mOffset;
     float mScale;
     Matrix3_s00d2_8900 mRotation;
+    Transform() : mFlags(0), mChangeCount(0), mOffset((const cSPVector3&)gCameraZeroVec), mScale(1.0f) { mRotation.Assign((const Matrix3_s00d2_8900&)gIdentityRotation); }
 };
-extern const Vector2 kPitchLimits;       // 0x01582868
+static Vector2 kPitchLimits = { -0.436332315f, 0.87266463f };  // 0x01582868: -25 and 50 degrees
 static __forceinline const SPVector3& CameraZeroVec() { return (const SPVector3&)gCameraZeroVec; }  // 0x0169deb0
 extern const SPQuaternion kIdentityQuat; // 0x01582838
 struct IRefObject {
@@ -1133,11 +1137,11 @@ struct RbNode {
     void* mpValue;                       // +0x14
 };
 RbNode* __cdecl RBTreeIncrement(RbNode* node);            // 0x00921580
+extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...);   // 0x00697960
 struct cLocalInputState_s00d2_8900 {
     char data[0x48];
-    cLocalInputState_s00d2_8900();                  // 0x00697960
+    cLocalInputState_s00d2_8900() { ZeroLocalInputState(this); }
 };
-extern "C" void* __fastcall ZeroLocalInputState(void* p) throw(...);   // 0x00697960
 struct RbTrueTag_s00d2_8900 {};
 struct RbIter_s00d2_8900 {
     RbNode* mpNode;
@@ -1319,18 +1323,66 @@ struct RefCountV_s00d2_8900 {                                    // vptr +0x08, 
     int mRefCount;
     RefCountV_s00d2_8900() { mVptr = &g_vtblRefCount; mRefCount = 0; }
 };
-class cCreatureCamera_s00d2_8900 : public ICamBase, public IGB1_s00d2_8900, public RefCountV_s00d2_8900 {
-public:
-    void SetVptrs()
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+inline EA::Messaging::AutoHandler::AutoHandler() : mpServer(0), mpHandler(0), mpIdArray(0), mnIdArrayCount(0), mnPriority(0) {}
+inline EA::Messaging::AutoHandler::~AutoHandler()
+{
+    if (mpServer) {
+        int const priority = mnPriority;
+        unsigned int const count = mnIdArrayCount;
+        const unsigned int* const ids = mpIdArray;
+        IHandler* const handler = mpHandler;
+        Server* const server = mpServer;
+        mpServer = 0;
+        EA::Messaging::RemoveHandler(server, handler, ids, count, priority);
+    }
+}
+struct cCameraBounds_s00d2_8900 {
+    SPVector3 mMin;
+    SPVector3 mMax;
+    cCameraBounds_s00d2_8900()
+    {
+        mMin = MakeVec(FLT_MAX, FLT_MAX, FLT_MAX);
+        mMax = MakeVec(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    }
+};
+struct cHandlerMap_s00d2_8900 {            // eastl::map, retail layout
+    uint32_t mCompare;
+    eastl::rbtree_node_base mAnchor;
+    uint32_t mnSize;
+    cHandlerMap_s00d2_8900() : mAnchor(), mnSize(0)
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    ~cHandlerMap_s00d2_8900()
+    {
+        RbTreeAnchor_s00d2_8900* const tree = (RbTreeAnchor_s00d2_8900*)this;
+        tree->DestroyAll(tree->mpRoot);
+    }
+};
+struct cCreatureCameraBases_s00d2_8900 : ICamBase, IGB1_s00d2_8900, RefCountV_s00d2_8900 {  // the class' own vtables
+    cCreatureCameraBases_s00d2_8900()
     {
         ICamBase::mVptr = &g_vtblCam0;
         IGB1_s00d2_8900::mVptr = &g_vtblCam1;
         RefCountV_s00d2_8900::mVptr = &g_vtblCam2;
     }
-    static bool Prepare(cCreatureCamera_s00d2_8900* self) { self->SetVptrs(); return true; }
+    ~cCreatureCameraBases_s00d2_8900()
+    {
+        RefCountV_s00d2_8900::mVptr = g_vtblBase2;
+        IGB1_s00d2_8900::mVptr = g_vtblBase1;
+        ICamBase::mVptr = g_vtblBase0;
+    }
+};
+class cCreatureCamera_s00d2_8900 : public cCreatureCameraBases_s00d2_8900 {
+public:
     bool mbEnableInput;                  // +0x10
     bool mbSkipInit;                     // +0x11
-    Vector2 mInputConst;                 // +0x14
+    cSPVector2 mInputConst;              // +0x14
     // per-frame camera data block (+0x1c .. +0x1ec)
     float mDt, mOscillationTime, mBreathOffset;                 // +0x1c
     SPVector3 mShakeOffset;                                     // +0x28
@@ -1341,8 +1393,7 @@ public:
     SPVector3 mV54;                                             // +0x54
     SPQuaternion mQ60;                                          // +0x60
     SPVector3 mV70, mV7c, mV88, mV94, mVa0, mVac, mVb8, mVc4;   // +0x70 ..
-    SPVector3 mBoundsMin;                                       // +0xd0
-    SPVector3 mBoundsMax;                                       // +0xdc
+    cCameraBounds_s00d2_8900 mBounds;                           // +0xd0
     bool mbE8, mbE9;                                            // +0xe8
     float mFieldEC, mFieldF0, mFieldF4, mFieldF8, mFieldFC;     // +0xec
     float mField100;                                            // +0x100
@@ -1364,7 +1415,7 @@ public:
     float mMouseSensitivityX, mMouseSensitivityY;               // +0x1f8
     float mMouseSensitivityZ;                                   // +0x200
     float mMaxAnchorDistance;                                   // +0x204
-    Vector2 mPitchLimits;                                       // +0x208
+    float mMinPitchLimit, mMaxPitchLimit;                       // +0x208
     float mMinCameraPhi;                                        // +0x210
     float mMaxCameraPhi;                                        // +0x214
     float mMinCameraDistance;                                   // +0x218
@@ -1375,28 +1426,24 @@ public:
     float mInterpolateOrientationTime;                          // +0x234
     float mInterpolateThetaTime;                                // +0x238
     bool mbAutoPitchActive;                                     // +0x23c
-    float mInterpolatePitchTime;                                // +0x240
-    float mInterpolateDistanceTime;                             // +0x244
-    float mAutoPitch248;                                        // +0x248
-    float mAutoPitch24C;                                        // +0x24c
-    float mAutoPitch250;                                        // +0x250
-    float mAutoPitch254;                                        // +0x254
+    cSPVector2 mRange240;                                       // +0x240
+    cSPVector2 mRange248;                                       // +0x248
+    cSPVector2 mRange250;                                       // +0x250
     float mInterpolateAnchorMultiplier;                         // +0x258
     float mField25C;                                            // +0x25c
     Transform mCameraToWorld;                                   // +0x260
     bool mTransformNeedsUpdating;                               // +0x298
     bool mCameraReverse;                                        // +0x299
-    uint32_t mMsgReg[5];                                        // +0x29c
+    EA::Messaging::AutoHandler mAutoHandler;                    // +0x29c
     bool mbCanToggleFirstPersonView;                            // +0x2b0
     bool mbLockOutPlayerDeltas, mbAllowRealignment, mbRealignAvatar, mbB4;  // +0x2b1
     float mLftMouseDownDuration;                                // +0x2b8
-    char mLocalInputState[0x48];                                // +0x2bc (cLocalInputState)
+    cLocalInputState_s00d2_8900 mLocalInputState;               // +0x2bc
     bool mbActive;                                              // +0x304
-    IRefObject* mConfig;                                        // +0x308
+    EA::AutoRefCount<IRefObject> mConfig;                       // +0x308
     char pad30c[0x314 - 0x30c];
     bool mb314, mb315;                                          // +0x314
-    RbTreeAnchor_s00d2_8900 mTree;                                         // +0x318
-    uint32_t mTreeEnd;                                                     // +0x32c (last field of the tree header at +0x31c)
+    cHandlerMap_s00d2_8900 mHandlers;                           // +0x318
 
     cCreatureCamera_s00d2_8900(IRefObject* pConfig);
     void UpdateDesiredLookAt();  // 0x00d28900 (cCreatureCamera::UpdateDesiredLookAt)
@@ -3742,74 +3789,20 @@ void RbTreeAnchor_s00d2_8900::MapIterateErase(RbIter_s00d2_8900 first, RbIter_s0
 
 // @ 0x00d28e60
 cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
-: mbEnableInput(Prepare(this)), mbSkipInit(false), mInputConst((const Vector2&)kInputConst),
-      mBoundsMin(MakeVec(FLT_MAX, FLT_MAX, FLT_MAX)),
-      mBoundsMax(MakeVec(-FLT_MAX, -FLT_MAX, -FLT_MAX))
+: mbEnableInput(true), mbSkipInit(false), mInputConst((const cSPVector2&)kInputConst),
+  mI1E8(0), mI1EC(0), mI1F0(0), mb1F4(false),
+  mMouseSensitivityX(0.017453292f), mMouseSensitivityY(0.0043633231f), mMouseSensitivityZ(0.001f),
+  mMaxAnchorDistance(30.0f), mMinPitchLimit(kPitchLimits.x), mMaxPitchLimit(kPitchLimits.y),
+  mMinCameraPhi(5.0f), mMaxCameraPhi(25.0f), mMinCameraDistance(10.0f), mMaxCameraDistance(0.39269909f),
+  mInitialDistance(1.0f), mInitialRotation(10000.0f), mNearClip(0.5f), mFarClip(0.5f), mInterpolateAnchorTime(0.5f),
+  mInterpolateOrientationTime(1.0f), mInterpolateThetaTime(1.0f), mbAutoPitchActive(false),
+  mRange240(-5.0f, 10.0f),
+  mRange248(0.0f, 5.0f), mRange250(0.01f, 0.1f),
+  mInterpolateAnchorMultiplier(30.0f), mField25C(30.0f),
+  mTransformNeedsUpdating(true), mCameraReverse(false),
+  mbCanToggleFirstPersonView(true), mbLockOutPlayerDeltas(false), mbAllowRealignment(false), mbRealignAvatar(false), mbB4(false),
+  mLftMouseDownDuration(0.0f), mbActive(false), mConfig(pConfig), mb314(false), mb315(false)
 {
-    mMouseSensitivityX = 0.017453292f;
-    mMouseSensitivityY = 0.0043633231f;
-    mMouseSensitivityZ = 0.001f;
-    mMaxAnchorDistance = 30.0f;
-    mPitchLimits = kPitchLimits;
-    mMinCameraPhi = 5.0f;
-    mMaxCameraPhi = 25.0f;
-    mMinCameraDistance = 10.0f;
-    mMaxCameraDistance = 0.39269909f;
-    mInitialDistance = 1.0f;
-    mInitialRotation = 10000.0f;
-    mNearClip = 0.5f;
-    mFarClip = 0.5f;
-    mInterpolateAnchorTime = 0.5f;
-    mI1E8 = 0;
-    mI1EC = 0;
-    mI1F0 = 0;
-    mb1F4 = false;
-    mInterpolateOrientationTime = 1.0f;
-    mInterpolateThetaTime = 1.0f;
-    mbAutoPitchActive = false;
-    mInterpolatePitchTime = -5.0f;
-    mInterpolateDistanceTime = 10.0f;
-    mAutoPitch248 = 0.0f;
-    mAutoPitch24C = 5.0f;
-    mAutoPitch250 = 0.01f;
-    mAutoPitch254 = 0.1f;
-    mInterpolateAnchorMultiplier = 30.0f;
-    mField25C = 30.0f;
-
-    mCameraToWorld.mChangeCount = 0;
-    mCameraToWorld.mFlags = 0;
-    mCameraToWorld.mOffset = gCameraZeroVec;
-    mCameraToWorld.mScale = 1.0f;
-    mCameraToWorld.mRotation.Assign((const Matrix3_s00d2_8900&)gIdentityRotation);
-    mTransformNeedsUpdating = true;
-    mCameraReverse = false;
-    mMsgReg[0] = 0;
-    mMsgReg[1] = 0;
-    mMsgReg[2] = 0;
-    mMsgReg[3] = 0;
-    mMsgReg[4] = 0;
-    mbCanToggleFirstPersonView = true;
-    mbLockOutPlayerDeltas = false;
-    mbAllowRealignment = false;
-    mbRealignAvatar = false;
-    mbB4 = false;
-    mLftMouseDownDuration = 0.0f;
-
-    ZeroLocalInputState(mLocalInputState);
-    mbActive = false;
-    mConfig = pConfig;
-    if (pConfig)
-        pConfig->AddRef();
-    mb314 = false;
-    mb315 = false;
-
-    // the tree header starts at +0x31c (the dword at +0x318 is not written): right and left point at the header itself
-    mTree.mpLeft = (RbTreeAnchor_s00d2_8900*)&mTree.mpLeft;
-    mTree.mpParent = (RbTreeAnchor_s00d2_8900*)&mTree.mpLeft;
-    mTree.mColor = 0;
-    mTree.mnSize = 0;
-    mTreeEnd = 0;
-
     mDt = 0.0f;
     mOscillationTime = 0.0f;
     mBreathOffset = 0.0f;
@@ -3871,22 +3864,6 @@ cCreatureCamera_s00d2_8900::cCreatureCamera_s00d2_8900(IRefObject* pConfig)
 // @ 0x00d29570
 cCreatureCamera_s00d2_8900::~cCreatureCamera_s00d2_8900()
 {
-    RbTreeAnchor_s00d2_8900* t = &mTree;
-    t->DestroyAll(t->mpRoot);
-    if (mConfig)
-        mConfig->Release();
-    if (mMsgReg[0]) {
-        int e = (int)mMsgReg[4];
-        unsigned int d = mMsgReg[3];
-        const unsigned int* c = (const unsigned int*)mMsgReg[2];
-        EA::Messaging::IHandler* b = (EA::Messaging::IHandler*)mMsgReg[1];
-        EA::Messaging::Server* a = (EA::Messaging::Server*)mMsgReg[0];
-        mMsgReg[0] = 0;
-        EA::Messaging::RemoveHandler(a, b, c, d, e);
-    }
-    RefCountV_s00d2_8900::mVptr = g_vtblBase2;
-    IGB1_s00d2_8900::mVptr = g_vtblBase1;
-    ICamBase::mVptr = g_vtblBase0;
 }
 
 // @ 0x00d29610

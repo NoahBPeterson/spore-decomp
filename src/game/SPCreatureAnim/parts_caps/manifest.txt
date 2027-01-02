@@ -1,5 +1,4 @@
 # source  symbol  va  flags
-../src/game/SPCreatureAnim/parts_caps.cpp  ?GetAvailableDeformsForContextTarget@nSPCreatureAnim@@YAPAHPAI0@Z  009a8560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?PackFourCC@@YAIPBD@Z  009fc090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?FeedbackLookupName@@YAHPBD@Z  009fc0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  _BehaviorTableDedup  009fc220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -30,7 +29,6 @@
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?insertion_sort_elem@@YAXPAX0P6A_NABUCapName@@1@Z@Z  009fcdb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?insertion_sort_simple_elem@@YAXPAX0P6A_NABUCapName@@1@Z@Z  009fcef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?partial_sort_elem@@YAXPAX00P6A_NABUCapName@@1@Z@Z  009fd620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/parts_caps.cpp  _FUN_009a84f0  009a84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ??0TaggedVectorCopy@tagged_vector@@QAE@ABU01@@Z  009fd7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ??0Vec4_s009fdab0@@QAE@PBIPBURaw4_s009fdab0@@@Z  009fdab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/parts_caps.cpp  ?Execute@cSetCapabilitiesCommand_s009fe610@@QAEXPAUArgArgs@@@Z  009fe610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

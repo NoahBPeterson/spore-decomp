@@ -4,3 +4,6 @@
 ../src/game/SPCreatureAnim/animation_version.cpp  ?ConvertEvent_v9_v10@converters@nSPCreatureAnim@@YAXPAI0@Z  009a8290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation_version.cpp  ?GetAvailableDeformIDsForContextTarget_s009a86b0@@YAPAIPBUcontext_target_s009a86b0@@PAI@Z  009a85c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation_version.cpp  ?DepositBits@@YAIII@Z  009a8170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/animation_version.cpp  ?GetAvailableDeformsForContextTarget@nSPCreatureAnim@@YAPAHPAI0@Z  009a8560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/animation_version.cpp  _FUN_009a84f0  009a84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/animation_version.cpp  ?UpdateAnimationStaticDataVersion@nSPCreatureAnim@@YA_NPAUanimation_static_data_s009a86b0@@@Z  009a86b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

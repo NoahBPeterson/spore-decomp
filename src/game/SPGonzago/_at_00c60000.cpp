@@ -3690,10 +3690,9 @@ void cMorphHandle_s00c6_5940::SetRange(float lo, float hi)
 // The orbit ring's drag maths: vectors that go component by component, planes, rays and turns.
 static __forceinline cSPVector3 RingCross(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 static __forceinline cSPVector3 RingScale(const cSPVector3& v, float s) { cSPVector3 r(v); r.x *= s; r.y *= s; r.z *= s; return r; }
-static __forceinline cSPVector3 RingMove(const RwVector3& a, cSPVector3 b) { b.x += a[0]; b.y += a.y; b.z += a.z; return b; }
 static __forceinline cSPVector3 RingSum(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline cSPVector3 RingOffset(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-static __forceinline float OrbitPlaneDistance(const RwVector3& p, const RwVector3& n) { float d = p.z * n.z; d += p.y * n.y; d += p[0] * n.x; return -d; }
+static __forceinline float OrbitPlaneDistance(const RwVector3& p, const RwVector3& n) { return -(p.z * n.z + p.y * n.y + p.x * n.x); }
 static __forceinline float RingDistance(const RwVector3& p, const RwVector3& n) { float d = p.y * n.y; d += p[0] * n.x; d += p.z * n.z; return d; }
 static __forceinline cSPVector3 RingUnit(cSPVector3 v)
 {
@@ -3786,7 +3785,11 @@ void Ctrl::FrameUpdate()
     float t;
     if (!RingHitPlane(origin, dir, plane, t))
         return;
-    const cSPVector3 hit = RingMove(origin, RingScale(dir, t));
+    const cSPVector3 step = RayScale(dir, t);
+    cSPVector3 hit(origin);
+    hit.x += step.x;
+    hit.y += step.y;
+    hit.z += step.z;
     const cSPVector3 away = RingOffset(hit, *(const RwVector3*)mTarget.GetPosition());
     mDirRef = (const Vector3&)RingUnit(away);
 
@@ -3794,7 +3797,8 @@ void Ctrl::FrameUpdate()
     ((PlanetModelObj*)SP::PlanetModel())->BuildSurfaceOrientation_2(&surface, (void*)mTarget.GetPosition(), &mOut);
     const Quaternion turn = RingTurn(*(const RwVector3*)&mAxis, RingAngle(mTarget, mDirRef, mAxis));
     const Quaternion turned = RingProduct(turn, surface);
-    SetConstraintFrame((Tester_s00c650d0&)mConstrain, RingUnitTurn(turned));
+    const RingFrame frame(RingUnitTurn(turned));
+    SetConstraintFrame((Tester_s00c650d0&)mConstrain, frame);
 }
 
 // Quaternion copied component by component; the published one is copied as a block.

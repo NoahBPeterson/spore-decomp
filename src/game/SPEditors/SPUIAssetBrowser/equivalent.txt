@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/SPUIAssetBrowser.cpp  _CloneModelAsset@24  00646370  /O2 /MD /Gy /TP /Isrc/game/include

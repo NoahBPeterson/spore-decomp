@@ -130,3 +130,4 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?Reload@LightingMgr@@QAEXXZ$0  0120fd20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?AllocSegment@FreePool@Allocator@EA@@QAEPAXI@Z  00926f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?ApplyConfig@cLightingWorld_s0070_8f40@@QAEXXZ  007094c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?cLightingManager_HandleMessage@@YIDPAULightingMsgTarget@@HHPAX@Z$0  0120fd00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

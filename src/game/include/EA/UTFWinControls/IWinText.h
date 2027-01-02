@@ -21,7 +21,7 @@ class IWinText : public EA::COM::IUnknown32 /* +0x0 */ {
     kWinTextPropColor = 1866726605,
     kWinTextPropBorder = 1866726606,
   };
-  // vtable retail address unknown ((retail vtable not located)): 14 retail slots, 14 dev slots
+  // vtable retail 0x014453d0 (WinText's, for IWinText): 15 retail slots, 14 dev slots
   virtual int AddRef();                                                  // slot 0, (no retail slot), pure (name from EA::UTFWinControls::WinText)
   virtual int Release();                                                 // slot 1, (no retail slot), pure (name from EA::UTFWinControls::WinText)
   virtual ~IWinText();                                                   // slot 2, (no retail slot), dtor body dev only
@@ -29,13 +29,14 @@ class IWinText : public EA::COM::IUnknown32 /* +0x0 */ {
   virtual EA::UTFWin::IWindow * AsIWindow();                             // slot 4, (no retail slot), pure (name from EA::UTFWinControls::WinText)
   virtual void AutoSize(bool);                                           // slot 5, (no retail slot), pure (name from EA::UTFWinControls::WinText)
   virtual void EmbeddedCalcSize(bool);                                   // slot 6, (no retail slot), pure (name from EA::UTFWinControls::WinText)
-  virtual bool GetCalcSize(EA::RectT<float> &, bool);                    // slot 7, (no retail slot), pure (name from EA::UTFWinControls::WinText)
-  virtual unsigned int GetTextColor() const;                             // slot 8, (no retail slot), pure (name from EA::UTFWinControls::WinText)
-  virtual void SetTextColor(unsigned int);                               // slot 9, (no retail slot), pure (name from EA::UTFWinControls::WinText)
-  virtual float GetTextSize() const;                                     // slot 10, (no retail slot), pure (name from EA::UTFWinControls::WinText)
-  virtual void SetTextSize(float);                                       // slot 11, (no retail slot), pure (name from EA::UTFWinControls::WinText)
-  virtual void GetTextBorder(float &, float &, float &, float &) const;  // slot 12, (no retail slot), pure (name from EA::UTFWinControls::WinText)
-  virtual void SetTextBorder(float, float, float, float);                // slot 13, (no retail slot), pure (name from EA::UTFWinControls::WinText)
+  virtual void CalcSizeInternal(unsigned int);                           // slot 7, retail 0x00988c90, retail-only slot (layout_overrides vtable_insert); name from text1.cpp
+  virtual bool GetCalcSize(EA::RectT<float> &, bool);                    // slot 8, (no retail slot), pure (name from EA::UTFWinControls::WinText)
+  virtual unsigned int GetTextColor() const;                             // slot 9, (no retail slot), pure (name from EA::UTFWinControls::WinText)
+  virtual void SetTextColor(unsigned int);                               // slot 10, (no retail slot), pure (name from EA::UTFWinControls::WinText)
+  virtual float GetTextSize() const;                                     // slot 11, (no retail slot), pure (name from EA::UTFWinControls::WinText)
+  virtual void SetTextSize(float);                                       // slot 12, (no retail slot), pure (name from EA::UTFWinControls::WinText)
+  virtual void GetTextBorder(float &, float &, float &, float &) const;  // slot 13, (no retail slot), pure (name from EA::UTFWinControls::WinText)
+  virtual void SetTextBorder(float, float, float, float);                // slot 14, (no retail slot), pure (name from EA::UTFWinControls::WinText)
 
   IWinText();                                                            // dev only
 

@@ -43,7 +43,6 @@ typedef unsigned char uint8;
 typedef unsigned int  uint32;
 
 // unnamed retail callees and globals (address in the comment)
-extern "C" uint32 g_DeformTable[];                                                        // 0x015506c8
 extern "C" void   RBTreeInsert_009216a0(void* node, void* where, void* head, int left) throw(...);            // 0x009216a0
 char const* g_CmdDeformName = "deform";                                              // 0x01551774
 extern void*  vtbl_DeformCmd;                                                         // 0x014487f4  vftable
@@ -67,10 +66,6 @@ extern const char* g_cmdRmpName;                                                
 extern const char* g_cmdDefName;                                                      // 0x01551778
 
 #define ALLOC_FILE "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-
-namespace nSPCreatureAnim {
-    int* GetAvailableDeformsForContextTarget(uint32_t* contextFlags, uint32_t* outCount);
-}
 
 typedef void  (__thiscall *vt_v_ii)(void*, int, int);
 typedef float (__thiscall *Fn_fp)(void*, uint32);
@@ -446,115 +441,6 @@ Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c);
 Elem14* ElemMove(Elem14* a, Elem14* b, Elem14* c);
 void ElemHeapSiftUp(int base, int pos, int end, Elem14 v, bool (*cmp)(Elem14*, Elem14*));
 void sort_elem(CapName* first, CapName* last, CapCmp compare);
-
-// 0x009a84f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s009a84f0/s009a84f0.cpp
-int* rbtree_find(int* table, uint32_t count, int targetId, uint32_t* outCount)
-{
-    uint32_t idx = 0;
-    int* entry = table;
-    if (count != 0) {
-        do {
-            if (*entry == targetId) {
-                if (outCount == 0)
-                    return table + idx * 7 + 1;
-                uint32_t len = 0;
-                int* q = table + idx * 7 + 1;
-                do {
-                    if (*q == 0)
-                        break;
-                    len++;
-                    q++;
-                } while (len < 6);
-                *outCount = len;
-                return table + idx * 7 + 1;
-            }
-            idx++;
-            entry += 7;
-        } while (idx < count);
-    }
-    if (outCount != 0)
-        *outCount = 0;
-    return 0;
-}
-
-// @ 0x009a84f0
-extern "C" int __cdecl FUN_009a84f0(int a4, int a8, int a12, int a16)
-{
-    int t1000;
-    int t1002;
-    int t1004;
-    int t1005;
-    int t1006;
-    int t1007;
-    int t1009;
-    int t1011;
-    int t6;
-    int t1012;
-    int t1013;
-    int t1014;
-    int t7;
-    int t8;
-    int t1015;
-    int t11;
-    int t1016;
-    int t1017;
-    int t12;
-    int t13;
-    int t1018;
-    t1000 = (int)((int)(a8));
-    t1002 = 0;
-    if ((unsigned int)(t1000) > (unsigned int)0) {
-        t1004 = (int)((int)(a4));
-        t1005 = (int)((int)(a12));
-        t1006 = (int)(t1004);
-        do {
-            if (*(int*)((char*)(t1006)) == t1005) {
-                t1011 = (int)((int)(a16));
-                if (t1011 != 0) {
-                    t6 = (int)(t1002 << (int)3);
-                    t1012 = (int)(t6);
-                    t1013 = 0;
-                    t1014 = (int)(t1012 - t1002);
-                    t7 = (int)(t1014 << (int)2);
-                    t8 = (int)(t1004 + t7);
-                    t1015 = (int)(t8 + 4);
-                    while (*(int*)((char*)(t1015)) != 0 && (t1013 = (int)(t1013 + 1), t1015 = (int)(t1015 + 4), (unsigned int)(t1013) < (unsigned int)6)) {
-                    }
-                    *(int*)((char*)(t1011)) = t1013;
-                }
-                t11 = (int)(t1002 << (int)3);
-                t1016 = (int)(t11);
-                t1017 = (int)(t1016 - t1002);
-                t12 = (int)(t1017 << (int)2);
-                t13 = (int)(t1004 + t12);
-                t1018 = (int)(t13 + 4);
-                return (int)(t1018);
-            }
-            t1002 = (int)(t1002 + 1);
-            t1006 = (int)(t1006 + 28);
-        } while ((unsigned int)(t1002) < (unsigned int)(t1000));
-    }
-    t1007 = (int)((int)(a16));
-    if (t1007 != 0) {
-        *(int*)((char*)(t1007)) = 0;
-    }
-    t1009 = 0;
-    return (int)(t1009);
-}
-
-// @ 0x009a8560
-int* nSPCreatureAnim::GetAvailableDeformsForContextTarget(uint32_t* contextFlags, uint32_t* outCount)
-{
-    if ((*contextFlags & 0x101c03) == 0) {
-        return rbtree_find((int*)&g_DeformTable, 8, (int)contextFlags[1], outCount);
-    }
-    if ((*contextFlags & 0x100003) == 1) {
-        return rbtree_find((int*)&g_DeformTable, 8, 0x746f6f72, outCount);
-    }
-    if (outCount != 0)
-        *outCount = 0;
-    return 0;
-}
 
 // @ 0x009fc090
 uint32 PackFourCC(const char* p)
