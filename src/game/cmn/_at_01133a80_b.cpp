@@ -347,6 +347,28 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core:
 // @ 0x011341c0  
 
 // @ 0x01134200  dst[i] = src[i] * scale
+extern "C" void __cdecl FUN_01134200(float* dst, float* src, float scale, int count)
+{
+    float* end = dst + count;
+    __m128 vscale = _mm_set1_ps(scale);
+    do
+    {
+        __m128 a0 = _mm_load_ps(src);
+        __m128 a1 = _mm_load_ps(src + 4);
+        a0 = _mm_mul_ps(a0, vscale);
+        a1 = _mm_mul_ps(a1, vscale);
+        _mm_store_ps(dst, a0);
+        _mm_store_ps(dst + 4, a1);
+        __m128 a2 = _mm_load_ps(src + 8);
+        __m128 a3 = _mm_load_ps(src + 12);
+        a2 = _mm_mul_ps(a2, vscale);
+        a3 = _mm_mul_ps(a3, vscale);
+        _mm_store_ps(dst + 8, a2);
+        _mm_store_ps(dst + 12, a3);
+        src += 16;
+        dst += 16;
+    } while (dst != end);
+}
 
 // @ 0x011342c0  dst[i] += src[i] * scale
 
