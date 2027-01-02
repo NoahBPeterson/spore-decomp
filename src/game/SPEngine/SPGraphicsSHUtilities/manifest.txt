@@ -20,3 +20,4 @@
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _SHEvalBands  00784560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?SP_MultiplyZH@@YAXHPBMPBXPAXPBUSHTriple@@@Z  00794610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSHUtilities.cpp  _SP_RotateZHToSHAdd  00785500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSHUtilities.cpp  ?RotateZHToSHAdd@SP@@YAXPBMHABVVector4@vpu@math@rw@@0PAV2345@@Z  00794e80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

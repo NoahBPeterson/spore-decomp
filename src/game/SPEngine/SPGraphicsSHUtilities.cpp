@@ -1826,18 +1826,17 @@ static __forceinline void SetLitBand(const float* sh, int n, const float& zh, co
 // @ 0x00794e80  add a zonal light of one colour turned towards dir to an SH expansion (bands 3 and up overwrite, as shipped)
 void RotateZHToSHAdd(const float* dir, int bands, const rw::math::vpu::Vector4& color, const float* zh, rw::math::vpu::Vector4* coeffs)
 {
-    const __m128 light = *(const __m128*)&color;
-    __m128* const first = (__m128*)coeffs;
-    first[0] = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(zh[0]), light), first[0]);
+    const __m128 light = color.mV;
+    __m128* __restrict out = (__m128*)coeffs;
+    out[0] = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(zh[0]), light), out[0]);
     if (bands < 2)
         return;
 
-    __m128* __restrict out = first + 1;
+    ++out;
     float sh1[3] = { dir[1], dir[2], dir[0] };
-    const float scale1 = zh[1];
-    out[0] = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(scale1 * sh1[0]), light), out[0]);
-    AddScaledTo(out[1], scale1 * sh1[1], light);
-    out[2] = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(scale1 * sh1[2]), light), out[2]);
+    AddScaledTo(out[0], zh[1] * sh1[0], light);
+    AddScaledTo(out[1], zh[1] * sh1[1], light);
+    AddScaledTo(out[2], zh[1] * sh1[2], light);
     if (bands < 3)
         return;
 
