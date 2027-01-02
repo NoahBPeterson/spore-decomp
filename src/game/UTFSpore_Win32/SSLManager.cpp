@@ -2449,8 +2449,10 @@ void* __cdecl FUN_0117f580(int nid);
 void* Ext_d2i_s0117f610(X509_EXTENSION_s0117f610* ext)
 {
     int nid = OBJ_obj2nid(ext->object);
-    ExtMethod_s0117f610* method = nid ? (ExtMethod_s0117f610*)FUN_0117f580(nid) : 0;
-    if (!method)
+    if (nid == 0)
+        return 0;
+    ExtMethod_s0117f610* method = (ExtMethod_s0117f610*)FUN_0117f580(nid);
+    if (method == 0)
         return 0;
     u8* p = ext->value->data;
     if (method->it != 0)

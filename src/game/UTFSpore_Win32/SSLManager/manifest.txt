@@ -35,4 +35,3 @@
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?Init@SSLManager@SSL@EA@@QAE_NXZ  0094fed0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?BIO_new_file_override@@YAPAUbio_st@@PBD0@Z  0094f2a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLManager.cpp  ?file_ctrl@@YAJPAUbio_st@@HJPAX@Z  0094f4d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/SSLManager.cpp  ?Ext_d2i_s0117f610@@YAPAXPAUX509_EXTENSION_s0117f610@@@Z  0117f610  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
