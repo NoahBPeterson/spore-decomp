@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00625f70  753  COMPLETE FUN_00625f70 (distance/theta/pitch exponential damping + quaternion-rotated look vector); x87/SSE register allocation differs, but each float temporary is rounded to single precision in memory to match the original's SSE combination [equiv: PASS 400 valid, 100% cov]

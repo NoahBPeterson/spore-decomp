@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-009453f0 frame: c2force-equivalent (this and extra swap their stack slots; one pair of loads in the other order). Retail keeps this at esp+18 and extra at esp+24. Names, declaration order, loop form and pointer/length forms make no difference. flags: /O2 /MD /Gy /TP /GS-
 00942ff0  regalloc: ConnectToServer. The success cleanup copy of host.mpBegin (local16, priority 10) takes ECX with EAX busy. It needs EDI to merge with the reuse exit. In the interface call t246 (priority 8) takes EAX over equally cheap EDX. Direct SetHost and pointer/reference forms of the socket do not fix the earlier _stricmp scratch choice or the duplicated destructor. flags: /O2 /MD /Gy /TP /GS- /Isrc/game/include

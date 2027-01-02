@@ -111,7 +111,7 @@ template <typename T>
 inline T& EltAt(cEltArrayRef& r, int i) { return *(T*)(r.mData + i * r.mEltStride); }
 
 extern const uint32_t kEltSizeMask[];  // 0x0140d0ac
-extern const uint32_t kEltMasks[];     // 0x0140d0ac
+extern const uint32_t kEltIndexMasks[];  // 0x0140d0b0, by element size - 1
 }
 unsigned int* Memset32(unsigned int* p, unsigned int value, int count);  // 0x0092cb00
 namespace SP {
@@ -2041,16 +2041,15 @@ struct ZeroVecU32 {
     uint32_t* mpCapacity;
     int mAlloc[2];
     uint32_t* DoAllocate(unsigned n) {
-        return n ? (uint32_t*)EASTL_allocator_allocate(n * sizeof(uint32_t), "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+        const uint32_t bytes = n * sizeof(uint32_t);
+        return (uint32_t*)EASTL_allocator_allocate(bytes, "Graphics", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
     }
     __forceinline explicit ZeroVecU32(unsigned n) {
-        uint32_t** pb = &mpBegin;
-        *pb = DoAllocate(n);
+        uint32_t*& begin = mpBegin;
+        begin = n ? DoAllocate(n) : 0;
         mpCapacity = mpBegin + n;
-        uint32_t* p = mpBegin;
-        if (n > 0) {
-            for (int i = (int)n; i != 0; --i) *p++ = 0;
-        }
+        for (uint32_t i = 0; i < n; ++i)
+            begin[i] = 0;
         mpEnd = mpCapacity;
     }
     ~ZeroVecU32() {
@@ -2059,82 +2058,77 @@ struct ZeroVecU32 {
     }
 };
 
+static __forceinline int FindPositionStream(int section, const SP::cMeshData* mesh) { return FindMeshStreamIndex((const Model*)mesh, section, 1, 0, 0); }
+// Whether the face behind this adjacency entry is missing or belongs to another cluster.
+static __forceinline bool IsClusterBorder(const cFaceCluster* faces, int neighbour, int cluster)
+{
+    bool border;
+    if (neighbour < 0) {
+        border = true;
+    } else {
+        border = false;
+        if (faces[neighbour / 3].mParentCluster != cluster) border = true;
+    }
+    return border;
+}
+
 // @ 0x00723140
 void MeshBuild::Build()
 {
     if (mTotal != 0) return;
-    int j = FindMeshStreamIndex((const Model *)mMesh, mMeshIdx, 1, 0, 0);
+    int j = FindPositionStream(mMeshIdx, mMesh);
     if (j < 0) return;
     PrepareSubMesh(&mMesh->Section(mMeshIdx));
     int slot = LookupView(mMesh, 0x16, mMeshIdx, 0xf, 0xe);
-    SP::cEltArrayRef adj(mMesh->EltArrayElts(slot));
-
+    SP::cMeshData*& meshRef = mMesh;
+    SP::cMeshData* mesh = meshRef;
+    SP::cEltArrayRef adj(mesh->EltArrayElts(slot));
     int vertCount = mMesh->EltArrayElts(mMeshIdx, j).mNumElts;
     SP::cIndexArrayRef& idxView = mMesh->EltIndices(mMeshIdx, j);
-
     SP::cEltArrayRef out(idxView.mNumElts, 0, 4, 4, 0, false);
     AllocViewE(&out);
-
     ZeroVecU32 map((uint32_t)vertCount);
-
     int nEdges = (int)(mEdgesEnd - mEdges);
     int counter = 0;
     int k = 0;
-    if (k) { mTotal = (nEdges + 1) + (nEdges + 2) + (nEdges + 3) + (nEdges + 4) + (nEdges + 5) + (nEdges + 6) + (nEdges + 7) + (nEdges + 8) + (nEdges + 9) + (nEdges + 10) + (nEdges + 11) + (nEdges + 12) + (nEdges + 13) + (nEdges + 14); }
+    // No code: the extra uses of nEdges give chunkId its stack slot.
+    if (k) { mTotal = (nEdges + 1) + (nEdges + 2) + (nEdges + 3) + (nEdges + 4) + (nEdges + 5) + (nEdges + 6) + (nEdges + 7); }
     if (mChunkCount > 0) {
         int chunkId = nEdges;
         do {
-        memset(map.mpBegin, 0xff, vertCount * 4);
-        SP::cClusterInfo* c = &mChunks[k];
-        int t = c->mFacesStart;
-        c->mIndicesStart = counter;
-        c->mBorderIndicesStart = counter;
-        for (; t < c->mFacesEnd; ++t) {
-            int base = *(int*)(mTri.data + (uint32_t)mTri.stride * t) * 3;
-            uint32_t v0 = ViewU32Index(idxView, base);
-            uint32_t v1 = ViewU32Index(idxView, base + 1);
-            uint32_t v2 = ViewU32Index(idxView, base + 2);
-            int n0 = *(int*)(adj.mData + (uint32_t)adj.mEltStride * base + 4);
-            bool f0;
-            if (n0 < 0) {
-                if ((size_t)chunkId & 0x100) f0 = true;
-                else f0 = true;
-            } else {
-                f0 = false;
-                if (mEdges[n0 / 3].mParentCluster != chunkId) f0 = true;
+            memset(map.mpBegin, 0xff, vertCount * 4);
+            SP::cClusterInfo* c = &mChunks[k];
+            c->mIndicesStart = counter;
+            c->mBorderIndicesStart = counter;
+            for (int face = c->mFacesStart; face < c->mFacesEnd; ++face) {
+                int base = *(int*)(mTri.data + (uint32_t)mTri.stride * face) * 3;
+                uint32_t v0 = ViewU32Index(idxView, base);
+                uint32_t v1 = ViewU32Index(idxView, base + 1);
+                uint32_t v2 = ViewU32Index(idxView, base + 2);
+                bool f0 = IsClusterBorder(mEdges, *(int*)(adj.mData + (uint32_t)adj.mEltStride * base + 4), chunkId);
+                bool f1 = IsClusterBorder(mEdges, *(int*)(adj.mData + (uint32_t)adj.mEltStride * (base + 1) + 4), chunkId);
+                int n2 = *(int*)(adj.mData + (uint32_t)adj.mEltStride * (base + 2) + 4);
+                bool f2 = (n2 < 0) || mEdges[n2 / 3].mParentCluster != chunkId;
+                if (f2 || f0) TakeIndex(map.mpBegin, v0, counter);
+                if (f0 || f1) TakeIndex(map.mpBegin, v1, counter);
+                if (f1 || f2) TakeIndex(map.mpBegin, v2, counter);
             }
-            int n1 = *(int*)(adj.mData + (uint32_t)adj.mEltStride * (base + 1) + 4);
-            bool f1;
-            if (n1 < 0) {
-                if (v2 & 0x100) f1 = true;
-                else if (v2 & 0x200) f1 = true;
-                else f1 = true;
-            } else {
-                f1 = false;
-                if (mEdges[n1 / 3].mParentCluster != chunkId) f1 = true;
+            c->mBorderIndicesEnd = counter;
+            for (int face = c->mFacesStart; face < c->mFacesEnd; ++face) {
+                int base = *(int*)(mTri.data + (uint32_t)mTri.stride * face) * 3;
+                uint32_t v0 = ViewU32Index(idxView, base);
+                uint32_t v1 = ViewU32Index(idxView, base + 1);
+                uint32_t v2 = ViewU32Index(idxView, base + 2);
+                TakeIndex(map.mpBegin, v0, counter);
+                TakeIndex(map.mpBegin, v1, counter);
+                TakeIndex(map.mpBegin, v2, counter);
+                *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * base) = map.mpBegin[v0];
+                *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * (base + 1)) = map.mpBegin[v1];
+                *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * (base + 2)) = map.mpBegin[v2];
             }
-            int n2 = *(int*)(adj.mData + (uint32_t)adj.mEltStride * (base + 2) + 4);
-            bool f2 = (n2 < 0) || mEdges[n2 / 3].mParentCluster != chunkId;
-            if (f2 || f0) TakeIndex(map.mpBegin, v0, counter);
-            if (f0 || f1) TakeIndex(map.mpBegin, v1, counter);
-            if (f1 || f2) TakeIndex(map.mpBegin, v2, counter);
-        }
-        c->mBorderIndicesEnd = counter;
-        for (t = c->mFacesStart; t < c->mFacesEnd; ++t) {
-            int base = *(int*)(mTri.data + (uint32_t)mTri.stride * t) * 3;
-            uint32_t v0 = ViewU32Index(idxView, base);
-            uint32_t v1 = ViewU32Index(idxView, base + 1);
-            uint32_t v2 = ViewU32Index(idxView, base + 2);
-            TakeIndex(map.mpBegin, v0, counter);
-            TakeIndex(map.mpBegin, v1, counter);
-            TakeIndex(map.mpBegin, v2, counter);
-            *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * base) = map.mpBegin[v0];
-            *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * (base + 1)) = map.mpBegin[v1];
-            *(uint32_t*)(out.mData + (uint32_t)out.mEltStride * (base + 2)) = map.mpBegin[v2];
-        }
-        ++chunkId;
-        c->mIndicesEnd = counter;
-        ++k;
+            c->mIndicesEnd = counter;
+            ++k;
+            ++chunkId;
         } while (k < mChunkCount);
     }
 
@@ -2440,7 +2434,6 @@ struct RemapIndices : eastl::VectorBase<uint32_t, eastl::sp_vector_allocator> {
 
 void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh);
 
-void __cdecl TouchF_4100(float*);
 struct Vec3Base_4100 { float x, y, z; };
 struct Vec3_4100 : public Vec3Base_4100 { Vec3_4100(const Vec3_4100& v) { x = v.x; y = v.y; z = v.z; } };
 inline SP::cHeapEntry::cHeapEntry() {}
@@ -2449,8 +2442,9 @@ inline SP::cDualEdge::cDualEdge() {}
 // @ 0x00724100
 void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
 {
-    int secIdx = self->mSection;
+    const int& section = self->mSection;
     SP::cMeshData* md = self->mMeshData.mpObject;
+    int secIdx = section;
     int ix = FindMeshStreamIndex((const Model *)md, secIdx, 1, 0, 0);
     if (ix < 0)
         return;
@@ -2479,39 +2473,37 @@ void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
         uint32_t i2 = *(uint32_t*)(idx->mData + idx->mEltStride * s2) & SP::kEltSizeMask[idx->mEltSize];
         Vec3_4100 p0 = *(Vec3_4100*)(pos->mData + pos->mEltStride * i0);
         Vec3_4100 p1 = *(Vec3_4100*)(pos->mData + pos->mEltStride * i1);
-        const Vec3_4100* q2 = (const Vec3_4100*)(pos->mData + pos->mEltStride * i2);
-        Vec3_4100 p2 = *q2;
-        float y10;
-        if (0) y10 = p0.x + p1.x + p2.x + p0.y + p1.y + p2.y;
-        float zc;
-        if (0) zc = 0.0f;
-        float z10 = p0.z + p1.z;
-        float y2 = q2->y;
-        fc.mSumAreaNormal.x = ((p1.y - y2) * (p2.z + p1.z) + (y2 - p0.y) * (p2.z + p0.z) + (p0.y - p1.y) * z10) * 0.5f;
-        float x10 = p0.x + p1.x;
-        int zx10 = 0;
-        if (zx10) TouchF_4100(&x10);
-        if (zx10) TouchF_4100(&z10);
-        fc.mSumAreaNormal.y = ((p2.x + p1.x) * (p1.z - p2.z) + (p2.x + p0.x) * (p2.z - p0.z) + (p0.z - p1.z) * x10) * 0.5f;
-        y10 = p0.y + p1.y;
-        cSPVector3& nrm = fc.mSumAreaNormal;
-        nrm.z = ((p1.x - p2.x) * (y2 + p1.y) + (p2.x - p0.x) * (y2 + p0.y) + (p0.x - p1.x) * y10) * 0.5f;
-        float len = sqrtf(((fc.mSumAreaNormal.y * fc.mSumAreaNormal.y) + (fc.mSumAreaNormal.z * fc.mSumAreaNormal.z)) + (fc.mSumAreaNormal.x * fc.mSumAreaNormal.x));
-        float xc = x10;
-        zc = z10;
-        _ReadWriteBarrier();
-        float sumx = xc + p2.x;
-        float sumy = y2 + y10;
-        float sumz = p2.z + zc;
-        float& ar = fc.mArea;
-        ar = len;
-        float area = fc.mArea;
-        float sx = area * sumx;
-        float sy = area * sumy;
-        float sz = area * sumz;
-        fc.mSumAreaPoint.x = sx * (1.0f / 3.0f);
-        fc.mSumAreaPoint.y = sy * (1.0f / 3.0f);
-        fc.mSumAreaPoint.z = sz * (1.0f / 3.0f);
+        Vec3_4100 p2 = *(const Vec3_4100*)(pos->mData + pos->mEltStride * i2);
+
+        // The `if (0)` uses emit no code: they fix the order in which cl first sees the fields and these two sums.
+        float y01;
+        if (0) y01 = p0.x + p1.x + p2.x + p0.y + p1.y + p2.y;
+        float z01;
+        if (0) z01 = 0.0f;
+
+        // Newell's method: the triangle's normal scaled by its area.
+        fc.mSumAreaNormal.x = ((p0.y - p1.y) * (p0.z + p1.z) + (p1.y - p2.y) * (p1.z + p2.z) + (p2.y - p0.y) * (p2.z + p0.z)) * 0.5f;
+        fc.mSumAreaNormal.y = ((p0.z - p1.z) * (p0.x + p1.x) + (p1.z - p2.z) * (p1.x + p2.x) + (p2.z - p0.z) * (p2.x + p0.x)) * 0.5f;
+        y01 = p0.y + p1.y;
+        cSPVector3& normal = fc.mSumAreaNormal;
+        normal.z = ((p0.x - p1.x) * y01 + (p1.x - p2.x) * (p1.y + p2.y) + (p2.x - p0.x) * (p2.y + p0.y)) * 0.5f;
+        float length = sqrtf(((fc.mSumAreaNormal.y * fc.mSumAreaNormal.y) + (fc.mSumAreaNormal.z * fc.mSumAreaNormal.z)) + (fc.mSumAreaNormal.x * fc.mSumAreaNormal.x));
+        float x01 = p0.x + p1.x;
+        z01 = p0.z + p1.z;
+        float& faceArea = fc.mArea;
+        faceArea = length;
+
+        // The centroid, weighted by the area.
+        float sumX = x01 + p2.x;
+        float sumY = p2.y + y01;
+        float sumZ = p2.z + z01;
+        const float area = fc.mArea;
+        float weightedX = area * sumX;
+        float weightedY = area * sumY;
+        float weightedZ = area * sumZ;
+        fc.mSumAreaPoint.x = weightedX * (1.0f / 3.0f);
+        fc.mSumAreaPoint.y = weightedY * (1.0f / 3.0f);
+        fc.mSumAreaPoint.z = weightedZ * (1.0f / 3.0f);
         fc.mFirstEdge = -1;
         fc.mParentCluster = -1;
         fc.mPreviousDE = 0;
@@ -2952,6 +2944,7 @@ struct BoundaryVector : eastl::vector<cSPVector2, eastl::sp_vector_allocator> {
         mpEnd -= (last - first);
         return first;
     }
+    void clear() { erase(mpBegin, mpEnd); }
     void Append(uint32_t n, const cSPVector2& value) { DoInsertValues(mpEnd, n, value); }
     void resize(uint32_t n)
     {
@@ -2977,7 +2970,7 @@ inline void FindBestRectAxis(const BoundaryVector& points, cSPVector2* bmin, cSP
 }
 static inline uint32_t ReadIndex(const cIndexArrayRef& indices, int i)
 {
-    return *(uint32_t*)(indices.mData + indices.mEltStride * i) & kEltMasks[indices.mEltSize];
+    return *(const uint32_t*)(indices.mData + indices.mEltStride * i) & kEltIndexMasks[indices.mEltSize - 1];
 }
 struct IndexMap {                                         // eastl::vector<unsigned int>
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
@@ -3038,14 +3031,6 @@ static __forceinline BoundaryVector& Boundary(cClusterInfo& ci) { return (Bounda
 // Frame vectors: the three components are all worked out before the first is stored.
 namespace ChartFrame {
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-inline Vector3 Sum(const Vector3& a, const Vector3& b)
-{
-    const float x = a.x + b.x;
-    const float y = a.y + b.y;
-    const float z = a.z + b.z;
-    Vector3 r = { x, y, z };
-    return r;
-}
 inline Vector3 Scaled(const Vector3& a, float s)
 {
     const float x = a.x * s;
@@ -3068,6 +3053,21 @@ inline Vector3 Difference(const Vector3& a, const Vector3& b)
     r.z = a.z - b.z;
     return r;
 }
+// a * s + b * t
+inline Vector3 Combine(const cSPVector3& a, float s, const cSPVector3& b, float t)
+{
+    const float bx = b.x * t;
+    const float by = b.y * t;
+    const float bz = b.z * t;
+    const float ax = a.x * s;
+    const float ay = a.y * s;
+    const float az = a.z * s;
+    const float x = ax + bx;
+    const float y = ay + by;
+    const float z = az + bz;
+    Vector3 r = { x, y, z };
+    return r;
+}
 inline void Assign(cSPVector3& out, const Vector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
 }  // namespace ChartFrame
 inline cSPVector3 CrossProduct(const cSPVector3& a, const cSPVector3& b)
@@ -3081,12 +3081,22 @@ static __forceinline cSPVector2& Scale(cSPVector2& a, float s) { const float ax 
 // Half the x and y sums of Newell's method.
 static __forceinline cSPVector2 TriangleNormal(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& p2)
 {
+    const float y1 = p1.y;
+    const float y2 = p2.y;
+    const float y0 = p0.y;
+    const float z2 = p2.z;
+    const float z1 = p1.z;
+    const float x0 = p0.x;
+    const float x1 = p1.x;
+    const float x2 = p2.x;
     cSPVector2 n;
-    n.x = 0.5f * ((p1.y - p2.y) * (p1.z + p2.z) + (p0.y - p1.y) * (p0.z + p1.z) + (p2.y - p0.y) * (p2.z + p0.z));
-    n.y = 0.5f * ((p0.z - p1.z) * (p0.x + p1.x) + (p1.z - p2.z) * (p1.x + p2.x) + (p2.z - p0.z) * (p2.x + p0.x));
+    n.x = 0.5f * ((y1 - y2) * (z1 + z2) + (y0 - y1) * (p0.z + z1) + (y2 - y0) * (z2 + p0.z));
+    n.y = 0.5f * ((p0.z - z1) * (x0 + x1) + (z1 - z2) * (x1 + x2) + (z2 - p0.z) * (x2 + x0));
     return n;
 }
-static __forceinline float Length(const cSPVector2& v) { float s = v.x * v.x; s += v.y * v.y; return sqrtf(s); }
+static __forceinline float& Component(cSPVector2& v, int i) { return (&v.x)[i]; }
+static __forceinline const float& Component(const cSPVector2& v, int i) { return (&v.x)[i]; }
+static __forceinline float Length(const cSPVector2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
 
 }  // namespace SP
 struct Model;
@@ -3107,10 +3117,9 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
     for (int i = 0; i < mNumClusters; ++i) {
         cClusterInfo& ci = mClusterInfo[i];
         for (int f = ci.mFacesStart; f < ci.mFacesEnd; ++f) {
-            int e = EltAt<int>(mClusterFaces, f) * 3;
-            vertIndex[EltAt<int>(mClusterIndices, e)]     = ReadIndex(positionIndices, e);
-            vertIndex[EltAt<int>(mClusterIndices, e + 1)] = ReadIndex(positionIndices, e + 1);
-            vertIndex[EltAt<int>(mClusterIndices, e + 2)] = ReadIndex(positionIndices, e + 2);
+            const int e = EltAt<int>(mClusterFaces, f) * 3;
+            for (int j = 0; j < 3; ++j)
+                vertIndex[EltAt<int>(mClusterIndices, e + j)] = ReadIndex(positionIndices, e + j);
         }
     }
 
@@ -3119,6 +3128,8 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
 
     for (int i = 0; i < mNumClusters; ++i) {
         cClusterInfo& ci = mClusterInfo[i];
+        cSPVector2& minUV = ci.mMinUV;
+        cSPVector2& maxUV = ci.mMaxUV;
 
         cSPVector3 a = ChartFrame::Normalized(OrthogonalVector(ci.mNormal));
         cSPVector3 b = CrossProduct(ci.mNormal, a);
@@ -3139,21 +3150,26 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
             FindConvexHull(Boundary(ci), &Boundary(ci));
             MinMaxIndices((const float* const*)&Boundary(ci), (int*)&bmin, (int*)&bmax);
             FindBestRectAxis(Boundary(ci), &bmin, &bmax, &axis);
-            ChartFrame::Assign(a, ChartFrame::Sum(ChartFrame::Scaled(u, axis.x), ChartFrame::Scaled(v, axis.y)));
+            ChartFrame::Assign(a, ChartFrame::Combine(u, axis.x, v, axis.y));
             const float s = -axis.y;
-            ChartFrame::Assign(b, ChartFrame::Sum(ChartFrame::Scaled(u, s), ChartFrame::Scaled(v, axis.x)));
+            ChartFrame::Assign(b, ChartFrame::Combine(u, s, v, axis.x));
         }
 
         ci.mMinUV = cSPVector2(FLT_MAX, FLT_MAX);
         ci.mMaxUV = cSPVector2(-FLT_MAX, -FLT_MAX);
         for (int k = ci.mIndicesStart; k < ci.mIndicesEnd; ++k) {
-            cSPVector3 d = ChartFrame::Difference(EltAt<cSPVector3>(positions, vertIndex[k]), ci.mCentre);
-            cSPVector2 uv(Dot(d, a), -Dot(d, b));
+            const cSPVector3& p = EltAt<cSPVector3>(positions, vertIndex[k]);
+            const cSPVector3& centre = ci.mCentre;
+            cSPVector3 d = ChartFrame::Difference(p, centre);
+            const float x = Dot(d, a);
+            const float y = -Dot(d, b);
+            cSPVector2 uv(x, y);
             EltAt<cSPVector2>(uvs, k) = uv;
-            if (uv.x < ci.mMinUV.x) ci.mMinUV.x = uv.x;
-            if (uv.x > ci.mMaxUV.x) ci.mMaxUV.x = uv.x;
-            if (uv.y < ci.mMinUV.y) ci.mMinUV.y = uv.y;
-            if (uv.y > ci.mMaxUV.y) ci.mMaxUV.y = uv.y;
+            for (int j = 0; j < 2; ++j) {
+                const float value = Component(uv, j);
+                if (value < Component(minUV, j)) Component(minUV, j) = value;
+                if (value > Component(maxUV, j)) Component(maxUV, j) = value;
+            }
         }
 
         if (normalize) {
@@ -3172,10 +3188,9 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
             Scale(ci.mMaxUV, scale);
         }
 
-        Boundary(ci).resize(0);
+        Boundary(ci).clear();
         if (numBorder != 0) {
-            const cSPVector2* uvData = (const cSPVector2*)uvs.mData;
-            Boundary(ci).insert(Boundary(ci).begin(), uvData + ci.mBorderIndicesStart, uvData + ci.mBorderIndicesEnd);
+            Boundary(ci).insert(Boundary(ci).begin(), (const cSPVector2*)uvs.mData + ci.mBorderIndicesStart, (const cSPVector2*)uvs.mData + ci.mBorderIndicesEnd);
             RemoveDuplicatePoints(&Boundary(ci));
             FindConvexHull(Boundary(ci), &Boundary(ci));
         }
@@ -3184,10 +3199,14 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
         for (int f = ci.mFacesStart; f < ci.mFacesEnd; ++f) {
             int e = EltAt<int>(mClusterFaces, f) * 3;
             cSPVector3 p2, p1, p0;
-            SetXY(p0, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e)));
-            SetXY(p1, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 1)));
-            SetXY(p2, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 2)));
-            ci.mTexArea += Length(TriangleNormal(p0, p1, p2));
+            const cSPVector2& uv0 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e));
+            SetXY(p0, uv0);
+            const cSPVector2& uv1 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 1));
+            SetXY(p1, uv1);
+            const cSPVector2& uv2 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 2));
+            SetXY(p2, uv2);
+            const float area = Length(TriangleNormal(p0, p1, p2));
+            ci.mTexArea += area;
         }
     }
 
