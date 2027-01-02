@@ -57,7 +57,6 @@ void operator delete[](void*);  // 0x00f47380
 #include "SPEngine/StaticBufferCallees.h"
 namespace rw { namespace graphics { class EmbeddedState; }}
 namespace SP { void SetShaderData(rw::graphics::EmbeddedState *); }
-void SiftDown(int *, int, int, int, int, int, int);
 namespace SP {
 struct FrustumBuilder {  // defined in SPEngine/SPGraphicsFrustumCull.cpp
     void Build(void const*);  // 0x006ffe00
@@ -5680,7 +5679,7 @@ void f9d0(uint* p1, uint* p2, int extra)
             uint a = e[0], b = e[1];
             e[0] = p1[0];
             e[1] = p1[1];
-            SiftDown((int *)p1, 0, n - 1, 0, a, b, extra);
+            FUN_00ac2060((HeapEnt*)p1, 0, n - 1, 0, a, b, extra);
             e -= 2;
             n = (8 - (int)p1) + (int)e >> 3;
         } while (n > 1);
@@ -5756,7 +5755,7 @@ void fbea0(port_006ebea0::SortEntry* begin, port_006ebea0::SortEntry* mid, port_
         if (p->mnKey > begin->mnKey) {
             SortEntry tmp = *p;
             *p = *begin;
-            SiftDown((int *)begin, 0, (int)(mid - begin), 0, (int)((void*)tmp.mnKey), tmp.mnValue, c);
+            FUN_00ac2060((HeapEnt*)begin, 0, (int)(mid - begin), 0, tmp.mnKey, tmp.mnValue, c);
         }
     }
     FUN_006eb9d0((int)begin, (int)mid, c);

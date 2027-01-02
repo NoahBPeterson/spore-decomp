@@ -174,3 +174,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??1Host3@@QAE@XZ$0  0120f160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?AddParticleSet@Effects0FB0@@QAE_NHPBUSetDesc@@PAH@Z$0  0120f380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?AddActive@cEffectsRendererMain@@QAEXI@Z$0  0120f3b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?fbea0@@YAXPAUSortEntry@port_006ebea0@@00USortCompare@2@@Z  006ebea0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
