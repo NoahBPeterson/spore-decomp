@@ -1054,7 +1054,7 @@ void CreatureBase::FUN_00c035b0(int)
     ((Owner_s00c035b0*)this)->mpSelf = (SP::cGameData*)((char*)this - 0x34);
 }
 
-extern "C" char g_157126c[];                           // 0x0157126c
+extern "C" float g_0157126c;                          // 0x0157126c
 struct ToneProfile_s00c035f0 { char mPad000[0x4e0]; cSPColorRGB mTones[1]; };
 
 // @ 0x00c035f0
@@ -1081,7 +1081,7 @@ void __cdecl FUN_00c035f0(void* pv)
       char* loco = p + 0xc0;
       (*(FnFloatArg_s)(*(char**)loco + 0x40))(loco, scale);
     } else {
-      (*(FnVoidP_s)(*(char**)p + 0xe4))(p, g_157126c);
+      (*(FnVoidP_s)(*(char**)p + 0xe4))(p, &g_0157126c);
       ((CreatureBase*)p)->SetB65(0);
     }
   }

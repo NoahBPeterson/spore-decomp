@@ -10079,7 +10079,7 @@ struct tVec_00c0eec0 {
     __forceinline tVec_00c0eec0 operator*(float s) const { return tVec_00c0eec0(x * s, y * s, z * s); }
     __forceinline void operator+=(const tVec_00c0eec0& v) { x = v.x + x; y = v.y + y; z = v.z + z; }
 };
-extern uint32_t const kMaxGlideTime;    // 0x01571738
+extern uint32_t kMaxGlideTime;          // 0x01571738
 extern float const kGlideScale;         // 0x01571734
 struct tGlideTarget_00c0eec0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
@@ -17961,9 +17961,7 @@ void Row6_00692ff0();
 void Row6_00572840();
 void Row6_00572810();
 void Row7_00b1fbf0();
-void Row8_00675ca0();
 void Row8_00b1fbf0();
-void Row8_00694f00();
 void Row8_00693090();
 void Row8_00572840();
 void Row8_00572810();
@@ -17977,8 +17975,6 @@ void Row10_00694fa0();
 void Row10_00693090();
 void Row10_00ac8780();
 void Row10_00ac8750();
-void Row11_00ac8050();
-void Row11_00c2e4e0();
 void Row12_00694fa0();
 void Row12_00693090();
 void Row12_00ac8780();
@@ -18008,9 +18004,7 @@ void Row17_00694ee0();
 void Row17_00692ff0();
 void Row17_00572840();
 void Row18_00b1fbf0();
-void Row19_00675ca0();
 void Row19_00b1fbf0();
-void Row19_00694f00();
 void Row19_00693090();
 void Row19_00572840();
 void Row20_00b1fbf0();
@@ -18025,15 +18019,11 @@ void Row23_00acbb80();
 void Row23_00b1fbf0();
 void Row23_00694fc0();
 void Row23_006930b0();
-void Row25_00675ca0();
 void Row25_00b1fbf0();
-void Row25_00694f00();
 void Row25_00693090();
 void Row25_00572840();
 void Row25_00572810();
-void Row26_00675ca0();
 void Row26_00b1fbf0();
-void Row26_00694f00();
 void Row26_00693090();
 void Row26_00572840();
 void Row26_00572810();
@@ -18042,11 +18032,8 @@ void Row27_00ac88f0();
 void Row27_00572810();
 void Row28_00b1fbf0();
 void Row29_00b1fbf0();
-void Row29_00692fd0();
 void Row30_00b1fbf0();
 void Row31_00b1fbf0();
-void Row31_00c143e0();
-void Row31_00c143c0();
 void Row32_00b1fbf0();
 void Row32b_00b1fbf0();
 void Row33_00ca8710();
@@ -18106,8 +18093,8 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mProfileSeq", 0x02415ec8, 0xb24,
-                  (Simulator::ReadFunction_t)&Row8_00572810, (Simulator::WriteFunction_t)&Row8_00572840, (Simulator::ReadTextFunction_t)&Row8_00693090, (Simulator::WriteTextFunction_t)&Row8_00694f00,
-                  (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Row8_00675ca0);
+                  (Simulator::ReadFunction_t)&Row8_00572810, (Simulator::WriteFunction_t)&Row8_00572840, (Simulator::ReadTextFunction_t)&Row8_00693090, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[8] = a;
     }
     {
@@ -18124,8 +18111,8 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mpWhoIsInteractingWithMe", 0xb2774021, 0xb50,
-                  (Simulator::ReadFunction_t)&Simulator::Read_00b02540, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&Row11_00c2e4e0, (Simulator::WriteTextFunction_t)&ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, (Simulator::ToXmlFunction_t)&Row11_00ac8050);
+                  (Simulator::ReadFunction_t)&Simulator::Read_00b02540, (Simulator::WriteFunction_t)&FUN_00bca960, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
+                  (Simulator::ValidateFunction_t)&Simulator::Valid_00b6f550, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCreatureBase_sAttributes[11] = a;
     }
     {
@@ -18172,8 +18159,8 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mCurrentAttackIdx", 0x021d239f, 0xe8c,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row19_00572840, (Simulator::ReadTextFunction_t)&Row19_00693090, (Simulator::WriteTextFunction_t)&Row19_00694f00,
-                  (Simulator::ValidateFunction_t)&Row19_00b1fbf0, (Simulator::ToXmlFunction_t)&Row19_00675ca0);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row19_00572840, (Simulator::ReadTextFunction_t)&Row19_00693090, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Row19_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[19] = a;
     }
     {
@@ -18208,14 +18195,14 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mArchetype", 0x33ace6b5, 0xe80,
-                  (Simulator::ReadFunction_t)&Row25_00572810, (Simulator::WriteFunction_t)&Row25_00572840, (Simulator::ReadTextFunction_t)&Row25_00693090, (Simulator::WriteTextFunction_t)&Row25_00694f00,
-                  (Simulator::ValidateFunction_t)&Row25_00b1fbf0, (Simulator::ToXmlFunction_t)&Row25_00675ca0);
+                  (Simulator::ReadFunction_t)&Row25_00572810, (Simulator::WriteFunction_t)&Row25_00572840, (Simulator::ReadTextFunction_t)&Row25_00693090, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Row25_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[25] = a;
     }
     {
         Attribute a("mGeneralFlags", 0x051b38ff, 0xb58,
-                  (Simulator::ReadFunction_t)&Row26_00572810, (Simulator::WriteFunction_t)&Row26_00572840, (Simulator::ReadTextFunction_t)&Row26_00693090, (Simulator::WriteTextFunction_t)&Row26_00694f00,
-                  (Simulator::ValidateFunction_t)&Row26_00b1fbf0, (Simulator::ToXmlFunction_t)&Row26_00675ca0);
+                  (Simulator::ReadFunction_t)&Row26_00572810, (Simulator::WriteFunction_t)&Row26_00572840, (Simulator::ReadTextFunction_t)&Row26_00693090, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Row26_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         *(Attribute*)&cCreatureBase_sAttributes[26] = a;
     }
     {
@@ -18232,7 +18219,7 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("DEPRECATED_mInUseAbilityBits", 0x0535a140, 0xc10,
-                  (Simulator::ReadFunction_t)&Simulator::ReadUint64, (Simulator::WriteFunction_t)&WriteUint64Value, (Simulator::ReadTextFunction_t)&Row29_00692fd0, (Simulator::WriteTextFunction_t)&FormatUInt64,
+                  (Simulator::ReadFunction_t)&Simulator::ReadUint64, (Simulator::WriteFunction_t)&WriteUint64Value, (Simulator::ReadTextFunction_t)&ParseInt64_00692fd0, (Simulator::WriteTextFunction_t)&FormatUInt64,
                   (Simulator::ValidateFunction_t)&Row29_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt64);
         *(Attribute*)&cCreatureBase_sAttributes[29] = a;
     }
@@ -18244,7 +18231,7 @@ void InitCreatureBaseAttributes()
     }
     {
         Attribute a("mInUseAbilityBits", 0x076c8f46, 0xbec,
-                  (Simulator::ReadFunction_t)&Row31_00c143c0, (Simulator::WriteFunction_t)&Row31_00c143e0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
+                  (Simulator::ReadFunction_t)&FUN_00c143c0, (Simulator::WriteFunction_t)&FUN_00c143e0, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&ClearBuffer,
                   (Simulator::ValidateFunction_t)&Row31_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlObjectPtr);
         *(Attribute*)&cCreatureBase_sAttributes[31] = a;
     }
@@ -19012,3 +18999,15 @@ extern "C" bool __cdecl FUN_00c19e30(int creature)
     }
     return t1004;
 }
+
+// Globals of this file, with retail's starting values (defined last so that the code above reads them from memory).
+extern const uint32_t kAnimEventKinds[3] = { 0x25932861, 0x291b2d3b, 0x81d12704 };   // 0x0146a30c
+extern "C" float g_0157126c = 1.0f;                  // 0x0157126c
+extern "C" float g_01571270 = 1.0f;                  // 0x01571270
+extern "C" float g_01571274 = 1.0f;                  // 0x01571274
+extern float const kGlideScale = 0.9f;               // 0x01571734
+uint32_t kMaxGlideTime = 800;                       // 0x01571738
+float gF_1572040 = 0.05f;                            // 0x01572040
+float gLookAtBlend = 0.75f;                          // 0x01572044
+float gLookAtDistance = 10.0f;                       // 0x01572048
+float gLookAtMinDistance = 0.1f;                     // 0x0157204c

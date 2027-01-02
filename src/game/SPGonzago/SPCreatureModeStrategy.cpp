@@ -14443,3 +14443,9 @@ void GO_00d2e300::Serialize_00d2e300(void* stream)
     SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_015829b8, SP::cVarListSerializer::kSignature);
     s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
+
+namespace port_00d43e30 {
+bool g_LoadingFlagA = false;                         // 0x0167ece0
+bool g_LoadingFlagB = false;                         // 0x0167ecdb
+extern const Vector3 kDefaultSpawnDirection = { 0.0f, 1.0f, 0.0f };   // 0x01583008
+}
