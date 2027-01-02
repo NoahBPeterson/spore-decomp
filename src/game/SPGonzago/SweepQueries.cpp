@@ -363,7 +363,7 @@ __declspec(align(16)) struct Hit {
 typedef float (*CastFn)(void* ctx, const Vector3* origin, const Vector3* dir, float maxDist, Hit* hit);
 bool FUN_00af1a90(Vector3* pos, Vector3* end, Vector3* outPt, float side, float margin, cSweepResult* hit,
                   int extra);  // 0x00af1a90
-bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin);       // 0x00af5b40
+namespace { bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin); }   // the copy of 0x00af5b40 below
 bool __cdecl SweepWorld(World* dst, u32 id, const Vector3* origin, const Vector3* center, const Vector3* dir,
                         Vector3* tvec, float scale, float radius, u8 flag, const Block* blk);           // 0x00af17f0
 bool __cdecl SweepSegmentVsBox(SPShape* obj, int kind, const Vector3* start, const Vector3* center, const Vector3* dir,
@@ -1448,6 +1448,7 @@ __declspec(noinline) extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind,
 
 // A visible body for SweepSide, which retail compiled with this function in view. The matching definition of 0x00af5b40
 // is in ProbeShape.cpp; this one does the same but does not compile to the same bytes.
+namespace {
 inline __declspec(noinline) bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin)
 {
     bool result = false;
@@ -1532,13 +1533,13 @@ inline __declspec(noinline) bool ProbeShape(Shape* s, const Vector3* q, cSPVecto
             float dPt = Sq(s->pathRef.x - w.x) + Sq(s->pathRef.z - w.z) + Sq(s->pathRef.y - w.y);
             Vector3 dir, nrm;
             if (dEnd > dPt) {
-                dir.x = w.x - c.x;
-                dir.y = w.y - c.y;
-                dir.z = w.z - c.z;
-            } else {
                 dir.x = c.x - w.x;
                 dir.y = c.y - w.y;
                 dir.z = c.z - w.z;
+            } else {
+                dir.x = w.x - c.x;
+                dir.y = w.y - c.y;
+                dir.z = w.z - c.z;
             }
             dir = *SP::normalized_safe(&nrm, &dir);
             float k = s->radius + margin;
@@ -1565,6 +1566,7 @@ inline __declspec(noinline) bool ProbeShape(Shape* s, const Vector3* q, cSPVecto
     }
     }
     return result;
+}
 }
 
 // @ 0x00af6250

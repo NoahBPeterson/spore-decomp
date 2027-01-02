@@ -10059,7 +10059,6 @@ public:
     __forceinline void AddUndoState(int a, int b);                     // 0x00586410
     void ScaleBlock();                                   // 0x00586960
 
-    bool OnPaintModeMouseDown(int button);
 };
 }
 namespace SP {
@@ -10089,52 +10088,6 @@ inline BlockPtr::~BlockPtr()
 __forceinline void SP::cAppModeEditorBase_s0058_8570::TriggerTutorialEvent(int id, int n) { ((SP::cAppModeEditorBase_s0057_bfb0*)this)->SP::cAppModeEditorBase_s0057_bfb0::SetTrayState(id, n != 0); }
 __forceinline void SP::cAppModeEditorBase_s0058_8570::AddUndoState(int a, int b) { ((SP::cAppModeEditorBase_s0058_5d40*)this)->SP::cAppModeEditorBase_s0058_5d40::AddModelToUndoList(a != 0, (SP::cStateRef_s0058_5d40*)b); }
 
-__forceinline bool SP::cAppModeEditorBase_s0058_8570::OnPaintModeMouseDown(int button)
-{
-    if (!mpActivePart || button != SP::kMouseButtonLeft)
-        return false;
-
-    int flags = mPaintModifierFlags;
-    if (flags & 0x10) {
-        // Pick up the paint under the cursor ("paint like this").
-        SP::cPaintInfo info;
-        if (!mpActivePart->GetPaintInfo(&info, mHoveredPaintRegion))
-            return false;
-        if (!mpPaintPaletteUI)
-            return false;
-        flags = mPaintModifierFlags;
-        if (!(flags & 0x40))
-            info.mRegion = 0;
-        if (!(flags & 0x20)) {
-            info.mColor1 = kColorWhite;
-            info.mColor2 = kColorWhite;
-        }
-        mpPaintPaletteUI->SetPaintInfo(&info);
-        SP::PlayAudio(0xa7373ab4);
-        TriggerTutorialEvent(0x15, 1);
-        return false;
-    }
-    if (!(flags & 1))
-        return false;
-
-    SP::cPaletteCategoryInfo info;
-    mpPaintPaletteUI->GetCategoryInfo(&info);
-    if (!info.mCategoryID)
-        return false;
-
-    mpEditorModel->BeginPaintChange();
-    int count = (int)(mPaintTargetsEnd - mPaintTargetsBegin);
-    for (int i = 0; i < count; ++i)
-        mPaintTargetsBegin[i]->ApplyPaint(&info, mHoveredPaintRegion);
-    mpEditorModel->BeginPaintChange();
-    if (mpCurrentPaintTheme)
-        mpCurrentPaintTheme->ReadFromAsset(mpEditorModel);
-    mbPaintDirty = true;
-    AddUndoState(1, 0);
-    SP::PlayAudio(0xd2c7f386);
-    RecordEvent4(0x1d6253c0, 0xa1ddfeb0, (float)mHoveredPaintRegion, 0);
-    return false;
-}
 // ---- items of slice s00588570 end
 
 __forceinline void SP::cAppModeEditorBase_s0058_8570::RemoveTorsoFromEffectsMask() { ((SP::cAppModeEditorBase*)this)->SP::cAppModeEditorBase::RemoveTorsoFromEffectsMask(); }

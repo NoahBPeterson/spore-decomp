@@ -50,7 +50,9 @@ void operator delete(void*);
 
 // ---- globals ------------------------------------------------------------------------------------
 extern Vec3  gCameraForward;     // 0x0169df44
-static float gFade;              // 0x0169df6c (0 = fully faded out .. 1 = opaque)
+// 0x0169df6c (0 = fully faded out .. 1 = opaque). 0x00d29ca0 only matches when this is a file
+// static (28 bytes differ with `extern`). No other file defines it.
+static float gFade;
 
 // ---- avatar --------------------------------------------------------------------------------------
 struct cAvatarComp {

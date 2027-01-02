@@ -2833,7 +2833,7 @@ void CLayoutObj::Remove()
 namespace SP { void* PlantSpeciesManager(); }   // 0x00b3d420
 struct C_00b8da60 { int* Get(); };                                  // 0x00b8da60: a planet's script key (+0x188)
 struct cVec3;
-struct cModelObj { cVec3* GetPos(); };                              // 0x00b8d8e0: a planet's model key (+0x1a4)
+struct cModelObj { const void* GetTerrainKey(); };                  // 0x00b8d8e0: the planet's terrain key (+0x1a4)
 struct cKey3;
 struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int, bool, unsigned int); };
 struct TerraformingManager { int PlanetTerraformDist(void*); };     // 0x00bbc670
@@ -3293,7 +3293,7 @@ void __cdecl FUN_00f355b0(cScriptTarget* target)
         }
     }
 
-    ((::cPlanetModel_s00b8_d190*)::SP::PlanetModel())->FUN_00b8d8a0((unsigned int)((::cModelObj*)target)->GetPos(), false, 1);
+    ((::cPlanetModel_s00b8_d190*)::SP::PlanetModel())->FUN_00b8d8a0((unsigned int)((::cModelObj*)target)->GetTerrainKey(), false, 1);
 
     cPlanetModel* model = (cPlanetModel*)::SP::PlanetModel();
     cPlanetModelInner* inner;

@@ -192,8 +192,7 @@ struct HandleVec
 // ---- items of slice s006dbed0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" long __cdecl _InterlockedExchangeAdd(long volatile* addend, long value);
 extern "C" long __cdecl _InterlockedExchange(long volatile* target, long value);
-extern "C" const uint32_t kElementMask[];   // 0x140a644
-extern "C" const uint32_t kSizeMask[];   // 0x0140a648: value mask by element size, from size 1 (the word before it, kElementMask[0], is FLT_EPSILON)
+extern "C" const uint32_t kSizeMask[];   // 0x0140a648: value mask by element size, from size 1 (GlobalConstants.cpp)
 extern "C" long __cdecl _InterlockedIncrement(long volatile* addend);
 extern "C" long __cdecl _InterlockedDecrement(long volatile* addend);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedExchange, _InterlockedIncrement, _InterlockedDecrement)
