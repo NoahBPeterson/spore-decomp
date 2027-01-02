@@ -84,7 +84,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?UpdateStarItem@cStarManager@n00bb4f30@@QAEXPAUcStarItem@2@PAX@Z  00bb5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?UpdateStarItemTarget@cStarManager@n00bb4f30@@QAEXPAUcStarItem@2@PAX@Z  00bb5990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FindStarItem@cStarManager@n00bb4f30@@QAEXH@Z  00bb5b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00bb0000.cpp  ?GetMatchingItem@cStarManager@n00bb4f30@@QAEPAUcStarItem@2@PAU32@@Z  00bb5ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?GetMatchingItem@cStarManager@n00bb4f30@@QAEPAVcPlanetRecord@SP@@PAVcStarRecord@4@@Z  00bb5ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?UnlinkStar@StarManager@port_00bb5640@n00bb4f30@@QAEXPBUItem@23@@Z  00bb5640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GetOrActivatePlanet@cStarManager@n00bb59b0@@QAEXPAUcPlanetRecord_s00bb59b0@2@PAPAUcPlanet@2@@Z  00bb59b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridInsertRow@@YAXPAHHPBM1@Z  00bbc0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

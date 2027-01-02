@@ -25,6 +25,7 @@ extern "C" char g_149c230[];      // CmdObj vtable
 #include "cSPUIAnimator.h"
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cPlanet.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cString.h"
 using SP::cString;
@@ -185,7 +186,6 @@ struct KeySink;
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();
 extern "C" void Fn_00d3d420(cLogHolder* p) throw(...);
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);
 extern "C" bool __fastcall cEmpireIsPlayerCurrentStar(cEmpire* self) throw(...);
 extern "C" float __fastcall FUN_00c71d30(char* self, int edx_unused);
 extern "C" void __cdecl c8b820(void* view, int id) throw(...);
@@ -3593,7 +3593,6 @@ __forceinline void Matrix3_Assign(void* m, const void* src) { ((rw::math::fpu::M
 namespace SP {
 }
 namespace SP {
-__forceinline void* FUN_00bba790(cCivData_s0106_91e0* pCiv) { return ((void* (__thiscall*)(void*))&::FUN_00bba790)(pCiv); }   // 0x00BBA790 (city/civ list)
 }
 namespace SP {
 void  SPUIHelpers_SetTooltipText(IWindow_s0106_91e0* w, const wchar_t* text);   // 0x00806DE0
@@ -9827,8 +9826,8 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
                 pBar->SetLocation(ba.x1, fY);
                 fY = fY + 25.0f;
             }
-            eastl::vector<SP::cPlanetRecord*>& planets = *(eastl::vector<SP::cPlanetRecord*>*)SP::FUN_00bba790(SP::FUN_01021240());
-            int nPlanets = (int)planets.size();
+            const SP::PlanetRecords& planets = ((SP::cStarRecord*)SP::FUN_01021240())->GetPlanetRecords();
+            int nPlanets = planets.size();
             bSeti = true;
             for (int i = 0; i < nPlanets; i++) {
                 SP::cPlanetRecord* pPlanet = planets[i];
@@ -13641,12 +13640,6 @@ struct cToolSlot {                                       // one slot of the tool
     int            m14;
     int            mKind;                                // +0x18
 };
-struct cPlanetEntries {
-    SP::cPlanetRecord** mpBegin;
-    SP::cPlanetRecord** mpEnd;
-    int size() const { return mpEnd - mpBegin; }
-    SP::cPlanetRecord* operator[](int i) const { return mpBegin[i]; }
-};
 struct WindowRef : IRefCountPtr {
     __forceinline WindowRef(MessageWindow* window) : IRefCountPtr((EA::COM::IRefCount*)window) {}
     __forceinline ~WindowRef() { if (mpObject) ((MessageWindow*)mpObject)->Release(); }
@@ -13658,7 +13651,7 @@ static __forceinline uint32_t NewSoundId()
     return audio ? audio->GenerateUniqueId() : 0;
 }
 static __forceinline bool IsSameKey(Key_s0107_1a00 a, const Key_s0107_1a00& b) { return ::FUN_004eb930(&a, (void*)&b) != 0; }
-static __forceinline cPlanetEntries& PlanetsOfStar() { return *(cPlanetEntries*)((int (__thiscall*)(int))&::FUN_00bba790)(::FUN_01021240()); }
+static __forceinline const ::SP::PlanetRecords& PlanetsOfStar() { return ((::SP::cStarRecord*)::FUN_01021240())->GetPlanetRecords(); }
 static __forceinline SP::cEmpire_s0107_27e0* EmpireOfStar()
 {
     return (SP::cEmpire_s0107_27e0*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID((uint32_t)((::SP::cGameNounManager*)::FUN_01021240())->GetAvatar());
@@ -13733,7 +13726,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
         if (event->mType == kClicked) {
             if (((::cNibbleHolder*)::SpaceGameGet())->HasBits() || ((::cCityData_s00ff_c0c0*)::SP::GetUFOSimulator())->GetTurretLocations())
                 return true;
-            cPlanetEntries& planets = PlanetsOfStar();
+            const ::SP::PlanetRecords& planets = PlanetsOfStar();
             const int count = planets.size();
             for (int i = 0; i < count; ++i) {
                 SP::cPlanetRecord* const planet = planets[i];
@@ -13754,7 +13747,7 @@ bool SP::cSPUISpace_s0107_27e0::DoMessage(void* target, uint32_t* msg)
         if (event->mType == kClicked) {
             if (((::cNibbleHolder*)::SpaceGameGet())->HasBits() || ((::cCityData_s00ff_c0c0*)::SP::GetUFOSimulator())->GetTurretLocations())
                 return true;
-            cPlanetEntries& planets = PlanetsOfStar();
+            const ::SP::PlanetRecords& planets = PlanetsOfStar();
             const int count = planets.size();
             for (int i = 0; i < count; ++i) {
                 SP::cPlanetRecord* const planet = planets[i];

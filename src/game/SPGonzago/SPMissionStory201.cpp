@@ -42,6 +42,7 @@ extern "C" char g_1470128[];
 #include "SP/GonzagoSystems.h"
 #include "SPGonzago/MissionCallees.h"
 #include "SP/GameNounManagerHelpers.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 using SP::cStar;
@@ -1076,7 +1077,6 @@ struct cStarManager { void UpdateItem(void* pItem, void* pConfig); };  // 0x00ba
 namespace n00bb0ca0 { struct EAVec; struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); }; }   // 0x00bb1080, GetStarRecords
 namespace n00bb4100 { namespace SP { struct cSPGameDataUFO_s00bb4100; struct cStarManager { void ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100*, int); }; } }   // 0x00bb4af0
 namespace ba5650 { void __stdcall FUN_00ba6310(int, int, unsigned int); }   // 0x00ba6310
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);         // 0x00bba790, GetPlanetRecords
 void* __cdecl GetPlayerHomePlanet();                                        // 0x01021370
 
 namespace RuinSearch {
@@ -1138,11 +1138,6 @@ struct Stars {   // eastl::vector<EA::AutoRefCount<SP::cStarRecord> >
         if (mpBegin && ((int*)mpBegin)[-1])
             operator delete[](mpBegin);
     }
-    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
-};
-struct Planets {
-    SP::cPlanetRecord** mpBegin;
-    SP::cPlanetRecord** mpEnd;
     __forceinline int size() const { return (int)(mpEnd - mpBegin); }
 };
 struct ScoreFlags {
@@ -1218,10 +1213,10 @@ bool cSPMissionStory201::FUN_00c5f770()
         }
         ((n00bb9950::cStarRecord*)star)->SetFlags(0x1000, false);
         ((n00bb4100::SP::cStarManager*)starManager)->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)star, (int)&preferences);
-        const Planets& planets = *(const Planets*)((int (__thiscall*)(Star*))FUN_00bba790)(star);
+        const SP::PlanetRecords& planets = ((SP::cStarRecord*)star)->GetPlanetRecords();
         const int planetCount = planets.size();
         for (int i = 0; i < planetCount; i++) {
-            SP::cPlanetRecord* const planet = planets.mpBegin[i];
+            SP::cPlanetRecord* const planet = planets[i];
             if (planet == home)
                 continue;
             if (!preferences.mPlanetTypes[planet->type])

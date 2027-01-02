@@ -26,22 +26,11 @@ struct EffectsManagerT {
     virtual bool GetEffect(uint32_t id, int arg, IVisualEffect** out);   // +0x2c
 };
 
-struct Star {
-    char pad[0x28];
-    int kind;
-    bool FUN_00b8d970();               // 0x00b8d970
-};
-struct StarVec {
-    Star** begin;
-    Star** end;
-    int size() const { return end - begin; }
-};
 
 struct Civ {
     Vector3* GetPos();                 // 0x005c65e0
     int GetAvatar();                   // 0x00b1fdb0
     int FUN_00bb9ae0();                // 0x00bb9ae0
-    StarVec* FUN_00bba790();           // 0x00bba790
 };
 
 struct Empire {
@@ -69,7 +58,6 @@ struct IRel {
 struct StarMgr {
     StarEmpire* GetEmpireByID(int id);          // 0x00ba9370
     void FUN_00bb57b0(Civ* c, int z);           // 0x00bb57b0
-    void GetOrActivatePlanet(Star* s, IRel** out);   // 0x00bb59b0
     int FUN_00885c90();                         // 0x00885c90
 };
 

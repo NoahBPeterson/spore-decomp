@@ -182,6 +182,7 @@ __forceinline MissionWideStringAlloc& MissionWideStringAlloc::assign(const wchar
 #include "SP/PropertyHelpers.h"
 #include "SP/EastlStandIns.h"
 #include "SP/SpeciesManagerTypes.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 struct T12;
 struct Vec12 { T12* erase(T12* first, T12* last); };                          // 0x0050f740
@@ -201,7 +202,6 @@ extern "C" void* __fastcall cEmpireFUN_00c30c60(void* self);
 extern "C" void* __fastcall cEmpireFUN_00c30c80(void* self);
 extern "C" int __fastcall cEmpireGetWeaponryLevel(void* self);
 void __fastcall FUN_00c31a00(void* self, void* unused, int amount);
-extern "C" int __fastcall FUN_00bba790(char* self, int unused);
 struct V4 { void push_back(void** item); };
 namespace EA { namespace IO { class IStream; bool ReadInt32(IStream* pStream, int* pData, unsigned int count, int endian); } }
 
@@ -245,8 +245,6 @@ __forceinline char __fastcall FUN_00bb9bd0(void* pThis)
 { return reinterpret_cast<cSelf_s00bb_9bd0*>(pThis)->FUN_00bb9bd0(); }
 __forceinline bool __fastcall FUN_00bb9c30(void* pThis)
 { return reinterpret_cast<cBioElemSort_s00bb_9c30*>(pThis)->FUN_00bb9c30(); }
-__forceinline cPlanetList* PlanetNameHolder::FUN_00bba790()
-{ return reinterpret_cast<cPlanetList*>((reinterpret_cast<int (__thiscall*)(void*)>(&::FUN_00bba790))(this)); }
 __forceinline void __cdecl FUN_00c072f0(void* self, const void* v)
 { reinterpret_cast<V4*>(self)->push_back(static_cast<void**>(const_cast<void*>(v))); }
 __forceinline void* Empire::FUN_00c30c60()
@@ -2633,7 +2631,6 @@ void cSPMission_s00c4_7a10::TriggerUIUpdate()
 
 namespace s00c47e20 {
 
-extern "C" float g_13eb1bc;     // -1.0f
 extern "C" float g_146d130;   // defined below     //  1.0f
 extern "C" float g_146d134;   // defined below     //  FLT_MAX
 
@@ -2678,12 +2675,6 @@ struct tGenerationPreferences {
 
 struct cPlanet;
 
-struct cPlanetVector {
-    cPlanet** mpBegin;
-    cPlanet** mpEnd;
-    cPlanet** mpCap;
-};
-
 } namespace n00bb9950 { using namespace ::s00c47e20; struct cStarRecord {
     virtual int AddRef();
     virtual int Release();
@@ -2692,7 +2683,6 @@ struct cPlanetVector {
     bool           TestFlag(u32 mask);                  // 0x00bb9af0
     u32            GetSolarTech();                      // 0x00bb9ae0
     bool           IsActivated();                       // 0x00bb9c90
-    cPlanetVector* GetPlanets();                        // 0x00bba790
 }; } namespace s00c47e20 { using ::n00bb9950::cStarRecord;
 
 struct cPlanetModel {
@@ -2736,7 +2726,7 @@ struct tStarSearchCriteria {
     u32   mNumJumps;
 
     tStarSearchCriteria()
-        : mMiscFilters(0), mMinRange(g_13eb1bc), mMaxRange(g_13eb1bc), mMaxTravel(g_13eb1bc),
+        : mMiscFilters(0), mMinRange(-1.0f), mMaxRange(-1.0f), mMaxTravel(-1.0f),
           mNumJumps(0) {}
 };
 
@@ -2841,7 +2831,7 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
 
     f32 bestDist = g_146d134;
     cPlanet* pFallback = 0;
-    f32 bestScore = g_13eb1bc;
+    f32 bestScore = -1.0f;
     cStarManager* starManager = StarManager();
     cPlanet* home = GetPlayerHomePlanet();
 
@@ -2862,7 +2852,7 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
     cPlanet* pPicked = 0;
     i32 known = 0;
     for (i32 pass = 0; pass < 2 && !pPicked; ++pass) {
-        i32 index = (i32)SP::sMathRandom.RandomUint32Uniform(count);
+        i32 index = SP::sMathRandom.RandomUint32Uniform(count);
         for (i32 i = 0; i < count && !pPicked && known < count; ++i, index = (index + 1) % count) {
             cStarRecord* star = records.mpBegin[index];
             if (star->TestFlag(1) || star->TestFlag(0x40000) || star->TestFlag(0x20000))
@@ -2891,10 +2881,10 @@ cPlanet* cSPMission::PickPlanet(tGenerationPreferences* prefs)
                 break;
             }
 
-            cPlanetVector* planets = star->GetPlanets();
-            i32 numPlanets = (i32)(planets->mpEnd - planets->mpBegin);
+            const ::SP::PlanetRecords& planets = ((::SP::cStarRecord*)star)->GetPlanetRecords();
+            i32 numPlanets = planets.size();
             for (i32 j = 0; j < numPlanets && !pPicked; ++j) {
-                cPlanet* planet = planets->mpBegin[j];
+                cPlanet* planet = (cPlanet*)planets[j].mpObject;
                 if (planet == home)
                     continue;
                 if (!prefs->acceptablePlanetTypes[planet->mPlanetType])
@@ -3006,15 +2996,15 @@ bool cSPMission_s00c4_7a10::PickPlanetClue()
         return false;
     }
     uint32_t kind = SP::sMathRandom.RandomUint32Uniform(2);
-    mFieldF4 = (int32_t)kind;
+    mFieldF4 = kind;
     switch (kind) {
     case 0: {
-        cPlanetList* src = holder->FUN_00bba790();
-        if (src->mBegin == src->mEnd) {
+        const SP::PlanetRecords& planets = ((SP::cStarRecord*)holder)->GetPlanetRecords();
+        if (planets.empty()) {
             return false;
         }
         cPlanetRange vec;
-        vec.Construct(src);
+        vec.Construct((cPlanetList*)&planets);
         SortPlanetsByRadius(&vec);
         int32_t index = 1;
         for (void** it = vec.mBegin; it != vec.mEnd; ++it, ++index) {

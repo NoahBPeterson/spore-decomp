@@ -180,10 +180,10 @@ SP::cPlanetRecord* cMissionColonize::PickPlanet(PlanetSearch::Preferences* prefe
             const float distance = z * z + y * y + x * x;
             if (!((SP::cStarRecord*)star)->HasPlanets())
                 ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)star, (int)preferences);
-            const Planets& planets = GetPlanets(star);
+            const SP::PlanetRecords& planets = GetPlanets(star);
             const int planetCount = planets.size();
             for (int j = 0; j < planetCount; j++) {
-                SP::cPlanetRecord* const planet = planets.mpBegin[j];
+                SP::cPlanetRecord* const planet = planets[j];
                 if (!preferences->mPlanetTypes[planet->type])
                     continue;
                 if (!preferences->mPlanetTech[GetPlanetTech(planet)])

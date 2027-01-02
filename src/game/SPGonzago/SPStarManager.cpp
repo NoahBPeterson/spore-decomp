@@ -3269,10 +3269,27 @@ __declspec(noinline) void SP::cStarRecord::CachePlanetRecords() const
     }
 }
 
+// @ 0x00bba790
+__declspec(noinline) const PlanetRecords& SP::cStarRecord::GetPlanetRecords() const
+{
+    CachePlanetRecords();
+    if (!HasBlownUpPlanets())
+        return cachedPlanetRecords;
+    PlanetRecordCache& remaining = (PlanetRecordCache&)limitedPlanetRecords;
+    remaining.clear();
+    remaining.reserve(cachedPlanetRecords.size());
+    const int count = (int)cachedPlanetRecords.size();
+    for (int i = 0; i < count; ++i) {
+        if (!cachedPlanetRecords[i]->IsBlownUp())
+            remaining.push_back(cachedPlanetRecords[i]);
+    }
+    return remaining;
+}
+
 // @ 0x00bba870
 bool SP::cStarRecord::HasActivePlanets(bool checkMission) const
 {
-    const PlanetRecords& planets = PlanetRecordsOf(this);
+    const PlanetRecords& planets = GetPlanetRecords();
     for (const EA::AutoRefCount<SP::cPlanetRecord>* it = planets.mpBegin; it != planets.mpEnd; ++it) {
         SP::cPlanetRecord* const planet = *it;
         if (((SP::cPlanetRecord*)planet)->GetAdventureAsset()) {
@@ -3288,7 +3305,7 @@ bool SP::cStarRecord::HasActivePlanets(bool checkMission) const
 bool SP::cStarRecord::HasUndiscoveredPlanets() const
 {
     if (!EvolutionSimDisabled()) {
-        const PlanetRecords& planets = PlanetRecordsOf(this);
+        const PlanetRecords& planets = GetPlanetRecords();
         for (const EA::AutoRefCount<SP::cPlanetRecord>* it = planets.mpBegin; it != planets.mpEnd; ++it) {
             if (((SP::cPlanetRecord*)it->mpObject)->IsColonizable())
                 return true;
@@ -3300,7 +3317,7 @@ bool SP::cStarRecord::HasUndiscoveredPlanets() const
 // @ 0x00bba990
 int SP::cStarRecord::GetStarSystemPurchaseValue()
 {
-    const PlanetRecords& planets = PlanetRecordsOf(this);
+    const PlanetRecords& planets = GetPlanetRecords();
     SP::TerraformingManager();
     int value = 0;
     int buildings = 0;

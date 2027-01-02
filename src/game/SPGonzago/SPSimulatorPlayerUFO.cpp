@@ -7,6 +7,7 @@
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPTimer.h"
@@ -1148,21 +1149,10 @@ struct XformMsg {
     XformMsg();   // 0x00434040
     void SetPos(cSPVector3* p);           // 0x00571d40
 };
-struct Star {
-    char pad[0x28];
-    int kind;
-    bool FUN_00b8d970();               // 0x00b8d970
-};
-struct StarVec {
-    Star** begin;
-    Star** end;
-    int size() const { return end - begin; }
-};
 struct Civ {
     cSPVector3* GetPos();                 // 0x005c65e0
     int GetAvatar() { return (int)((SP::cGameNounManager*)this)->GetAvatar(); }   // 0x00b1fdb0
     int FUN_00bb9ae0() { return (int)((SP::cSPEditorVerbIcon*)this)->GetState(); }   // 0x00bb9ae0
-    StarVec* FUN_00bba790();           // 0x00bba790
 };
 struct Empire {
     __forceinline int FUN_00c30cb0() { return ((cEmpire_s00c3_0cb0*)this)->FUN_00c30cb0(); }                // 0x00c30cb0
@@ -1231,7 +1221,6 @@ struct PlanetRef {
 struct StarMgr {
     __forceinline StarEmpire* GetEmpireByID(int id) { return (StarEmpire*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(id); }          // 0x00ba9370
     void FUN_00bb57b0(Civ* c, int z);           // 0x00bb57b0
-    __forceinline void GetOrActivatePlanet(Star* s, IRel** out) { ((n00bb59b0::cStarManager*)this)->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)s, (n00bb59b0::cPlanet**)out); }   // 0x00bb59b0
     __forceinline int FUN_00885c90() { return ((Obj_s0088_5c90*)this)->m_885c90(); }                         // 0x00885c90
 };
 static StarMgr* StarMgrGet() { return (StarMgr*)SP::StarManager(); }
@@ -5040,13 +5029,13 @@ void Cls::Run(Civ* target)
     ((::cSPGameDataUFO*)owner)->SetDestinationFromCities((int)(target));
     ((StarMgr*)SP::StarManager())->FUN_00bb57b0(target, 0);
     ((Gm_s00b7daf0*)SP::PlanetImpostorManager())->FUN_00b7dec0();
-    StarVec* stars = target->FUN_00bba790();
-    for (int i = 0; i < stars->size(); i++) {
-        Star* s = stars->begin[i];
-        if (s->kind != 0 && s->kind != 1 && !s->FUN_00b8d970()) {
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)target)->GetPlanetRecords();
+    for (int i = 0; i < (int)planets.size(); i++) {
+        SP::cPlanetRecord* planet = planets[i];
+        if (planet->type != SP::kSPAsteroidBelt && planet->type != SP::kSPGasGiant && !planet->IsBlownUp()) {
             PlanetRef ref;
             ref.p = 0;
-            ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)s, (n00bb59b0::cPlanet**)ref.AsPPTypeParam());
+            ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)planet, (n00bb59b0::cPlanet**)ref.AsPPTypeParam());
             ((cPlanetRegistry_s00b7daf0*)SP::PlanetImpostorManager())->FUN_00b7daf0((IPlanet_s00b7daf0*)ref.p);
             if (ref.p)
                 ref.p->Free();
