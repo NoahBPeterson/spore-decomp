@@ -4,6 +4,7 @@
 #include "game/types.h"
 #include "sse_helpers.h"
 #include "SPTerrain/cTerrainMap.h"
+#include "cSPVector4.h"
 
 namespace SP {
 inline cCubeMapIndex::cCubeMapIndex(int col, int row, int face)
@@ -283,4 +284,146 @@ float cCubeImage::SampleBilinear(const cCubeMapCoord* uv)
         return 0.0f;
     }
     return Lerp(Lerp(v00, v10, tx), Lerp(v01, v11, tx), ty) * (1.0f / 255.0f);
+}
+
+using SP::cCubeMapCoord;
+using SP::cCubeMapIndex;
+typedef rw::math::fpu::Vector4Template<float, 0> T4;
+inline cSPVector4::cSPVector4(const cSPVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+inline cSPVector4::cSPVector4(const T4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+inline cSPVector4& cSPVector4::operator=(const T4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+extern "C" const cSPVector4 kVector4Zero;                  // 0x016c9bd4
+namespace {
+// Too big to be inlined: the out-of-line copy is 0x00f885f0.
+inline cSPVector4 ToVector4(unsigned int c)
+{
+    const float x = static_cast<float>(c & 0xff);
+    const float y = static_cast<float>((c >> 8) & 0xff);
+    const float z = static_cast<float>((c >> 16) & 0xff);
+    const float w = static_cast<float>(c >> 24);
+    return cSPVector4(x, y, z, w);
+}
+}
+__forceinline float TexelPos(const float& u, const unsigned int& size) { return u * static_cast<float>(size) - 0.5f; }
+__forceinline cSPVector4 operator+(const T4& a, const T4& b) { cSPVector4 r(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); return r; }
+__forceinline cSPVector4 operator*(const T4& a, const float& s) { cSPVector4 r(a.x, a.y, a.z, a.w); r.x *= s; r.y *= s; r.z *= s; r.w *= s; return r; }
+__forceinline T4 operator*(float s, const T4& a) { return a * s; }
+__forceinline T4 Average(const T4& a, const T4& b, const T4& c) { return (1.0f / 3.0f) * (a + b + c); }
+// Stands for SP::cTerrainMap<unsigned int>, whose header declares GetVector4 with an out parameter, as its callers
+// call it. As a member of the template itself the same body compiles with other operand orders.
+struct cVectorMap : public SP::cTerrainMap<unsigned int> {
+    cSPVector4 GetVector4(const SP::cCubeMapCoord* uv);         // 0x00f89e50
+};
+__forceinline int TexelRow(const unsigned int& size, const cCubeMapIndex& c) { return c.mFace * static_cast<int>(size) + c.mRow; }
+__forceinline int TexelIndex(const unsigned int& size, int row, const cCubeMapIndex& c) { return row * static_cast<int>(size) + c.mCol; }
+__forceinline unsigned int At(const unsigned int* const& data, const int& index) { return data[index]; }
+__forceinline void Wrap(const unsigned int& size, cCubeMapIndex& c)
+{
+    if ((c.mRow | c.mCol) & ~(size - 1))
+        SP_WrapCubeFace(size, (unsigned int*)&c.mFace, (unsigned int*)&c.mCol, &c.mRow, 0, 0);
+}
+
+// @ 0x00f89e50
+cSPVector4 cVectorMap::GetVector4(const cCubeMapCoord* uv)
+{
+    const int face = uv->mFace;
+    const float x = TexelPos(uv->mU, mFaceSize);
+    const float y = TexelPos(uv->mV, mFaceSize);
+    const int x0 = SseFloorToInt(x);
+    const int y0 = SseFloorToInt(y);
+    const float fx0 = static_cast<float>(x0);
+    const float& tx = x - fx0;
+    const float fy0 = static_cast<float>(y0);
+    const float& ty = y - fy0;
+
+    cCubeMapIndex c00(x0, y0, face);
+    cCubeMapIndex c10(x0 + 1, y0, face);
+    cCubeMapIndex c01(x0, y0 + 1, face);
+    cCubeMapIndex c11(x0 + 1, y0 + 1, face);
+
+    // One bit per corner that lies outside the face.
+    const int mask = ~(mFaceSize - 1);
+    const unsigned int outside = (((x0 | y0) & mask) ? 1 : 0) + ((((x0 + 1) | y0) & mask) ? 2 : 0) +
+                                 (((x0 | (y0 + 1)) & mask) ? 4 : 0) + ((((x0 + 1) | (y0 + 1)) & mask) ? 8 : 0);
+
+    cSPVector4 v00, v10, v11, v01;
+    switch (outside) {
+    case 0:
+        v00 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c00), c00)));
+        v10 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c10), c10)));
+        v01 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c01), c01)));
+        v11 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c11), c11)));
+        break;
+    case 3:
+        Wrap(mFaceSize, c00);
+        Wrap(mFaceSize, c10);
+        v00 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c00), c00)));
+        v10 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c10), c10)));
+        v01 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c01), c01)));
+        v11 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c11), c11)));
+        break;
+    case 12:
+        Wrap(mFaceSize, c01);
+        Wrap(mFaceSize, c11);
+        v00 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c00), c00)));
+        v10 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c10), c10)));
+        v01 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c01), c01)));
+        v11 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c11), c11)));
+        break;
+    case 5:
+        Wrap(mFaceSize, c00);
+        Wrap(mFaceSize, c01);
+        v00 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c00), c00)));
+        v10 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c10), c10)));
+        v01 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c01), c01)));
+        v11 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c11), c11)));
+        break;
+    case 10:
+        Wrap(mFaceSize, c10);
+        Wrap(mFaceSize, c11);
+        v00 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c00), c00)));
+        v10 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c10), c10)));
+        v01 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c01), c01)));
+        v11 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c11), c11)));
+        break;
+    case 14:   // c11 falls outside both edges
+        v00 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c00), c00)));
+        Wrap(mFaceSize, c10);
+        Wrap(mFaceSize, c01);
+        v10 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c10), c10)));
+        v01 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c01), c01)));
+        v11 = Average(v00, v10, v01);
+        break;
+    case 13:   // c01 falls outside both edges
+        v10 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c10), c10)));
+        Wrap(mFaceSize, c00);
+        Wrap(mFaceSize, c11);
+        v00 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c00), c00)));
+        v11 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c11), c11)));
+        v01 = Average(v00, v10, v11);
+        break;
+    case 11:   // c10 falls outside both edges
+        v01 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c01), c01)));
+        Wrap(mFaceSize, c00);
+        Wrap(mFaceSize, c11);
+        v00 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c00), c00)));
+        v11 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c11), c11)));
+        v10 = Average(v00, v01, v11);
+        break;
+    case 7:   // c00 falls outside both edges
+        v11 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c11), c11)));
+        Wrap(mFaceSize, c10);
+        Wrap(mFaceSize, c01);
+        v10 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c10), c10)));
+        v01 = ToVector4(At(mMapData.mpBegin, TexelIndex(mFaceSize, TexelRow(mFaceSize, c01), c01)));
+        v00 = Average(v10, v01, v11);
+        break;
+    default:
+        return kVector4Zero;
+    }
+    v00 = v00 * (1.0f - tx) + v10 * tx;
+    v01 = v01 * (1.0f - tx) + v11 * tx;
+    v00 = v00 * (1.0f - ty) + v01 * ty;
+    const cSPVector4 result = v00 * (1.0f / 255.0f);
+    return result;
 }

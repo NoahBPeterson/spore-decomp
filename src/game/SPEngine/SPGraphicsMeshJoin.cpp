@@ -6130,7 +6130,7 @@ struct MatrixRow {
     float mElements[4];
     __forceinline float& operator[](int i) { return mElements[i]; }
     __forceinline float operator[](int i) const { return mElements[i]; }
-    __forceinline void Set(const MatrixRow& v)
+    __forceinline void Set(MatrixRow v)
     {
         (*this)[0] = v[0];
         (*this)[1] = v[1];
@@ -6155,7 +6155,14 @@ __forceinline MatrixRow& operator+=(MatrixRow& a, const MatrixRow& b)
     a[3] += b[3];
     return a;
 }
-__forceinline cSPVector3 operator*(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x * b.x, a.y * b.y, a.z * b.z); }
+__forceinline cSPVector3 operator*(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r;
+    r.x = a.x * b.x;
+    r.y = a.y * b.y;
+    r.z = a.z * b.z;
+    return r;
+}
 __forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
 {
     cSPVector3 r;
@@ -6164,31 +6171,27 @@ __forceinline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
     r.z = a.z + b.z;
     return r;
 }
-__forceinline cSPVector3 operator/(const cSPVector3& v, float d)
-{
-    const float s = 1.0f / d;
-    return cSPVector3(v.x * s, v.y * s, v.z * s);
-}
-__forceinline cSPVector3 Squared(const MatrixRow& v) { return cSPVector3(v[0] * v[0], v[1] * v[1], v[2] * v[2]); }
+__forceinline cSPVector3 Xyz(const MatrixRow& r) { return cSPVector3(r[0], r[1], r[2]); }
+__forceinline cSPVector3 Squared(const MatrixRow& r) { return Xyz(r) * Xyz(r); }
 __forceinline float Reciprocal(float x) { return 1.0f / x; }
-__forceinline cSPVector3 Normalized(const cSPVector3& v) { return v / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f); }
-__forceinline float RowVector(MatrixRow row, const cSPVector3& v) { return row[2] * v.z + row[1] * v.y + row[0] * v.x; }
-__forceinline float RowPoint(MatrixRow row, const cSPVector3& v) { return row[2] * v.z + row[1] * v.y + row[0] * v.x + row[3]; }
+__forceinline cSPVector3 Normalized(cSPVector3 v)
+{
+    const float s = 1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f);
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+__forceinline float Dot3(const float* a, const float* b) { return a[2] * b[2] + a[1] * b[1] + a[0] * b[0]; }
+__forceinline float RowVector(const MatrixRow& row, const cSPVector3& v) { return Dot3(row.mElements, &v.x); }
+__forceinline float RowPoint(const MatrixRow& row, const cSPVector3& v) { return Dot3(row.mElements, &v.x) + row[3]; }
 __forceinline cSPVector3 TransformVector(const MatrixRow* m, const cSPVector3& v)
 {
-    cSPVector3 r;
-    r.x = RowVector(m[0], v);
-    r.y = RowVector(m[1], v);
-    r.z = RowVector(m[2], v);
-    return r;
+    return cSPVector3(RowVector(m[0], v), RowVector(m[1], v), RowVector(m[2], v));
 }
 __forceinline cSPVector3 TransformPoint(const MatrixRow* m, const cSPVector3& v)
 {
-    cSPVector3 r;
-    r.x = RowPoint(m[0], v);
-    r.y = RowPoint(m[1], v);
-    r.z = RowPoint(m[2], v);
-    return r;
+    return cSPVector3(RowPoint(m[0], v), RowPoint(m[1], v), RowPoint(m[2], v));
 }
 template <typename T> __forceinline T& Element(EltArray_s0073_30000* a, int i) { return *(T*)(a->mData + i * a->mEltStride); }
 }  // namespace skin
@@ -6307,12 +6310,13 @@ void FUN_00731620(EltArray_s0073_30000* indices, EltArray_s0073_30000* weights, 
             for (uint32_t k = 0; k < bonesPerVertex; ++k)
                 weight[k] = w[k];
             const MatrixRow* const bone = (const MatrixRow*)palette + bones[0];
-            m[0].Set(bone[0] * weight[0]);
-            m[1].Set(bone[1] * weight[0]);
-            m[2].Set(bone[2] * weight[0]);
+            const float& first = weight[0];
+            m[0].Set(bone[0] * first);
+            m[1].Set(bone[1] * first);
+            m[2].Set(bone[2] * first);
             for (uint32_t k = 1; k < bonesPerVertex; ++k) {
                 const MatrixRow* const bone = (const MatrixRow*)palette + bones[k];
-                const float& w = weight[k];
+                const float w = weight[k];
                 m[0] += bone[0] * w;
                 m[1] += bone[1] * w;
                 m[2] += bone[2] * w;
@@ -6332,7 +6336,8 @@ void FUN_00731620(EltArray_s0073_30000* indices, EltArray_s0073_30000* weights, 
             invScale.y = Reciprocal(lengths.y);
             invScale.z = Reciprocal(lengths.z);
         }
-        cSPVector3 in = Element<const cSPVector3>(srcPositions, i);
+        cSPVector3 in;
+        in = Element<const cSPVector3>(srcPositions, i);
         cSPVector3 out = TransformPoint(m, in);
         Element<cSPVector3>(dstPositions, i) = out;
         if (hasNormals) {
@@ -6342,7 +6347,8 @@ void FUN_00731620(EltArray_s0073_30000* indices, EltArray_s0073_30000* weights, 
             Element<cSPVector3>(dstNormals, i) = out;
         }
         if (hasTangents) {
-            in = Element<const cSPVector3>(srcTangents, i);
+            const cSPVector3& tangent = Element<const cSPVector3>(srcTangents, i);
+            in = tangent;
             const cSPVector3 v = TransformVector(m, in) * invScale;
             out = Normalized(v);
             Element<cSPVector3>(dstTangents, i) = out;
