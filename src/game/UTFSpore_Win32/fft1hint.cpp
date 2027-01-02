@@ -891,16 +891,15 @@ static __declspec(noinline) void DoHStrokes(FFT1HintClass* h, int first, int cou
 // @ 0x008a8590
 static __declspec(noinline) void DoExtraStrokes(FFT1HintClass* h, short* nxh, short* nxs, short* nyh, short* xhint, short* yhint, int* xpix, int* ypix, short* xs, short* ys, short* nys)
 {
-    int second = 0;
-    short* cnt = nxh;
     short* arr = xhint;
     int* pix = xpix;
     short* ecnt = nxs;
+    short* cnt = nxh;
     short* earr = xs;
-    int cur;
+    int second = 0;
+    int cur = *cnt;
+    int n = cur;
     for (;;) {
-        cur = *cnt;
-        int n = cur;
         int pos = 0;
         for (int k = 0; k < *ecnt; k += 2) {
             arr[cur] = earr[k];
@@ -917,11 +916,13 @@ static __declspec(noinline) void DoExtraStrokes(FFT1HintClass* h, short* nxh, sh
             break;
         *cnt = (short)cur;
         second = 1;
-        cnt = nyh;
         arr = yhint;
         pix = ypix;
         ecnt = nys;
+        cnt = nyh;
         earr = ys;
+        cur = *cnt;
+        n = cur;
     }
     *cnt = (short)cur;
 }
