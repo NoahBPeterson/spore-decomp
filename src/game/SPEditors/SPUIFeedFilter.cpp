@@ -15,6 +15,7 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include <intrin.h>
 #include "cSPUILayout.h"
 #include "SP/cSPUIFeedFilter.h"
+#include "EA/Point2DT.h"
 #include "SP/cSPEditorVerbIconTray.h"
 #include "EA/Messaging/IHandler.h"
 #include "EA/Messaging/Server.h"
@@ -26,12 +27,18 @@ extern const float kFMConstraintTolerance = 1e-5f;
 #include "SP/cString.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWinControls/IWinButton.h"
+#include "EA/UTFWin/IDrawable.h"
+#include "EA/RectT.h"
+#include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
 using EA::UTFWin::IWindow;
 struct CSpuiLayout;
 struct LayoutStreamRefOps {  // defined in SPGonzago/SmallFunctions.cpp
     LayoutStreamRefOps& assign(CSpuiLayout*);  // 0x00572620
 };
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+void* operator new(unsigned int size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
 namespace SP { class cPropertyList; }
@@ -499,7 +506,7 @@ struct MapRoot34 {
     MapNode24* pHead;   // +0x04  sentinel/anchor node
     MapNode24* pHead2;  // +0x08
     MapNode24* pRoot;   // +0x0c
-    void* FUN_006612b0(void* key);
+    __declspec(noalias) void* FUN_006612b0(void* key);
 };
 struct SubD8 { void FUN_0065f9e0(); };
 struct cSPUIFeedFilter {
@@ -801,132 +808,68 @@ struct FeedList {
     void  FUN_00662c70(void* obj);
 
     // external callees (ecx = this)
-    void  CreateFilterButtons(int param, int a, int b, int* out);  // 0x00661d10
+    void  CreateFilterButtons(int param, bool a, int b, int* out);  // 0x00661d10
 };
-struct CFVec2 { float x, y; };
-struct CFKey { uint32_t a, b, c; };
-struct CFWin {                                   // UTFWin window (slots by index)
-virtual void v0();
-virtual int Release();
-virtual void v2();
-virtual void v3();
-    virtual CFWin* GetInner();                   // 4  +0x10
-virtual void v5();
-virtual void v6();
-    virtual int GetTypeId();                     // 7  +0x1c
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-    virtual float* GetArea();                    // 14 +0x38
-virtual void v15();
-virtual void v16();
-    virtual void SetCmd(uint32_t id);            // 17 +0x44
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-    virtual void SetLocation(float x, float y);  // 28 +0x70
-    virtual void SetSize(float w, float h);      // 29 +0x74
-virtual void v30();
-virtual void v31();
-    virtual void SetCaption(const wchar_t* t);   // 32 +0x80
-    virtual void SetFlag2(uint32_t id);          // 33 +0x84
-virtual void v34();
-virtual void v35();
-    virtual void Finish();                       // 36 +0x90
-virtual void v37();
-virtual void v38();
-virtual void v39();
-virtual void v40();
-virtual void v41();
-    virtual uint32_t GetHandle();                // 42 +0xa8
-virtual void v43();
-virtual void v44();
-virtual void v45();
-virtual void v46();
-virtual void v47();
-virtual void v48();
-virtual void v49();
-virtual void v50();
-virtual void v51();
-virtual void v52();
-virtual void v53();
-virtual void v54();
-virtual void v55();
-virtual void v56();
-virtual void v57();
-virtual void v58();
-virtual void v59();
-virtual void v60();
-virtual void v61();
-virtual void v62();
-virtual void v63();
-virtual void v64();
-    virtual void AddProc(void* p);               // 65 +0x104
+typedef EA::Point2DT<float> CFVec2;   // copied member by member into the argument area
+using EA::UTFWinControls::IWinButton;
+template <> __declspec(noalias) EA::AutoRefCount<IWindow>& EA::AutoRefCount<IWindow>::operator=(IWindow* p);                 // 0x00b5f950
+template <> __declspec(noalias) EA::AutoRefCount<IWinButton>& EA::AutoRefCount<IWinButton>::operator=(IWinButton* p);        // 0x00b5f950
+template <> __declspec(noalias) EA::AutoRefCount<cSPUILayout>& EA::AutoRefCount<cSPUILayout>::operator=(cSPUILayout* p);     // 0x00572620
+template <> __declspec(noalias) EA::AutoRefCount<cSPUILayout>& EA::AutoRefCount<cSPUILayout>::operator=(const EA::AutoRefCount<cSPUILayout>& x);   // 0x005766e0
+template <> __declspec(noalias) EA::AutoRefCount<EA::UTFWin::IWinProc>::AutoRefCount(EA::UTFWin::IWinProc* p);               // 0x00572660
+extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                                       // 0x009512c0
+struct FilterTooltip : EA::UTFWin::IWinProc {      // cSPUITooltipWinProc; 0x68 bytes in retail
+    FilterTooltip(const wchar_t* layout, unsigned int id, const wchar_t* text, const CFVec2& offset,
+                  int behavior, const wchar_t* detail, unsigned int detailID);      // 0x00835e30
+    static __forceinline void* operator new(size_t, size_t alignment, const char* name, void* allocator) {
+        return AllocAligned(0x68, alignment, name, (EA::Allocator::ICoreAllocator*)allocator);
+    }
+    static void operator delete(void* p, size_t alignment, const char* name, void* allocator);
 };
-struct CFWinRef {
-    CFWin* p;
-    void Assign(CFWin* w);   // 0x00b5f950
+struct FilterButtonEntry {                        // map value (tree node + 0x14)
+    EA::AutoRefCount<IWindow> mWindow;            // +0x00
+    bool   mShown;                                // +0x04
+    bool   mSelected;                             // +0x05
+    CFVec2 mPosition;                             // +0x08
+    CFVec2 mOffset;                               // +0x10
+    uint32_t mKey18, mKey1c;                      // +0x18
 };
-struct cRefCountedPtr {  // defined in SPEditors/_at_00576140.cpp
-    void* mpObject;
-    cRefCountedPtr& operator=(const cRefCountedPtr& x);
-};
-struct CFLayoutRef {
-    cSPUILayout* p;
-    __forceinline void Assign(const CFLayoutRef* r) { *(cRefCountedPtr*)this = *(const cRefCountedPtr*)r; }   // 0x005766e0
-};
-struct CFTooltipRef {
-    void* p;
-    void Ctor(void* t);   // 0x00572660
-};
-struct CFString {
-    char b[0x10];
-    void Ctor();                   // 0x006b5060
-    const wchar_t* GetText();      // 0x006b55c0
-    void Dtor();                   // 0x006b5240
-};
-struct CFPlist { virtual void a0(); virtual void Release(); };
-struct CFPropMgr { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-    virtual void GetPropertyList(int key, uint32_t id, CFPlist** out); };   // 11 +0x2c
-struct CFValue {                                 // map value (tree node + 0x14)
-    CFWinRef win; bool b4; bool b5; char pad6[2];
-    float x, y; float rx, ry; uint32_t k18, k1c;
+struct CFMapIt {                                  // eastl::rbtree iterator
+    void* mpNode;
+    CFMapIt() {}
+    CFMapIt(void* pNode) : mpNode(pNode) {}
+    bool operator==(const CFMapIt& x) const { return mpNode == x.mpNode; }
 };
 struct CFMap {
-    void** find(void* out, const int* key);   // 0x00e5c780
+    void* mAllocator;   // +0x00
+    void* mAnchor[4];   // +0x04
+    __declspec(noalias) CFMapIt find(const int& key);   // 0x00e5c780
+    CFMapIt end() { return CFMapIt(&mAnchor); }
+};
+struct CFHashIt {                                 // eastl::hashtable iterator
+    void*  mpNode;
+    void** mpBucket;
+    CFHashIt() {}
+    CFHashIt(void** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    struct Entry { Key first; EA::AutoRefCount<cSPUILayout> second; };
+    Entry* operator->() const { return (Entry*)mpNode; }
+    bool operator!=(const CFHashIt& x) const { return mpNode != x.mpNode; }
 };
 struct CFHash {
-    void** find(void* out, const CFKey* key);       // 0x00833840
-    __forceinline CFLayoutRef* Index(const CFKey* k) { return (CFLayoutRef*)((TexTable*)this)->Index((const Key*)k); }   // 0x00660c10
+    void*  mAllocator;  // +0x00
+    void** mpBuckets;   // +0x04
+    int    mnBuckets;   // +0x08
+    CFHashIt find(const Key& key);                       // 0x00833840
+    CFHashIt end() { return CFHashIt(mpBuckets + mnBuckets); }
+    __forceinline EA::AutoRefCount<cSPUILayout>& Index(const Key& k) { return *(EA::AutoRefCount<cSPUILayout>*)((TexTable*)this)->Index(&k); }   // 0x00660c10
 };
-bool      __cdecl CF_GetPropVec2(CFPlist* pl, uint32_t id, float* a, float* b);     // 0x006a0ae0
-bool      __cdecl CF_GetPropArray(CFPlist* pl, uint32_t id, int* count, CFKey** arr);    // 0x006a0ae0
-extern "C" void      __cdecl GetPropertyAsKey_006a1250(CFPlist* pl, uint32_t id, CFKey* out) throw(...);        // 0x006a1250
-extern "C" bool      __cdecl GetPropertyAsText(CFPlist* pl, uint32_t id, CFString* out) throw(...);    // 0x006a1360
-extern "C" CFWin*    __cdecl CreateButtonWithDrawable(uint32_t h, int t, int key, CFVec2 pos, CFWin* parent) throw(...);   // 0x00806780
-extern "C" CFWin*    __cdecl SPUIHelpers_SetButtonImages(uint32_t a, int t, int key, CFVec2 pos, CFWin* parent) throw(...);  // 0x00808930
-extern "C" CFWin*    __cdecl CreateImageButton(CFKey* k, int t, int key, CFVec2 pos, CFWin* parent) throw(...);    // 0x00807a50
-extern "C" CFWin*    __cdecl FUN_005c2570(CFWinRef* r) throw(...);                                    // 0x005c2570
-extern "C" void*     __cdecl GetDefaultAllocator_009512c0() throw(...);                                            // 0x009512c0
-struct CFTooltip {
-    CFTooltip* Ctor(const wchar_t* name, uint32_t id, const wchar_t* text, float* off, int a, const void* b, int c);  // 0x00835e30
-};
+bool GetPropertyAsKeys(SP::cPropertyList* list, uint32_t id, int* count, Key** keys);    // 0x006a0ae0
+extern "C" void        __cdecl GetPropertyAsKey_006a1250(SP::cPropertyList* pl, uint32_t id, Key* out) throw(...);        // 0x006a1250
+extern "C" bool        __cdecl GetPropertyAsText(SP::cPropertyList* pl, uint32_t id, SP::cString* out) throw(...);    // 0x006a1360
+extern "C" IWinButton* __cdecl CreateButtonWithDrawable(EA::UTFWin::IDrawable* drawable, int type, int id, CFVec2 pos, IWindow* parent) throw(...);   // 0x00806780
+extern "C" IWinButton* __cdecl SPUIHelpers_SetButtonImages(const Key* images, int type, int id, CFVec2 pos, IWindow* parent) throw(...);  // 0x00808930
+extern "C" IWinButton* __cdecl CreateImageButton(const Key& image, int type, int id, CFVec2 pos, IWindow* parent) throw(...);    // 0x00807a50
+extern "C" __declspec(noalias) IWinButton* __cdecl FUN_005c2570(const EA::AutoRefCount<IWindow>& r) throw(...);                                    // 0x005c2570
 // ---- items of slice s00661d10 end
 
 // @ 0x0065f810
@@ -2111,150 +2054,142 @@ bool cSPUIFeedFilter::MatchRecursive(unsigned key, int* pCount)
 }
 
 // @ 0x00661d10
-void FeedList::CreateFilterButtons(int key, int flag, int depth, int* counter)
+static __forceinline void SetPoint(CFVec2& p, const float& x, const float& y) { p.x = x; p.y = y; }
+static inline CFVec2 operator+(const CFVec2& a, const CFVec2& b) { return CFVec2(a.x + b.x, a.y + b.y); }
+static inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float Height(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+static inline CFVec2 TopLeft(const EA::RectT<float>& r) { return CFVec2(r.mLeft, r.mTop); }
+static inline bool IsValidId(uint32_t id) { return id != 0 && id != (uint32_t)-1; }
+static inline SP::cPropertyList const* BrowserProps() { return (SP::cPropertyList const*)(*(void**)((char*)SP::AssetBrowser() + 0x18)); }
+template <class T> static inline EA::AutoRefCount<IWindow>& WindowRef(T*& member) { return *(EA::AutoRefCount<IWindow>*)&member; }
+template <class T> static inline EA::AutoRefCount<cSPUILayout>& LayoutRef(T& member) { return *(EA::AutoRefCount<cSPUILayout>*)&member; }
+static inline CFHash& LayoutTable(char* storage) { return *(CFHash*)storage; }
+static inline cSPUIFeedFilter* AsFilter(FeedList* list) { return (cSPUIFeedFilter*)list; }
+static inline void SetShown(FilterButtonEntry& entry, const CFVec2& position) { entry.mShown = true; entry.mPosition = position; }
+static inline bool HasBrowserProps() { return SP::AssetBrowser() && BrowserProps(); }
+static inline bool HasTemplate(IWindow* window, IWinButton* button) { return window && button; }
+static inline bool IsFilter(int id, int other) { return id == other; }
+static inline bool IsTemplateFrame(IWindow* window) { return window->GetParent()->GetId() == 0x7e0c110; }
+void FeedList::CreateFilterButtons(int key, bool flag, int depth, int* counter)
 {
-    if (!((cSPUIFeedFilter*)this)->HasAnyAsset(key)) return;
-    if (!m70) return;
+    if (!AsFilter(this)->HasAnyAsset(key)) return;
+    if (!WindowRef(m70)) return;
     CFVec2 pos;
-    float c0 = (float)*counter;
-    pos.x = c0 * m98 + m90;
-    pos.y = m94;
-    if ((char)flag == 0) {
+    SetPoint(pos, (float)*counter * m98 + m90, m94);
+    if (!flag) {
         float add = 0.0f;
-        if (SP::AssetBrowser() && *(void**)((char*)SP::AssetBrowser() + 0x18))
-            add = SP::GetPropertyFloat((SP::cPropertyList const*)(*(void**)((char*)SP::AssetBrowser() + 0x18)), 0x5b9cdcf4, 0.0f);
-        pos.x += add;
+        if (HasBrowserProps()) {
+            SP::cPropertyList const* browserProps = BrowserProps();
+            add = SP::GetPropertyFloat(browserProps, 0x5b9cdcf4, 0.0f);
+        }
+        pos.x = pos.x + add;
     }
     md8 = depth;
-    CFPlist* props = 0;
-    CFPropMgr* pm = (CFPropMgr*)SP::PropertyManager();
-    if (props) { CFPlist* t = props; props = 0; t->Release(); }
-    pm->GetPropertyList(key, 0xcc489c6f, &props);
+    EA::AutoRefCount<SP::cPropertyList> props;
+    SP::PropertyManager()->GetPropertyList(key, 0xcc489c6f, props.AsPPTypeParam());
     if (props) {
-        CFValue* node;
-        char fallback = 0;
-        char found[4];
+        FilterButtonEntry* node;
         CFMap* map = (CFMap*)((char*)this + 0x9c);
-        void* endNode = (char*)this + 0xa0;
-        if (*map->find(found, &key) == endNode) {
-            node = ((CFValue*)((MapRoot34*)map)->FUN_006612b0(&key));
-            float o2c = 0, o30 = 0;
-            CFWin* btn;
-            if (CF_GetPropVec2(props, 0x7435a2d1, &o30, &o2c)) {
-                btn = SPUIHelpers_SetButtonImages(*(uint32_t*)&o2c, 3, key, pos, (CFWin*)m70);
+        if (map->find(key) == CFMapIt(&mEnd)) {
+            node = (FilterButtonEntry*)((MapRoot34*)map)->FUN_006612b0(&key);
+            bool fallback = false;
+            int imageCount = 0;
+            Key* images = 0;
+            IWinButton* btn;
+            if (GetPropertyAsKeys(props, 0x7435a2d1, &imageCount, &images)) {
+                btn = SPUIHelpers_SetButtonImages(images, 3, key, pos, WindowRef(m70));
             } else {
-                CFKey k = {0, 0, 0};
+                Key k;
                 GetPropertyAsKey_006a1250(props, 0x86ad309, &k);
-                uint32_t winId = k.b;
-                k.b = 0x510a95b;
-                if (winId == 0 || winId == (uint32_t)-1) winId = key;
-                CFLayoutRef layout; layout.p = 0;
-                CFWinRef w; w.p = 0;
-                CFWinRef bw; bw.p = 0;
-                if (k.a == 0 || k.a == (uint32_t)-1) {
-                    w.Assign(((CFWin*)mLayout64->FindWindowByID(winId, true)));
-                    bw.Assign(FUN_005c2570(&w));
-                } else {
-                    if (k.c == 0 || k.c == (uint32_t)-1) k.c = 0x40464100;
-                    char it[8];
-                    CFHash* h = (CFHash*)mHash;
-                    h->find(it, &k);
-                    void** buckets = *(void***)(mHash + 4);
-                    int nb = *(int*)(mHash + 8);
-                    if (*(void**)(it) != buckets[nb]) {
-                        layout.Assign((CFLayoutRef*)((char*)*(void**)it + 0xc));
+                uint32_t winId = k.mType;
+                Key lk(k.mInstance, 0x510a95b, k.mGroup);
+                if (!IsValidId(winId)) winId = key;
+                EA::AutoRefCount<IWinButton> bw;
+                EA::AutoRefCount<IWindow> w;
+                EA::AutoRefCount<cSPUILayout> layout;
+                if (IsValidId(lk.mInstance)) {
+                    if (!IsValidId(lk.mGroup)) lk.mGroup = 0x40464100;
+                    CFHash* h = &LayoutTable(mHash);
+                    CFHashIt it = h->find(lk);
+                    cSPUILayout* pLayout;
+                    if (it != h->end()) {
+                        layout = it->second;
+                        pLayout = layout;
                     } else {
-                        cSPUILayout* nl = (cSPUILayout*)operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
-                        if (nl) new (nl) cSPUILayout();
-                        ((LayoutStreamRefOps*)&layout)->assign((CSpuiLayout*)nl);
-                        Key keyArg;
-                        keyArg.mInstance = k.a;
-                        keyArg.mType = k.b;
-                        keyArg.mGroup = k.c;
-                        layout.p->Init(keyArg, true, 0x5b598fa);
-                        layout.p->SetParentWin((EA::UTFWin::IWindow*)((CFWin*)m6c), true, 0x5b598fa);
-                        layout.p->SetVisibility(false);
-                        h->Index(&k)->Assign(&layout);
+                        layout = new ("Sporepedia", 0, 0, 0, 0) cSPUILayout();
+                        layout->Init(lk, true, 0x5b598fa);
+                        layout->SetParentWin(WindowRef(m6c), true, 0x5b598fa);
+                        layout->SetVisibility(false);
+                        pLayout = layout;
+                        h->Index(lk) = layout;
                     }
-                    w.Assign(((CFWin*)layout.p->FindWindowByID(winId, true)));
-                    bw.Assign(FUN_005c2570(&w));
+                    w = pLayout->FindWindowByID(winId, true);
+                    bw = FUN_005c2570(w);
+                } else {
+                    w = LayoutRef(mLayout64)->FindWindowByID(winId, true);
+                    bw = FUN_005c2570(w);
                 }
-                if (w.p && bw.p) {
-                    btn = CreateButtonWithDrawable(w.p->GetHandle(), 3, key, pos, (CFWin*)m70);
-                    if (w.p->GetInner()->GetTypeId() == 0x7e0c110) {
-                        float* r = w.p->GetArea();
-                        node->rx = r[0];
-                        node->ry = r[1];
-                        btn->GetInner()->SetSize(r[2] - r[0], r[3] - r[1]);
-                        btn->GetInner()->SetLocation(node->rx + pos.x, node->ry + pos.y);
+                if (HasTemplate(w, bw)) {
+                    btn = CreateButtonWithDrawable(w->GetFill(), 3, key, pos, WindowRef(m70));
+                    if (IsTemplateFrame(w)) {
+                        const EA::RectT<float>& r = w->GetPhysicalArea();
+                        node->mOffset = TopLeft(r);
+                        btn->AsIWindow()->SetPhysicalSize(Width(r), Height(r));
+                        CFVec2 p = node->mOffset + pos;
+                        btn->AsIWindow()->SetPhysicalPosition(p.x, p.y);
                     }
                 } else {
-                    CFKey k2 = {0xfa224478, 0x2f7d0004, 0x11c0bde};
-                    btn = CreateImageButton(&k2, 3, key, pos, (CFWin*)m70);
-                    fallback = 1;
+                    btn = CreateImageButton(Key(0xfa224478, 0x2f7d0004, 0x11c0bde), 3, key, pos, WindowRef(m70));
+                    fallback = true;
                 }
-                if (layout.p) layout.p->Release();
-                if (w.p) w.p->Release();
-                if (bw.p) bw.p->Release();
             }
             if (btn) {
-                node->win.Assign(btn->GetInner());
-                btn->SetCmd(0x3436f351);
-                CFString str; str.Ctor();
+                node->mWindow = btn->AsIWindow();
+                btn->SetButtonGroupID(0x3436f351);
+                SP::cString str;
                 if (GetPropertyAsText(props, 0x7435a2d0, &str)) {
                     if (fallback) {
-                        CFWin* in = btn->GetInner();
-                        in->SetCaption(((const SP::cString*)&str)->c_str());
-                        btn->GetInner()->SetFlag2(0xaf14b67e);
-                        btn->GetInner()->Finish();
+                        btn->AsIWindow()->SetText(str.c_str());
+                        btn->AsIWindow()->SetTextStyle(0xaf14b67e);
+                        btn->AsIWindow()->Invalidate();
                     } else {
-                        void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-                        CFTooltip* tt = 0;
-                        if (mem) {
-                            float off[2]; off[0] = 0.0f; off[1] = *(float*)0x14000fc;
-                            tt = ((CFTooltip*)mem)->Ctor(L"Tooltips", 0x3754e6c, ((const SP::cString*)&str)->c_str(), off, 0, (const void*)0x14000bc, 0);
-                        }
-                        CFTooltipRef tr; tr.Ctor(tt);
-                        node->win.p->AddProc(tr.p);
-                        if (tr.p) ((CFWin*)tr.p)->Release();
+                        EA::AutoRefCount<EA::UTFWin::IWinProc> tip(new (4, "UI/Tooltip", GetDefaultAllocator_009512c0())
+                            FilterTooltip(L"Tooltips", 0x3754e6c, str.c_str(), CFVec2(0.0f, -50.0f), 0, L"", 0));
+                        node->mWindow->AddProc(tip);
                     }
                 }
-                ((SP::cString*)&str)->~cString();
             }
-            SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x7435a2d2, &node->k18);
-            SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)props, 0x14593fac, &node->k1c);
+            SP::GetPropertyAsKeyInstance(props, 0x7435a2d2, &node->mKey18);
+            SP::GetPropertyAsKeyInstance(props, 0x14593fac, &node->mKey1c);
         } else {
-            node = ((CFValue*)((MapRoot34*)map)->FUN_006612b0(&key));
+            node = (FilterButtonEntry*)((MapRoot34*)map)->FUN_006612b0(&key);
         }
-        node->b4 = true;
-        node->x = pos.x;
-        node->y = pos.y;
-        bool sel = (key == m18);
-        node->b5 = sel;
+        SetShown(*node, pos);
+        bool sel = IsFilter(key, m18);
+        node->mSelected = sel;
         if (sel) mdc = depth;
         ++*counter;
-        if ((char)flag) {
-            CFKey* arr = 0;
+        if (flag) {
             int count = 0;
-            if (CF_GetPropArray(props, 0x7435a2d3, &count, &arr)) {
-                if (key == m18) {
+            Key* arr = 0;
+            if (GetPropertyAsKeys(props, 0x7435a2d3, &count, &arr)) {
+                if (IsFilter(key, m18)) {
                     for (int i = 0; i < count; ++i)
-                        CreateFilterButtons(arr[i].a, 0, depth + 1, counter);
-                } else if (((cSPUIFeedFilter*)this)->MatchRecursive(key, 0)) {
+                        CreateFilterButtons(arr[i].mInstance, false, depth + 1, counter);
+                } else if (AsFilter(this)->MatchRecursive(key, 0)) {
                     int idx = -1;
                     for (int i = 0; i < count; ++i) {
-                        if (((cSPUIFeedFilter*)this)->MatchRecursive(arr[i].a, 0)) { idx = i; break; }
+                        if (AsFilter(this)->MatchRecursive(arr[i].mInstance, 0)) { idx = i; break; }
                     }
-                    if (((cSPUIFeedFilter*)this)->AllHaveAssets(arr[idx].a)) {
-                        CreateFilterButtons(arr[idx].a, 1, depth + 1, counter);
+                    if (AsFilter(this)->AllHaveAssets(arr[idx].mInstance)) {
+                        CreateFilterButtons(arr[idx].mInstance, true, depth + 1, counter);
                     } else {
                         for (int i = 0; i < count; ++i)
-                            CreateFilterButtons(arr[i].a, 0, depth + 1, counter);
+                            CreateFilterButtons(arr[i].mInstance, false, depth + 1, counter);
                     }
                 }
             }
         }
-        props->Release();
     }
 }
 
