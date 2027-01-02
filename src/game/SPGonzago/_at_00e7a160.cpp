@@ -4,13 +4,13 @@
 #include "SP/cObjectPool.h"
 #include "SP/cCellGame.h"
 
-extern SP::cCellGame* gCellGame;                                    // 0x016b3c04
+extern char* gCellGame;                                             // 0x016b3c04  SP::cCellGame*
 void FUN_00e780a0(int handle, unsigned char flag, float a3, int a4);   // 0x00e780a0
 
 // @ 0x00e7a160
 void FUN_00e7a160(int handle)
 {
-    cObjectPool* cells = (cObjectPool*)&gCellGame->mCells;
+    cObjectPool* cells = (cObjectPool*)((SP::cCellGame*)gCellGame)->mCells;
     if (cells->Get(handle) != 0)
         FUN_00e780a0(handle, 0, 0.0f, 0);
 }
