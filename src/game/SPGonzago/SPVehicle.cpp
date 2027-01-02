@@ -1507,117 +1507,11 @@ float gRollRate = 0.0f;          // 0x0169a27c
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct Vector3_s00ca_4f90 {
-    float x, y, z;
-    Vector3_s00ca_4f90() {}
-    Vector3_s00ca_4f90(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3_s00ca_4f90(const Vector3_s00ca_4f90& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3_s00ca_4f90& operator=(const Vector3_s00ca_4f90& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    Vector3_s00ca_4f90 Cross(const Vector3_s00ca_4f90& b) const
-    {
-        return Vector3_s00ca_4f90(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
-    }
-    float Dot(const Vector3_s00ca_4f90& b) const { return x * b.x + y * b.y + z * b.z; }
-};
-struct Quaternion_s00ca_4f90 {
-    float x, y, z, w;
-    Quaternion_s00ca_4f90() {}
-    Quaternion_s00ca_4f90(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
-    Quaternion_s00ca_4f90(const Quaternion_s00ca_4f90& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
-
-    Quaternion_s00ca_4f90 operator*(const Quaternion_s00ca_4f90& b) const
-    {
-        Vector3_s00ca_4f90 av(x, y, z);
-        Vector3_s00ca_4f90 bv(b.x, b.y, b.z);
-        Vector3_s00ca_4f90 c = av.Cross(bv);
-        return Quaternion_s00ca_4f90(w * b.x + b.w * x + c.x,
-                          w * b.y + b.w * y + c.y,
-                          w * b.z + b.w * z + c.z,
-                          w * b.w - av.Dot(bv));
-    }
-    __forceinline Quaternion_s00ca_4f90& operator*=(const Quaternion_s00ca_4f90& b)
-    {
-        Quaternion_s00ca_4f90 r = *this * b;
-        x = r.x; y = r.y; z = r.z; w = r.w;
-        return *this;
-    }
-    Quaternion_s00ca_4f90 Normalized() const
-    {
-        float inv = 1.0f / sqrtf(w * w + z * z + y * y + x * x);
-        return Quaternion_s00ca_4f90(x * inv, y * inv, z * inv, w * inv);
-    }
-};
-inline Quaternion_s00ca_4f90 AxisAngle(const Vector3_s00ca_4f90& axis, float angle)
-{
-    float h = angle * 0.5f;
-    float s = sinf(h);
-    float c = cosf(h);
-    return Quaternion_s00ca_4f90(axis.x * s, axis.y * s, axis.z * s, c);
-}
-Vector3_s00ca_4f90 RotateByQuaternion(const Vector3_s00ca_4f90& v, const Quaternion_s00ca_4f90& q);                    // 0x0059aed0
 float SignedAngleNormalized(const rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*,
                             const rw::math::fpu::Vector3Template<float, 0>*);   // 0x0069b760
-__forceinline float SignedAngleNormalized(const Vector3_s00ca_4f90& a, const Vector3_s00ca_4f90& b, const Vector3_s00ca_4f90& axis)  // 0x0069b760
-{ return SignedAngleNormalized(AsRwVector3(&a), AsRwVector3(&b), AsRwVector3(&axis)); }
 float AngleStepToward(float a, float b, float maxStep);                               // 0x0069b840
 extern cSPVector3 g_AxisYaw;    // 0x0169a28c
 extern cSPVector3 g_AxisPitch;  // 0x0169a298
-#define kAxisRoll (*(const Vector3_s00ca_4f90*)&g_AxisYaw)
-#define kAxisPitch (*(const Vector3_s00ca_4f90*)&g_AxisPitch)   // also the reference heading
-#define kAxisTurn (*(const Vector3_s00ca_4f90*)&g_AxisRoll)
-struct ILocomotion {
-    PV8 PV2 PV
-    virtual const Vector3_s00ca_4f90& GetPosition();              // +0x2c
-    virtual const Quaternion_s00ca_4f90& GetOrientation();        // +0x30
-    PV2
-    virtual void SetOrientation(const Quaternion_s00ca_4f90& q);  // +0x3c
-    PV4 PV2 PV
-    virtual Vector3_s00ca_4f90 GetFacing();                       // +0x5c
-};
-struct cLocomotionOwner {
-    uint32_t pad00[0xd];
-    ILocomotion mLocomotion;                         // +0x34
-    uint8_t pad38[0xac4];
-    bool mbAFC;                                      // +0xafc
-    int GetMoveType();                               // 0x00c9eaf0
-};
-struct cPathLocomotion {
-    uint32_t vtbl;
-    uint32_t pad04[3];
-    cLocomotionOwner* mpOwner;                       // +0x10
-    uint32_t pad14[0xf];
-    bool mbBankBefore;                               // +0x50
-    bool mbBankAfter;                                // +0x51
-    uint8_t pad52[0x2e];
-    float mSpanStart;                                // +0x80
-    float mBankAfter;                                // +0x84
-    float mSpanLength;                               // +0x88
-    uint32_t pad8c[0x11];
-    float mT;                                        // +0xd0
-
-    void Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int accelSign);
-};
-static inline float WrapAngleMod(float a)
-{
-    float x = (float)fmod((double)a, (double)gVehicleTwoPi);
-    if (x > kPi)
-        x -= gVehicleTwoPi;
-    else if (x < -kPi)
-        x += gVehicleTwoPi;
-    return x;
-}
-static inline float WrapAngle(float x)
-{
-    x = (float)fmod((double)x, (double)kTwoPi);
-    if (kPiB <= x)
-        x -= kTwoPi;
-    return x;
-}
-static inline Vector3_s00ca_4f90 RejectFrom(const Vector3_s00ca_4f90& v, const Vector3_s00ca_4f90& n)
-{
-    float d = v.Dot(n);
-    return Vector3_s00ca_4f90(v.x - d * n.x, v.y - n.y * d, v.z - n.z * d);
-}
 // ---- items of slice s00ca4f90 end
 
 // ---- items of slice s00ca5b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1748,6 +1642,29 @@ static inline Vector3_s00ca_5b10 RejectFrom_s00ca_5b10(const Vector3_s00ca_5b10&
 {
     return v - v.Dot(n) * n;
 }
+struct cLocomotionOwner {
+    uint32_t pad00[0xd];
+    ILocomotion_s00ca_5b10 mLocomotion;                         // +0x34
+    uint8_t pad38[0xac4];
+    bool mbAFC;                                      // +0xafc
+    int GetMoveType();                               // 0x00c9eaf0
+};
+struct cPathLocomotion {
+    uint32_t vtbl;
+    uint32_t pad04[3];
+    cLocomotionOwner* mpOwner;                       // +0x10
+    uint32_t pad14[0xf];
+    bool mbBankBefore;                               // +0x50
+    bool mbBankAfter;                                // +0x51
+    uint8_t pad52[0x2e];
+    float mSpanStart;                                // +0x80
+    float mBankAfter;                                // +0x84
+    float mSpanLength;                               // +0x88
+    uint32_t pad8c[0x11];
+    float mT;                                        // +0xd0
+
+    void Steer(Vector3_s00ca_5b10 dir, float dt, float speed, int accelSign);
+};
 // ---- items of slice s00ca5b10 end
 
 // ---- items of slice s00ca6630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -6507,33 +6424,36 @@ bool cCameraFollow::Step(const cSPVector3* pTarget, float dt)
     return fabs(a2 - a3) < 0.1f;
 }
 
-// @ 0x00ca4f90
-void cPathLocomotion::Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int accelSign)
+// RejectFrom with the sum of the dot product grouped as the original groups it for the heading.
+static inline Vector3_s00ca_5b10 RejectHeading(const Vector3_s00ca_5b10& v, const Vector3_s00ca_5b10& n)
 {
-    Vector3_s00ca_4f90 facing = mpOwner->mLocomotion.GetFacing();
-    const Vector3_s00ca_4f90& pos = mpOwner->mLocomotion.GetPosition();
-    float inv = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-8f);
-    Vector3_s00ca_4f90 up(pos.x * inv, inv * pos.y, inv * pos.z);
-    Vector3_s00ca_4f90 right = facing.Cross(up);
-    Vector3_s00ca_4f90 forward = up.Cross(right);
+    return v - (v.x * n.x + (v.y * n.y + v.z * n.z)) * n;
+}
 
-    Vector3_s00ca_4f90 heading;
-    heading = RotateByQuaternion(kAxisPitch, mpOwner->mLocomotion.GetOrientation());
-    float pitch = WrapAngleMod(SignedAngleNormalized(forward, facing, right));
-    float roll = WrapAngleMod(SignedAngleNormalized(right, RejectFrom(heading, forward), forward));
-    float turn = SignedAngleNormalized(forward, RejectFrom(dir, up), up);
+// @ 0x00ca4f90
+void cPathLocomotion::Steer(Vector3_s00ca_5b10 dir, float dt, float speed, int accelSign)
+{
+    Vector3_s00ca_5b10 facing = mpOwner->mLocomotion.GetFacing();
+    Vector3_s00ca_5b10 up = mpOwner->mLocomotion.GetPosition().Normalized();
+    Vector3Base_s00ca_5b10 right = facing.Cross(up);
+    Vector3Base_s00ca_5b10 forward = up.Cross(right);
+
+    Vector3Base_s00ca_5b10 heading;
+    heading = RotateByQuaternion(kAxisPitch_s00ca_5b10, mpOwner->mLocomotion.GetOrientation());
+    float pitch = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, facing, right));
+    float roll = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(right, RejectHeading(heading, forward), forward));
+    float turn = SignedAngleNormalized(forward, RejectFrom_s00ca_5b10(dir, up), up);
 
     bool before = mT < mSpanStart;
     bool after = mT > mSpanLength + mSpanStart && mBankAfter > 0.0f;
-    float targetRoll = 0.0f;
+    float targetRoll;
     if (speed > 0.0f && (before || after) && ((cVehicle*)mpOwner)->GetMode() != 4) {
         bool bank = before ? mbBankBefore : mbBankAfter;
-        targetRoll = kQuarterPi;
-        if (!bank)
-            targetRoll = -targetRoll;
-    }
+        targetRoll = bank ? kQuarterPi : -kQuarterPi;
+    } else
+        targetRoll = 0.0f;
 
-    float targetPitch = SignedAngleNormalized(forward, RejectFrom(dir, right), right);
+    float targetPitch = SignedAngleNormalized(forward, RejectFrom_s00ca_5b10(dir, right), right);
     if (((cVehicle*)mpOwner)->GetMode() == 5) {
         if (accelSign > 0)
             targetPitch -= kQuarterPi * 0.75f;
@@ -6541,18 +6461,18 @@ void cPathLocomotion::Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int a
             targetPitch += kQuarterPi * 0.1f;
     }
 
-    float pitchStep = (mpOwner->mbAFC ? gTurnRateScale : 1.0f) * gPitchRate * dt;
+    float pitchRate = (mpOwner->mbAFC ? gTurnRateScale : 1.0f) * gPitchRate;
     float rollRate = (mpOwner->mbAFC ? gTurnRateScale : 1.0f) * gRollRate;
-    pitch = WrapAngle(AngleStepToward(pitch, targetPitch, pitchStep) - pitch);
-    roll = WrapAngle(AngleStepToward(roll, targetRoll, rollRate * dt) - roll);
+    const float pitchStep = WrapAngle_s00ca_5b10(AngleStepToward(pitch, targetPitch, pitchRate * dt) - pitch);
+    const float rollStep = WrapAngle_s00ca_5b10(AngleStepToward(roll, targetRoll, rollRate * dt) - roll);
 
-    Quaternion_s00ca_4f90 q = mpOwner->mLocomotion.GetOrientation();
+    Quaternion_s00ca_5b10 q = mpOwner->mLocomotion.GetOrientation();
     if (turn != 0.0f)
-        q *= AxisAngle(kAxisTurn, turn);
-    if (pitch != 0.0f)
-        q *= AxisAngle(kAxisPitch, pitch);
-    if (roll != 0.0f)
-        q *= AxisAngle(kAxisRoll, roll);
+        q *= AxisAngle_s00ca_5b10(kAxisTurn_s00ca_5b10, turn);
+    if (pitchStep != 0.0f)
+        q *= AxisAngle_s00ca_5b10(kAxisPitch_s00ca_5b10, pitchStep);
+    if (rollStep != 0.0f)
+        q *= AxisAngle_s00ca_5b10(kAxisRoll_s00ca_5b10, rollStep);
     q = q.Normalized();
     mpOwner->mLocomotion.SetOrientation(q);
 }
