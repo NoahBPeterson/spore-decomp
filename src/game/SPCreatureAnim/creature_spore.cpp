@@ -9,6 +9,7 @@
 #include <float.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cCommandStateT.h"
@@ -158,11 +159,6 @@ const char* kCmdKeywordIsPlant = "isplant";    // 0x01550fec
 const char* kCmdKeywordCalRootIdx = "cal3DRootBlockIndex"; // 0x01550fcc
 const char* kCmdKeywordNumBlocks = "numBlocks";  // 0x01550ff0
 const char* kCmdKeywordBlock = "block";      // 0x01550fc4
-extern char g_vtbl_crncmd[];               // 0x014474f8
-extern char g_vtbl_isplant[];              // 0x0144745c
-extern char g_vtbl_calrtblki[];            // 0x01447474
-extern char g_vtbl_numblk[];               // 0x0144748c
-extern char g_vtbl_blkblk[];               // 0x014474a4
 
 namespace SP { namespace Pollen {
 const wchar_t* __cdecl GetAssetName(const EA::ResourceMan::Key& key);      // 0x00552580
@@ -254,18 +250,8 @@ CreatureFileParser* __cdecl CreateArgScriptParser();  // 0x008408d0
 
 // Retail SP::cIModelWorld has DestroyModel at slot 92 (+0x170)
 
-// ---- EA::ArgScript block command base (no header in src/game/include)
 namespace EA {
 namespace ArgScript {
-
-class cBlockCommandBase : public cIBlockCommand {
- public:
-  cIParser* mParser;      // +0x04
-  int mRefCount;          // +0x08
-  cState* mChildState;    // +0x0c
-  uint32_t mCommands[8];  // +0x10
-  void OnRegister(cIParser* parser, cState* state);  // 0x0083c780
-};
 
 template <typename T>
 class cCommandT : public cCommandStateT<T, cCommandBase> {
@@ -560,20 +546,15 @@ bool ComputeEventLocationState(char randomize, uint32_t evFlags, uint32_t locFla
 void AppendSyntheticFootBodies(float* pos, uint* idx, RetailCreatureStaticData* sd);  // 0x009cb9f0
 void AddMissingFootBodies(RetailCreatureStaticData* sd);                                       // 0x009cbdb0
 
-struct cParentIndexCommand {
-  CreatureArgParser* parser;        // +0x04
-  int mRefCount;                    // +0x08
-  CreatureBlockParseState* state;   // +0x0c
-  virtual void Execute(cArguments& args);  // 0x009ccfe0
+struct cParentIndexCommand : EA::ArgScript::cCommandT<CreatureBlockParseState> {
+  virtual void Execute(cArguments* args);  // 0x009ccfe0
 };
 
-struct cBlockBlockCommand {
-  CreatureArgParser* parser;        // +0x04
-  int mRefCount;                    // +0x08
-  cState* mChildState;              // +0x0c
-  uint32_t mCommands[8];            // +0x10
-  CreatureBlockParseState* state;   // +0x30
-  virtual void Execute(cArguments& args);  // 0x009cd040
+// "block ... end": one body of the creature
+struct cBlockBlockCommand : EA::ArgScript::cBlockCommandT<CreatureBlockParseState> {  // vtable 0x014474a4
+  virtual void Execute(cArguments* args);                      // 0x009cd040
+  virtual void OnRegister(cIParser* parser, cState* state);    // 0x009ca4b0
+  virtual void OnEndBlock(bool failed);                        // 0x009c8a90
 };
 
 struct creature_mesh_instance_data {
@@ -586,6 +567,8 @@ struct creature_mesh_instance_data {
 
 using nSPCreatureAnim::creature_mesh_instance_data;
 using nSPCreatureAnim::CreatureBlockParseState;
+using nSPCreatureAnim::cBlockBlockCommand;
+using nSPCreatureAnim::cParentIndexCommand;
 using nSPCreatureAnim::CreatureEffect;
 using nSPCreatureAnim::Elem28;
 using nSPCreatureAnim::RetailBodyStaticData;
@@ -614,18 +597,10 @@ struct BlockFieldCommand {
   void ExecuteDeform(cArguments* a);         // 0x009c9650
 };
 
-struct cBlockBlockCommandOnEnd : EA::ArgScript::cBlockCommandT<CreatureBlockParseState> {
-  void OnEndBlock(bool bCancel);                      // 0x009c8a90
-};
-
 namespace {
 
-struct cBlockBlockCommand : EA::ArgScript::cBlockCommandT<CreatureBlockParseState> {
-  void OnRegister(cIParser* parser, cState* state);   // 0x009ca4b0
-};
-
 #define BLOCK_COMMAND(Name)                                                  \
-  struct c##Name##Command : EA::ArgScript::cCommandT<cBlockBlockCommand> {   \
+  struct c##Name##Command : EA::ArgScript::cCommandT<CreatureBlockParseState> { \
     c##Name##Command() {}                                                    \
     virtual void Execute(cArguments* args);                                  \
   };
@@ -633,7 +608,6 @@ struct cBlockBlockCommand : EA::ArgScript::cBlockCommandT<CreatureBlockParseStat
 BLOCK_COMMAND(Name)
 BLOCK_COMMAND(InstanceId)
 BLOCK_COMMAND(Version)
-BLOCK_COMMAND(ParentIndex)
 BLOCK_COMMAND(SymmetricIndex)
 BLOCK_COMMAND(JointPosition)
 BLOCK_COMMAND(SubmeshIndex)
@@ -655,12 +629,22 @@ BLOCK_COMMAND(Deform)
 
 #undef BLOCK_COMMAND
 
-struct cNumBlocksCommand {
-  CreatureArgParser* mParser;         // +0x04
-  int mRefCount;                      // +0x08
-  CreatureBlockParseState* mState;    // +0x0c
-
-  virtual void Execute(cArguments& args);  // 0x009cb9b0
+// The commands outside the blocks.  The creature's name is read and not used.
+struct cCreatureNameCommand : EA::ArgScript::cCommandT<CreatureBlockParseState> {     // vtable 0x014474f8
+  cCreatureNameCommand() {}
+  virtual void Execute(cArguments* args) { args->MainArguments(1); }
+};
+struct cIsPlantCommand : EA::ArgScript::cCommandT<CreatureBlockParseState> {          // vtable 0x0144745c
+  cIsPlantCommand() {}
+  virtual void Execute(cArguments* args);  // 0x009c8a30
+};
+struct cCal3DRootBlockIndexCommand : EA::ArgScript::cCommandT<CreatureBlockParseState> {  // vtable 0x01447474
+  cCal3DRootBlockIndexCommand() {}
+  virtual void Execute(cArguments* args);  // 0x009c8a60
+};
+struct cNumBlocksCommand : EA::ArgScript::cCommandT<CreatureBlockParseState> {        // vtable 0x0144748c
+  cNumBlocksCommand() {}
+  virtual void Execute(cArguments* args);  // 0x009cb9b0
 };
 
 }  // namespace
@@ -951,9 +935,9 @@ static __forceinline Vec3f QuatVecTransInvFast(const Quat4f& q, const Vec3f& v, 
 }
 }  // namespace
 
-void cBlockBlockCommandOnEnd::OnEndBlock(bool bCancel)
+void cBlockBlockCommand::OnEndBlock(bool failed)
 {
-    if (bCancel)
+    if (failed)
         return;
 
     CreatureBlockParseState* s = mState;
@@ -2071,9 +2055,9 @@ void WiggleStaticVec::resize(unsigned long n)
 }  // namespace nSPCreatureAnim
 
 // @ 0x009cb9b0
-void cNumBlocksCommand::Execute(cArguments& args)
+void cNumBlocksCommand::Execute(cArguments* args)
 {
-    const char* const* p = args.MainArguments(1);
+    const char* const* p = args->MainArguments(1);
     unsigned long n = mParser->ParseInt(*p);
     mState->staticData->Bodies.resize(n);
 }
@@ -2420,36 +2404,36 @@ extern "C" char InitCreatureStaticDataFromResource(RetailCreatureStaticData* sd,
 }  // namespace nSPCreatureAnim
 
 // @ 0x009ccfe0
-void nSPCreatureAnim::cParentIndexCommand::Execute(cArguments& args)
+void cParentIndexCommand::Execute(cArguments* args)
 {
-    const char* const* av = args.MainArguments(1);
-    int v = parser->ParseInt(*av);
+    const char* const* av = args->MainArguments(1);
+    int v = mParser->ParseInt(*av);
     if (v == -1) {
-        state->currentBlock->parent_bidx = -1;
+        mState->currentBlock->parent_bidx = -1;
         return;
     }
     unsigned long key = (unsigned long)v;
-    unsigned long* r = state->blockIndexMap.get(&key);
-    state->currentBlock->parent_bidx = (int)*r;
+    unsigned long* r = mState->blockIndexMap.get(&key);
+    mState->currentBlock->parent_bidx = (int)*r;
 }
 
 // @ 0x009cd040
-void nSPCreatureAnim::cBlockBlockCommand::Execute(cArguments& args)
+void cBlockBlockCommand::Execute(cArguments* args)
 {
-    const char* const* av = args.MainArguments(1);
-    state->capCount = 0;
-    state->currentBlock = state->staticData->Bodies.mpBegin + state->blockIndex;
-    state->currentBlock->Clear();
-    state->currentBlock->group_id = 0x40626000;
-    state->currentBlock->instance_id = 0xffffffff;
-    state->currentBlock->bidx = state->blockIndex;
-    state->currentBlock->symmetric_bidx = -2;
-    unsigned long v = parser->ParseInt(*av);
-    state->currentBlock->bone_idx = v;
-    RetailBodyStaticData* cur = state->currentBlock;
-    unsigned long* r = state->blockIndexMap.get(&cur->bone_idx);
+    const char* const* av = args->MainArguments(1);
+    mState->capCount = 0;
+    mState->currentBlock = mState->staticData->Bodies.mpBegin + mState->blockIndex;
+    mState->currentBlock->Clear();
+    mState->currentBlock->group_id = 0x40626000;
+    mState->currentBlock->instance_id = 0xffffffff;
+    mState->currentBlock->bidx = mState->blockIndex;
+    mState->currentBlock->symmetric_bidx = -2;
+    unsigned long v = mParser->ParseInt(*av);
+    mState->currentBlock->bone_idx = v;
+    RetailBodyStaticData* cur = mState->currentBlock;
+    unsigned long* r = mState->blockIndexMap.get(&cur->bone_idx);
     *r = cur->bidx;
-    parser->StartBlock(this);
+    mParser->StartBlock(this);
 }
 
 struct BlockIndexTree {                                   // the block index map, built and destroyed in place
@@ -2492,17 +2476,6 @@ struct BlockFileState {                                   // a CreatureBlockPars
     BlockIndexTree blockIndexMap;
     __forceinline BlockFileState(RetailCreatureStaticData* data)
         : stateId(0x1ff0ee3), blockIndex(0), capCount(0), currentBlock(0), staticData(data) {}
-};
-struct AppPropsFields { AppPropsFields(); };              // 0x0083cdd0, the block command base; UTFSpore_Win32/instantiate.cpp
-struct FileCommand {
-    void* vtable;
-    char data[0x10 - 4];
-    __forceinline FileCommand(char* table) { new (this) cCommandBase; vtable = table; }
-};
-struct FileBlockCommand {
-    void* vtable;
-    char data[0x34 - 4];
-    __forceinline FileBlockCommand(char* table) { new (this) AppPropsFields; vtable = table; }
 };
 struct FileParserRef {                                    // clears its member before it looks at the old pointer
     CreatureFileParser* parser;
@@ -2562,11 +2535,11 @@ extern "C" bool __cdecl ReadCreatureStaticDataFromFile(RetailCreatureStaticData*
             parser->Init();
             parser->SetState(&parseState);
             parser->SetMinMaxVersion(4, 5);
-            parser->RegisterCommand(BlockKeywords::name, new ("Anim/crncmd", 0, 0, 0, 0) FileCommand(g_vtbl_crncmd));
-            parser->RegisterCommand(kCmdKeywordIsPlant, new ("Anim/isplantcmd", 0, 0, 0, 0) FileCommand(g_vtbl_isplant));
-            parser->RegisterCommand(kCmdKeywordCalRootIdx, new ("Anim/calrtblkicmd", 0, 0, 0, 0) FileCommand(g_vtbl_calrtblki));
-            parser->RegisterCommand(kCmdKeywordNumBlocks, new ("Anim/numblkcmd", 0, 0, 0, 0) FileCommand(g_vtbl_numblk));
-            parser->RegisterCommand(kCmdKeywordBlock, new ("Anim/blkblkcmd", 0, 0, 0, 0) FileBlockCommand(g_vtbl_blkblk));
+            parser->RegisterCommand(BlockKeywords::name, new ("Anim/crncmd", 0, 0, 0, 0) cCreatureNameCommand());
+            parser->RegisterCommand(kCmdKeywordIsPlant, new ("Anim/isplantcmd", 0, 0, 0, 0) cIsPlantCommand());
+            parser->RegisterCommand(kCmdKeywordCalRootIdx, new ("Anim/calrtblkicmd", 0, 0, 0, 0) cCal3DRootBlockIndexCommand());
+            parser->RegisterCommand(kCmdKeywordNumBlocks, new ("Anim/numblkcmd", 0, 0, 0, 0) cNumBlocksCommand());
+            parser->RegisterCommand(kCmdKeywordBlock, new ("Anim/blkblkcmd", 0, 0, 0, 0) cBlockBlockCommand());
             parser->ParseBegin();
             parsedOk = parser->ParseFileNoThrow(filePath);
             if (!parsedOk) {

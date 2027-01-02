@@ -13,6 +13,8 @@
 #include "EA/ResourceMan/KeyFilter.h"
 #include "EA/ResourceMan/Factory.h"
 #include "EA/ResourceMan/Manager.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
+#include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
@@ -172,15 +174,6 @@ struct cCommandStub {
     void Forward(int a, int b);     // 0x006a3310
 };
 
-struct cAppPropsCommand {
-    void* vftable;                  // +0x00
-    void* mOwner;                   // +0x04
-    uint32_t mStateWords[10];       // +0x08
-    void* mManager;                 // +0x30
-    void Execute(void* args);       // 0x006a3ce0
-    void OnEndParse(int b);         // 0x006a3d10
-};
-
 struct cDealloc {
     void* vftable;                  // +0x00
     void Release();                 // 0x006a4360
@@ -194,15 +187,9 @@ struct cCommandStateA {
     void OnRegister(void* parser, int b);
 };
 
-struct cCommandStateB {
-    void* vftable;      // +0
-    void* mParser;      // +4
-    int   mRefCount;    // +8
-    int   mState;       // +0xc
-    uint32_t mWords[8]; // +0x10
+struct cCommandStateB : EA::ArgScript::cBlockCommandBase {
     void* mCmd;         // +0x30
-    void OnRegister(void* parser, int b);
-    void OnRegister2(void* parser, int b);  // 0x0083c780 (external)
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
 };
 
 namespace EA {
@@ -792,13 +779,9 @@ struct cPropertyListDefCmd : cCommandBase2 {                                    
     cPropertyListDefCmd() : mField10(0) {}
     virtual void Execute(cArguments* args);
 };
-struct cAppPropsBase {                                                                       // size 0x34
-    cAppPropsBase();                                                                         // 0x0083cdd0
-    virtual void Execute(cArguments* args);
-    uint32_t mData[12];
-};
-struct cAppPropsCmd : cAppPropsBase {
-    virtual void Execute(cArguments* args);
+struct cAppPropsCmd : cCommandStateB {                                                        // vtable 0x01408dbc
+    virtual void Execute(cArguments* args);              // 0x006a3ce0
+    virtual void OnEndBlock(bool failed);                // 0x006a3d10
 };
 inline EA::ArgScript::cExprFunction::cExprFunction() : mRefCount(0) {}
 inline SP::cHashFunction::cHashFunction() {}
@@ -1156,10 +1139,10 @@ void cCommandStateA::OnRegister(void* parser, int b)
 }
 
 // @ 0x006a38f0
-void cCommandStateB::OnRegister(void* parser, int b)
+void cCommandStateB::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mCmd = b ? (void*)(b - 0x10) : 0;
-    OnRegister2(parser, b);
+    mCmd = state ? (char*)state - 0x10 : 0;
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
 }
 
 // @ 0x006a3920
@@ -1278,18 +1261,17 @@ void cPropertyListCommand::OnEndParse(bool bFailed)
 }
 
 // @ 0x006a3ce0
-void cAppPropsCommand::Execute(void* args)
+void cAppPropsCmd::Execute(cArguments* args)
 {
-    ((cArguments*)args)->MainArguments(0);
-    *(uint8_t*)(*(int*)((char*)this + 0x30) + 0x1e8) = 1;
-    ((void (__thiscall*)(void*, void*))(*(void***)mOwner)[0x8c / 4])(mOwner, this);
+    args->MainArguments(0);
+    *((uint8_t*)mCmd + 0x1e8) = 1;
+    mParser->StartBlock(this);
 }
 
 // @ 0x006a3d10
-void cAppPropsCommand::OnEndParse(int b)
+void cAppPropsCmd::OnEndBlock(bool)
 {
-    (void)b;
-    *(uint8_t*)(*(int*)((char*)this + 0x30) + 0x1e8) = 0;
+    *((uint8_t*)mCmd + 0x1e8) = 0;
     ++*(uint32_t*)((char*)SP::sAppProperties + 0x34);
 }
 

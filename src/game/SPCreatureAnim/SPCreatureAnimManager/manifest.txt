@@ -85,7 +85,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?WriteAnimListFile@Mgr@@QAE_NPAUIStream@@@Z  00a08490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?scalar_deleting_destructor@cAnimatingCreature_s00a0_8b00@@QAEPAXE@Z  00a08cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?OnRegisterAnimCommand@OnRegObj@@QAEXPAXH@Z  00a08cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?OnRegisterAnim@OnRegObj@@QAEXPAXH@Z  00a08fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?OnRegister@ChoiceCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  00a08fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?OnRegisterChoice@OnRegObj@@QAEXPAXH@Z  00a09020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09630@@YAPAURec@@PAU1@00@Z  00a09630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?FUN_00a09680@@YAPAURec@@PAU1@00@Z  00a09680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -113,7 +113,7 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Unregister@CleanupObj@@QAE_NXZ  00a0dfa0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?resize@KVec@@QAEXI@Z  00a0e0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?ResetCmd@Cmd_s00a0_d2d0@@QAEXPAX@Z  00a0e2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?AddProb@Cmd_s00a0_d2d0@@QAEXPAX@Z  00a0e350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Execute@ChoiceCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00a0e350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?SetName@Cmd_s00a0_d2d0@@QAEXPAX@Z  00a0e3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ??0AnimParseContext@@QAE@PAUEntryMap@@@Z  00a0e4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _f0a580  00a0a580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -20,7 +20,6 @@ extern "C" char g_1448cc8[];
 extern "C" char g_1448ce0[];
 extern "C" char g_1448cf8[];
 extern "C" char g_1448d34[];
-extern "C" char g_1448d58[];
 extern "C" char g_1448d70[];
 
 #include "SP/Accessor.h"
@@ -38,7 +37,10 @@ extern "C" char g_1448d70[];
 #include <stddef.h>
 #include <string.h>
 #include "SP/cSPCreatureAnimManager.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
+#include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
 #include <intrin.h>
 #include "SP/cAnimatingCreature.h"
 #include "EA/Variant.h"
@@ -1695,7 +1697,6 @@ virtual void p18();
     virtual void p19(IFile* f);                           // +0x4c
 };
 struct cCommandBase { void Construct(); };                // 0x0083c800
-struct AppPropsFields { void Construct(); };              // 0x0083cdd0
 struct ResourceMan {
 virtual void r0();
 virtual void r1();
@@ -3094,7 +3095,6 @@ void* __cdecl FUN_00a08a20(const void* key);                         // 0x00a08a
 namespace eastl { struct rbtree_node_base; rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode); }  // 0x009215c0
 extern "C" void  __cdecl RBTreeInsert_009216a0(void* node, void* hint, void* anchor, int side) throw(...);   // 0x009216a0
 struct ArgCommand { const void* mpVTable; void Ctor(); };                          // Ctor = cCommandBase::cCommandBase, 0x0083c800
-struct ChoiceBase { const void* mpVTable; void Ctor(); };                           // 0x0083cdd0
 template <class T> static __forceinline T* NewArgCommand(uint size, const char* name, const void* vtable)
 {
     T* c = (T*)operator new[](size, name, 0, 0, 0, 0);
@@ -3229,7 +3229,6 @@ struct OnRegObj {
     uint32_t f30;                                                    // +0x30 = state
 
     void OnRegisterAnimCommand(void* parser, int state);             // 0x00a08cf0
-    void OnRegisterAnim(void* parser, int state);                    // 0x00a08fc0
     void OnRegisterChoice(void* parser, int state);                  // 0x00a09020
 };
 struct cAnimatingCreature_s00a0_8b00 {
@@ -3772,8 +3771,17 @@ struct Cmd_s00a0_d2d0 {
     void Execute_470(void* parser);                                  // 0x00a0d470
     void notify(uint key);                                           // 0x00a0d570
     void ResetCmd(void* parser);                                     // 0x00a0e2e0
-    void AddProb(void* parser);                                      // 0x00a0e350
     void SetName(void* parser);                                      // 0x00a0e3f0
+};
+struct AnimationCommand : EA::ArgScript::cCommandStateT<Obj, EA::ArgScript::cCommandBase> {  // vtable 0x01448d58
+    virtual void Execute(EA::ArgScript::cArguments* args);           // 0x00a0d880
+};
+// "choice ... end"
+struct ChoiceCommand : EA::ArgScript::cBlockCommandBase {            // vtable 0x01448d34
+    Obj*    mState;                                                  // +0x30
+    virtual void Execute(EA::ArgScript::cArguments* args);           // 0x00a0e350
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x00a08fc0
+    virtual void OnEndBlock(bool) {}
 };
 struct CleanupObj {                                                  // 0x00a0dfa0 this
     uint8_t  pad00[0x18];                                            // +0x00 .. +0x17
@@ -8229,12 +8237,12 @@ void OnRegObj::OnRegisterAnimCommand(void* parser, int state)
 }
 
 // @ 0x00a08fc0
-void OnRegObj::OnRegisterAnim(void* parser, int state)
+void ChoiceCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    f30 = state;
-    reg.OnReg(parser, state);
+    mState = (Obj*)state;
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
 
-    reg.AddCommand(g_s_animation, NewArgCommand<ArgCommand>(0x10, "ArgScript/Animation", g_1448d58));
+    RegisterCommand(g_s_animation, new ("ArgScript/Animation", 0, 0, 0, 0) AnimationCommand);
 }
 
 // @ 0x00a09020
@@ -8243,7 +8251,7 @@ void OnRegObj::OnRegisterChoice(void* parser, int state)
     f30 = state;
     reg.OnReg(parser, state);
 
-    reg.AddCommand(g_s_choice, NewArgCommand<ChoiceBase>(0x34, "ArgScript/Choice", g_1448d34));
+    reg.AddCommand(g_s_choice, new ("ArgScript/Choice", 0, 0, 0, 0) ChoiceCommand);
 
     reg.AddCommand(g_s_randomizeChoice, NewArgCommand<ArgCommand>(0x10, "ArgScript/RandomizeChoicePerLoop", g_1448d70));
 
@@ -11263,16 +11271,16 @@ void Cmd_s00a0_d2d0::ResetCmd(void* parser)
 }
 
 // @ 0x00a0e350
-void Cmd_s00a0_d2d0::AddProb(void* parser)
+void ChoiceCommand::Execute(EA::ArgScript::cArguments* args)
 {
-    f30->s.vec.resize((uint)(f30->s.vec.end - f30->s.vec.begin) + 1);
-    float f = 1.0f;
-    const char** a = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("probability", 1));
-    if (a != 0)
-        f = f04->v38(a[0]);
-    f30->s.vec.end[-1].prob = f;
-    f30->f4c += f;
-    f04->v35(this);
+    mState->s.vec.resize((uint)(mState->s.vec.end - mState->s.vec.begin) + 1);
+    float probability = 1.0f;
+    const char* const* option = args->OptionArguments("probability", 1);
+    if (option != 0)
+        probability = mParser->ParseFloat(option[0]);
+    mState->s.vec.end[-1].prob = probability;
+    mState->f4c += probability;
+    mParser->StartBlock(this);
 }
 
 // @ 0x00a0e3f0
@@ -11816,7 +11824,6 @@ struct il2c_vc17_s00a0f080 {
     virtual void s1();
 };
 struct C_0083c800_s00a0f080 { void FUN_0083c800(); };
-struct C_0083cdd0_s00a0f080 { void FUN_0083cdd0(); };
 struct C_00a0d9c0_s00a0f080 { void FUN_00a0d9c0(unsigned int); };
 // @ 0x00a0f080
 bool AnimMgr::ReadAnimList(char force)
@@ -11863,7 +11870,7 @@ bool AnimMgr::ReadAnimList(char force)
         ((il2c_vc5_s00a0f080*)t1032)->s5((int)((int)(*(int*)R_s00a0f080::g_01551810)), (int)t1061);
         int t1076 = (int)FUN_006abeb0((uint)52);
         if (t1076 != t1001) {
-            ((C_0083cdd0_s00a0f080*)t1076)->FUN_0083cdd0();
+            ((EA::ArgScript::cBlockCommandBase*)t1076)->EA::ArgScript::cBlockCommandBase::cBlockCommandBase();
             *(int*)(char*)t1076 = (int)((int)R_s00a0f080::g_01448be4);
         } else {
             t1076 = 0;
@@ -11871,7 +11878,7 @@ bool AnimMgr::ReadAnimList(char force)
         ((il2c_vc6_s00a0f080*)t1032)->s5((int)((int)(*(int*)R_s00a0f080::g_01551818)), (int)t1076);
         int t1091 = (int)FUN_006abeb0((uint)52);
         if (t1091 != t1001) {
-            ((C_0083cdd0_s00a0f080*)t1091)->FUN_0083cdd0();
+            ((EA::ArgScript::cBlockCommandBase*)t1091)->EA::ArgScript::cBlockCommandBase::cBlockCommandBase();
             *(int*)(char*)t1091 = (int)((int)R_s00a0f080::g_01448d10);
         } else {
             t1091 = 0;

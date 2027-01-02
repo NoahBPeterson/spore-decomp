@@ -8,7 +8,7 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?GetOption@cConfigManager@@QAEHI@Z  007c7c40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?GetOptionDefault@cConfigManager@@QAEHI@Z  007c7c70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?GetNumScreenResolutions@cConfigManager@@QAEHXZ  007c7ca0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ?OnEndBlock@cOptionBlockCommand@@QAEXH@Z  007c7e70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?OnEndBlock@cOptionBlockCommand@@UAEX_N@Z  007c7e70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Do@cCmdArgs@@QAEXH@Z  007c7eb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?SetScriptPath@cConfigManager@@QAEXPBX0@Z  007c8880  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?CopyStrings@@YAPAXPAX00@Z  007c8b70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -19,7 +19,7 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cSetOptionCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007c8de0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cAlertCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007c8e50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cCardCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007c8f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cUnknownCmd@@QAEXPAVcArguments@ArgScript@EA@@@Z  007c9040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cVendorCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007c9040  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?ResetToDefaults@cConfigManager@@QAEXXZ  007c95d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?insert@?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@QAEPAU?$EastlPair@_KU?$RefPtr@UPropList@@@@@@PAU2@ABU2@@Z  007ca9f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?insert@?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@QAE?AU?$EastlPair@PAU?$EastlPair@_KU?$RefPtr@UPropList@@@@@@_N@@ABU?$EastlPair@_KU?$RefPtr@UPropList@@@@@@@Z  007cabc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -39,8 +39,8 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  _CopyAutoRef  007c7e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??1AutoRefVec@@QAE@XZ  007c80c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?FUN_007c8490@@YIXPAUAutoRefVec@@H@Z  007c8490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ?OnRegister@cVendorCommand@@QAEXPAX0@Z  007c84a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ?RegisterConfigScriptCommands@@YAXPAX@Z  007c8530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?OnRegister@cVendorCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  007c84a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?RegisterConfigScriptCommands@@YAXPAVcIParser@ArgScript@EA@@@Z  007c8530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??1VVec@@QAE@XZ  007cef60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?DestructRange2_7cefd0@@YGXPAUPropPair@@0@Z  007cefd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?FUN_007cf020@@YIXPAUVVec@@H@Z  007cf020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -65,7 +65,7 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cOptionIntPropertyCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007caf40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cOptionFloatPropertyCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007cb050  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cOptionPropertiesCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007cb160  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ?OnRegister@cOptionBlockCommand@@QAEXPAX0@Z  007c8270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?OnRegister@cOptionBlockCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  007c8270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??0cConfigManagerInit@@QAE@XZ  007cc310  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@SomeOptionPropertiesCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007cb270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??0?$EastlFixedVector@U?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@$03$00@@QAE@ABU0@@Z  007cc580  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -86,23 +86,23 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??$do_move_commit@PAUcOptionRetail@@PAU1@@?$EastlUninitMoveImpl@$0A@Urandom_access_iterator_tag@std@@@@SAPAUcOptionRetail@@PAU1@00@Z  007cb480  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?DoDestroyValues@?$EastlVector@UcOptionRetail@@UEastlAllocator@@@@QAEXPAUcOptionRetail@@0@Z  007cb510  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?allegianceUpdate@InnerD@@QAEXHH@Z  007d00e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cOptionBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  007ccb10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cOptionBlockCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007ccb10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?PopulateFullScreenOptions@cConfigManager@@QAEXXZ  007cccc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?ApplyOption@cConfigManager@@QAEXABUcOptionRetail@@@Z  007c8940  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?Execute@cOptionCheatCmd@@QAEXPAVcArguments@ArgScript@EA@@@Z  007c9120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?PopulateScreenResolutionOptions@cConfigManager@@QAEXXZ  007cce50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?LoadOptionSetup@cConfigManager@@QAEXXZ  007cd340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAX@Z$0  01215530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAVcIParser@ArgScript@EA@@@Z$0  01215530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?GatherInformation@cConfigScriptState@SP@@QAEXXZ$0  01215790  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?PopulateScreenResolutionOptions@cConfigManager@@QAEXXZ$0  01215950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?OnRegister@cOptionBlockCommand@@QAEXPAX0@Z$0  01215450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?OnRegister@cOptionBlockCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0  01215450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?GetPropListSettings@@YAPAVcPropertyList@SP@@PBXPAU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@Z$0  01215710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?ApplyAllOptions@cConfigManager@@QAEXXZ  007c9680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?SetScriptPath@cConfigManager@@QAEXPBD@Z  007c9320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ?compile@InnerD@@QAEXHPAUElem16_s007cfcd0@@@Z  007cfcd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?compile@InnerD@@QAEXHPAUElem16_s007cfcd0@@@Z$2  01215a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?Execute@SomeOptionPropertiesCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z$0  012146f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?OnRegister@cVendorCommand@@QAEXPAX0@Z$0  01215500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?OnRegister@cVendorCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0  01215500  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?ApplyOption@cConfigManager@@QAEXABUcOptionRetail@@@Z$0  01215640  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?Execute@SettingCommand@?A0xcee6bb54@SP@@QAEXPAVcArguments@ArgScript@EA@@@Z$0  01215860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??0cConfigScriptState@SP@@QAE@XZ  007cc110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -115,6 +115,6 @@
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?Initialize@cConfigManager@@QAEXPBD@Z$0  01215680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$??A?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@QAEAAU?$RefPtr@UPropList@@@@AB_K@Z$0  012156f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$??$do_move_commit@PAUcOptionRetail@@PAU1@@?$EastlUninitMoveImpl@$0A@Urandom_access_iterator_tag@std@@@@SAPAUcOptionRetail@@PAU1@00@Z$0  01215770  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?Execute@cOptionBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z$0  012158f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?Execute@cOptionBlockCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z$0  012158f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  __unwindfunclet$?PopulateFullScreenOptions@cConfigManager@@QAEXXZ$0  01215910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppConfigManager.cpp  ??1cConfigScriptStateDtor@@QAE@XZ  007cc190  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

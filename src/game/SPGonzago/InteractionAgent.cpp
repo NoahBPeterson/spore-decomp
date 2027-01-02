@@ -15,6 +15,7 @@
 #include "SP/EastlStandIns.h"
 #include "SP/cJob.h"
 #include "SP/StrWriter.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 extern wchar_t gEmptyString16[];
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" char const kEastlAllocFile[];
@@ -3561,22 +3562,14 @@ void string_s0053_00d0::push_back(char c)
 
 // cCommandStateT<State, cBlockCommandBase>::OnRegister: the state is cast back to its
 // base (mState sits after the 0x30 bytes of the block command), then the command base registers.
-namespace EA { namespace ArgScript {
-class cIParser;
-struct cState;
-struct cBlockCommandBase { void OnRegister(cIParser* parser, cState* state); };   // 0x0083c780
-} }
-
-struct CmdStateBlock {
-    char pad[0x30];
+struct CmdStateBlock : EA::ArgScript::cBlockCommandBase {
     void* mState;                                  // +0x30
-    void OnRegister(void* parser, void* state);    // 0x00530c00
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);    // 0x00530c00
 };
 
 // @ 0x00530c00
-void CmdStateBlock::OnRegister(void* parser, void* state)
+void CmdStateBlock::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
     mState = state ? (void*)((char*)state - 0xc) : 0;
-    reinterpret_cast<EA::ArgScript::cBlockCommandBase*>(this)->OnRegister(
-        (EA::ArgScript::cIParser*)parser, (EA::ArgScript::cState*)state);
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
 }

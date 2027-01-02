@@ -10,6 +10,7 @@ extern "C" char g_0148e910[];            // 0x0148e910 (cCloudDescription's vtab
 #include "game/types.h"
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
@@ -30,7 +31,6 @@ struct Elem1CVec;
 void * Elem1C_write_vector2(void *, Elem1CVec *);
 struct Vec3Vec;
 void ScaleVec3Vec(float, Vec3Vec *);
-namespace EA { namespace ArgScript { class cBlockCommandBase; }}
 namespace EA { namespace Swarm { void RegisterPathCommand(EA::ArgScript::cBlockCommandBase *, int, bool *, int); }}
 struct Elem1CVec;
 void * Elem1C_write_vector(void *, Elem1CVec *);
@@ -71,7 +71,7 @@ typedef unsigned char u8;
 
 uint32_t DAT_015b0bfc = 0x00803000;        // 0x015b0bfc (effect state bit mask)
 
-// 32-bit flag set with eastl::bitset's operators (used by cCloudEffect::Update)
+// 32-bit flag set with eastl::bitset's operators (used by cCloudEffect::OnEndBlock)
 struct FlagSet32
 {
     uint32_t w;
@@ -875,14 +875,7 @@ struct cCloudAlphaCommand : cEffectCommandBase {
 }
 }
 
-struct AppPropsFields {
-    virtual void vf0();
-    AppPropsFields(); // 0x0083cdd0
-    cArgParser* mParser; // +0x04
-    char mFields[0x28];  // +0x08..0x30
-};
-
-struct cCloudEffect : AppPropsFields {
+struct cCloudEffect : EA::ArgScript::cBlockCommandBase {   // vtable 0x0148e914
     EA::Swarm::cEffectsParser* mOwner;  // +0x30
     int      m34;                       // +0x34
     volatile int mField38;              // +0x38  (volatile pins the vptr store before mCmd's ctor)
@@ -898,8 +891,9 @@ struct cCloudEffect : AppPropsFields {
         mStr.mpEnd = (char*)gEmptyString16;
         mStr.mpCapacity = (char*)gEmptyString16 + 1;
     }
-    virtual void Update(char flag);     // 0x00f57410 = vtable +0x14
-    void Execute(EA::ArgScript::cArguments& args); // 0x00f57ba0
+    virtual void Execute(EA::ArgScript::cArguments* args);                                   // 0x00f57ba0
+    virtual void OnEndBlock(bool failed);                                                    // 0x00f57410
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x00f54ef0
 };
 
 struct Registrar {
@@ -2347,9 +2341,7 @@ struct Vc_s00f54ef0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual void s4(); virtual void s5(); virtual void s6(int, int);
 };
-struct C_0083c780_s00f54ef0 { void FUN_0083c780(unsigned int, unsigned int); };
 struct C_0083c800_s00f54ef0 { void FUN_0083c800(); };
-struct C_00fd9450_s00f54ef0 { void FUN_00fd9450(unsigned int); };
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 // the cloud effect command keywords
 const char* kCloudColorCommandName = "color";  // 0x015b0af8
@@ -2435,12 +2427,10 @@ extern "C" unsigned char
 #define il2c_vc35 Vc_s00f54ef0
 #define il2c_vc36 Vc_s00f54ef0
 #define il2c_vc37 Vc_s00f54ef0
-#define C_0083c780 C_0083c780_s00f54ef0
 #define C_0083c800 C_0083c800_s00f54ef0
-#define C_00fd9450 C_00fd9450_s00f54ef0
 
 // @ 0x00f54ef0
-extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int a8)
+void cCloudEffect::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
     int t1002;
     int t1003;
@@ -2643,20 +2633,20 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
     int t1587;
     int t1588;
     int t1589;
-    t1002 = (int)((int)(self));
-    t1003 = (int)((int)(a8));
+    t1002 = (int)(this);
+    t1003 = (int)(state);
     if (t1003 != (int)0) {
         t1005 = (int)(t1003 + (int)(-12));
     } else {
         t1005 = (int)((int)0);
     }
     *(int*)((char*)(t1002) + 48) = (int)(t1005);
-    t1006 = (int)((int)(a4));
+    t1006 = (int)(parser);
     t1007 = (int)(t1002);
-    ((C_0083c780*)(t1007))->FUN_0083c780((unsigned int)(t1006), (unsigned int)(t1003));
+    ((EA::ArgScript::cBlockCommandBase*)t1007)->EA::ArgScript::cBlockCommandBase::OnRegister((EA::ArgScript::cIParser*)t1006, (EA::ArgScript::cState*)t1003);
     t1011 = (int)(t1002 + (int)56);
     t1012 = (int)(t1002);
-    ((C_00fd9450*)(t1012))->FUN_00fd9450((unsigned int)(t1011));
+    ((EA::ArgScript::cBlockCommandBase*)t1012)->SetChildState((EA::ArgScript::cState*)t1011);
     t1016 = (int)(*(int*)((char*)(t1002) + 48));
     *(int*)((char*)(t1002) + 680) = (int)(t1016);
     t1019 = (int)::operator new[]((unsigned int)((unsigned int)((int)16)), "ArgScript/CloudColor", (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)0)), (const char*)((unsigned int)((int)0)), (int)((unsigned int)((int)0)));
@@ -3159,9 +3149,7 @@ extern "C" void __fastcall FUN_00f54ef0(char* self, int edx_unused, int a4, int 
 #undef il2c_vc35
 #undef il2c_vc36
 #undef il2c_vc37
-#undef C_0083c780
 #undef C_0083c800
-#undef C_00fd9450
 
 // @ 0x00f558b0
 namespace EA { namespace ArgScript {
@@ -3185,15 +3173,15 @@ void cCloudAlphaCommand::Execute(const cArguments_s00f5_4af0& args)
 }} // namespace EA::ArgScript
 
 // The copy-constructor retail calls when cloning a cloud effect command into the effect
-// owned by cCloudEffect::Update; the real ctor body lives at 0x00f56cc0.
+// owned by cCloudEffect::OnEndBlock; the real ctor body lives at 0x00f56cc0.
 struct cCloudEffectCommand_s00f57410 {
     cCloudEffectCommand_s00f57410(const cCloudDescription& src); // 0x00f56cc0
 };
 
 // @ 0x00f57410
-void cCloudEffect::Update(char flag)
+void cCloudEffect::OnEndBlock(bool failed)
 {
-    if (flag == 0) {
+    if (!failed) {
         if (mFlag2c0 != 0)
             ((FlagSet32*)&mCmd.mFlags)->set(31);
         if (mCmd.b128 == 0) {
@@ -3312,30 +3300,6 @@ void cCloudSurfaceCommand::Execute(EA::ArgScript::cArguments& args)
     ParseSurfaceOptions((void *)argv[0], &args, (unsigned int *)&info, (int *)mState->mpEffectsParser);
     mState->mSurfaces.push_back(info);
     mState->mFlags |= 0x1000;
-}
-
-// 0x00f57ba0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00f57ba0/s00f57ba0.cpp
-void cCloudEffect::Execute(EA::ArgScript::cArguments& args)
-{
-    int count;
-    const char* const* argv = args.MainArguments(&count, 1, 3);
-
-    const char* p = argv[0];
-    while (*p) ++p;
-    ((BasicString*)&mStr)->assign(argv[0], p);
-
-    cCloudDescription tmp;
-    mCmd = tmp;
-    tmp.~cCloudDescription();
-
-    mFlag2c0 = 0;
-    mFlag2c1 = 0;
-    if (count > 1) {
-        const char* inh = (const char*)((EA::Swarm::cEffectsParser_s535880*)mOwner)->GetInheritedDescription((int)((const char**)argv), count, (void*)(0x2b));
-        if (inh)
-            mCmd = *(const cCloudDescription*)inh;
-    }
-    ((cArgParser*)mParser)->RegisterEffect(this);
 }
 
 // @ 0x00f57c50
@@ -4151,7 +4115,7 @@ struct C_00f53590_s00f57ba0 { int FUN_00f53590(); };
 struct C_00f57590_s00f57ba0 { void FUN_00f57590(unsigned int); };
 
 // @ 0x00f57ba0
-extern "C" void __fastcall FUN_00f57ba0(char* self, int edx_unused, int a4)
+void cCloudEffect::Execute(EA::ArgScript::cArguments* args)
 {
     int t1003;
     int v_l620;
@@ -4176,8 +4140,8 @@ extern "C" void __fastcall FUN_00f57ba0(char* self, int edx_unused, int a4)
     int t1040;
     int t1044;
     t1003 = (int)((int)&v_l620);
-    t1005 = (int)((int)(self));
-    t1006 = (int)((int)(a4));
+    t1005 = (int)(this);
+    t1006 = (int)(args);
     t1009 = (int)((EA::ArgScript::cArguments*)(t1006))->MainArguments((int *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)3));
     t1010 = (int)(t1009);
     t1011 = (int)(*(int*)((char*)(t1010)));
