@@ -40,6 +40,14 @@ template <class T, int Aligned> class Vector4Template { public: T x, y, z, w; };
 template <class T, int Aligned> class Matrix33Template {
 public:
     Vector3Template<T, Aligned> xAxis, yAxis, zAxis;
+#ifdef RW_MATH_MATRIX_COPY  // the copy constructor retail shares with Assign (same code, 0x0041cb40), for the files that copy matrices by value
+    Matrix33Template(const Matrix33Template& m)
+    {
+        xAxis = Vector3Template<T, Aligned>(m.xAxis);
+        yAxis = Vector3Template<T, Aligned>(m.yAxis);
+        zAxis = Vector3Template<T, Aligned>(m.zAxis);
+    }
+#endif
     Matrix33Template& Assign(const Matrix33Template& m);   // 0x0041cb40 (out of line, SPGonzago/SPBlobShadow.cpp)
 };
 template <class T, int Aligned> class Matrix44Template { public: Vector4Template<T, Aligned> xAxis, yAxis, zAxis, wAxis; };
