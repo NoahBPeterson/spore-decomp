@@ -66,7 +66,9 @@ struct SpVector {
 	T& operator[](int i) { return mpBegin[i]; }
 };
 
-// A 20-byte record with a destructor that has nothing to do.
+// The element of the list in the animal seed loop. The type is inferred and its name is made up: retail only shows room
+// for 20 bytes and, at the end of the list's scope, the loop that destroys an array. So it is a 20-byte record with a
+// destructor that has nothing to do.
 struct SeedCandidate {
 	uint32_t mData[5];
 	~SeedCandidate() {}
