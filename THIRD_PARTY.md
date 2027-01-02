@@ -37,7 +37,7 @@ matched addresses are recorded in `symbols/lib_names.txt` and `work/oss/*_matche
   function is not Spore's, and the library's license applies to it. The Byte-match check fails a pull request that adds
   one for OpenSSL, libpng, zlib or libjpeg (`tools/ci/license_check.py --handwritten`), and no label overrides that;
   deleting one is always allowed. The link builds these functions from the published source: every one the list names
-  for libpng, zlib and libjpeg compiles from it to retail's bytes with `/O2 /arch:SSE /fp:fast /MD /Gy /GS-`. A dozen libjpeg
+  for libpng, zlib and libjpeg compiles from it to retail's bytes with `/O2 /arch:SSE /fp:fast /MD /Gy /GS-`. Eleven libjpeg
   functions EA changed are not in the list until `tools/ci/oss/jpeg-6a-retail.patch` covers their changes. EAText and EAIO
   are not included: the published version builds only a part of the game's.
 - **Maintainer review.** A pull request that adds manifest rows for functions in the "Open-source libraries" module
