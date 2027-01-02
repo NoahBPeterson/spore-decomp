@@ -151,16 +151,31 @@ class ListOrderTests(unittest.TestCase):
         self.assertLess(len(set(a) & set(b)), 8)
         self.assertEqual(a, self.listed('--seed', 'a')[1])
 
-    def test_sorted_list_does_not_start_with_assembly_or_equivalents(self):
-        work = [(10, 1, '9', 'd', 'complete: a hand-written asm probe'), (20, 2, '9', 'd', 'regalloc: x'), (30, 3, '9', 'd', 'frame: y')]
+    def grouped(self, work, equivalents, *args):
         out = io.StringIO()
-        with patch.object(sys, 'argv', ['task.py', '--list', '--by', 'size']), patch.object(task, 'open_work', lambda n: work), \
+        with patch.object(sys, 'argv', ['task.py', '--list', *args]), patch.object(task, 'open_work', lambda n: work), \
                 patch.object(task, 'never_tried', lambda n: []), patch.object(task, 'blocked', dict), \
                 patch.object(task, 'shape_only', dict), patch.object(task, 'tries', dict), patch.object(task, 'claims', dict), \
-                patch.object(task, 'equivalent', lambda: {2: {}}), patch.object(task, 'equivalent_dirs', dict), \
+                patch.object(task, 'equivalent', lambda: {v: {} for v in equivalents}), \
+                patch.object(task, 'equivalent_dirs', dict), \
                 patch.object(task, 'equivalent_kind', lambda b: 'proven'), contextlib.redirect_stdout(out):
             self.assertEqual(task.main(), 0)
-        self.assertEqual([int(l.split()[0], 16) for l in out.getvalue().splitlines() if l.startswith('  0x')], [3, 2, 1])
+        return out.getvalue(), [int(l.split()[0], 16) for l in out.getvalue().splitlines() if l.startswith('  0x')]
+
+    def test_sorted_list_puts_equivalents_last_and_only_counts_assembly(self):
+        work = [(10, 1, '9', 'd', 'complete: a hand-written asm probe'), (20, 2, '9', 'd', 'regalloc: x'), (30, 3, '9', 'd', 'frame: y')]
+        text, shown = self.grouped(work, {2}, '--by', 'size')
+        self.assertEqual(shown, [3, 2])
+        self.assertIn('2 functions to work on', text)
+        self.assertIn('Not listed: 1 more', text)
+        self.assertEqual(self.grouped(work, {2}, '--category', 'assembly')[1], [1])
+
+    def test_sorted_list_gives_each_person_other_equivalents(self):
+        work = [(i, i, '9', 'd', 'regalloc: x') for i in range(1, 301)]
+        for by in ('size', 'tries', 'diff'):
+            a, b = (self.grouped(work, set(range(1, 301)), '--by', by, '--seed', seed)[1] for seed in 'ab')
+            self.assertEqual((len(a), len(b)), (5, 5))
+            self.assertNotEqual(a, b)
 
     def test_notes_about_assembly(self):
         for note in ('a hand-written asm wrapper', 'hand-written assembly', 'retail is an inline MMX __asm block',
