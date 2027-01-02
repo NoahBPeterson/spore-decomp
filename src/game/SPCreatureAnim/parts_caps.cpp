@@ -11,6 +11,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "map_index.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "eastl/map.h"
@@ -2287,7 +2288,6 @@ struct il2c_vc18_009feb30 {
     virtual void s1();
 };
 
-struct AppPropsFields { AppPropsFields(); };   // UTFSpore_Win32/instantiate.cpp, 0x0083cdd0
 // @ 0x009feb30
 bool __cdecl RegisterSPSkinPaintCommands(void)
 {
@@ -2458,7 +2458,7 @@ bool __cdecl RegisterSPSkinPaintCommands(void)
         t1113 = (int)(t1110);
         if (t1113 != t1004) {
             t1114 = (int)(t1113);
-            ((AppPropsFields*)t1114)->AppPropsFields::AppPropsFields();
+            ((EA::ArgScript::cBlockCommandBase*)t1114)->EA::ArgScript::cBlockCommandBase::cBlockCommandBase();
             *(int*)((char*)(t1113)) = (int)((int)g_014487d0);
         } else {
             t1113 = (int)((int)0);

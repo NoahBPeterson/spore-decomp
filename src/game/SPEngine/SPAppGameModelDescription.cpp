@@ -9,6 +9,7 @@
 #include <xmmintrin.h>
 #include <new>
 #include "SP/cGameModelDescription.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cIBlockCommand.h"
@@ -20,11 +21,11 @@
 #include "EA/Swarm/cTransform.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
+#include "eastl/cleared_string8.h"
 #include "eastl/memory.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
 extern wchar_t gEmptyString16[];
-struct AppPropsFields { AppPropsFields(); };
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace EA { namespace IO { class IStream; }}
 void * Ser2B0(EA::IO::IStream *, int *);
@@ -174,7 +175,6 @@ const char* g_cmdPickLevel = "pickLevel";   // 0x0153d66c
 const char* g_cmdSplitter = "splitter";   // 0x0153d670
 const char* g_cmdSplit = "split";   // 0x0153d674
 extern "C" int (__cdecl* const g_13cc4cc_isdigit)(int);  // 0x013cc4cc
-extern "C" char g_1411f48[];                             // 0x01411f48
 
 extern "C" void __cdecl RBTreeInsert_009216a0(void* node, void* parent, void* anchor, int f) throw(...); // 0x009216a0
 void* operator new[](size_t size);
@@ -277,7 +277,7 @@ struct cGameModelDescription {
     cGameModelDescription();
     cGameModelDescription(const cGameModelDescription* src);
     ~cGameModelDescription();
-    cGameModelDescription* Assign(cGameModelDescription* src);   // 0x007d35b0
+    cGameModelDescription* Assign(const cGameModelDescription* src);   // 0x007d35b0
 };
 
 struct RdElem { int32_t a; uint8_t b; uint8_t c; uint8_t m06[2]; };
@@ -375,19 +375,6 @@ static __forceinline void SPKeyFromName(NameKey* out, const void* name, int a, i
     SPKeyFromNameW((EA::ResourceMan::Key*)out, (const wchar_t*)name, a, b);
 }
 
-   // 0x0083cdd0
-struct GameModelEffect : AppPropsFields {
-    __declspec(noinline) GameModelEffect();
-    uint32_t m04[13];
-    int f34;
-    char desc[0x8c];
-    int fc4;
-    void* pc8;
-    void* pcc;
-    void* pd0;
-    int pd4;
-};
-
 struct V3 { int a, b, c; };
 struct ObjV {
     virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
@@ -404,10 +391,19 @@ struct ObjV {
     virtual V3 Get(const void* in);   // slot 44
 };
 
-struct GameModelState {
-    void* vtbl;                   // +0x00
+// What the "gameModel" block and its commands work on.
+struct GameModelState : EA::ArgScript::cState {
+    enum { kStateID = 0x30bac64 };
     cGameModelDescription mDesc;  // +0x04
     ::EA::Swarm::cEffectsParser* mKernelParser; // +0x90
+    GameModelState() : EA::ArgScript::cState(kStateID), mKernelParser(0) {}
+    GameModelState& operator=(const GameModelState& x)
+    {
+        mStateID = x.mStateID;
+        mDesc.Assign(&x.mDesc);
+        mKernelParser = x.mKernelParser;
+        return *this;
+    }
 };
 
 struct ModelCommandBase : cCommandBase {
@@ -485,17 +481,14 @@ struct cGameModelSplitCommand : ModelCommandBase {
     void Execute(cArguments& args);
 };
 
-struct cGameModelEffectCommand : cCommandBase {
-    void* mChildState;            // +0x0c
-    char  mCommands[0x20];        // +0x10
+struct cGameModelEffectCommand : EA::ArgScript::cBlockCommandBase {   // vtable 0x01411f48
+    cGameModelEffectCommand();    // 0x007d18c0
     void* mField30;               // +0x30
     GameModelState mGameModelState; // +0x34
-    eastl::string8 mDescName;     // +0xc8
-    void OnRegister(void* parser, void* childState); // 0x007d1f20
-    void BaseOnRegister(void* parser, void* childState); // 0x0083c780 (the base class's)
-    void SetUserData(void* data); // 0x00fd9450
-    void OnEndBlock(char b);      // 0x007d2ee0
-    void Execute(cArguments& args); // 0x007d41f0
+    eastl::cleared_string8 mDescName; // +0xc8
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x007d1f20
+    virtual void OnEndBlock(bool failed);      // 0x007d2ee0
+    virtual void Execute(cArguments* args);    // 0x007d41f0
 };
 
 // Sub-command types registered by OnRegister that have no other definition in this file.
@@ -1277,17 +1270,8 @@ void cGroupGameModelCommand::Execute(cArguments* args)
 }
 
 // @ 0x007d18c0
-GameModelEffect::GameModelEffect()
+__declspec(noinline) cGameModelEffectCommand::cGameModelEffectCommand()
 {
-    *(uint32_t*)this = (uint32_t)g_1411f48;
-    _ReadWriteBarrier();
-    f34 = 0x30bac64;
-    ((cGameModelDescription*)desc)->cGameModelDescription::cGameModelDescription();
-    fc4 = 0;
-    _ReadWriteBarrier();
-    pc8 = &gEmptyString16;
-    pcc = &gEmptyString16;
-    pd0 = &g_1667bad;
 }
 
 // @ 0x007d1910
@@ -1400,24 +1384,23 @@ void cGameModelWorldCommand::Execute(cArguments& args)
 }
 
 // @ 0x007d1f20
-void cGameModelEffectCommand::OnRegister(void* parser, void* childState)
+void cGameModelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mField30 = childState ? (char*)childState - 0xc : 0;
-    BaseOnRegister(parser, childState);
-    SetUserData(&mGameModelState);
-    EA::ArgScript::cIBlockCommand* block = (EA::ArgScript::cIBlockCommand*)this;
-    block->RegisterCommand(g_cmdName, new ("ArgScript/GameModelName", 0, 0, 0, 0) cGameModelNameCommand());
-    block->RegisterCommand(g_cmdSize, new ("ArgScript/GameModelSize", 0, 0, 0, 0) cGameModelSizeCommand_s007d1f20());
-    block->RegisterCommand(g_cmdColor, new ("ArgScript/GameModelColor", 0, 0, 0, 0) cGameModelColorCommand_s007d1f20());
-    block->RegisterCommand(g_cmdAlpha, new ("ArgScript/GameModelAlpha", 0, 0, 0, 0) cGameModelAlphaCommand());
-    block->RegisterCommand(g_cmdAnimate, new ("ArgScript/GameModelAnimate", 0, 0, 0, 0) cGameModelAnimateCommand());
-    block->RegisterCommand(g_cmdWorld, new ("ArgScript/GameModelWorld", 0, 0, 0, 0) cGameModelWorldCommand());
-    block->RegisterCommand(g_cmdPersist, new ("ArgScript/GameModelPersist", 0, 0, 0, 0) cGameModelPersistCommand_s007d1f20());
-    block->RegisterCommand(g_cmdGroups, new ("ArgScript/GameModelGroups", 0, 0, 0, 0) cGameModelFlagsCommand());
-    block->RegisterCommand(g_cmdOptions, new ("ArgScript/GameModelOptions", 0, 0, 0, 0) cGameModelOptionsCommand_s007d1f20());
-    block->RegisterCommand(g_cmdPickLevel, new ("ArgScript/GameModelPickLevel", 0, 0, 0, 0) cGameModelPickLevelCommand_s007d1f20());
-    block->RegisterCommand(g_cmdSplitter, new ("ArgScript/GameModelSplitter", 0, 0, 0, 0) cGameModelDeformCommand());
-    block->RegisterCommand(g_cmdSplit, new ("ArgScript/GameModelSplit", 0, 0, 0, 0) cGameModelSplitterCommand());
+    mField30 = state ? (char*)state - 0xc : 0;
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
+    SetChildState(&mGameModelState);
+    RegisterCommand(g_cmdName, new ("ArgScript/GameModelName", 0, 0, 0, 0) cGameModelNameCommand());
+    RegisterCommand(g_cmdSize, new ("ArgScript/GameModelSize", 0, 0, 0, 0) cGameModelSizeCommand_s007d1f20());
+    RegisterCommand(g_cmdColor, new ("ArgScript/GameModelColor", 0, 0, 0, 0) cGameModelColorCommand_s007d1f20());
+    RegisterCommand(g_cmdAlpha, new ("ArgScript/GameModelAlpha", 0, 0, 0, 0) cGameModelAlphaCommand());
+    RegisterCommand(g_cmdAnimate, new ("ArgScript/GameModelAnimate", 0, 0, 0, 0) cGameModelAnimateCommand());
+    RegisterCommand(g_cmdWorld, new ("ArgScript/GameModelWorld", 0, 0, 0, 0) cGameModelWorldCommand());
+    RegisterCommand(g_cmdPersist, new ("ArgScript/GameModelPersist", 0, 0, 0, 0) cGameModelPersistCommand_s007d1f20());
+    RegisterCommand(g_cmdGroups, new ("ArgScript/GameModelGroups", 0, 0, 0, 0) cGameModelFlagsCommand());
+    RegisterCommand(g_cmdOptions, new ("ArgScript/GameModelOptions", 0, 0, 0, 0) cGameModelOptionsCommand_s007d1f20());
+    RegisterCommand(g_cmdPickLevel, new ("ArgScript/GameModelPickLevel", 0, 0, 0, 0) cGameModelPickLevelCommand_s007d1f20());
+    RegisterCommand(g_cmdSplitter, new ("ArgScript/GameModelSplitter", 0, 0, 0, 0) cGameModelDeformCommand());
+    RegisterCommand(g_cmdSplit, new ("ArgScript/GameModelSplit", 0, 0, 0, 0) cGameModelSplitterCommand());
 }
 
 // @ 0x007d2330
@@ -1479,24 +1462,8 @@ void cGameModelSplitterCommand::Execute(cArguments& args)
     ((C_007e1340_s007d23d0*)t1035)->FUN_007e1340(t1036, (unsigned int)(((int)((int)&v_l16))));
 }
 
-struct ModelEffectName {
-    wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; int mAlloc;
-    ~ModelEffectName() { if ((char*)mpCapacity - (char*)mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
-};
-struct ModelEffectDesc { char d[0xc8 - 0x38]; ~ModelEffectDesc(); };
-namespace EA { namespace ArgScript { struct cBlockCommandBase { virtual void v0(); char d[0x2c]; ~cBlockCommandBase(); }; }} using ::EA::ArgScript::cBlockCommandBase;
-struct __declspec(novtable) cGameModelEffectCommandView_7d2490 : cBlockCommandBase {
-    uint32_t        field30;          // +0x30
-    uint32_t        field34;          // +0x34
-    ModelEffectDesc mDesc;            // +0x38
-    ModelEffectName mDescName;        // +0xc8
-    ~cGameModelEffectCommandView_7d2490();
-};
-
+// Compiler-generated: cGameModelEffectCommand's destructor.
 // @ 0x007d2490
-cGameModelEffectCommandView_7d2490::~cGameModelEffectCommandView_7d2490()
-{
-}
 
 struct TrueType_007d2500 { TrueType_007d2500() {} };   // an empty tag passed by value
 // @ 0x007d2500
@@ -1574,7 +1541,7 @@ void SWARM_GameModelAddCommands(void* unused, void* server, int* parserVtbl)
 {
     ((IParser_7d2670*)server)->AddBlock(
         g_cmdGameModel,
-        new ("ArgScript/GameModelEffect", 0, 0, 0, 0) GameModelEffect());
+        new ("ArgScript/GameModelEffect", 0, 0, 0, 0) cGameModelEffectCommand());
     ((IParser_7d2670*)unused)->AddCommand(
         g_cmdGameModel,
         new ("ArgScript/GroupGameModel", 0, 0, 0, 0) GroupGameModelCommand_7d2670());
@@ -1907,9 +1874,9 @@ template <> void ModelVec<SplitCtrl>::DoInsertValues(SplitCtrl* pos, unsigned n,
 struct GMDescInstaller { };  // 0x00a6f9c0
 
 // @ 0x007d2ee0
-void cGameModelEffectCommand::OnEndBlock(char b)
+void cGameModelEffectCommand::OnEndBlock(bool failed)
 {
-    if (b == 0) {
+    if (!failed) {
         cGameModelDescription* s = new ("Swarm", 0, 0, 0, 0) cGameModelDescription(&mGameModelState.mDesc);
         ((::DescInstaller*)mField30)->InstallA(mDescName.mpBegin, 0x25, (int)(s));
     }
@@ -2065,7 +2032,7 @@ template <> void ModelVec<SplitCtrl>::DoInsert(SplitCtrl* pos, const SplitCtrl& 
 struct PairVec { PairVec& assign(const PairVec& o); };  // 0x007f1ac0, SPEngine/SPArithmetica.cpp
 
 // @ 0x007d35b0
-cGameModelDescription* cGameModelDescription::Assign(cGameModelDescription* src)
+cGameModelDescription* cGameModelDescription::Assign(const cGameModelDescription* src)
 {
     mStateID = *(src != 0 ? &src->mStateID : 0);
     mFlags = src->mFlags;
@@ -2272,34 +2239,16 @@ IStream* ReadAnimationCurves(IStream* stream, AnimVec* vec)
 
 // thiscall in retail (ecx = the object); the definitions are elsewhere in this file or in the string code
 
-// a freshly constructed GameModelState (vtable 0x030bac64, default description, no kernel parser)
-struct GameModelStateTmp_7d41f0 {
-    void* vtbl;
-    cGameModelDescription mDesc;
-    ::EA::Swarm::cEffectsParser* mKernelParser;
-    GameModelStateTmp_7d41f0() : vtbl((void*)0x30bac64), mKernelParser(0) {}
-};
-// GameModelState::operator=
-static inline void AssignState_7d41f0(GameModelState& d, GameModelStateTmp_7d41f0& src)
-{
-    d.vtbl = src.vtbl;
-    d.mDesc.Assign(&src.mDesc);
-    d.mKernelParser = src.mKernelParser;
-}
-
 // @ 0x007d41f0
-void cGameModelEffectCommand::Execute(cArguments& args)
+void cGameModelEffectCommand::Execute(cArguments* args)
 {
     int count;
-    const char* const* av = args.MainArguments(&count, 1, 3);
+    const char* const* av = args->MainArguments(&count, 1, 3);
 
     const char* s = av[0];
     mDescName.assign(s, s + strlen(s));
 
-    {
-        GameModelStateTmp_7d41f0 fresh;
-        AssignState_7d41f0(mGameModelState, fresh);
-    }
+    mGameModelState = GameModelState();
     mGameModelState.mKernelParser = (::EA::Swarm::cEffectsParser*)mField30;
     if (count > 1) {
         cGameModelDescription* inh = (cGameModelDescription*)((::EA::Swarm::cEffectsParser*)mField30)->GetInheritedA(av, count, 0x25);
@@ -2379,5 +2328,5 @@ template <> generic_iterator<AnimCurve> uninitialized_copy<AnimCurve>(generic_it
 }
 }
 
-// @ 0x01215b60 __unwindfunclet$?OnRegister@cGameModelEffectCommand@@QAEXPAX0@Z$0
+// @ 0x01215b60 __unwindfunclet$?OnRegister@cGameModelEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007d1f20)

@@ -3,30 +3,30 @@
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?SetOrigin@cSafeDynamicKernelStorage@@QAEXABUcSPVector3@@0@Z  007e0480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?SetRadius@cSafeDynamicKernelStorage@@QAEXMM@Z  007e04f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?SetDirection@cSafeDynamicKernelStorage@@QAEXABUcSPVector3@@0@Z  007e0570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  @FUN_007e07f0@12  007e07f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /arch:SSE /fp:fast /GS-
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitControllerEffectCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e07f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /arch:SSE /fp:fast /GS-
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?SplitModelKernelRead@@YAPAUcSplitModelKernelDescription@@PAVIStream@IO@EA@@@Z  007e07a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?InitSplitModelDescriptions@@YAXXZ  007e09a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelTypeCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelRadiusCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0b50  /O2 /MD /Gy /EHsc /TP /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelTypeCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e0a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelRadiusCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e0b50  /O2 /MD /Gy /EHsc /TP /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Read@cSafeDynamicKernelStorage@@QAEXPAVIStream@IO@EA@@@Z  007e06b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?SetKernelType@cSafeDynamicKernelStorage@@QAEXH@Z  007e0340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelNormalCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelOriginCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelDirectionCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelOffsetCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelNormalCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e0bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelOriginCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e0c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelDirectionCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e0d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelOffsetCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e0a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?OnRegister@cSplitModelKernelEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  007dfed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?OnEndBlock@cSplitControllerEffectCommand@@QAEX_N@Z  007e01a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?OnEndBlock@cSplitControllerEffectCommand@@UAEX_N@Z  007e01a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?SplitControllerAddCommands@@YAXPAX0@Z  007e0850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?ScalarDeletingDestructor@cSplitControllerEffectCommand@@QAEPAXI@Z  007e0950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelEffectCommand@@QAEXAAVcArguments@ArgScript@EA@@@Z  007e0e30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??_GcSplitControllerEffectCommand@@UAEPAXI@Z  007e0950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?Execute@cSplitModelKernelEffectCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e0e30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?FUN_007dfd90@cDescCtx@@QAEXPAVcArguments_s007d_f780@ArgScript@EA@@@Z  007dfd90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  __unwindfunclet$?OnRegister@cSplitModelKernelEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0  012162a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?ConstructFrom@cSafeDynamicKernelStorage@@QAEPAU1@ABU1@@Z  007dfc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??0cSafeDynamicKernelStorage@@QAE@ABU0@@Z  007dfc20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??4cSafeDynamicKernelStorage@@QAEAAU0@ABU0@@Z  007e05e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  __unwindfunclet$?SplitControllerAddCommands@@YAXPAX0@Z$0  01216380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?FUN_007e0160@cSplitControllerEffectCommand@@QAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  007e0160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?OnEndBlock@cSplitModelKernelEffectCommand@@QAEX_N@Z  007e0200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?OnRegister@cSplitControllerEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  007e0160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?OnEndBlock@cSplitModelKernelEffectCommand@@UAEX_N@Z  007e0200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?SplitModelKernelCreate@@YAPAXPAX@Z  007e0280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ?ScalarDeletingDestructor@cSplitModelKernelEffectCommand@@QAEPAXI@Z  007e02f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??0SplitModelKernelEffect_s007dfe80@@QAE@XZ  007dfe80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??0cSplitModelKernelDescription_s007e0110@@QAE@PBUcSplitModelKernelDescription@@@Z  007e0110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??_GcSplitModelKernelEffectCommand@@UAEPAXI@Z  007e02f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??0cSplitModelKernelEffectCommand@@QAE@XZ  007dfe80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppSplitModelDescription.cpp  ??0cSplitModelKernelDescription@@QAE@ABU0@@Z  007e0110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

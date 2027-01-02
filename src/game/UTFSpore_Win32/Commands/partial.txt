@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0083ca00  206 partial: hashtable<cExprFunction>::find; only the key-copy prologue reconstructed
-0083cc30  295 partial: install-command-under-name; hash_map setter not reconstructed
+0083ca00  -    partial: cBlockCommandBase::Command; complete, but the lookup key is reloaded after the find; the byte-exact version is in match/slices/s0083c900

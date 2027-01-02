@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
 #include <new>
@@ -418,54 +419,48 @@ void cScreenLengthCommand::Execute(EA::ArgScript::cArguments* args) {
     *(uint32_t*)((char*)mpFx + 0x10) |= 2;
 }
 
-// EA::Text::Font::SetupCommands: registers the ArgScript text commands.
-extern const char* g_cmdname_153fd40;  // "string"
-extern const char* g_cmdname_153fd44;  // "font"
-extern const char* g_cmdname_153fd48;  // "style"
-extern const char* g_cmdname_153fd4c;  // "life"
-extern const char* g_cmdname_153fd50;  // "color"
-extern const char* g_cmdname_153fd54;  // "colour"
-extern const char* g_cmdname_153fd58;  // "color255"
-extern const char* g_cmdname_153fd5c;  // "colour255"
-extern const char* g_cmdname_153fd60;  // "alpha"
-extern const char* g_cmdname_153fd64;  // "alpha255"
-extern const char* g_cmdname_153fd68;  // "size"
-struct cTextCommandBase : EA::ArgScript::cCommandBase {
-  virtual void AddCommand(const char* name, cTextCommandBase* command);   // +0x18
-};
-struct cTextStringCommand : cTextCommandBase { __forceinline cTextStringCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
-struct cTextFontCommand : cTextCommandBase { __forceinline cTextFontCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
-struct cTextLifeCommand : cTextCommandBase { __forceinline cTextLifeCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
-struct cTextColorCommand : cTextCommandBase { __forceinline cTextColorCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
-struct cTextAlphaCommand : cTextCommandBase { __forceinline cTextAlphaCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
-struct cTextSizeCommand : cTextCommandBase { __forceinline cTextSizeCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
+// The "text" effect block registers its commands.
+extern const char* g_sTextString;  // "string"
+extern const char* g_sTextFont;  // "font"
+extern const char* g_sTextStyle;  // "style"
+extern const char* g_sTextLife;  // "life"
+extern const char* g_sTextColor;  // "color"
+extern const char* g_sTextColour;  // "colour"
+extern const char* g_sTextColor255;  // "color255"
+extern const char* g_sTextColour255;  // "colour255"
+extern const char* g_sTextAlpha;  // "alpha"
+extern const char* g_sTextAlpha255;  // "alpha255"
+extern const char* g_sTextSize;  // "size"
+struct cTextStringCommand : EA::ArgScript::cCommandBase { __forceinline cTextStringCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
+struct cTextFontCommand : EA::ArgScript::cCommandBase { __forceinline cTextFontCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
+struct cTextLifeCommand : EA::ArgScript::cCommandBase { __forceinline cTextLifeCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
+struct cTextColorCommand : EA::ArgScript::cCommandBase { __forceinline cTextColorCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
+struct cTextAlphaCommand : EA::ArgScript::cCommandBase { __forceinline cTextAlphaCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
+struct cTextSizeCommand : EA::ArgScript::cCommandBase { __forceinline cTextSizeCommand() {} virtual void Execute(EA::ArgScript::cArguments*); void* mpState; };
 void* operator new(size_t size, const char* name, int flags, int debugFlags, const char* file, int line);   // 0x00f473a0
 void operator delete(void* p, const char* name, int flags, int debugFlags, const char* file, int line);
-struct Font : cTextCommandBase {
-  char  mPad0c[0x30 - 0x0c];
+struct cTextEffectCommand : EA::ArgScript::cBlockCommandBase {   // vtable 0x014143c8
   void* mState;                                 // +0x30
   char  mPad34[0x38 - 0x34];
-  char  mUserData[0xc];                         // +0x38
-  void Register(void* parser, char* state);     // 0x0083c780 (the base class's)
-  void SetUserData(void* data);                 // 0x00fd9450
-  void SetupCommands(void* parser, char* state);
+  EA::ArgScript::cState mTextState;             // +0x38
+  virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
 };
 // @ 0x007ECCD0
-void Font::SetupCommands(void* parser, char* state) {
-  mState = state ? state - 0xc : 0;
-  Register(parser, state);
-  SetUserData(mUserData);
-  AddCommand(g_cmdname_153fd40, new ("ArgScript/TextString", 0, 0, 0, 0) cTextStringCommand());
-  AddCommand(g_cmdname_153fd44, new ("ArgScript/TextFont", 0, 0, 0, 0) cTextFontCommand());
-  AddCommand(g_cmdname_153fd48, new ("ArgScript/TextStyle", 0, 0, 0, 0) cTextFontCommand());
-  AddCommand(g_cmdname_153fd4c, new ("ArgScript/TextLife", 0, 0, 0, 0) cTextLifeCommand());
-  AddCommand(g_cmdname_153fd50, new ("ArgScript/TextColor", 0, 0, 0, 0) cTextColorCommand());
-  AddCommand(g_cmdname_153fd58, new ("ArgScript/TextColor255", 0, 0, 0, 0) cTextColorCommand());
-  AddCommand(g_cmdname_153fd54, new ("ArgScript/TextColour", 0, 0, 0, 0) cTextColorCommand());
-  AddCommand(g_cmdname_153fd5c, new ("ArgScript/TextColour255", 0, 0, 0, 0) cTextColorCommand());
-  AddCommand(g_cmdname_153fd60, new ("ArgScript/TextAlpha", 0, 0, 0, 0) cTextAlphaCommand());
-  AddCommand(g_cmdname_153fd64, new ("ArgScript/TextAlpha255", 0, 0, 0, 0) cTextAlphaCommand());
-  AddCommand(g_cmdname_153fd68, new ("ArgScript/TextSize", 0, 0, 0, 0) cTextSizeCommand());
+void cTextEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state) {
+  mState = state ? (char*)state - 0xc : 0;
+  EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
+  SetChildState(&mTextState);
+  RegisterCommand(g_sTextString, new ("ArgScript/TextString", 0, 0, 0, 0) cTextStringCommand());
+  RegisterCommand(g_sTextFont, new ("ArgScript/TextFont", 0, 0, 0, 0) cTextFontCommand());
+  RegisterCommand(g_sTextStyle, new ("ArgScript/TextStyle", 0, 0, 0, 0) cTextFontCommand());
+  RegisterCommand(g_sTextLife, new ("ArgScript/TextLife", 0, 0, 0, 0) cTextLifeCommand());
+  RegisterCommand(g_sTextColor, new ("ArgScript/TextColor", 0, 0, 0, 0) cTextColorCommand());
+  RegisterCommand(g_sTextColor255, new ("ArgScript/TextColor255", 0, 0, 0, 0) cTextColorCommand());
+  RegisterCommand(g_sTextColour, new ("ArgScript/TextColour", 0, 0, 0, 0) cTextColorCommand());
+  RegisterCommand(g_sTextColour255, new ("ArgScript/TextColour255", 0, 0, 0, 0) cTextColorCommand());
+  RegisterCommand(g_sTextAlpha, new ("ArgScript/TextAlpha", 0, 0, 0, 0) cTextAlphaCommand());
+  RegisterCommand(g_sTextAlpha255, new ("ArgScript/TextAlpha255", 0, 0, 0, 0) cTextAlphaCommand());
+  RegisterCommand(g_sTextSize, new ("ArgScript/TextSize", 0, 0, 0, 0) cTextSizeCommand());
 }
 // ---- items of slice s007ec220 end
 
@@ -483,7 +478,7 @@ struct FloatVec_s007ed1b0 {
   float& operator[](uint32_t i) { return mpBegin[i]; }
 };
 inline void FloatVec_s007ed1b0::erase(float* first, float* last) {
-  memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));
+  memcpy(first, last, (char*)mpEnd - (char*)last);
   mpEnd = mpEnd - (last - first);
 }
 inline void FloatVec_s007ed1b0::push_back(const float& value) {
@@ -1713,7 +1708,7 @@ void VolState_s007e_fd10::BuildSlices(cSPVector3 direction, SliceVertexVector& v
   }
 }
 
-// @ 0x01216fe0 __unwindfunclet$?SetupCommands@Font@@QAEXPAXPAD@Z$0
+// @ 0x01216fe0 __unwindfunclet$?OnRegister@cTextEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007eccd0)
 
 // Globals this file owns
@@ -1726,15 +1721,15 @@ uint32_t g_16764a8;   // 0x016764a8
 uint32_t g_16764ac;   // 0x016764ac
 
 // the ArgScript command names SetupCommands and RegisterTextEffect register
-const char* g_cmdname_153fd40 = "string";
-const char* g_cmdname_153fd44 = "font";
-const char* g_cmdname_153fd48 = "style";
-const char* g_cmdname_153fd4c = "life";
-const char* g_cmdname_153fd50 = "color";
-const char* g_cmdname_153fd54 = "colour";
-const char* g_cmdname_153fd58 = "color255";
-const char* g_cmdname_153fd5c = "colour255";
-const char* g_cmdname_153fd60 = "alpha";
-const char* g_cmdname_153fd64 = "alpha255";
-const char* g_cmdname_153fd68 = "size";
+const char* g_sTextString = "string";
+const char* g_sTextFont = "font";
+const char* g_sTextStyle = "style";
+const char* g_sTextLife = "life";
+const char* g_sTextColor = "color";
+const char* g_sTextColour = "colour";
+const char* g_sTextColor255 = "color255";
+const char* g_sTextColour255 = "colour255";
+const char* g_sTextAlpha = "alpha";
+const char* g_sTextAlpha255 = "alpha255";
+const char* g_sTextSize = "size";
 const char* g_textCommandName = "text";

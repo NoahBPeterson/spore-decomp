@@ -9,8 +9,8 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a3920@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PBM@Z  006a3920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a3980@@YGPBDH@Z  006a3980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?GetPropertyGroupCount@cPropertyManager@SP@@UAEHXZ  006a39a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?Execute@cAppPropsCommand@@QAEXPAX@Z  006a3ce0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?OnEndParse@cAppPropsCommand@@QAEXH@Z  006a3d10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?Execute@cAppPropsCmd@@UAEXPAVcArguments@ArgScript@EA@@@Z  006a3ce0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?OnEndBlock@cAppPropsCmd@@UAEX_N@Z  006a3d10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec38@@QAEPAU1@HPBX@Z  006a4130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Release@cDealloc@@QAEXXZ  006a4360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?assign@String8Local@@QAEAAU1@PBD@Z  006a4380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -31,7 +31,7 @@
 ../src/game/SPEngine/SPPropertyManager.cpp  ?GetPropertyGroupID@cPropertyManager@SP@@UAE_NHPAI@Z  006a39d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a61c0@cPropertyManagerOps@@QAEXPAVcPropertyList@SP@@II@Z  006a61c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?FUN_006a5b80@cPropertyManagerOps@@QAEXHPAH@Z  006a5b80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPPropertyManager.cpp  ?OnRegister@cCommandStateB@@QAEXPAXH@Z  006a38f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPPropertyManager.cpp  ?OnRegister@cCommandStateB@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z  006a38f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec10@@QAEPAU1@HPBX@Z  006a4660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?Init@Vec10b@@QAEPAU1@HPBX@Z  006a4730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPPropertyManager.cpp  ?ExecuteGroupName@cPropertyCommandExec@@QAEXPAX@Z  006aa780  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
