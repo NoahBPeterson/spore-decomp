@@ -5451,10 +5451,9 @@ int cDistributeEffect::UpdateSamples(int target)
         cSubdivBounds* mpEnd;
         cSubdivBounds* mpCapacity;
         int mAllocPad[2];
+        LocalSubdivBoundsVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+        ~LocalSubdivBoundsVec() { FreeBlock(mpBegin); }
     } tmp;
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
 
     int newRender = mTargetSampleCount;
     int oldCount = static_cast<int>(mSamples.size());
@@ -5552,63 +5551,66 @@ int cDistributeEffect::UpdateSamples(int target)
                 dataOff2 = mSeqID * mTargetSampleCount;
             }
 
-            while (have < want) {
-                cIComponent** slot = &mEffects[have];
-                cIComponent* fx = reinterpret_cast<cDistributeWorldExt_00a92d90*>(mWorld)->ResolveEffect(
-                    mDesc->mEffectType, mDesc->mEffectIndex, mCollectionIndex, mChildParams);
-                cIComponent* old = *slot;
-                if (fx != old) {
-                    if (fx) fx->AddRef();
-                    *slot = fx;
-                    if (old) old->Release();
-                }
-                (*slot)->SetIsVisible(static_cast<unsigned char>((mFlags >> 1) & 1));
-                if (static_cast<unsigned char>((mDesc->mFlags >> 0xe) & 1))
-                    static_cast<cDistributeEffect*>(*slot)->mFlags |= 0x800;
-                if (mDesc->mEffectType >= 1 && mChildParams)
-                    EA::Swarm::EffectPropagateParams(mChildParams, *slot);
-
-                if (tmp.mpEnd != tmp.mpBegin) {
-                    (*slot)->SetFloatParams(0x11, &tmp.mpBegin[have].mOffset.x, 6);
-                    cSubdivOwner* rec = mSubdivOwner;
-                    if (!rec) {
-                        cSubdivOwner* alloc = static_cast<cSubdivOwner*>(EAAllocate(sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
-                        if (alloc) {
-                            int srcType = mDesc->mSourceType;
-                            alloc->mpSecondaryVtbl = sVtblRefCountBase;
-                            alloc->mRefCount = 0;
-                            _ReadWriteBarrier();
-                            *static_cast<void**>(static_cast<void*>(alloc)) = sVtblSubdivOwnerPrimary;
-                            alloc->mpSecondaryVtbl = sVtblSubdivOwnerSecondary;
-                            alloc->mSourceType = srcType;
-                            alloc->mpTransform = &mSourceTransform;
-                            rec = alloc;
-                        } else {
-                            rec = 0;
-                        }
+            if (have < want) {
+                const cSubdivBounds* subdiv = tmp.mpBegin + have;
+                do {
+                    cIComponent** slot = &mEffects[have];
+                    cIComponent* fx = reinterpret_cast<cDistributeWorldExt_00a92d90*>(mWorld)->ResolveEffect(
+                        mDesc->mEffectType, mDesc->mEffectIndex, mCollectionIndex, mChildParams);
+                    cIComponent* old = *slot;
+                    if (fx != old) {
+                        if (fx) fx->AddRef();
+                        *slot = fx;
+                        if (old) old->Release();
                     }
-                    (*slot)->SetUnknownParam(4, rec);
-                }
+                    (*slot)->SetIsVisible(static_cast<unsigned char>((mFlags >> 1) & 1));
+                    if (static_cast<unsigned char>((mDesc->mFlags >> 0xe) & 1))
+                        static_cast<cDistributeEffect*>(*slot)->mFlags |= 0x800;
+                    if (mDesc->mEffectType >= 1 && mChildParams)
+                        EA::Swarm::EffectPropagateParams(mChildParams, *slot);
 
-                int offs[2];
-                offs[0] = dataOff2 + have;
-                offs[1] = dataOff1;
-                (*slot)->SetIntParams(4, offs, 2);
-                (*slot)->SetTransforms(mSamples[have].mTransform, mRigidTransform);
+                    if (tmp.mpEnd != tmp.mpBegin) {
+                        (*slot)->SetFloatParams(0x11, &subdiv->mOffset.x, 6);
+                        cSubdivOwner* rec = mSubdivOwner;
+                        if (!rec) {
+                            cSubdivOwner* alloc = static_cast<cSubdivOwner*>(EAAllocate(sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
+                            if (alloc) {
+                                int srcType = mDesc->mSourceType;
+                                alloc->mpSecondaryVtbl = sVtblRefCountBase;
+                                alloc->mRefCount = 0;
+                                _ReadWriteBarrier();
+                                *static_cast<void**>(static_cast<void*>(alloc)) = sVtblSubdivOwnerPrimary;
+                                alloc->mpSecondaryVtbl = sVtblSubdivOwnerSecondary;
+                                alloc->mSourceType = srcType;
+                                alloc->mpTransform = &mSourceTransform;
+                                rec = alloc;
+                            } else {
+                                rec = 0;
+                            }
+                        }
+                        (*slot)->SetUnknownParam(4, rec);
+                    }
 
-                const cDistributeSample& s = mSamples[have];
-                float scl = s.mColorAlpha.w * mAlphaScale;
-                float vx = s.mColorAlpha.x * mColorScale.x;
-                float vy = s.mColorAlpha.y * mColorScale.y;
-                float vz = s.mColorAlpha.z * mColorScale.z;
-                Vec3f v3;
-                v3.x = vx;
-                v3.y = vy;
-                v3.z = vz;
-                (*slot)->SetFloatParams(4, &scl, 1);
-                (*slot)->SetFloatParams(5, &v3.x, 3);
-                (*slot)->Start(0);
-                ++have;
+                    int offs[2];
+                    offs[0] = dataOff2 + have;
+                    offs[1] = dataOff1;
+                    (*slot)->SetIntParams(4, offs, 2);
+                    (*slot)->SetTransforms(mSamples[have].mTransform, mRigidTransform);
+
+                    float scl = mSamples[have].mColorAlpha.w * mAlphaScale;
+                    float vx = mSamples[have].mColorAlpha.x * mColorScale.x;
+                    float vy = mSamples[have].mColorAlpha.y * mColorScale.y;
+                    float vz = mSamples[have].mColorAlpha.z * mColorScale.z;
+                    Vec3f v3;
+                    v3.z = vz;
+                    v3.x = vx;
+                    v3.y = vy;
+                    (*slot)->SetFloatParams(4, &scl, 1);
+                    (*slot)->SetFloatParams(5, &v3.x, 3);
+                    (*slot)->Start(0);
+                    ++have;
+                    ++subdiv;
+                } while (have < want);
             }
         }
     } else {
@@ -5620,27 +5622,22 @@ int cDistributeEffect::UpdateSamples(int target)
                 int count = static_cast<int>(mRenderSamples.size());
                 float maxScale = 0.0f;
                 for (int i = 0; i < count; ++i) {
-                    const cDistributeSample& s = mRenderSamples[i];
-                    BoundsAddPoint_00a92d90(bounds, s.mTransform.mTranslation);
-                    maxScale = SseMax(s.mTransform.mScale, maxScale);
+                    BoundsAddPoint_00a92d90(bounds, mRenderSamples[i].mTransform.mTranslation);
+                    maxScale = SseMax(mRenderSamples[i].mTransform.mScale, maxScale);
                 }
                 cDistributeRenderer* w = mWorld->GetRenderer();
-                bool isModel = static_cast<unsigned char>((mDesc->mFlags >> 8) & 1) != 0;
-                const int id = mSetID;
-                if (isModel) {
-                    w->SetModelSetBounds(id, &bounds.mMin, maxScale);
+                if (static_cast<unsigned char>((mDesc->mFlags >> 8) & 1)) {
+                    w->SetModelSetBounds(mSetID, &bounds.mMin, maxScale);
                     w->SetModelSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
                 } else {
-                    w->SetTextureSetBounds(id, &bounds.mMin, maxScale);
+                    w->SetTextureSetBounds(mSetID, &bounds.mMin, maxScale);
                     w->SetTextureSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
                 }
             }
         }
     }
 
-    int result = newRender - savedRender;
-    FreeBlock(tmp.mpBegin);
-    return result;
+    return newRender - savedRender;
 }
 
 static __forceinline bool HasBit(uint32_t f, int b) { return ((f >> b) & 1) != 0; }
