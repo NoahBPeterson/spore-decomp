@@ -3,7 +3,6 @@
 # /vc71 rebuild cannot reproduce the cross-call register allocation, so only the leaves match.
 # All rows compile with flags /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE and were checked with
 # tools/difftest/equiv.py (verdicts at the end of this file).
-011fe730  1482  Interpolator::Blend128: complete - the 4-byte by-value BlendCounts pack (quat/float counts at +0x14/+0x15), the per-key quaternion dot/negate/slerp (g_blendDotLimit 0x014f84e0, _CIacos 0x011e08c8) and float lerp regions, the surplus-quat copy for diff = bQuats - aQuats, the min(of,bf) lerp and the af-bf trailing copy at the float-block base (966 vs 1514 bytes). equiv UNSUPPORTED (_sinf unresolved).
 
 # equivalence verdicts (tools/difftest/equiv.py s011fe2c0 ..., one run, default inputs):
 #   011fe2c0 PASS   011fe550 PASS   011fe650 PASS   011fe680 PASS
