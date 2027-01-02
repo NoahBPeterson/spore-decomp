@@ -1622,6 +1622,7 @@ void __cdecl FUN_00dc1540(void* p1, int a2, int a3, int a4, int a5, int** p6)
 
 
 // ---- supporting types for 0x00dc32d0 ----
+extern const float kTwoPi_0159fdd8;   // 0x0159fdd8, 6.2831855
 // Written out here instead of through the file's shared reference and vector stand-ins: the
 // original takes the reference without a null test, frees the array in the vector's own
 // destructor and keeps the vector's end in a register across the out-of-line insert.
@@ -1650,7 +1651,8 @@ namespace ring_s00dc32d0 {
             if (mpBegin != 0)
                 FreeArray(mpBegin);
         }
-        // 0x00aea5d0; it changes nothing the caller has in registers but the vector itself
+        // 0x00aea5d0. It changes the vector and the reference counts of the entries, none of which
+        // this function holds in a local across the call; noalias tells the compiler so.
         __declspec(noalias) void DoInsertValue(Ref* position, const Ref& value);
         void push_back(const Ref& value) {
             if (mpEnd < mpCapacity)
@@ -1659,19 +1661,15 @@ namespace ring_s00dc32d0 {
                 DoInsertValue(mpEnd, value);
         }
     };
-    // the noun manager's list of UFOs (noun 0x018ebadc)
-    struct UfoList {
-        bool mDirty;        // +0x00
-        RefVector mNouns;   // +0x04
-    };
-    struct RVec { float x, y, z; RVec() {} RVec(float a, float b, float c) : x(a), y(b), z(c) {} };
+    // A view of a quaternion. cSPQuaternion in its place changes the whole rotation (its
+    // members come from the RenderWare template and the compiler orders the products differently).
     struct RQuat { float x, y, z, w; RQuat() {} };
-    extern const RVec kRingAxis;      // 0x0169fa0c
-    extern const RVec kRingForward;   // 0x0169fa18
-    // the angle of the whole ring; set up at start-up, which is why it is not a constant here
-    static float kRingArc;            // 0x0169fa08
+    // The angle of the whole ring, 2 pi: 0x0169fa08, copied from kTwoPi_0159fdd8 at start-up by
+    // 0x01367b90. k3c20_scale above is the same object; read through that extern the value is
+    // loaded again on every pass of the loop, which retail does not do.
+    static const float kRingArc = kTwoPi_0159fdd8;
     // the rotation by angle about axis
-    inline RQuat AxisAngle(const RVec& axis, double angle)
+    inline RQuat AxisAngle(const cSPVector3& axis, double angle)
     {
         const double half = angle * 0.5f;
         float s = (float)sin(half);
@@ -1681,7 +1679,7 @@ namespace ring_s00dc32d0 {
         return q;
     }
     // v turned by the rotation q
-    inline RVec Rotate(const RVec& v, const RQuat& q)
+    inline cSPVector3 Rotate(const cSPVector3& v, const RQuat& q)
     {
         const float xx = q.x * q.x;
         const float yy = q.y * q.y;
@@ -1692,9 +1690,9 @@ namespace ring_s00dc32d0 {
         const float wx = q.w * q.x;
         const float wy = q.w * q.y;
         const float wz = q.w * q.z;
-        return RVec(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
-                    2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
-                    2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+        return cSPVector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                          2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                          2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
     }
 }
 
@@ -1745,10 +1743,10 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
     }
 
     RefVector entries;
-    RefVector& ufos = ((UfoList*)NounManager()->GetGameDataVector(
+    RefVector& ufos = (RefVector&)((SP::cGameNounManager::tGameDataVector*)NounManager()->GetGameDataVector(
         (void*)&SP::GameDataListOf<SP::cSPGameDataUFO>::Create,
         (void*)&SP::GameDataListOf<SP::cSPGameDataUFO>::Clear,
-        (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, (void*)0x018ebadc))->mNouns;
+        (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, (void*)0x018ebadc))->mObjects;
     for (Ref* it = ufos.mpBegin, * const end = ufos.mpEnd; it != end; ++it) {
         Entry* const entry = it->Get();
         if (entry->mFamily68c == self->mFamily68c && entry->mState714 == self->mState714)
@@ -1760,8 +1758,10 @@ bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4,
     for (Ref* it = entries.mpBegin; it != entries.mpEnd; ++it) {
         Entry* entry = it->Get();
         entry->mRingIndex6b0 = index++;
-        const RVec r = Rotate(kRingForward,
-            AxisAngle(kRingAxis, (float)entry->mRingIndex6b0 * (1.0f / (float)count) * kRingArc));
+        // k3c20_basis is the ring's forward direction (0, 1, 0), set at start-up by 0x01367c10;
+        // k3940_basis is its axis (0, 0, 1), set by 0x01367c50
+        const cSPVector3 r = Rotate(*(const cSPVector3*)k3c20_basis,
+            AxisAngle(*(const cSPVector3*)k3940_basis, (float)entry->mRingIndex6b0 * (1.0f / (float)count) * kRingArc));
         entry->mBasis694.x = r.x;
         entry->mBasis694.y = r.y;
         entry->mBasis694.z = r.z;
