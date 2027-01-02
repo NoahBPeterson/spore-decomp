@@ -37,19 +37,8 @@ extern "C" char g_145b80c[];
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/SlotMessage.h"
-namespace rw { namespace math { namespace fpu {
-template <class T, int Aligned> class Vector3Template {
-public:
-    T x, y, z;
-    Vector3Template() {}
-    Vector3Template(T ax, T ay, T az) : x(ax), y(ay), z(az) {}
-    Vector3Template(const Vector3Template& v) : x(v.x), y(v.y), z(v.z) {}
-};
-} } }
-namespace rw { namespace math { namespace fpu {
-template <class T, int Aligned> class Matrix33Template { public: Matrix33Template& Assign(const Matrix33Template& m); };
-template <class T, int Aligned> class QuaternionTemplate;
-}}}
+#define RW_MATH_CONSTRUCTORS
+#include "rw/math/fpu/VectorTemplates.h"
 struct cSPVector3;
 struct ResKey;
 bool SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b);
@@ -126,7 +115,7 @@ extern "C" float g_13ec4b4;
 struct RefObj;
 class cPlanetModel_s00b7e3e0 { public: bool FUN_00b7e3e0(float* pos); };
 class cPlanetModel_s00b7_ea80 { public: float GetRadiusAt(unsigned int pos); };
-namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int target, int xform, int arg); }; }
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int target, void* xform, int arg); }; }
 namespace EA { namespace Messaging { class Server; class IHandler; bool RemoveHandler(Server* server, IHandler* handler, unsigned int const* ids, unsigned int count, int priority); } }
 namespace EA { namespace ArgScript { class cArguments; } }
 struct cAppStateManagerOps { void AddMessageView(EA::ArgScript::cArguments* args, RefObj* msg, char flag); };
@@ -156,7 +145,7 @@ struct cNavigationGoal {       // the fields as in SPCinematicActions.cpp, which
     cNavigationGoal* InitToward(float* p, float* q, float a, float b);  // 0x00ad2a50
 };
 class IWinTextBase;
-struct Subtitles { void Clear(); bool SetWindow(IWinTextBase* window); };
+struct Subtitles { Subtitles(); void Clear(); bool SetWindow(IWinTextBase* window); };   // ctor 0x00832900
 class cAchievementsController_s005c_0dd0 { public: bool IsDisabled(); };
 unsigned char FUN_00685520(int n);
 
@@ -606,7 +595,6 @@ struct cCinematicManager {
     bool LookupTarget(uint32_t id, cActionTarget* out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)out); }       // 0x00ADB2A0
     bool LookupObject(uint32_t id, cXformObject** out) { return ((::s00adaad0::CinematicObjects*)this)->Find(id, (unsigned int*)out); }       // 0x00ADB1B0
 };
-cCinematicManager* CinematicManager();                          // 0x00B3D4D0
 
 struct cPlanetModel {
     cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos);                 // 0x00B7F190
@@ -684,7 +672,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     cGameObject* obj = CastObject(target->mpObject);
     if (!obj) {
         cActionTarget named;
-        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named))
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(((cCinematicManager*)::SP::TribeRelationshipManager()), id, &named))
             obj = CastObject(named.mpObject);
     }
 
@@ -706,7 +694,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     }
     case 2: {
         cXformObject* ref = 0;
-        if (!((::s00adaad0::CinematicObjects*)CinematicManager())->Find(id, (unsigned int*)&ref))
+        if (!((::s00adaad0::CinematicObjects*)((cCinematicManager*)::SP::TribeRelationshipManager()))->Find(id, (unsigned int*)&ref))
             return out;
         XformMsg msg;
         ref->GetTransform_s00ad0000(&msg);
@@ -747,7 +735,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     case 7:
     case 8: {
         cActionTarget named;
-        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named)) {
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(((cCinematicManager*)::SP::TribeRelationshipManager()), id, &named)) {
             out->Set(AddThroughOperator(*named.GetPosition(), RotateByQuaternion(v, *named.GetOrientation())));
             *out = planet->ProjectToSurface(*out, 0);
         }
@@ -756,7 +744,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     case 9:
     case 10: {
         cActionTarget named;
-        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named)) {
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(((cCinematicManager*)::SP::TribeRelationshipManager()), id, &named)) {
             *out = *named.GetPosition();
             if (planet->FindGround(named.GetPosition(), 100.0f, out, 1.0f, mode == 9, 0)) {
                 Matrix3 m;
@@ -832,8 +820,6 @@ struct Manager {
   void Apply(int target, Transform_s00ad0000* xf, int arg);  // 0x00AE09B0
 };
 
-MathUtil* GetMathUtil();  // 0x00B3D350
-Manager* GetManager();    // 0x00B3D4D0
 Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v);  // 0x00449C20
 extern Vector3_s0059aed0 kZeroVector;           // 0x0167A4BC
 
@@ -854,11 +840,11 @@ int FUN_00ad3190(Component* c) {
       xf.mPosition = a;
       if (b != kZeroVector && b != a) {
         Vector3_s0059aed0 n = Normalize(b - a);
-        xf.mOrientation = GetMathUtil()->RotationBetween(a, n);
+        xf.mOrientation = ((MathUtil*)::SP::PlanetModel())->RotationBetween(a, n);
       } else
-        xf.mOrientation = GetMathUtil()->RotationFrom(a);
-      int arg = GetManager()->mField148;
-      ((::Ns00ae08b0::cTriggerMgr*)GetManager())->PostAction(d->mTarget, (int)&xf, arg);
+        xf.mOrientation = ((MathUtil*)::SP::PlanetModel())->RotationFrom(a);
+      int arg = ((Manager*)::SP::TribeRelationshipManager())->mField148;
+      ((::Ns00ae08b0::cTriggerMgr*)((Manager*)::SP::TribeRelationshipManager()))->PostAction(d->mTarget, &xf, arg);
       xf.Release();
     }
   }
@@ -1006,7 +992,6 @@ struct cCinematicManager {
     uint32_t pad[0x148 / 4];
     bool LookupTarget(uint32_t id, cActionTarget* out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)out); }            // 0x00ADB2A0
 };
-cCinematicManager* CinematicManager();                             // 0x00B3D4D0
 
 struct cPlanetModel {
     cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos, const Vector3_s0059aed0& dir);   // 0x00B7F250
@@ -1059,7 +1044,7 @@ int UpdateMoveAction(cAction* pAction, bool bArrive)
 
     cActionTarget target;
     uint32_t id = data->mTargetID;
-    if (!((bool(__thiscall*)(void*, unsigned int, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &target))
+    if (!((bool(__thiscall*)(void*, unsigned int, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(((cCinematicManager*)::SP::TribeRelationshipManager()), id, &target))
         return 1;
 
     cLocomotive* loco = target.mpObject ? (cLocomotive*)target.mpObject->Cast(0x0116DD1B) : 0;
@@ -2255,7 +2240,7 @@ struct ActorInfoBase { virtual int v0() = 0; };
 struct ActorInfo : ActorInfoBase, RefCountBaseV {
     int mHash; Vec3 mPos; Vec3 mPos2; float mZero; int mMode;
     void* mP30; void* mP34; void* mP38; byte mB3c; byte mB3d; int mKind; Vec3 mBasis;
-    ActorInfo();
+    __declspec(noinline) ActorInfo();
 };
 #pragma intrinsic(_ReadWriteBarrier)
 struct SimCommand {
@@ -3069,7 +3054,6 @@ struct cCinematicManager {
     void PostAction(int id, const cActionTarget& target, unsigned int key);
     void PushAction(cCitizen* citizen, unsigned int key);
 };
-cCinematicManager* CinematicManager();
 struct cIdMap {
     unsigned int& operator[](const unsigned int& key);
 };
@@ -3183,7 +3167,7 @@ cSPVector3_s00ad3f70* ComputeTargetPosition(cSPVector3_s00ad3f70& dst, cActionTa
     cGameObject* obj = target.mpObject ? target.mpObject->Cast(0x17f243b) : 0;
     if (!obj) {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named))
+        if (((cCinematicManager*)::SP::TribeRelationshipManager())->LookupTarget(id, &named))
             obj = named.mpObject ? named.mpObject->Cast(0x17f243b) : 0;
     }
 
@@ -3208,7 +3192,7 @@ cSPVector3_s00ad3f70* ComputeTargetPosition(cSPVector3_s00ad3f70& dst, cActionTa
     }
     case 2: {
         cXformObject* ref = 0;
-        if (!CinematicManager()->LookupObject(id, &ref))
+        if (!((cCinematicManager*)::SP::TribeRelationshipManager())->LookupObject(id, &ref))
             return out;
         cXformMsg msg;
         ref->GetTransform(&msg);
@@ -3268,7 +3252,7 @@ cSPVector3_s00ad3f70* ComputeTargetPosition(cSPVector3_s00ad3f70& dst, cActionTa
     case 7:
     case 8: {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named)) {
+        if (((cCinematicManager*)::SP::TribeRelationshipManager())->LookupTarget(id, &named)) {
             cSPVector3_s00ad3f70 r = RotateVector(&v, named.GetOrientation());
             const cSPVector3_s00ad3f70* pos = named.GetPosition();
             out->x = pos->x + r.x;
@@ -3281,7 +3265,7 @@ cSPVector3_s00ad3f70* ComputeTargetPosition(cSPVector3_s00ad3f70& dst, cActionTa
     case 9:
     case 10: {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named)) {
+        if (((cCinematicManager*)::SP::TribeRelationshipManager())->LookupTarget(id, &named)) {
             *out = *named.GetPosition();
             if (planet->FindGround(named.GetPosition(), 100.0f, out, 1.0f, mode == 9, 0)) {
                 const cSPVector3_s00ad3f70* tp = named.GetPosition();
@@ -3344,7 +3328,7 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
         cActionTarget target;
         if (SP::GetCurrentGameMode() != kCivGame && SP::GetCurrentGameMode() != kSpaceGame) {
             unsigned int targetID = data->mTargetID;
-            if (!CinematicManager()->LookupTarget(targetID, &target))
+            if (!((cCinematicManager*)::SP::TribeRelationshipManager())->LookupTarget(targetID, &target))
                 return 1;
         }
 
@@ -3362,19 +3346,19 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
             dir = RotateVector(&g_167a53c, &q);
         }
 
-        unsigned int key = CinematicManager()->mContextKey;
-        cVignetteContext* context = (cVignetteContext*)CinematicManager()->FindContext(0x055116DA, key);
+        unsigned int key = ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey;
+        cVignetteContext* context = (cVignetteContext*)((cCinematicManager*)::SP::TribeRelationshipManager())->FindContext(0x055116DA, key);
         if (!context) {
             void* p = operator new[](sizeof(cVignetteContext), g_145a6f4, 0, 0, 0, 0);
             context = p ? new (p) cVignetteContext : 0;
-            CinematicManager()->AddContext(0x055116DA, context, key);
+            ((cCinematicManager*)::SP::TribeRelationshipManager())->AddContext(0x055116DA, context, key);
         }
         cSimRegistry* registry = SimRegistry();
         cVignetteData* vignette = context ? context->Cast(0x055116DA) : 0;
         int entry = registry->CreateEntry(data->mKind, data->mArg, &pos, &dir);
         data->mEntryID = entry;
         vignette->mActors[data->mActorKey] = entry;
-        registry->SetFlag(data->mEntryID, CinematicManager()->mEntryFlag);
+        registry->SetFlag(data->mEntryID, ((cCinematicManager*)::SP::TribeRelationshipManager())->mEntryFlag);
 
         switch (SP::GetCurrentGameMode()) {
         case kCivGame:
@@ -3385,7 +3369,7 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
         }
         case kTribeGame: {
             unsigned int i = 0;
-            cCinematicManager* cinematics = CinematicManager();
+            cCinematicManager* cinematics = ((cCinematicManager*)::SP::TribeRelationshipManager());
             cSceneManager* scene = SceneManager();
             cGameObject* object = target.mpObject ? target.mpObject->Cast(0x017F243B) : 0;
             cTribe_s00ad3f70* tribe;
@@ -3397,7 +3381,7 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
                     return 1;
                 tribe = citizen->GetTribe();
                 cSpatialObject* spatial = citizen->Spatial();
-                unsigned int key = CinematicManager()->mContextKey;
+                unsigned int key = ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey;
                 int id = citizen->mID;
                 cinematics->PostAction(id, cActionTarget(spatial), key);
                 registry->AddMember(data->mEntryID, citizen, 1);
@@ -3414,7 +3398,7 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
                 if (citizen->IsAvailable() && !citizen->mbBusy &&
                     !cinematics->IsInScene(citizen->Spatial())) {
                     cSpatialObject* spatial = citizen->Spatial();
-                    unsigned int key = CinematicManager()->mContextKey;
+                    unsigned int key = ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey;
                     int id = citizen->mID;
                     cinematics->PostAction(id, cActionTarget(spatial), key);
                     registry->AddMember(data->mEntryID, citizen, 1);
@@ -3430,10 +3414,10 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
                     return 1;
                 tribe->AddMember(citizen);
                 cSpatialObject* spatial = citizen->Spatial();
-                unsigned int key = CinematicManager()->mContextKey;
+                unsigned int key = ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey;
                 int id = citizen->mID;
                 cinematics->PostAction(id, cActionTarget(spatial), key);
-                cinematics->PushAction(citizen, CinematicManager()->mContextKey);
+                cinematics->PushAction(citizen, ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey);
                 registry->AddMember(data->mEntryID, citizen, 1);
                 scene->Remove(spatial);
                 --needed;
@@ -3777,7 +3761,7 @@ struct CActionTarget {
     Vec4_00ad7940 mRot;
     Vec4_00ad7940 mColor;
     Ptr_00ad7940 mFlags;
-    CActionTarget();
+    __declspec(noinline) CActionTarget();   // the callers below call it
 };
 // @ 0x00ad7940
 CActionTarget::CActionTarget()
@@ -3876,12 +3860,12 @@ struct CamInfo {                       // 0x30 bytes: pos(3f) + quat(4f) + 4f + 
     CamInfo* init(void*, float*);      // 0x00ad79d0
     CamInfo* initDefault(void*);       // 0x00ad7a30
     float    getSpan();                // 0x00ad7af0
-    float    getV1();                  // 0x00ad7b10
-    float    getV0();                  // 0x00ad7b30
+    __declspec(noinline) float getV1();   // 0x00ad7b10
+    __declspec(noinline) float getV0();   // 0x00ad7b30
     void*    forwardC();               // 0x00ad7b50
     void*    getPtr();                 // 0x00ad7b70
     void*    getLocation(void*);       // 0x00ad7b90
-    CamInfo* assign(CamInfo*);         // 0x00ad7f00
+    __declspec(noinline) CamInfo* assign(CamInfo*);   // 0x00ad7f00
 };
 
 // Non-owning views of the native dispatch headers. These classes do not
@@ -3925,7 +3909,7 @@ struct __declspec(novtable) EditorRes : EditorResInterfaces {                   
     float f10, f14, f18, f1c, f20, f24;// +0x10
     uchar b28, b29, mbHardStop, b2b, b2c, b2d, b2e; // +0x28
     int   f30;                         // +0x30
-    EditorRes* ctor();                 // 0x00ad7c30
+    __declspec(noinline) EditorRes* ctor();   // 0x00ad7c30
     __declspec(noinline) EditorRes(const EditorRes& src); // 0x00ad7ca0
 };
 
@@ -3944,8 +3928,8 @@ struct Screen {                        // screen object
     cSPUISubtitles*  subtitles;        // +0x50
     uchar flag54;                      // +0x54
 
-    Screen* ctor();                    // 0x00ad8280
-    void    init();                    // 0x00ad8300
+    __declspec(noinline) Screen* ctor();   // 0x00ad8280
+    __declspec(noinline) void init();   // 0x00ad8300
     void    show(char);                // 0x00ad87d0
     void    CloseModal() { if (flag54) { SPUIHelpers::EndModal((EA::UTFWin::IWindow*)win[14], 0, 0); flag54 = 0; } }
     void    fnA(int a) { ((::CUID*)this)->FUN_00ad76f0(a); }   // 0x00ad76f0
@@ -4533,7 +4517,7 @@ struct Self {
     void FUN_00ad8f90();
     void* FUN_00ad9010(void* other);
     NodeResult_s00ad9090 FUN_00ad9090(void* key, u32 unused);
-    void FUN_00ad9160();
+    __declspec(noinline) void FUN_00ad9160();
     void FUN_00ad8020(int n);
     void FUN_00b3f1b0(int n);
     NodeResult_s00ad9090 FUN_00ad9200(void* key, u32 unused);
@@ -9664,4 +9648,117 @@ const char DAT_0145b688[] = "thought";   // 0x0145b688
 const char DAT_0145b690[] = "speech";   // 0x0145b690
 const char DAT_0145b698[] = "actors";   // 0x0145b698
 const char DAT_0145b6a0[] = "types";   // 0x0145b6a0
+}
+
+// ============================================================================
+// The members the slices above declare on their local classes, forwarded to the definitions (in this file or in the
+// class's own header). Every forwarder is inline, so the callers keep calling the definition directly.
+// ============================================================================
+#include "SP/cViewer.h"
+#include "cSPUILayout.h"
+#include "SP/cPlanetModel.h"
+#include "SP/MathHelpers.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
+#include "EA/EAString.h"
+
+// Classes of other files with no header.
+struct XformMsg { XformMsg(); };                                 // SPGonzago/SPUISpace.cpp, 0x00434040
+class CTerrainCam {                                              // SPGonzago/_at_00eb0000.cpp
+public:
+    void SetZ(float v);
+    void SetQuad(unsigned int a, unsigned int b, unsigned int c, unsigned int d);
+    void ZeroVectors();
+};
+
+// ::SP::cViewer (SPEngine/SPGraphicsViewer.cpp)
+namespace s00ade8b0 {
+__forceinline void cViewer_s00ade8b0::Init(int windowed) { ((::SP::cViewer*)this)->Init(windowed != 0); }
+__forceinline void cViewer_s00ade8b0::Destroy() { ((::SP::cViewer*)this)->Shutdown(); }
+__forceinline void cSPTutorialText::Setup() { ((::s00ad79d0::Screen*)this)->init(); }
+}
+namespace s00adaad0 {
+__forceinline float cViewer_s00adaad0::GetFieldOfView() { return ((::SP::cViewer*)this)->GetFovH(); }
+__forceinline void cViewer_s00adaad0::GetTransform(XForm* out) { ((::SP::cViewer*)this)->GetTransform((cSPTransform*)out); }
+}
+namespace s00ad79d0 {
+__forceinline void* cSPUILayout_s00ad79d0::ctor() { return new ((void*)this) ::cSPUILayout; }
+__forceinline void cSPUILayout_s00ad79d0::Init(void* key, int flag, void* arg)
+    { ((::cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)key, flag != 0, (unsigned int)arg); }
+}
+
+// The action target (CActionTarget above; s00ad79d0::CamInfo is its accessor view)
+namespace s00ad20e0 {
+}
+namespace s00ad2ae0 {
+__forceinline cActionTarget::cActionTarget() { ((::CActionTarget*)this)->::CActionTarget::CActionTarget(); }
+__forceinline float cActionTarget::GetScaleA() { return ((::s00ad79d0::CamInfo*)this)->getV0(); }
+__forceinline float cActionTarget::GetScaleB() { return ((::s00ad79d0::CamInfo*)this)->getV1(); }
+}
+namespace s00ad3190 {
+__forceinline void Transform_s00ad0000::Init() { ((::CActionTarget*)this)->::CActionTarget::CActionTarget(); }
+}
+namespace s00ad33d0 {
+__forceinline cActionTarget::cActionTarget() { ((::CActionTarget*)this)->::CActionTarget::CActionTarget(); }
+__forceinline ActionData* ActionData::Init() { return (ActionData*)((::s00ad79d0::EditorRes*)this)->ctor(); }
+}
+namespace s00ad3f10 {
+__forceinline void cActionTarget::m_00ad7940() { ((::CActionTarget*)this)->::CActionTarget::CActionTarget(); }
+}
+__forceinline float cActionTarget::GetScaleA() { return ((::s00ad79d0::CamInfo*)this)->getV0(); }
+__forceinline float cActionTarget::GetScaleB() { return ((::s00ad79d0::CamInfo*)this)->getV1(); }
+namespace s00addb50 {
+__forceinline void C_00ad9160_s00ade680::FUN_00ad9160() { ((::s00ad8b10::Self*)this)->FUN_00ad9160(); }
+}
+
+// The editor resource constructor (s00ad79d0::EditorRes, 0x00ad7c30)
+namespace s00ad5ac0 {
+__forceinline EditorRes* __fastcall FUN_00ad7c30(EditorRes* p) { return (EditorRes*)((::s00ad79d0::EditorRes*)p)->ctor(); }
+__forceinline ActorInfo* __fastcall FUN_00ad59e0(ActorInfo* p) { ((::s00ad4b60::ActorInfo*)p)->::s00ad4b60::ActorInfo::ActorInfo(); return p; }
+}
+namespace s00ad4b60 {
+__forceinline void* __fastcall EditorResourceCtor(void* p) { return ((::s00ad79d0::EditorRes*)p)->ctor(); }
+}
+__forceinline void* EditorResCtor::ctor() { return ((::s00ad79d0::EditorRes*)this)->ctor(); }
+namespace s00ad79d0 {
+__forceinline void* cSPUISubtitles::ctor() { return new ((void*)this) ::Subtitles; }
+}
+
+// The global accessors (0x00b3d350 is ::SP::PlanetModel, 0x00b3d4d0 ::SP::TribeRelationshipManager)
+namespace s00ad2ae0 {
+__forceinline XformMsg::XformMsg() { ((::XformMsg*)this)->::XformMsg::XformMsg(); }
+}
+namespace s00ad3190 {
+__forceinline Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v)
+{
+    Vector3_s0059aed0 r;
+    ::SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&r, (const rw::math::fpu::Vector3Template<float, 0>*)&v);
+    return r;
+}
+}
+namespace s00ad33d0 {
+}
+__forceinline cXformMsg::cXformMsg() { ((::XformMsg*)this)->::XformMsg::XformMsg(); }
+__forceinline cSPQuaternion_s00ad3f70 QuaternionFromMatrix(const cSPMatrix3_s00ad3f70& m)
+    { cSPQuaternion_s00ad3f70 q; Matrix33ToQuaternion((float*)&q, (const float*)&m); return q; }
+namespace s00adaad0 {
+__forceinline void* __cdecl FUN_0093c6d0(void* out, const void* in)
+    { return EA::ConvertToString16((eastl::string16*)out, *(const eastl::string8*)in); }
+__forceinline void EMat::SetValue(float v) { ((::CTerrainCam*)this)->SetZ(v); }
+__forceinline void EMat::Update() { ((::CTerrainCam*)this)->ZeroVectors(); }
+}
+namespace s00adbca0 {
+}
+namespace s00ad20e0 {
+}
+namespace s00adbca0 {
+}
+namespace s00ad2ae0 {
+}
+namespace s00ad33d0 {
+__forceinline float cPlanetModel::GetWaterHeight() { return ((::SP::cPlanetModel*)this)->GetWaterHeight(); }
+}
+__forceinline cSPVector3_s00ad3f70 cPlanetModel::ClampToSurface(const cSPVector3_s00ad3f70& src)
+{
+    const cSPVector3 r = ((::SP::cPlanetModel*)this)->DirectionToSurfaceOrWaterPosition(*(const cSPVector3*)&src);
+    return *(const cSPVector3_s00ad3f70*)&r;
 }

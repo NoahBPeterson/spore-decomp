@@ -340,7 +340,7 @@ struct HTable28 {
     BucketPool28 pool;     // +0x1c
     u32       pad2c;
     void*     inlineBuckets; // +0x30
-    HNode28** AllocBuckets(u32 n);      // 00a221b0
+    HNode28** AllocBuckets(u32 n);      // the table's DoAllocateBuckets, 00a221b0
     void FreeBuckets(HNode28** p, u32 n) {
         if (n > 1 && (void*)p != inlineBuckets)
             pool.deallocate(p);
@@ -358,7 +358,7 @@ struct HTable20 {
     void*     poolEnd;     // +0x28
     u32       pad2c;
     void*     inlineBuckets; // +0x30
-    HNode20** AllocBuckets(u32 n);      // 00a22300
+    HNode20** AllocBuckets(u32 n);      // the table's DoAllocateBuckets, 00a22300
     __declspec(noinline) void Rehash(u32 n);
 };
 struct PoolList {
@@ -4356,11 +4356,6 @@ struct Submix_s00a2_f660 : IMixable, SecondaryBase, RefCountTemplate
 
 	u32  LoadFromResman(const char* resName, u32 flags, u32 extra);
 	void* FUN_00a2e4c0(void* p);                      // 0x00a2e4c0
-	void Tick(u32, u32);
-	void SetPerformanceData(int level, const void* a, u32 b);
-	void SetProperty(u32 id, float value, u32 unusedArg);   // 0x00a2fe30 (retail's callee pops 3 dwords)
-	bool ConnectPrimitive(u32 id, PrimitiveSlots* p);
-	void DisconnectPrimitive(u32 id, PrimitiveSlots* p);  // 0x00a301f0 (Submix::DisconnectPrimitive)
 };
 // ---- items of slice s00a2f660 end
 
@@ -5772,6 +5767,11 @@ void HashC_00a22110::Rehash(unsigned a)
 }
 
 // Stand-in members that forward to the definitions, once every class involved is declared.
+__forceinline void* HashA_00a21eb0::Alloc(unsigned n) { return ((FixedHash::HashTable<30000, 20>*)this)->DoAllocateBuckets(n); }
+__forceinline void* HashB_00a22060::Alloc(unsigned n) { return ((FixedHash::HashTable<100, 488>*)this)->DoAllocateBuckets(n); }
+__forceinline void* HashC_00a22110::Alloc(unsigned n) { return ((FixedHash::HashTable<100, 40>*)this)->DoAllocateBuckets(n); }
+__forceinline HNode28** HTable28::AllocBuckets(u32 n) { return (HNode28**)((FixedHash::HashTable<20, 12>*)this)->DoAllocateBuckets(n); }
+__forceinline HNode20** HTable20::AllocBuckets(u32 n) { return (HNode20**)((FixedHash::HashTable<50, 8>*)this)->DoAllocateBuckets(n); }
 __forceinline void Vec12::DoInsertValue(E12* pos, void* val) { ((Rec12Vector*)this)->DoInsertValue((Rec12*)pos, (const Rec12*)val); }
 __forceinline void Vec18::DoInsertValue(E18* pos, E18* val) { ((Rec24Vector*)this)->DoInsertValue((Rec24*)pos, (const Rec24*)val); }
 __forceinline void ZoneVec::DoInsertValue(u8* pos, const Zone_s00a2_a020* val) { ((ZoneVector*)this)->DoInsertValue((Zone*)pos, (const Zone*)val); }
@@ -13660,57 +13660,59 @@ struct TickPrimitives_00a2fac0 {
 struct TickVoices_00a2fac0 { __forceinline bool SetProperty(u32 id, float value) { return ((EA::Audio::VoiceContainer_s00a2_6e10*)this)->SetProperty(id, value); } };
 
 // @ 0x00a2fac0
-void Submix_s00a2_f660::Tick(u32, u32)
+void EA::Audio::Submix::Tick(float, float)
 {
-	if (mParams.mFlag4 && gAudioSystem->SomeCheck(mParams.mStamp)) {
-		mParams.mStamp = 0;
-		mParams.mFlag4 = 0;
-		mVoiceContainer.Destroy();
+	Submix_s00a2_f660* const self = (Submix_s00a2_f660*)this;
+	if (self->mParams.mFlag4 && gAudioSystem->SomeCheck(self->mParams.mStamp)) {
+		self->mParams.mStamp = 0;
+		self->mParams.mFlag4 = 0;
+		self->mVoiceContainer.Destroy();
 	}
-	for (TickPrimitives_00a2fac0::iterator it = ((TickPrimitives_00a2fac0*)&mPrimitives)->begin(), itEnd = ((TickPrimitives_00a2fac0*)&mPrimitives)->end(); it.mpNode != itEnd.mpNode; it.increment()) {
+	for (TickPrimitives_00a2fac0::iterator it = ((TickPrimitives_00a2fac0*)&self->mPrimitives)->begin(), itEnd = ((TickPrimitives_00a2fac0*)&self->mPrimitives)->end(); it.mpNode != itEnd.mpNode; it.increment()) {
 		const TickPrimitives_00a2fac0::value_type entry(it.mpNode->mValue);
 		if (entry.second.mpObject->HasChanged(0))
-			((TickVoices_00a2fac0*)&mVoiceContainer)->SetProperty(entry.first, entry.second.mpObject->GetValue());
+			((TickVoices_00a2fac0*)&self->mVoiceContainer)->SetProperty(entry.first, entry.second.mpObject->GetValue());
 	}
 }
 
 // @ 0x00a2fbe0
-void Submix_s00a2_f660::SetPerformanceData(int level, const void* a, u32 b)
+void EA::Audio::Submix::SetPerformanceData(int level, unsigned int* a, unsigned int b)
 {
-	mVoiceContainer.MaskPluginBindings(a, b);
+	Submix_s00a2_f660* const self = (Submix_s00a2_f660*)this;
+	self->mVoiceContainer.MaskPluginBindings(a, b);
 
-	const bool bUnderThreshold = level < (int)mParams.mFlags1;
-	if (bUnderThreshold && !mParams.mFlag3) {
-		if (mParams.mFlag2) {
-			char* const pSubmix = (char*)(*(void*(__thiscall**)(void*, u32))(*(char**)gEapdDebug + 0x17c))(gEapdDebug, mSendId);
+	const bool bUnderThreshold = level < (int)self->mParams.mFlags1;
+	if (bUnderThreshold && !self->mParams.mFlag3) {
+		if (self->mParams.mFlag2) {
+			char* const pSubmix = (char*)(*(void*(__thiscall**)(void*, u32))(*(char**)gEapdDebug + 0x17c))(gEapdDebug, self->mSendId);
 			if (pSubmix) {
 				void* const pVoice = **(void***)(pSubmix + 0x14);
 				AudioLockGuard lock;
-				for (PlugIter it = mSendPlugins.begin(), itEnd = mSendPlugins.end(); it.mpNode != itEnd.mpNode; it.increment()) {
+				for (PlugIter it = self->mSendPlugins.begin(), itEnd = self->mSendPlugins.end(); it.mpNode != itEnd.mpNode; it.increment()) {
 					PluginIface* const pPlugin = it.mpNode->mpPlugin;
 					void* pTarget = pVoice;
 					pPlugin->Call112ccc0(0, &pTarget);
 				}
 			}
 		}
-		mVoiceContainer.Disconnect();
-		mParams.mStamp = gAudioSystem->mStamp;
-		mParams.mFlag4 = 1;
-		mParams.mFlag3 = 1;
-	} else if (mParams.mFlag3 && !bUnderThreshold) {
-		((EA::Audio::VoiceContainer_s00a2_6e10*)&mVoiceContainer)->Create(mParams.mValueByte);
-		mVoiceContainer.Connect();
-		mVoiceContainer.CommitBoundProperties();
-		if (mParams.mFlag2) {
+		self->mVoiceContainer.Disconnect();
+		self->mParams.mStamp = gAudioSystem->mStamp;
+		self->mParams.mFlag4 = 1;
+		self->mParams.mFlag3 = 1;
+	} else if (self->mParams.mFlag3 && !bUnderThreshold) {
+		((EA::Audio::VoiceContainer_s00a2_6e10*)&self->mVoiceContainer)->Create(self->mParams.mValueByte);
+		self->mVoiceContainer.Connect();
+		self->mVoiceContainer.CommitBoundProperties();
+		if (self->mParams.mFlag2) {
 			AudioLockGuard lock;
-			for (PlugIter it = mSendPlugins.begin(), itEnd = mSendPlugins.end(); it.mpNode != itEnd.mpNode; it.increment()) {
+			for (PlugIter it = self->mSendPlugins.begin(), itEnd = self->mSendPlugins.end(); it.mpNode != itEnd.mpNode; it.increment()) {
 				PluginIface* const pPlugin = it.mpNode->mpPlugin;
-				void* pTarget = *mVoiceContainer.mpSend;
+				void* pTarget = *self->mVoiceContainer.mpSend;
 				pPlugin->Call112ccc0(0, &pTarget);
 			}
 		}
-		mParams.mFlag4 = 0;
-		mParams.mFlag3 = 0;
+		self->mParams.mFlag4 = 0;
+		self->mParams.mFlag3 = 0;
 	}
 }
 
@@ -13859,16 +13861,16 @@ static __forceinline void InsertRegister(RegisterMap* map, u32 key, PrimitiveSlo
 	map->InsertPair(&inserted, pair, tag);
 }
 // @ 0x00a2fe30
-void Submix_s00a2_f660::SetProperty(u32 id, float value, u32 unusedArg)
+void EA::Audio::Submix::SetProperty(unsigned int id, float value, bool)
 {
-	(void)unusedArg;
+	Submix_s00a2_f660* const self = (Submix_s00a2_f660*)this;
 	if (!IsZeroOrNormalFloat(value) && !IsDenormalFloat(value))
 		return;
 
 	PrimitiveSlots* const systemPrim = ((IPrimitiveSystem*)gEapdDebug)->LookupPrimitiveProperty(id);
 	if (systemPrim != 0) {
 		AudioAutoRef<PrimitiveSlots> primitive;
-		ConnectPrimMap* const map = (ConnectPrimMap*)&mRegisters;
+		ConnectPrimMap* const map = (ConnectPrimMap*)&self->mRegisters;
 		IPrimitiveNode* node;
 		{
 			ConnectIter it;
@@ -13879,21 +13881,23 @@ void Submix_s00a2_f660::SetProperty(u32 id, float value, u32 unusedArg)
 			primitive = node->mpValue;
 			((SubmixProperty*)primitive.p)->SetLevel(value);
 		} else {
-			primitive = new SubmixProperty(this);
+			primitive = new SubmixProperty(self);
 			((RetailFxPrimitive_s00fc_cdd0*)primitive.p)->SetKey(id);
 			((SubmixProperty*)primitive.p)->SetLevel(value);
 			InsertRegister((RegisterMap*)map, id, primitive.p);
 			((SubmixCalls*)this)->ConnectPrimitive(id, primitive.p);
 		}
 	} else {
-		((TickVoices_00a2fac0*)&mVoiceContainer)->SetProperty(id, value);
+		((TickVoices_00a2fac0*)&self->mVoiceContainer)->SetProperty(id, value);
 	}
 }
 
 // @ 0x00a2ffe0
-bool Submix_s00a2_f660::ConnectPrimitive(u32 id, PrimitiveSlots* p)
+bool EA::Audio::Submix::ConnectPrimitive(unsigned int id, EA::Audio::IPrimitive* primitive_)
 {
-	ConnectPrimMap* const map = (ConnectPrimMap*)&mPrimitives;
+	Submix_s00a2_f660* const self = (Submix_s00a2_f660*)this;
+	PrimitiveSlots* const p = (PrimitiveSlots*)primitive_;
+	ConnectPrimMap* const map = (ConnectPrimMap*)&self->mPrimitives;
 	IPrimitiveNode* node;
 	{
 		ConnectIter it;
@@ -13916,14 +13920,14 @@ bool Submix_s00a2_f660::ConnectPrimitive(u32 id, PrimitiveSlots* p)
 	PrimitiveSlots* const existing = node->mpValue;
 	if (existing != 0) {
 		PrimitiveAggregateSlots* const aggregate = (PrimitiveAggregateSlots*)existing->AsInterface(0x4e73a43a);
-		if (aggregate != 0 && existing->GetOwner() == this) {
+		if (aggregate != 0 && existing->GetOwner() == self) {
 			aggregate->AddPrimitive(p);
 			return true;
 		}
 	}
 
 	AudioAutoRef<PAggC> ref;
-	ref = new PAggC((int)this);
+	ref = new PAggC((int)self);
 	PAggC* const created = ref.p;
 	__assume(created != 0);
 	((::PAggC_s00a1_6a90*)created)->SetMethod((int)systemPrim);
@@ -14011,7 +14015,7 @@ struct Submix_a301f0 {
 }
 
 // @ 0x00a301f0
-void Submix_s00a2_f660::DisconnectPrimitive(u32 id, PrimitiveSlots* p)
+void EA::Audio::Submix::DisconnectPrimitive(unsigned int id, EA::Audio::IPrimitive* p)
 {
     port_a301f0::Submix_a301f0* self = (port_a301f0::Submix_a301f0*)this;
     port_a301f0::Iter_a301f0 it = self->mPrimitives.find(id);
@@ -14030,6 +14034,33 @@ void Submix_s00a2_f660::DisconnectPrimitive(u32 id, PrimitiveSlots* p)
 // 0x00a30280: see MixerTeardown_s00a30280 below
 EA::Audio::Submix::~Submix()
 {
+}
+
+// @ 0x00671f50
+int EA::Audio::Submix::AddRef()
+{
+    int count = mRefCount + 1;
+    mRefCount = count;
+    return count;
+}
+
+// @ 0x00ae06a0
+int EA::Audio::Submix::Release()
+{
+    __assume(this != 0);
+    EA::RefCountTemplate<int>* refBase = this;
+    int count = refBase->mRefCount - 1;
+    refBase->mRefCount = refBase->mRefCount - 1;
+    if (count != 0) return count;
+    refBase->mRefCount = 1;
+    delete refBase;
+    return 0;
+}
+
+// @ 0x00a2fa80
+unsigned int EA::Audio::Submix::MixId()
+{
+    return ((Submix_s00a2_f660*)this)->mId;   // the header's VoiceContainer is 8 bytes too big
 }
 
 extern "C" unsigned char g_013ef094[];
@@ -15857,7 +15888,7 @@ __forceinline void Mutex_s00a2_5c40::Unlock() { ((EA::Thread::Mutex*)this)->Unlo
 // @ 0x01218d90 __unwindfunclet$?StartupSubmixes@System@Audio@EA@@UAE_NXZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a30790)
 
-// @ 0x01218ce0 __unwindfunclet$?SetProperty@Submix_s00a2_f660@@QAEXIMI@Z$0
+// @ 0x01218ce0 __unwindfunclet$?SetProperty@Submix@Audio@EA@@UAEXIM_N@Z$0
 // (the unwind funclet the compiler emits for the function at 0x00a2fe30)
 
 // @ 0x01218c10 __unwindfunclet$?LoadFromResman@Submix_s00a2_f660@@QAEIPBDII@Z$0
@@ -15871,3 +15902,49 @@ __forceinline void Mutex_s00a2_5c40::Unlock() { ((EA::Thread::Mutex*)this)->Unlo
 
 // @ 0x01218de0 __unwindfunclet$?PreloadConfigurations@System@Audio@EA@@QAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x00a30940)
+
+// A bucket array (one more entry than buckets, the end marker) that fills exactly one node comes from the table's node pool,
+// from the heap when the pool is empty; any other size uses the buffer in the map. Retail has one copy for each node size:
+// 0x00a221b0 (12), 0x00a22300 (8), 0x00a21e40 (20), 0x00894dc0 (40), 0x00a21ff0 (488).
+namespace FixedHash {
+// the pool's overflow allocations, one node at a time
+struct NodeSizedAllocator {
+    unsigned mnSize;
+    __forceinline void* allocate(const char* pName) const
+    {
+        return operator new[](mnSize, pName, 0, 0,
+                              "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209);
+    }
+};
+template <unsigned kNodeCount, unsigned kNodeSize, unsigned kAlignment>
+__declspec(noinline) void** HashTable<kNodeCount, kNodeSize, kAlignment>::DoAllocateBuckets(unsigned bucketCount)
+{
+    void** buckets;
+    if (bucketCount * 4 + 4 == kNodeSize) {
+        void* node = mAllocator.mPool.mpHead;
+        if (node)
+            mAllocator.mPool.mpHead = *(void**)node;
+        else {
+            const NodeSizedAllocator overflow = { mAllocator.mPool.mnNodeSize };
+            node = overflow.allocate("EASTL");
+        }
+        buckets = (void**)node;
+    } else
+        buckets = (void**)mAllocator.mpBucketBuffer;
+    memset(buckets, 0, bucketCount * 4);
+    buckets[bucketCount] = (void*)-1;
+    return buckets;
+}
+template void** HashTable<10, 12>::DoAllocateBuckets(unsigned);
+template void** HashTable<20, 12>::DoAllocateBuckets(unsigned);
+template void** HashTable<100, 12>::DoAllocateBuckets(unsigned);
+template void** HashTable<200, 12>::DoAllocateBuckets(unsigned);
+template void** HashTable<10000, 12>::DoAllocateBuckets(unsigned);
+template void** HashTable<40000, 12>::DoAllocateBuckets(unsigned);
+template void** HashTable<50, 8>::DoAllocateBuckets(unsigned);
+template void** HashTable<100, 8>::DoAllocateBuckets(unsigned);
+template void** HashTable<1000, 8>::DoAllocateBuckets(unsigned);
+template void** HashTable<30000, 20>::DoAllocateBuckets(unsigned);
+template void** HashTable<100, 40>::DoAllocateBuckets(unsigned);
+template void** HashTable<100, 488>::DoAllocateBuckets(unsigned);
+}
