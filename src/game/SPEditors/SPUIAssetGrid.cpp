@@ -766,10 +766,13 @@ struct Stopwatch_s0065_53b0 {
     void Restart();                                                      // 0x00571e80
     void Start()
     {
-        unsigned long long t;
-        if (mMode == 1) t = __rdtsc();
-        else QueryPerformanceCounter((long long*)&t);
-        mStart = t;
+        if (mMode == 1) {
+            mStart = __rdtsc();
+        } else {
+            unsigned long long t;
+            QueryPerformanceCounter((long long*)&t);
+            mStart = t;
+        }
         mElapsed = 0;
     }
 };
@@ -930,6 +933,8 @@ struct StatsGrid {
 extern "C" int GetTutorialToolPrice(void* tool, unsigned id, int def);   // 0x004e1c30
 struct Key {                           // EA::ResourceMan::Key (instance, type, group)
     int a, b, c;
+    bool IsNull() const { return a == 0 && b == 0 && c == 0; }
+    void Clear() { const Key none = { 0, 0, 0 }; *this = none; }
 };
 static inline bool KeyLess(const Key& x, const Key& y)   // EA::ResourceMan::Key's operator<
 {
@@ -940,10 +945,15 @@ static inline bool KeyLess(const Key& x, const Key& y)   // EA::ResourceMan::Key
 struct Rect_s0065_53b0 { float l, t, r, b; };
 template <typename T>
 struct AutoRefCount_s0065_53b0 {
-    T* mpObject;
+    struct Handle { T* mpObject; };            // the bare pointer, handed out by value
+    union {
+        T* mpObject;
+        Handle mHandle;
+    };
     AutoRefCount_s0065_53b0() : mpObject(0) {}
     T* operator->() const { return mpObject; }
     operator T*() const { return mpObject; }
+    Handle Get() const { return mHandle; }
     AutoRefCount_s0065_53b0(T* p) : mpObject(p) { if (p) p->AddRef(); }
     AutoRefCount_s0065_53b0(const AutoRefCount_s0065_53b0& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AutoRefCount_s0065_53b0() { if (mpObject) mpObject->Release(); }
@@ -1133,6 +1143,12 @@ struct KeyVec {                                // eastl::vector<Key, eastl::sp_v
     Key* mpCapacity;
     unsigned int mAllocator[2];                // never written
     KeyVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Key& operator[](int i)
+    {
+        __assume(i < size());   // callers stay in range; the register choice in AddEntries needs the promise
+        return mpBegin[i];
+    }
     ~KeyVec()
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
@@ -1140,7 +1156,6 @@ struct KeyVec {                                // eastl::vector<Key, eastl::sp_v
     }
     void reserve(int n);                       // 0x0041e4d0
 };
-struct KeyIter { void* mpNode; bool operator==(const KeyIter& o) const { return mpNode == o.mpNode; } };
 struct KeyMapIterator {
     void* mpNode;
     KeyMapIterator() {}
@@ -1246,7 +1261,7 @@ struct cSPUIAssetGrid_s0065_53b0 : GB0, GB1, GB2, GB3 {
     bool        mPendingA;                        // +0x1d0
     bool        mPendingB;                        // +0x1d1
     char pad1d2[2];
-    float       mPendingL, mPendingT, mPendingR, mPendingB2;   // +0x1d4
+    Rect_s0065_53b0 mPendingRect;                 // +0x1d4
     bool        mLoadingFeed;                     // +0x1e4
     bool        m1e5;                             // +0x1e5
     bool        mNeedsRefresh;                    // +0x1e6
@@ -1779,11 +1794,6 @@ inline KeyVec_s0065_6310::KeyVec_s0065_6310() {
     mpEnd = mStore;
     mpBegin = mStore;
     mpCapacityEnd = (char*)mStore + sizeof(mStore);
-}
-__forceinline KeyVec_s0065_6310 MakeKeys(void* first, void* last, void* extra) {
-    KeyVec_s0065_6310 k;
-    k.Op654050(first, last, extra);
-    return k;
 }
 extern "C" void* __cdecl FUN_00656240(void* first, void* last, KeyVec_s0065_6310 v);
 // ---- items of slice s00656310 end
@@ -5743,10 +5753,10 @@ bool cSPUIAssetGrid_s0065_53b0::SelectKey(const Key* key, bool a, bool b, const 
                     zero.b = 0.0f;
                     rc = &zero;
                 }
-                mPendingL = rc->l;
-                mPendingT = rc->t;
-                mPendingR = rc->r;
-                mPendingB2 = rc->b;
+                mPendingRect.l = rc->l;
+                mPendingRect.t = rc->t;
+                mPendingRect.r = rc->r;
+                mPendingRect.b = rc->b;
                 return true;
             }
         }
@@ -5785,46 +5795,41 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
         mpFc = 0;
     }
     m100 = false;
-    if (mWinFeedHeader.mpObject && mpFeed) {
-        int existing = (int)(mGridEntries.mpEnd - mGridEntries.mpBegin);
-        mGridEntries.reserve(existing + (int)(keys->mpEnd - keys->mpBegin));
-        int n = (int)(keys->mpEnd - keys->mpBegin);
-        for (int i = 0; i < n; ++i) {
-            Key* key = keys->mpBegin + i;
-            KeyIter it;
-            if (((KeyIter*)((::RbTree_00a21dc0*)&mpFeed.mpObject->mMap)->Find((void**)(&it), (void*)(key)))->mpNode == (char*)&mpFeed.mpObject->mMap + 4)
+    if (mWinFeedHeader.Get().mpObject && mpFeed) {
+        // The entries already shown plus the new keys.
+        int total = mGridEntries.size();
+        total += keys->size();
+        mGridEntries.reserve(total);
+        for (int i = 0; i < keys->size(); ++i) {
+            const Key& key = (*keys)[i];
+            KeyMap& assets = mpFeed.mpObject->mMap;
+            KeyMapIterator it;
+            assets.find(key, it);
+            if (it == assets.end())
                 continue;
-            {
-                AssetData* data = *(AssetData**)((char*)it.mpNode + 0x1c);
-                if (data->IsReady()) {
-                    AssetView_s0065_53b0* view = ((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->GetViewFor(data);
-                    if (view)
-                        view->AddRef();
-                    GridEntry_s0065_53b0 tmp(key, data, view, false, false);
-                    view->Attach(mWinFeedHeader.mpObject, data, 0, 1);
-                    mGridEntries.push_back(tmp);
-                    view->Release();
-                } else {
-                    mNumPending++;
+            AssetData* data = ((AssetMapNode*)it.mpNode)->mpData;
+            if (data->IsReady()) {
+                AutoRefCount_s0065_53b0<AssetView_s0065_53b0> view(((AssetBrowser_s0065_53b0*)SP::AssetBrowser())->GetViewFor(data));
+                GridEntry_s0065_53b0 tmp(&key, data, view, false, false);
+                view->Attach(mWinFeedHeader.Get().mpObject, data, 0, 1);
+                mGridEntries.push_back(tmp);
+            } else {
+                mNumPending++;
+            }
+            if (!mPendingKey.IsNull()) {
+                // Show the card the player asked for before it had loaded: by this key or by the asset's own.
+                const Key* const pending = &mPendingKey;
+                if (!(pending->a == key.a && pending->b == key.b && pending->c == key.c)) {
+                    const Key& dk = *data->GetKey();
+                    if (!(pending->a == dk.a && pending->b == dk.b && pending->c == dk.c))
+                        continue;
                 }
-                Key* cur = &mPendingKey;
-                if (cur->a != 0 || cur->b != 0 || cur->c != 0) {
-                    bool match = (cur->a == key->a && cur->b == key->b && cur->c == key->c);
-                    if (!match) {
-                        const Key* dk = data->GetKey();
-                        if (!(cur->a == dk->a && cur->b == dk->b && cur->c == dk->c))
-                            continue;
-                    }
-                    bool pa = mPendingA;
-                    if (pa) {
-                        const Rect_s0065_53b0* rc = (const Rect_s0065_53b0*)&mPendingL;
-                        if (mPendingL == mPendingR || mPendingT == mPendingB2)
-                            rc = 0;
-                        SelectKey(cur, pa, mPendingB, rc);
-                        cur->a = 0;
-                        cur->b = 0;
-                        cur->c = 0;
-                    }
+                if (mPendingA) {
+                    const Rect_s0065_53b0* rc = &mPendingRect;
+                    if (rc->l == rc->r || rc->t == rc->b)
+                        rc = 0;
+                    SelectKey(&mPendingKey, mPendingA, mPendingB, rc);
+                    mPendingKey.Clear();
                 }
             }
         }
@@ -5832,11 +5837,7 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
     if (!mpFeed->FUN_642910())
         return;
     mLoadingFeed = false;
-    FeedListItem* feed = mpFeed;
-    if (feed) {
-        mpFeed.mpObject = 0;
-        ((IRefCount*)feed)->Release();
-    }
+    mpFeed.Reset();
     mNeedsRefresh = true;
     mNeedsFocus = true;
     UpdateScrolling(0);
@@ -5844,8 +5845,7 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
     m194 = 1;
     mTimerA.Start();
     mGridEntries.FUN_654490(-1);
-    Key* cur = &mPendingKey;
-    if (cur->a == 0 && cur->b == 0 && cur->c == 0) {
+    if (mPendingKey.IsNull()) {
         AssetView_s0065_53b0* v = ((AssetView_s0065_53b0*)((SP::cSPUIAssetBrowser*)((AssetBrowser_s0065_53b0*)SP::AssetBrowser()))->Get_c());
         if (v) {
             v->AddRef();
@@ -5853,13 +5853,11 @@ void cSPUIAssetGrid_s0065_53b0::AddEntries(KeyVec* keys)
             v->Release();
         }
     } else {
-        const Rect_s0065_53b0* rc = (const Rect_s0065_53b0*)&mPendingL;
-        if (mPendingL == mPendingR || mPendingT == mPendingB2)
+        const Rect_s0065_53b0* rc = &mPendingRect;
+        if (rc->l == rc->r || rc->t == rc->b)
             rc = 0;
-        SelectKey(cur, mPendingA, mPendingB, rc);
-        cur->a = 0;
-        cur->b = 0;
-        cur->c = 0;
+        SelectKey(&mPendingKey, mPendingA, mPendingB, rc);
+        mPendingKey.Clear();
     }
 }
 
