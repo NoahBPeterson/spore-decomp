@@ -5076,6 +5076,32 @@ static __forceinline bool SameKey_s741b10(int key, const Obj_s741b10* anim) { re
 
 union Format_s741b10 { uint32_t all; struct { uint8_t quats, reals, ints; }; };
 
+// The skeleton blenders take one quaternion track and three reals per bone, six when an additive animation is among the resources.
+static __forceinline Format_s741b10 SkeletonFormat_s741b10(bool additive)
+{
+    Format_s741b10 fl; fl.quats = 1; fl.reals = 3; fl.ints = 0;
+    if (additive) fl.reals = 6;
+    return fl;
+}
+
+static __forceinline void Classify_s741b10(bool& additive, bool& other, int state) { if (state == 1) additive = true; else other = true; }
+
+// One more animation for the skeleton at hand: the first one found seeds a single controller.
+static __forceinline void Note_s741b10(Obj_s741b10*& first, int& count, Obj_s741b10* anim) { if (!first) first = anim; ++count; }
+
+static __forceinline void Begin_s741b10(cMultiBlender* made, Obj_s741b10* first)
+{
+    made->Bind((void*)*first->p28);
+    made->SetFrame(first, 0.0f);
+}
+
+static __forceinline void Restart_s741b10(cMultiBlender* made, uint32_t format)
+{
+    float t = made->vt->getTime(made);
+    made->vt->setTime(made, t);
+    made->vt->setFlags(made, format);
+}
+
 // @ 0x00741b10
 void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int param_3, uint16_t* param_4,
                                              uint16_t* param_5)
@@ -5147,12 +5173,13 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
             if (!::SP::sAppProperties->BoolProp(kPropKey_s741b10)) flags |= 0x20;
         }
         flags |= 4;
-        int n1 = v1.size();
+        FixedObjVec_s741b10& anims = v1;
+        int n1 = anims.size();
         int maxCount = 0;
         bool has1 = false;
         bool hasOther = false;
         for (int j = 0; j < n1; ++j) {
-            if (StateFromGlobal((unsigned int *)v1[j]) == 1) has1 = true; else hasOther = true;
+            Classify_s741b10(has1, hasOther, StateFromGlobal((unsigned int *)anims[j]));
         }
         if (has1 && hasOther) flags |= 0x20;
 
@@ -5163,14 +5190,13 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
             int cnt = 0; Obj_s741b10* first = 0;
             Res_s741b10* skeleton = 0;
             for (int j = 0; j < n1; ++j) {
-                Obj_s741b10* it = v1[j];
+                Obj_s741b10* it = anims[j];
                 skeleton = el->obj->r10;
-                IFSAME(skeleton->key, it) { if (!first) first = it; ++cnt; }
+                IFSAME(skeleton->key, it) Note_s741b10(first, cnt, it);
             }
             if (cnt > 0) {
                 uint32_t res = skeleton->resId;
-                Format_s741b10 fl; fl.quats = 1; fl.reals = 3; fl.ints = 0;
-                if (has1) fl.reals = 6;
+                Format_s741b10 fl = SkeletonFormat_s741b10(has1);
                 cMultiBlender* made;
                 cMultiBlender* bl;
                 if (flags & 0x20) {
@@ -5180,13 +5206,10 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
                 } else {
                     rw::Resource h(AllocateFor_s741b10(ControllerLayout(res, fl.all, 0)));
                     made = (SP::cMultiBlender *)(ControllerCreate((void **)&h, res, fl.all, 0));
-                    made->Bind((void*)*first->p28);
-                    made->SetFrame(first, 0.0f);
+                    Begin_s741b10(made, first);
                     bl = made;
                 }
-                float t = made->vt->getTime(made);
-                made->vt->setTime(made, t);
-                made->vt->setFlags(made, fl.all);
+                Restart_s741b10(made, fl.all);
                 v64.push_back(bl, made);
                 el->bl = made;
                 if (maxCount < cnt) maxCount = cnt;
@@ -5200,15 +5223,14 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
             int cnt = 0; Obj_s741b10* first = 0;
             m->info->Prepare(ObjCallback_s741b10);
             for (int j = 0; j < n1; ++j) {
-                Obj_s741b10* it = v1[j];
+                Obj_s741b10* it = anims[j];
                 Res_s741b10* skeleton = m->info->r0c;
-                IFSAME(skeleton->key, it) { if (!first) first = it; ++cnt; }
+                IFSAME(skeleton->key, it) Note_s741b10(first, cnt, it);
             }
             if (cnt > 0 || param_3 != 0) {
                 Res_s741b10* skel = m->info->r0c;
                 uint32_t res = skel->resId;
-                Format_s741b10 fl; fl.quats = 1; fl.reals = 3; fl.ints = 0;
-                if (has1) fl.reals = 6;
+                Format_s741b10 fl = SkeletonFormat_s741b10(has1);
                 cMultiBlender* made;
                 cMultiBlender* bl;
                 if (flags & 0x20) {
@@ -5218,13 +5240,10 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
                 } else {
                     rw::Resource h(AllocateFor_s741b10(ControllerLayout(res, fl.all, 0)));
                     made = (SP::cMultiBlender *)(ControllerCreate((void **)&h, res, fl.all, 0));
-                    made->Bind((void*)*first->p28);
-                    made->SetFrame(first, 0.0f);
+                    Begin_s741b10(made, first);
                     bl = made;
                 }
-                float t = made->vt->getTime(made);
-                made->vt->setTime(made, t);
-                made->vt->setFlags(made, fl.all);
+                Restart_s741b10(made, fl.all);
                 v64.push_back(bl, made);
                 m->bl = made;
                 if (maxCount < cnt) maxCount = cnt;
@@ -5237,8 +5256,8 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
             E12_s741b10* el = &v50[i];
             int cnt = 0; Obj_s741b10* first = 0;
             for (int j = 0; j < n1; ++j) {
-                Obj_s741b10* it = v1[j];
-                IFSAME(el->obj->k18, it) { if (!first) first = it; ++cnt; }
+                Obj_s741b10* it = anims[j];
+                IFSAME(el->obj->k18, it) Note_s741b10(first, cnt, it);
             }
             if (cnt > 0) {
                 uint32_t res = (uint32_t)el->obj->r0c;
@@ -5252,13 +5271,10 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
                 } else {
                     rw::Resource h(AllocateFor_s741b10(ControllerLayout(res, fl.all, 0)));
                     made = (SP::cMultiBlender *)(ControllerCreate((void **)&h, res, fl.all, 0));
-                    made->Bind((void*)*first->p28);
-                    made->SetFrame(first, 0.0f);
+                    Begin_s741b10(made, first);
                     bl = made;
                 }
-                float t = made->vt->getTime(made);
-                made->vt->setTime(made, t);
-                made->vt->setFlags(made, fl.all);
+                Restart_s741b10(made, fl.all);
                 v64.push_back(bl, made);
                 el->bl = made;
                 if (maxCount < cnt) maxCount = cnt;
@@ -5268,13 +5284,14 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
         int total = v2.size();
         if (extra) total += extra->count;
         if (total == 0) {
-            const char count = (char)v1.size();
+            FixedObjVec_s741b10& clips = v1;
+            const char count = (char)clips.size();
             E.d = count;
             int idx = E.f;
             v78.resize(idx + count);
             for (int k = 0; k < count; ++k) {
-                v78[idx].first = (uint32_t)((E.f + k) ^ v1[k]->key);
-                v78[idx].second = (uint32_t)v1[k];
+                v78[idx].first = (uint32_t)((E.f + k) ^ clips[k]->key);
+                v78[idx].second = (uint32_t)clips[k];
                 ++idx;
             }
             E.e = count;
