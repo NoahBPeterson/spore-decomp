@@ -2366,6 +2366,7 @@ public:
     uint32_t pad[0x50 / 4];
     cSnapEntry* mpEntries;              // +0x50
     __forceinline void ClearEntry(int index) { mpEntries[index].Clear(); }
+    __forceinline cSnapEntry& Entry(int index) { return mpEntries[index]; }
 };
 }
 namespace SP {
@@ -2460,7 +2461,7 @@ public:
 namespace SP {
 class cPlaceable {                                               // Cast(0xe9cb8ba)
 public:
-    uint32_t pad04[12];
+    uint32_t pad00[13];
     cSpatialObject_s00d1_0840 mSpatial;                                     // +0x34 (embedded spatial interface)
     bool FUN_00c3f540();                                         // 0x00c3f540
 };
@@ -2525,7 +2526,7 @@ namespace SP {
 struct cSetCreationMsg_s00d1_0840 : cMsgBase_s00d1_0840, cMsgData_s00d1_0840 {
     ResourceKey_s00d1_0840 mKey;
     int         mToolType;
-    explicit cSetCreationMsg_s00d1_0840(int toolType) : mToolType(toolType) {}
+    __forceinline cSetCreationMsg_s00d1_0840() { mKey.instanceID = 0; mKey.typeID = 0; mKey.groupID = 0; }
     virtual void Base0();
 };
 }
@@ -2576,7 +2577,7 @@ public:
     uint32_t mRipEffectID;                  // +0x28c
 
     int UpdateObjectPlacement(void* pWindow, void* pMessage);  // 0x00d10840 (SP::cCommunityEditor::UpdateObjectPlacement)
-    bool EndObjectPlacement(void* pWindow, void* pMessage);  // 0x00d10f90 (SP::cCommunityEditor::EndObjectPlacement)
+    int EndObjectPlacement(void* pWindow, void* pMessage);  // 0x00d10f90 (SP::cCommunityEditor::EndObjectPlacement)
 
     __declspec(noalias) int GetIndexOfClosestSnapPoint(cSnapLayout* pLayout, Vector3_s00d1_0840 position, bool bFreeOnly, cSpatialObject_s00d1_0840** ppSwapObject); // 0x00d0b710
     Vector3_s00d1_0840* SnapPointToPlanetIfNecessary(Vector3_s00d1_0840* pOut, Vector3_s00d1_0840 position, cSpatialObject_s00d1_0840* pObject); // 0x00d09f00
@@ -8622,8 +8623,15 @@ int cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMes
 
 // @ 0x00d10f90
 namespace SP {
-bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessage)
+int cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessage)
 {
+    // numbering: cl orders the operands of commutative operations by symbol number, and the original's layers of inline
+    // helpers, which use up numbers, are not known. These locals stand in for them; they emit no code.
+    struct SymbolNumbers {
+        static __forceinline void Reserve1() { int number = 0; }
+        static __forceinline void Reserve4() { Reserve1(); Reserve1(); Reserve1(); Reserve1(); }
+        static __forceinline void Reserve16() { Reserve4(); Reserve4(); Reserve4(); Reserve4(); }
+    };
     cCity_s00d1_0840* pCity = mpCommunity ? (cCity_s00d1_0840*)mpCommunity->Cast(0xee9b2232) : 0;
     cTribe_s00d1_0840* pTribe = mpCommunity ? (cTribe_s00d1_0840*)mpCommunity->Cast(0x4f396a66) : 0;
     cPlaceable* pSwapPlaceable = mpSwapObject ? (cPlaceable*)mpSwapObject->Cast(0xe9cb8ba) : 0;
@@ -8637,18 +8645,11 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
             int cost = GetObjectCost(mpManipulatedObject, 1, -1);
             mpWinBudget->SetFlag(0, cost);
             const BoundingBox& extents = mpManipulatedObject->GetLocalExtents();
-            const Vector3_s00d1_0840& p = mpManipulatedObject->GetPosition();
-            float invLen = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z + 1e-08f);
-            float height = extents.upper.z;
-            Vector3_s00d1_0840 offset;
-            offset.x = (invLen * p.x) * height;
-            offset.y = (p.y * invLen) * height;
-            offset.z = (p.z * invLen) * height;
-            const Vector3_s00d1_0840& p2 = mpManipulatedObject->GetPosition();
-            Vector3_s00d1_0840 effectPos;
-            effectPos.x = offset.x + p2.x;
-            effectPos.y = p2.y + offset.y;
-            effectPos.z = p2.z + offset.z;
+            struct Vec {
+                static __forceinline Vector3_s00d1_0840 Normal(const Vector3_s00d1_0840& v) { return v * (1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f)); }
+            };
+            cSPVector3 effectPos;
+            effectPos = Vec::Normal(mpManipulatedObject->GetPosition()) * extents.upper.z + mpManipulatedObject->GetPosition();
             IAudioSystem* pAudio = GetSystemAT();
             KillSetiEffects(0x275cdfce, pAudio ? pAudio->GetState() : 0);
             if (mpManipulatedObject)
@@ -8658,11 +8659,11 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                 {
                     uint32_t effectID = pSellEffect->GetEffectID();
                     if (effectID)
-                        CreateOneShotEffect(effectID, effectPos);
+                        CreateOneShotEffect(effectID, (const Vector3_s00d1_0840&)effectPos);
                 }
             }
             if (pTribe)
-                pTribe->FUN_00c947d0((float)cost, &effectPos);
+                pTribe->FUN_00c947d0((float)cost, (const Vector3_s00d1_0840*)&effectPos);
             else
                 CameraManager()->PlayEffect(pSwapPlaceable ? 0x64d02d1 : 0x64d03a2, mpManipulatedObject->GetPosition(),
                                             mpManipulatedObject->GetDirection(), -1, cost, 1.0f);
@@ -8674,14 +8675,18 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                 cCombatant_s00d1_0840* pCombatant = (cCombatant_s00d1_0840*)mpSwapObject->Cast(0x13f94d4);
                 cBuildingSet* pBuildingSet = mpSwapObject ? (cBuildingSet*)mpSwapObject->Cast(0x436f315) : 0;
                 bool bBlocked = pSwapPlaceable && pSwapPlaceable->FUN_00c3f540();
+                Vector3_s00d1_0840 snapTemp;
                 bool bCannotSnap = (pSwapPlaceable && pSwapPlaceable->FUN_00c3f540()) || (pBuildingSet && FUN_00d096e0(pBuildingSet));
                 if (pCombatant && pCombatant->GetDamageState() == 2 && !bBlocked)
                     RemoveObjectFromCommunity(mpSwapObject);
                 else if (mOriginalSnapPointIndex != -1 && !bCannotSnap)
                 {
-                    mpCurrentSnapLayout->mpEntries[mOriginalSnapPointIndex].Occupy(GetObjectSnapInterface(mpSwapObject));
-                    Vector3_s00d1_0840 snapTemp;
-                    Vector3_s00d1_0840 p = *SnapPointToPlanetIfNecessary(&snapTemp, mpCurrentSnapLayout->mpEntries[mOriginalSnapPointIndex].mPosition, mpSwapObject);
+                    cSnapEntry* const pEntries = mpCurrentSnapLayout->mpEntries;
+                    cSpatialObject_s00d1_0840* const pObject = mpSwapObject;
+                    cSnapEntry& entry = pEntries[mOriginalSnapPointIndex];
+                    entry.Occupy(GetObjectSnapInterface(pObject));
+                    cSnapEntry& snapEntry = mpCurrentSnapLayout->Entry(mOriginalSnapPointIndex);
+                    cSPVector3 p = *(cSPVector3*)SnapPointToPlanetIfNecessary(&snapTemp, snapEntry.mPosition, mpSwapObject);
                     mAnimatedObjectMap[mpSwapObject] = p;
                 }
                 else
@@ -8689,14 +8694,16 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                     int snapIndex = GetIndexOfClosestSnapPoint(mpCurrentSnapLayout, mpManipulatedObject->GetPosition(), true, 0);
                     if (snapIndex != -1 && !bCannotSnap)
                     {
-                        mpCurrentSnapLayout->mpEntries[snapIndex].Occupy(GetObjectSnapInterface(mpSwapObject));
-                        Vector3_s00d1_0840 snapTemp;
-                        Vector3_s00d1_0840 p = *SnapPointToPlanetIfNecessary(&snapTemp, mpCurrentSnapLayout->mpEntries[snapIndex].mPosition, mpSwapObject);
+                        cSnapEntry& entry = mpCurrentSnapLayout->mpEntries[snapIndex];
+                        entry.Occupy(::smallfns::FUN_00ae66d0(mpSwapObject));
+                        cSnapEntry& snapEntry = mpCurrentSnapLayout->Entry(snapIndex);
+                        cSPVector3 p = *(cSPVector3*)SnapPointToPlanetIfNecessary(&snapTemp, snapEntry.mPosition, mpSwapObject);
                         mAnimatedObjectMap[mpSwapObject] = p;
                     }
                     else
                     {
-                        mpWinBudget->SetFlag(0, GetObjectCost(mpSwapObject, 1, -1));
+                        struct Budget { static __forceinline IWindow_s00d1_0840* Get(cCommunityEditor_s00d1_0840* p) { return p->mpWinBudget; } };
+                        Budget::Get(this)->SetFlag(0, GetObjectCost(mpSwapObject, 1, -1));
                         IAudioSystem* pAudio = GetSystemAT();
                         KillSetiEffects(0x275cdfce, pAudio ? pAudio->GetState() : 0);
                         RemoveObjectFromCommunity(mpSwapObject);
@@ -8733,7 +8740,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
             FUN_00d0bcf0(mpManipulatedObject);
             const Vector3_s00d1_0840& pos = mpManipulatedObject->GetPosition();
             IAudioSystem* pAudio = GetSystemAT();
-            Start3dSoundByName(0xe9c2e06e, pAudio ? pAudio->GetState() : 0, pos);
+            Start3dSoundByName_00571f80(0xe9c2e06e, pAudio ? pAudio->GetState() : 0, pos.x, pos.y, pos.z);
             CreateOneShotEffect(mPlunkEffectID, pos);
             if (mpManipulatedObject)
             {
@@ -8742,14 +8749,18 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                 {
                     if (!pTribe->FUN_00c8ec00(pTool->GetToolType()))
                     {
-                        Vector3_s00d1_0840 zero(0.0f, 0.0f, 0.0f);
-                        FUN_00e398e0(0x25c8b21a, pTribe->FUN_00c8e820(0) + 0x504, &zero, FUN_00c9cec0(pTool->GetToolType()), pTribe->mField234, 0, 0);
+                        ResourceKey_s00d1_0840 zero;
+                        zero.instanceID = 0;
+                        zero.typeID = 0;
+                        zero.groupID = 0;
+                        uint32_t chief = pTribe->mField234;
+                        ::FUN_00e398e0(0x25c8b21a, (Vector3*)(pTribe->FUN_00c8e820(0) + 0x504), (Vector3*)&zero,
+                                       (Vector3*)FUN_00c9cec0(pTool->GetToolType()), chief, 0, 0);
                         pTribe->FUN_00c8ebe0(pTool->GetToolType());
                     }
-                    cSetCreationMsg_s00d1_0840 msg(pTool->GetToolType());
-                    int toolType = msg.mToolType;
-                    char* pRecord = pTribe->FUN_00c8e820(pTribe->FUN_00c8e820(toolType) ? toolType : 0);
-                    msg.mKey = *(ResourceKey_s00d1_0840*)(pRecord + 0x504);
+                    cSetCreationMsg_s00d1_0840 msg;
+                    msg.mToolType = pTool->GetToolType();
+                    msg.mKey = pTribe->FUN_00c8e820(msg.mToolType) ? *(ResourceKey_s00d1_0840*)(pTribe->FUN_00c8e820(msg.mToolType) + 0x504) : *(ResourceKey_s00d1_0840*)(pTribe->FUN_00c8e820(0) + 0x504);
                     ((IMessageServer_s00d1_0840*)SP::MessageServer())->PostMessage(0x53850baf, &msg, 0);
                 }
             }
@@ -8770,7 +8781,16 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
         mpSellbackRollover->Hide();
     FUN_00d0a390();
     FUN_00d0a5b0();
-    return false;
+    SymbolNumbers::Reserve16();
+    SymbolNumbers::Reserve16();
+    SymbolNumbers::Reserve16();
+    SymbolNumbers::Reserve16();
+    SymbolNumbers::Reserve16();
+    SymbolNumbers::Reserve16();
+    SymbolNumbers::Reserve16();
+    SymbolNumbers::Reserve16();
+    SymbolNumbers::Reserve16();
+    return 0;
 }
 }  // namespace SP
 

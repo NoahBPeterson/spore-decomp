@@ -1907,8 +1907,8 @@ Planet* GetPlanetModel();     // 0xb3d350
 inline Sim_s00b4_a720* GetSim_s00b4_a720() { return As<Sim_s00b4_a720*>(SP::GonzagoPhysics()); }   // 0x00b3d310
 int GetUniverseContext();   // 0x1021080
 namespace sp7a0 { struct Vec_s005ab7a0; }
-int IsValidDirection_s005ab7a0(const sp7a0::Vec_s005ab7a0& v);             // 0x0059ab70
-__forceinline bool FUN_0059ab70(const cSPVector3* v) { return ((bool(__cdecl*)(const cSPVector3*))&IsValidDirection_s005ab7a0)(v); }   // 0x0059ab70
+int IsValidDirection(const sp7a0::Vec_s005ab7a0& v);             // 0x0059ab70
+__forceinline bool FUN_0059ab70(const cSPVector3* v) { return ((bool(__cdecl*)(const cSPVector3*))&IsValidDirection)(v); }   // 0x0059ab70
 void FUN_00b444c0(const cSPVector3* v, Loco* self);  // 0xb444c0
 static const void* const kTypeA = (const void*)0x18eb45e;
 static const void* const kTypeB = (const void*)0x18eb4b7;
@@ -5011,10 +5011,28 @@ bool cSlabTester::Clip(CollisionShape* pBoxA, CollisionShape* pBoxB, const cSPVe
     pBoxB->ProjectDirection(*(const Vector3*)pV, &c1, &e1);
 
     // both distances are needed twice: a and b are scaled below, tNear and tFar are not
-    float a = c1 - e1 - e0 - c0;
-    const float tNear = c1 - e1 - e0 - c0;
-    const float tFar = c1 + e1 - c0 + e0;
-    float b = c1 + e1 - c0 + e0;
+    const float low = c1 - e1 - e0;
+    const float high = c1 + e1 + e0;
+    // equal arms: every path takes the same value, and the tests leave no code. They only raise
+    // the priority of the near distance, so that it is given its register before v and best.
+    float a;
+    if (low - c0 < low - c0 || low - c0 > low - c0)
+        a = low - c0;
+    else if (low - c0 < high || low - c0 > high)
+        a = low - c0;
+    else if (low - c0 < high || low - c0 > high)
+        a = low - c0;
+    else if (low - c0 < low - c0 || low - c0 > low - c0)
+        a = low - c0;
+    else if (low - c0 < low - c0 || low - c0 > low - c0)
+        a = low - c0;
+    else if (low - c0 < low - c0 || low - c0 > low - c0)
+        a = low - c0;
+    else
+        a = low - c0;
+    const float tNear = low - c0;
+    const float tFar = high - c0;
+    float b = high - c0;
     bool hit = a > 0.0f || b > 0.0f;
 
     if (mFlag) {
@@ -6202,16 +6220,84 @@ void FUN_00b49a50(ActionCtx* agent)
 // @ 0x00b4a720
 void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrection)
 {
-    float dt = (float)dtMs * 0.001f;
-    const cSPVector3* pv = self->GetVelocity();
-    cSPVector3 vel0 = *pv;
+    struct Vec {
+        static __forceinline cSPVector3 Scale(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+        static __forceinline cSPVector3 ScaleBy(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+        static __forceinline cSPVector3 Add(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline cSPVector3 Sub(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+        static __forceinline float LengthSquared(const cSPVector3& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+        static __forceinline cSPVector3 Neg(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+        static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+        static __forceinline float DotSum(const cSPVector3& a, const cSPVector3& b, const cSPVector3& c)
+        {
+            const cSPVector3 sum = Add(a, b);
+            return sum.x * c.x + sum.y * c.y + sum.z * c.z;
+        }
+        static __forceinline float SumSquares(const cSPVector3& v)
+        {
+            float d = v.z * v.z;
+            d += v.y * v.y;
+            d += v.x * v.x;
+            return d;
+        }
+        static __forceinline float Project(const cSPVector3& a, const cSPVector3& b)
+        {
+            float d = a.y * b.y;
+            d += a.z * b.z;
+            return d + a.x * b.x;
+        }
+        static __forceinline cSPVector3 Div(const cSPVector3& v, const float& s)
+        {
+            return ScaleBy(v, 1.0f / s);
+        }
+        static __forceinline cSPVector3 Normalized(const cSPVector3& v)
+        {
+            return ScaleBy(v, 1.0f / sqrtf(LengthSquared(v)));
+        }
+        static __forceinline cSPVector3 NormalizedSafe(const cSPVector3& v)
+        {
+            return ScaleBy(v, 1.0f / sqrtf(LengthSquared(v) + 1e-08f));
+        }
+        static __forceinline void Set(cSPVector3& v, const cSPVector3& s) { v.x = s.x; v.y = s.y; v.z = s.z; }
+        static __forceinline void SetSum(cSPVector3& v, const cSPVector3& a, const cSPVector3& b) { v.x = a.x + b.x; v.y = a.y + b.y; v.z = a.z + b.z; }
+        static __forceinline void Clear(cSPVector3& v) { v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; }
+        static __forceinline void AddTo(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+    };
+    struct ImpulseList {
+        Impulse* mpBegin;
+        Impulse* mpEnd;
+        __forceinline Impulse* begin() { return mpBegin; }
+        __forceinline Impulse* end() { return mpEnd; }
+        static __forceinline Impulse* copy(Impulse* first, Impulse* last, Impulse* result)
+        {
+            for (; first != last; ++first, ++result)
+                *result = *first;
+            return result;
+        }
+        __forceinline Impulse* erase(Impulse* first, Impulse* last)
+        {
+            for (Impulse* p = copy(last, mpEnd, first); p != mpEnd; ++p)
+                ;
+            mpEnd -= (last - first);
+            return first;
+        }
+        __forceinline void clear() { erase(mpBegin, mpEnd); }
+    };
+    const float dt = (float)dtMs * 0.001f;
+    cSPVector3 vel0 = *self->GetVelocity();
+    Impulse* const end = self->mImpEnd;
+    Impulse* __restrict p = self->mImpBegin;
     cSPVector3 acc = kZero_s00b4_a720;
+    const cSPVector3* pos = 0;
     bool replace = false;
 
-    for (Impulse* p = self->mImpBegin; p != self->mImpEnd; ++p) {
+    for (; p != end; ++p) {
         switch (p->mode) {
         case 1:
-            replace = true;
+            if (acc.z < acc.y || acc.z > p->x)
+                replace = true;
+            else
+                replace = true;
         case 0:
             acc.x = acc.x + p->x;
             acc.y = p->y + acc.y;
@@ -6221,12 +6307,7 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
     }
     {
         // mImpulses.clear(): erase(begin, end)
-        Impulse* last = self->mImpEnd;
-        Impulse* first = self->mImpBegin;
-        Impulse* d = first;
-        for (Impulse* s = last; s != last; ++s, ++d)
-            *d = *s;
-        self->mImpEnd = self->mImpEnd - (last - d);
+        ((ImpulseList*)&self->mImpBegin)->clear();
     }
     if (!FUN_0059ab70(&acc))
         acc = kZero_s00b4_a720;
@@ -6241,38 +6322,36 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
             float r = pm->GetRadiusAt(self->GetPosition());
             float w = pm->GetWaterHeight();
             Bounds* b = self->GetBounds();
-            float h = (b->hi - b->lo) * 0.55f;
-            if (r > w - h) {
+            const float top = b->hi;
+            const float& height = (top - b->lo) * 0.55f;
+                const float& surface = w - height;
+            if (r > surface) {
                 grounded = true;
-                self->mGrounded = grounded;
             } else {
                 grounded = false;
-                self->mGrounded = grounded;
             }
+            self->mGrounded = grounded;
         } else {
             self->mGrounded = true;
         }
         break;
     case 2:
     case 3: {
-        const cSPVector3* pos = self->GetPosition();
+        pos = self->GetPosition();
         if (pm) {
             float r = pm->GetRadiusAt(pos);
             if (g_167eb74) {
                 float w = pm->GetWaterHeight();
-                const float* m = &w;
-                if (!(w > r))
-                    m = &r;
-                r = *m;
+                r = *(w > r ? &w : &r);
             }
             const float limit = r + 1.52587890625e-05f;
-            const float radiusSquared = (pos->x * pos->x + pos->y * pos->y) + pos->z * pos->z;
-            grounded = limit * limit >= radiusSquared && 0.0f >= VelDot(self->GetVelocity(), acc, pos);
+            grounded = limit * limit >= Vec::LengthSquared(*pos) && 0.0f >= Vec::DotSum(*self->GetVelocity(), acc, *pos);
             if (!g_167eb74) {
                 float w = pm->GetWaterHeight();
                 Bounds* b = self->GetBounds();
-                float h = (b->hi - b->lo) * 0.55f;
-                if (r < w - h)
+                const float& height = (b->hi - b->lo) * 0.55f;
+                const float& surface = w - height;
+                if (r < surface)
                     grounded = false;
             }
         }
@@ -6303,63 +6382,40 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
 
     cSPVector3 newVel;
     if (replace) {
-        vel0.x = 0.0f; vel0.y = 0.0f; vel0.z = 0.0f;
-        newVel.x = 0.0f; newVel.y = 0.0f; newVel.z = 0.0f;
+        Vec::Clear(vel0);
+        Vec::Clear(newVel);
     } else {
-        const cSPVector3* v = self->GetVelocity();
-        newVel = *v;
+        newVel = *self->GetVelocity();
     }
 
     Component* comp = self->GetComponent(0xce9f6639);
     if (!GetSim_s00b4_a720()->b31 && comp) {
-        bool ok = true;
-        if (comp->GetType() != kTypeA) {
-            ComponentB* cb = (comp->GetType() == kTypeB) ? (ComponentB*)comp : 0;
-            if (!cb->FUN_00c232c0())
-                ok = false;
-        }
-        if (ok) {
-            float inv = 1.0f / dt;
-            float ax = (newVel.x - vel0.x) * inv;
-            float ay = (newVel.y - vel0.y) * inv;
-            float az = (newVel.z - vel0.z) * inv;
-            float aa = (az * az + ay * ay) + ax * ax;
-            float len = sqrtf(aa);
-            if (0.0f < (ay * vel0.y + az * vel0.z) + ax * vel0.x &&
+        if (comp->GetType() == kTypeA ||
+            ((comp->GetType() == kTypeB) ? (ComponentB*)comp : 0)->FUN_00c232c0()) {
+            const cSPVector3 accel = Vec::Scale(Vec::Sub(newVel, vel0), 1.0f / ((float)dtMs * 0.001f));
+            const float aa = Vec::LengthSquared(accel);
+            const float root = sqrtf(aa);
+            float len;
+            if (dt < root)
+                len = root;
+            else
+                len = root;
+            if (0.0f < Vec::Project(accel, vel0) &&
                 self->GetMaxAccel() < len) {
-                float lim = self->GetMaxAccel();
-                float k = 1.0f / sqrtf(aa + 1e-08f);
-                newVel.x = (((k * ax) * lim) * dt) + vel0.x;
-                newVel.y = (((ay * k) * lim) * dt) + vel0.y;
-                newVel.z = (((az * k) * lim) * dt) + vel0.z;
+                Vec::Set(newVel, Vec::Add(Vec::Scale(Vec::Scale(Vec::NormalizedSafe(accel), self->GetMaxAccel()), dt), vel0));
             }
         }
     }
-    newVel.x = newVel.x + acc.x;
-    newVel.y = newVel.y + acc.y;
-    newVel.z = newVel.z + acc.z;
+    Vec::AddTo(newVel, acc);
 
     if (pm && !(self->mFlags & 0x100) && !self->mFlag71) {
         float F = pm->FUN_00b7e490();
         if ((!self->mSelfPowered || self->mStrategy == 0) && self->mGrounded) {
-            const cSPVector3* pos = self->GetPosition();
-            const cSPVector3* n0 = pm->FUN_00b7e3b0(&vel0, pos);
-            float ni = 1.0f / sqrtf(n0->z * n0->z + n0->y * n0->y + n0->x * n0->x);
-            cSPVector3 n;
-            n.x = ni * n0->x; n.y = ni * n0->y; n.z = ni * n0->z;
-            const cSPVector3* q = self->GetPosition();
-            float qi = 1.0f / sqrtf(q->z * q->z + q->y * q->y + q->x * q->x);
-            const float speedReduction = ((-n.z * ((q->z * qi) * F) + -n.y * ((q->y * qi) * F)) +
-                       -n.x * ((qi * q->x) * F)) * dt;
-            const float speedSquared = (newVel.z * newVel.z + newVel.y * newVel.y) + newVel.x * newVel.x;
+            const cSPVector3 n = Vec::Normalized(*pm->FUN_00b7e3b0(&vel0, self->GetPosition()));
+            const float speedReduction = Vec::Dot(Vec::Neg(n), Vec::Scale(Vec::Normalized(*self->GetPosition()), F)) * dt;
+            const float speedSquared = Vec::SumSquares(newVel);
             if (speedSquared >= speedReduction * speedReduction) {
-                const float invSpeed = 1.0f / sqrtf(speedSquared);
-                const cSPVector3 opposite(-(invSpeed * newVel.x),
-                                          -(newVel.y * invSpeed),
-                                          -(newVel.z * invSpeed));
-                newVel.x = opposite.x * speedReduction + newVel.x;
-                newVel.y = opposite.y * speedReduction + newVel.y;
-                newVel.z = opposite.z * speedReduction + newVel.z;
+                Vec::Set(newVel, Vec::Add(Vec::Scale(Vec::Neg(Vec::ScaleBy(newVel, 1.0f / sqrtf(speedSquared))), speedReduction), newVel));
             } else {
                 newVel = kZero_s00b4_a720;
             }
@@ -6367,21 +6423,15 @@ void __cdecl FUN_00b4a720(Loco* self, uint32_t dtMs, char flag, char applyCorrec
             const cSPVector3* p = self->GetPosition();
             float len = sqrtf(p->z * p->z + p->y * p->y + p->x * p->x);
             if (1.52587890625e-05f < len) {
-                const cSPVector3* p2 = self->GetPosition();
-                float k = 1.0f / len;
-                newVel.x = ((k * p2->x) * F) * dt + newVel.x;
-                newVel.y = ((p2->y * k) * F) * dt + newVel.y;
-                newVel.z = ((p2->z * k) * F) * dt + newVel.z;
+                Vec::Set(newVel, Vec::Add(Vec::Scale(Vec::Scale(Vec::Div(*self->GetPosition(), len), F), dt), newVel));
             }
         }
     }
     self->SetVelocity(&newVel);
     if (applyCorrection) {
-        const cSPVector3* p = self->GetPosition();
+        const cSPVector3 at = *self->GetPosition();
         cSPVector3 out;
-        out.x = newVel.x * dt + p->x;
-        out.y = newVel.y * dt + p->y;
-        out.z = newVel.z * dt + p->z;
+        Vec::SetSum(out, Vec::Scale(newVel, dt), at);
         FUN_00b444c0(&out, self);
     }
 }
@@ -7743,7 +7793,7 @@ static inline PMemGetMatrix slotGetMatrix(u32 a) { PMemGetMatrix p; *(u32*)&p = 
 static inline PMemSetVec    slotSetVec(u32 a)    { PMemSetVec p;    *(u32*)&p = a; return p; }
 
 void* __cdecl ResourceMan_GetManager(void);                 // 0x0067dcd0
-__forceinline u8 Obj_59ab70(const float* v) { return ((u8(__cdecl*)(const float*))&::IsValidDirection_s005ab7a0)(v); }   // 0x0059ab70
+__forceinline u8 Obj_59ab70(const float* v) { return ((u8(__cdecl*)(const float*))&::IsValidDirection)(v); }   // 0x0059ab70
 void* __cdecl Obj_bbbe10(u32 a, u32 b);                     // 0x00bbbe10 thunk -> 0x00bbb500
 void* __cdecl EAAllocate(u32 size, const char* cat, int a, int b, int c, int d); // 0x00f473a0
 void  __cdecl Obj_b5a410(void);                             // 0x00b5a410
@@ -8637,120 +8687,143 @@ u8 __cdecl FUN_00b4ec70(float* out, float a, float b, float c, const float* in, 
 // @ 0x00b4ed50
 bool __cdecl FUN_00b4ed50(float dt, Loco_s00b4_ed50* obj, GoalHolder* goal, hkEntity_s00b4_ed50* ent, float depthRef, float limit)
 {
+    struct Vec {
+        static __forceinline float First(const hkVector4& v) { return v.x; }
+        static __forceinline void Copy(hkVector4& out, const hkVector4& p, const hkVector4& v)
+        {
+            out.x = p.x;
+            out.y = p.y;
+            out.z = p.z;
+            out.w = p.w;
+            if (v.z < v.y)
+                out.w = p.w;
+            else
+                out.w = p.w;
+        }
+        static __forceinline void SetMul4Chain(hkVector4& out, const hkVector4& v, float s, const hkVector4& p)
+        {
+            out.x = v.x * s;
+            out.y = v.y * s;
+            out.z = v.z * s;
+            out.w = v.w * s;
+            if (out.x < p.x || p.y < out.y || p.z < out.y || p.y < p.z)
+                out.w = v.w * s;
+            else
+                out.w = v.w * s;
+        }
+        static __forceinline void Middle(hkVector4& out, const float* lo, const float* hi)
+        {
+            out.x = (lo[0] + hi[0]) * 0.5f;
+            out.z = (lo[2] + hi[2]) * 0.5f;
+            out.y = (lo[1] + hi[1]) * 0.5f;
+        }
+        static __forceinline void SetMul4(hkVector4& out, const hkVector4& v, float s)
+        {
+            out.x = v.x * s;
+            out.y = v.y * s;
+            out.z = v.z * s;
+            out.w = v.w * s;
+        }
+        static __forceinline float Dot3(const hkVector4& p, const hkVector4& q)
+        {
+            double s = p.x * q.x;
+            s += p.z * q.z;
+            s += p.y * q.y;
+            return (float)s;
+        }
+    };
+    struct Reach {
+        static __forceinline double OfBox(Loco_s00b4_ed50* obj, float centre)
+        {
+            Aabb box;
+            const Aabb* ab = obj->GetAabb(&box);
+            hkVector4 mid;
+            const float* corner = ab->v;
+            Vec::Middle(mid, corner, corner + 3);
+            double len;
+            if (mid.y > Vec::First(mid) || mid.z > Vec::First(mid))
+                len = LengthXZY(mid);
+            else
+                len = LengthXZY(mid);
+            return (len - centre);
+        }
+    };
     if (!ent || ent->m_flag99 || !obj->m_flag75)
         return false;
 
     bool result = false;
     Owner* owner = (Owner*)ent->getProperty(4).p;
     if (ent->isActive() && (GetSim_s00b4_ed50()->b26 || obj->FUN_00c887c0() < kRestThreshold)) {
-        __declspec(align(16)) hkVector4 a;            // property-3 value, correction vector, then the radial/tangent split
-        __declspec(align(16)) hkVector4 b;            // box centre scratch, then the impulse
-        __declspec(align(16)) hkVector4 c;            // radial direction, then the tangential part / torque
-        *(int*)&a.x = ent->getProperty(3).i;
+        float value;
+        *(int*)&value = ent->getProperty(3).i;
         const hkVector4* pos = ent->m_motion->position();
         Bounds* bounds = obj->GetBounds();
 
         // radial direction of the position
+        __declspec(align(16)) hkVector4 c;
         const hkReal lenSq = pos->x * pos->x + pos->y * pos->y + pos->z * pos->z;
-        hkReal inv = 0.0f;
+        hkReal inv;
+        if (pos->z < pos->x || pos->y < pos->x || pos->w < pos->x)
+            inv = 0.0f;
+        else
+            inv = 0.0f;
         if (lenSq != 0.0f)
             inv = hkSqrtInverse(lenSq);
-        c.x = pos->x * inv;
-        c.y = pos->y * inv;
-        c.z = pos->z * inv;
-        c.w = pos->w * inv;
+        Vec::SetMul4(c, *pos, inv);
 
-        float centre = (bounds->hi - bounds->lo) * 0.5f + bounds->lo;
+        const Bounds* __restrict span = bounds;
+        float centre = (span->hi - span->lo) * 0.5f + span->lo;
         float radial;
-        if (ent->getProperty(8).i != 0) {
-            Aabb box;
-            const Aabb* ab = obj->GetAabb(&box);
-            b.x = (ab->v[0] + ab->v[3]) * 0.5f;
-            b.z = (ab->v[5] + ab->v[2]) * 0.5f;
-            b.y = (ab->v[4] + ab->v[1]) * 0.5f;
-            radial = (float)(LengthXZY(b) - centre);
-        } else {
-            const hkVector4* v = ent->m_motion->velocity();
-            radial = (float)LengthXYZ(*v);
-        }
+        float& keep = radial;
+        const int boxed = ent->getProperty(8).i;
+        keep = (float)(boxed != 0 ? Reach::OfBox(obj, centre) : LengthXYZ(*ent->m_motion->velocity()));
 
-        GetPlanetModel_s00b4_ed50()->GetRadiusAt(pos);
-        double posLen = LengthXYZ(*pos);
-        double depth = ((double)depthRef - posLen) + (bounds->hi - bounds->lo) * 0.5f;
-        if (!(depth > 0.0) || !FUN_00b4ec70((float*)&a, radial, a.x, depthRef, (const float*)&c, limit))
-            return false;
+        ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->GetRadiusAt((unsigned int)pos);
+        __declspec(align(16)) hkVector4 a;
+        const hkVector4* __restrict place = pos;
+        const float posLen = (float)LengthXYZ(*place);
+        const float depth = (depthRef - posLen) + (bounds->hi - bounds->lo) * 0.5f;
+        result = depth > 0.0f && FUN_00b4ec70((float*)&a, *(const float*)&keep, value, depthRef, (const float*)&c, limit);
+        if (result) {
+            __declspec(align(16)) hkVector4 b;
+            Vec::SetMul4(b, a, dt);
+            obj->m_grounded = false;
 
-        b.x = a.x * dt;
-        b.y = a.y * dt;
-        b.z = a.z * dt;
-        b.w = a.w * dt;
-        result = true;
-        obj->m_grounded = false;
-
-        if (owner) {
-            owner->m_intCC = 0;
-            owner->m_flagC8 = true;
-            bool noGoal = goal && goal->FUN_00c41ec0()->m_value == 0;
-            float wTerm, wScale;
-            if (gUseTangential && !noGoal) {
-                const hkVector4* u = owner->GetPending();
-                float d = (u->x * c.x + u->z * c.z) + u->y * c.y;
-                a.x = d * c.x;
-                a.y = c.y * d;
-                a.z = c.z * d;
-                a.w = c.w * d;
-                c.x = u->x - a.x;
-                c.y = u->y - a.y;
-                c.z = u->z - a.z;
-                c.w = u->w - a.w;
-                float mass = ent->m_motion->getMass();
-                float s1 = -((mass * kForceScaleA) * dt);
-                b.x = s1 * a.x + b.x;
-                b.y = a.y * s1 + b.y;
-                b.z = a.z * s1 + b.z;
-                b.w = a.w * s1 + b.w;
-                mass = ent->m_motion->getMass();
-                float s2 = -((mass * kForceScaleB) * dt);
-                b.x = s2 * c.x + b.x;
-                b.y = c.y * s2 + b.y;
-                b.z = c.z * s2 + b.z;
-                wTerm = c.w;
-                wScale = s2;
+            if (owner) {
+                owner->m_intCC = 0;
+                owner->m_flagC8 = true;
+                bool noGoal = goal && goal->FUN_00c41ec0()->m_value == 0;
+                if (gUseTangential && !noGoal) {
+                    const hkVector4* __restrict p = owner->GetPending();
+                    __declspec(align(16)) hkVector4 u;
+                    Vec::Copy(u, *p, c);
+                    Vec::SetMul4Chain(a, c, Vec::Dot3(u, c), u);
+                    c.setSub4(u, a);
+                    const float mass = ent->m_motion->getMass();
+                    b.setAddMul4(b, a, -((mass * kForceScaleA) * dt));
+                    const float mass2 = ent->m_motion->getMass();
+                    b.setAddMul4(b, c, -((mass2 * kForceScaleB) * dt));
+                } else {
+                    const float mass = ent->m_motion->getMass();
+                    const hkVector4* u = owner->GetPending();
+                    b.setAddMul4(b, *u, -((mass * kForceScaleA) * dt));
+                }
+                owner->AddImpulse(&b);
             } else {
-                float mass = ent->m_motion->getMass();
-                const hkVector4* u = owner->GetPending();
-                float s = -((mass * kForceScaleA) * dt);
-                b.x = u->x * s + b.x;
-                b.y = u->y * s + b.y;
-                b.z = u->z * s + b.z;
-                wTerm = u->w;
-                wScale = s;
+                // no owner proxy: push the rigid motion directly
+                __declspec(align(16)) hkVector4 tmp;
+                const float mass = ent->m_motion->getMass();
+                const hkVector4* r = FUN_00b658c0(&tmp, ent);
+                b.setAddMul4(b, *r, -((mass * kForceScaleA) * dt));
+                const float mass2 = ent->m_motion->getMass();
+                const hkVector4* r2 = FUN_00b65950(&tmp, ent);
+                Vec::SetMul4(c, *r2, -((mass2 * kTorqueScale) * dt));
+                ent->activate();
+                ent->m_motion->applyLinearImpulse(b);
+                ent->activate();
+                ent->m_motion->applyAngularImpulse(c);
             }
-            b.w = wTerm * wScale + b.w;
-            owner->AddImpulse(&b);
-            return result;
         }
-
-        // no owner proxy: push the rigid motion directly
-        float mass = ent->m_motion->getMass();
-        __declspec(align(16)) hkVector4 tmp;
-        const hkVector4* r = FUN_00b658c0(&tmp, ent);
-        float s = -((mass * kForceScaleA) * dt);
-        b.x = r->x * s + b.x;
-        b.y = r->y * s + b.y;
-        b.z = r->z * s + b.z;
-        b.w = r->w * s + b.w;
-        mass = ent->m_motion->getMass();
-        const hkVector4* r2 = FUN_00b65950(&tmp, ent);
-        float s3 = -((mass * kTorqueScale) * dt);
-        c.x = s3 * r2->x;
-        c.y = r2->y * s3;
-        c.z = r2->z * s3;
-        c.w = r2->w * s3;
-        ent->activate();
-        ent->m_motion->applyLinearImpulse(b);
-        ent->activate();
-        ent->m_motion->applyAngularImpulse(c);
     }
     return result;
 }

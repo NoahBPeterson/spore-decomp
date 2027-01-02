@@ -677,6 +677,8 @@ struct Key_s005a_0510 {
 namespace Math {
 struct Rectangle {
     float x1, y1, x2, y2;
+    Rectangle() {}
+    Rectangle(const Rectangle& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
 };
 }
 struct Image {
@@ -751,14 +753,17 @@ template <class T> struct intrusive_ptr {
     intrusive_ptr() : mpObject(0) {}
     ~intrusive_ptr() { if (mpObject) mpObject->Release(); }
     intrusive_ptr& operator=(T* p) {
-        if (p) p->AddRef();
-        T* old = mpObject;
-        mpObject = p;
-        if (old) old->Release();
+        if (p != mpObject) {
+            T* const old = mpObject;
+            if (p) p->AddRef();
+            mpObject = p;
+            if (old) old->Release();
+        }
         return *this;
     }
     T* operator->() const { return mpObject; }
     T* get() const { return mpObject; }
+    operator T*() const { return mpObject; }
 };
 namespace SP {
 struct cPropertyList_s005a_0510 {
@@ -835,10 +840,13 @@ struct cSPEditorVerbIconArray {
         mBufferHeader = 0;
     }
     ~cSPEditorVerbIconArray() {
-        for (cSPEditorVerbIconData_s005a_0510* p = mpBegin; p < mpEnd; ++p)
-            p->~cSPEditorVerbIconData_s005a_0510();
+        DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
+    }
+    static void DestroyRange(cSPEditorVerbIconData_s005a_0510* first, cSPEditorVerbIconData_s005a_0510* last) {
+        for (; first < last; ++first)
+            first->~cSPEditorVerbIconData_s005a_0510();
     }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     cSPEditorVerbIconData_s005a_0510& operator[](int i) { return mpBegin[i]; }
@@ -883,6 +891,7 @@ namespace SPUIHelpers {
 struct UIWindowInterface;  // defined in Spui/SPUIHelpers.cpp
 UIWindowInterface* CreateDefaultWindow(UIWindowInterface* parent);        // 0x00806370
 char SetWindowDrawableImage(UIWindowInterface* w, void* img, int index);  // 0x008068d0
+char SetWindowIconImage(UIWindowInterface* window, int image, void* material);  // 0x00806aa0
 namespace SPUIHelpers {
 __forceinline char SetDrawableImage(IWindow* w, Image* img, int index)          // 0x008068d0
 {
@@ -890,7 +899,9 @@ __forceinline char SetDrawableImage(IWindow* w, Image* img, int index)          
 }
 }
 namespace SPUIHelpers {
-char SetImageIcon(IWindow* w, Image* img, int index);                           // 0x00806aa0
+__forceinline char SetImageIcon(IWindow* w, Image* img, int index) {
+    return ::SetWindowIconImage((UIWindowInterface*)w, (int)img, (void*)index);
+}
 }
 extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* r) throw(...);   // 0x00806d10
 namespace SPUIHelpers {
@@ -1530,15 +1541,21 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
 {
     float y = 0.0f;
     const Math::Rectangle& parentArea = pParent->GetRealArea();
+    if ((unsigned)this & 0x100)
+        _ReadWriteBarrier();
+    else
+        _ReadWriteBarrier();
     float parentWidth = parentArea.x2 - parentArea.x1;
 
     cSPEditorVerbIconArray abilities;
-    BlockGetAbilities(&abilities, &mBlockKey, mIconImageGroup);
+    BlockGetAbilities((VerbIconVec*)&abilities, (ResourceKey*)&mBlockKey, mIconImageGroup);
 
     if (mbCheckCategories && mbFilterByCategory) {
-        for (int i = (int)abilities.size() - 1; i >= 0; --i) {
+        int i = (int)abilities.size() - 1;
+        _ReadWriteBarrier();
+        for (; i >= 0; --i) {
             cSPEditorVerbIconData_s005a_0510& a = abilities[i];
-            if (mVerbCategoryMap.find(a.mVerbIconCategory) == mVerbCategoryMap.end()) {
+            if (((IntRbTree*)&mVerbCategoryMap)->find(&a.mVerbIconCategory).mpNode == &mVerbCategoryMap.mAnchor) {
                 switch (a.mVerbIconCategory) {
                 case (int)0xe2654048:
                 case (int)0x93a8cfc8:
@@ -1557,107 +1574,106 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
 
     int count = (int)abilities.size();
     float totalHeight = 0.0f;
-    mAbilityLines.erase(mAbilityLines.mpBegin, mAbilityLines.mpEnd);
-    ((UILayoutVector*)&mAbilityLines)->resize(count);
+    cSPUILayoutVector& lines = mAbilityLines;
+    lines.erase(lines.mpBegin, lines.mpEnd);
+    ((UILayoutVector*)&lines)->resize(count);
 
-    float maxRowWidth = 0.0f;
+    float width = 0.0f;
     float maxIconWidth = 0.0f;
     float maxTextWidth = 0.0f;
     float maxLevelWidth = 0.0f;
 
     for (int i = 0; i < count; ++i) {
-        mAbilityLines[i].Init((*(EA::ResourceMan::Key const*)(&mAbilityLayoutKey)), false, 0x5b598fa);
-        IWindow* rowWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bd5, true));
+        lines[i].Init((*(EA::ResourceMan::Key const*)(&mAbilityLayoutKey)), false, 0x5b598fa);
+        IWindow* rowWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bd5, true));
         Math::Rectangle rowArea = rowWin->GetRealArea();
-        mAbilityLines[i].SetParentWin((EA::UTFWin::IWindow*)pParent, true, 0x5b598fa);
+        float baseRowHeight = rowArea.y2 - rowArea.y1;
         float rowWidth = rowArea.x2 - rowArea.x1;
-        float rowHeight = rowArea.y2 - rowArea.y1;
-        float baseRowHeight = rowHeight;
-
-        cSPEditorVerbIconData_s005a_0510& a = abilities[i];
+        float iconRowHeight = baseRowHeight;
+        float rowHeight = baseRowHeight;
+        lines[i].SetParentWin((EA::UTFWin::IWindow*)pParent, true, 0x5b598fa);
 
         // Icon image: a texture key, a key-instance property or the image ID.
         Image* img = 0;
         bool bTexture = false;
-        if (a.mVerbIconRolloverShowIcon) {
-            if (bUseAltProperties && a.mpPropList->HasProperty(0x6669c51)) {
+        if (abilities[i].mVerbIconRolloverShowIcon) {
+            if (bUseAltProperties && abilities[i].mpPropList->HasProperty(0x6669c51)) {
                 EA::ResourceMan::Key_s005a_0510 key;
                 key.instanceID = 0;
                 key.typeID = 0;
                 key.groupID = 0;
-                SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)a.mpPropList, 0x6669c51, (EA::ResourceMan::Key*)&key);
+                SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)abilities[i].mpPropList, 0x6669c51, (EA::ResourceMan::Key*)&key);
                 img = (Image *)(GetImageFromTexture(key.instanceID, key.groupID, -1, -1));
                 bTexture = true;
-            } else if (a.mpPropList->HasProperty(0x668b0a0)) {
+            } else if (abilities[i].mpPropList->HasProperty(0x668b0a0)) {
                 uint32_t imageID = 0;
-                SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)a.mpPropList, 0x668b0a0, &imageID);
-                if (imageID == 0)
-                    imageID = a.mVerbIconImageID;
-                img = SPUIHelpers::GetImageByID(imageID);
-            } else if (a.mVerbIconImageID != 0) {
-                img = SPUIHelpers::GetImageByID(a.mVerbIconImageID);
+                SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)abilities[i].mpPropList, 0x668b0a0, &imageID);
+                if (imageID != 0)
+                    img = SPUIHelpers::GetImageByID(imageID);
+                else
+                    img = SPUIHelpers::GetImageByID(abilities[i].mVerbIconImageID);
+            } else if (abilities[i].mVerbIconImageID != 0) {
+                img = SPUIHelpers::GetImageByID(abilities[i].mVerbIconImageID);
             }
         }
 
-        intrusive_ptr<IWindow> iconWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bbe, true));
-        if (img == 0 || iconWin.get() == 0) {
-            if (img == 0 && iconWin.get())
-                iconWin->SetFlag(1, false);
-            IWindow* textWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bc4, true));
-            if (textWin)
-                textWin->SetLayoutLocation(0.0f, textWin->GetRealArea().y1);
-        } else {
-            iconWin->SetFlag(1, true);
+        intrusive_ptr<IWindow> iconWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bbe, true));
+        if (img && iconWin) {
             intrusive_ptr<IWindow> iconLayoutWin;
-            if (a.mVerbIconStaticLayout.instanceID != 0) {
+            iconWin.mpObject->SetFlag(1, true);
+            if (abilities[i].mVerbIconStaticLayout.instanceID != 0) {
                 ::cSPUILayout layout;
-                layout.Init((*(EA::ResourceMan::Key const*)(&a.mVerbIconStaticLayout)), true, 0x5b598fa);
+                layout.Init((*(EA::ResourceMan::Key const*)(&abilities[i].mVerbIconStaticLayout)), true, 0x5b598fa);
                 iconLayoutWin = ((IWindow*)layout.FindWindowByID(0x902d3163, true));
             }
-            if (iconLayoutWin.get()) {
-                iconWin->AddWindow(iconLayoutWin.get());
-                Math::Rectangle r = iconWin->GetRealArea();
+            if (iconLayoutWin) {
+                iconWin.mpObject->AddWindow(iconLayoutWin);
+                Math::Rectangle r = iconWin.mpObject->GetRealArea();
                 float w = r.x2 - r.x1;
                 float h = r.y2 - r.y1;
                 r.x1 = 0.0f;
                 r.y1 = 0.0f;
                 r.x2 = w;
                 r.y2 = h;
-                Pollinator_00806d10((UIWindowInterface*)iconLayoutWin.get(), (float*)&r);
+                Pollinator_00806d10((UIWindowInterface*)(IWindow*)iconLayoutWin, (float*)&r);
                 IWindow* iconImageWin = iconLayoutWin->FindWindowByID(0x6283c92, false);
                 if (iconImageWin || (iconImageWin = iconLayoutWin->FindWindowByID(0x4976e19, false)) != 0) {
                     iconImageWin->SetFlag(0x10, true);
                     SPUIHelpers::SetImageIcon(iconImageWin, img, 0);
                 }
             } else {
-                SPUIHelpers::SetDrawableImage(iconWin.get(), img, 0);
+                SPUIHelpers::SetDrawableImage(iconWin, img, 0);
             }
-            const Math::Rectangle& ia = iconWin->GetRealArea();
+            const Math::Rectangle& ia = iconWin.mpObject->GetRealArea();
             float iconWidth = ia.x2 - ia.x1;
             if (iconWidth > maxIconWidth)
                 maxIconWidth = iconWidth;
+        } else {
+            if (iconWin)
+                iconWin.mpObject->SetFlag(1, false);
+            IWindow* textWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bc4, true));
+            if (textWin)
+                textWin->SetLayoutLocation(0.0f, textWin->GetRealArea().y1);
         }
 
         // Texture icons are scaled to the image size and centered vertically.
         float iconOffset = 0.0f;
-        if (iconWin.get() && bTexture && img) {
-            const Math::Rectangle& ia = iconWin->GetRealArea();
-            Math::Rectangle ir;
-            ir.x1 = ia.x1;
-            ir.y1 = ia.y1;
-            ir.x2 = ia.x2;
-            float iconHeight = ia.y2 - ia.y1;
+        if (iconWin && bTexture && img) {
+            Math::Rectangle ir = iconWin.mpObject->GetRealArea();
+            float centerY = (ir.y1 + ir.y2) * 0.5f;
+            float iconHeight = ir.y2 - ir.y1;
             float imgHeight = (float)img->mHeight * kAbilityIconScale;
-            ir.y1 = (ia.y2 + ia.y1) * 0.5f - imgHeight * 0.5f;
-            ir.y2 = ir.y1 + imgHeight;
+            float top = centerY - imgHeight * 0.5f;
+            ir.y1 = top;
+            ir.y2 = top + imgHeight;
             ir.x2 = (float)img->mWidth * kAbilityIconScale + ir.x1;
-            iconWin->SetLayoutArea(ir);
-            const Math::Rectangle& na = iconWin->GetRealArea();
+            iconWin.mpObject->SetLayoutArea(ir);
+            const Math::Rectangle& na = iconWin.mpObject->GetRealArea();
             float iconWidth = na.x2 - na.x1;
             if (iconWidth > maxIconWidth)
                 maxIconWidth = iconWidth;
 
-            IWindow* textWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bc4, true));
+            IWindow* textWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bc4, true));
             if (textWin) {
                 Math::Rectangle ta = textWin->GetRealArea();
                 if (ir.y2 > ta.y2) {
@@ -1668,29 +1684,29 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 rowWidth = iconOffset + rowWidth;
                 textWin->SetLayoutLocation(ir.x2, textWin->GetRealArea().y1);
             }
-            float h = kAbilityRowPad + (((ir.y2 - ir.y1) - iconHeight) * 0.5f + baseRowHeight);
-            if (h > baseRowHeight)
-                rowHeight = h;
+            iconRowHeight += ((ir.y2 - ir.y1) - iconHeight) * 0.5f;
+            if (kAbilityRowPad + iconRowHeight > baseRowHeight)
+                rowHeight = kAbilityRowPad + iconRowHeight;
         }
 
         // Caption text.
-        IWindow* textWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bc4, true));
+        IWindow* textWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bc4, true));
         if (textWin) {
             textWin->GetRealArea();
             const Math::Rectangle& ta0 = textWin->GetRealArea();
             float baseTextWidth = ta0.x2 - ta0.x1;
-            if (bUseAltProperties && a.mpPropList->HasProperty(0x6669c7c)) {
+            if (bUseAltProperties && abilities[i].mpPropList->HasProperty(0x6669c7c)) {
                 cString text;
-                SP::GetPropertyAsText((SP::cPropertyList const*)a.mpPropList, 0x6669c7c, (SP::cString*)&text);
+                SP::GetPropertyAsText((SP::cPropertyList const*)abilities[i].mpPropList, 0x6669c7c, (SP::cString*)&text);
                 textWin->SetCaption(text.c_str());
-            } else if (mbUseLevelTextProperty && a.mpPropList->HasProperty(0x6492b61)) {
+            } else if (mbUseLevelTextProperty && abilities[i].mpPropList->HasProperty(0x6492b61)) {
                 cString text;
-                SP::GetPropertyAsText((SP::cPropertyList const*)a.mpPropList, 0x6492b61, (SP::cString*)&text);
+                SP::GetPropertyAsText((SP::cPropertyList const*)abilities[i].mpPropList, 0x6492b61, (SP::cString*)&text);
                 textWin->SetCaption(text.c_str());
-            } else if (a.mVerbIconUseDescription) {
-                textWin->SetCaption(a.GetDescription().c_str());
+            } else if (abilities[i].mVerbIconUseDescription) {
+                textWin->SetCaption(abilities[i].GetDescription().c_str());
             } else {
-                textWin->SetCaption(a.GetName(false).c_str());
+                textWin->SetCaption(abilities[i].GetName(false).c_str());
             }
             textWin->Cast(0xf15f4bd)->SetAutoSize(false);
             const Math::Rectangle& ta = textWin->GetRealArea();
@@ -1711,30 +1727,35 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 rowHeight = textBottom + kAbilityRowPad;
         }
 
-        IWindow* lockWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x64d2eee, true));
+        IWindow* lockWin = ((IWindow*)lines[i].FindWindowByID(0x64d2eee, true));
         if (lockWin)
-            lockWin->SetFlag(1, !mbHideLockIfSingle || count > 1);
+{
+            if (mbHideLockIfSingle && count <= 1)
+                lockWin->SetFlag(1, false);
+            else
+                lockWin->SetFlag(1, true);
+        }
 
         // Level display.
-        IWindow* levelWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bca, true));
+        IWindow* levelWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bca, true));
         if (levelWin) {
-            if (a.mVerbIconLevel > 0.0f && a.mPaletteItemRolloverShowLevel) {
+            if (abilities[i].mVerbIconLevel > 0.0f && abilities[i].mPaletteItemRolloverShowLevel) {
                 const Math::Rectangle& la = levelWin->GetRealArea();
                 float baseLevelWidth = la.x2 - la.x1;
                 float levelWidth = baseLevelWidth;
-                if (a.mVerbIconRolloverLevelImageID != 0) {
+                if (abilities[i].mVerbIconRolloverLevelImageID != 0) {
                     // One pip per level, laid out left to right.
-                    Image* pipImg = SPUIHelpers::GetImageByID(a.mVerbIconRolloverLevelImageID);
+                    Image* pipImg = SPUIHelpers::GetImageByID(abilities[i].mVerbIconRolloverLevelImageID);
                     const Math::Rectangle& lb = levelWin->GetRealArea();
                     float centerY = (lb.y2 - lb.y1) * 0.5f;
                     float pipHeight = (float)pipImg->mHeight;
                     float pipWidth = (float)pipImg->mWidth;
                     float x = 0.0f;
-                    for (int j = 0; (float)j < a.mVerbIconLevel; ++j) {
+                    for (int j = 0; (float)j < abilities[i].mVerbIconLevel; ++j) {
                         IWindow* pip = 0;
-                        if (a.mVerbIconRolloverLevelLayoutID.instanceID != 0) {
+                        if (abilities[i].mVerbIconRolloverLevelLayoutID.instanceID != 0) {
                             ::cSPUILayout layout;
-                            layout.Init((*(EA::ResourceMan::Key const*)(&a.mVerbIconRolloverLevelLayoutID)), false, 0x5b598fa);
+                            layout.Init((*(EA::ResourceMan::Key const*)(&abilities[i].mVerbIconRolloverLevelLayoutID)), false, 0x5b598fa);
                             IWindow* w = ((IWindow*)layout.FindWindowByID(0x902d3163, true));
                             if (w) {
                                 w->AddRef();
@@ -1748,12 +1769,12 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                                 IDrawable* d = pipImageWin->GetDrawable();
                                 if (d) {
                                     cSPUIStdDrawable* sd = d->Cast(0x53eb526);
-                                    if (sd && sd->GetImage(0) && a.mpPropList->HasProperty(0x631704a))
-                                        ((SPUIStdDrawable*)sd)->SetImageColor(0, ColorRGBAToU32(a.mVerbIconColor));
+                                    if (sd && sd->GetImage(0) && abilities[i].mpPropList->HasProperty(0x631704a))
+                                        ((SPUIStdDrawable*)sd)->SetImageColor(0, ColorRGBAToU32(abilities[i].mVerbIconColor));
                                 }
                                 SPUIHelpers::SetImageIcon(pipImageWin, pipImg, 0);
                             }
-                            const Math::Rectangle& pa = pip->GetRealArea();
+                            Math::Rectangle pa = pip->GetRealArea();
                             pipWidth = pa.x2 - pa.x1;
                             pipHeight = pa.y2 - pa.y1;
                         } else {
@@ -1778,12 +1799,13 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
                 } else {
                     if (mbLevelAsNumber) {
                         string16 s;
-                        s.sprintf(L"%d", (int)a.mVerbIconLevel);
+                        s.sprintf(L"%d", (int)abilities[i].mVerbIconLevel);
                         levelWin->SetCaption(s.c_str());
                     } else {
                         cString text;
-                        g_pLocalizationParams->mNumber = (uint32_t)a.mVerbIconLevel;
-                        SP::GetPropertyAsText((SP::cPropertyList const*)a.mpPropList, 0x62d00e7, (SP::cString*)&text);
+                        g_pLocalizationParams->mNumber = (uint32_t)abilities[i].mVerbIconLevel;
+                        intrusive_ptr<cPropertyList_s005a_0510> props = abilities[i].mpPropList;
+                        SP::GetPropertyAsText((SP::cPropertyList const*)abilities[i].mpPropList, 0x62d00e7, (SP::cString*)&text);
                         levelWin->SetCaption(text.c_str());
                     }
                     Math::Rectangle extent;
@@ -1801,30 +1823,31 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
             }
         }
 
-        if (rowWidth > maxRowWidth)
-            maxRowWidth = rowWidth;
-        totalHeight = rowHeight + totalHeight;
+        if (rowWidth > width)
+            width = rowWidth;
+        totalHeight += rowHeight;
+        rowArea.x2 = width;
+        float bottom = y + rowHeight;
         rowArea.x1 = 0.0f;
         rowArea.y1 = y;
-        rowArea.x2 = maxRowWidth;
-        rowArea.y2 = rowHeight + y;
+        rowArea.y2 = bottom;
         rowWin->SetLayoutArea(rowArea);
-        y = rowHeight + y;
+        y = bottom;
     }
 
     float iconPad = maxIconWidth > 0.0f ? kAbilityIconPad : 0.0f;
     float levelPad = maxLevelWidth > 0.0f ? kAbilityLevelPad : 0.0f;
-    float width = kAbilityMargin * 2.0f + levelPad + iconPad + maxLevelWidth + maxTextWidth + maxIconWidth;
+    width = kAbilityMargin * 2.0f + levelPad + iconPad + maxLevelWidth + maxTextWidth + maxIconWidth;
     const Math::Rectangle& pa = pParent->GetRealArea();
     if (pa.x2 - pa.x1 > width)
         width = pa.x2 - pa.x1;
 
     // Stretch every row to the common width and right-align the level column.
     for (int i = 0; i < count; ++i) {
-        IWindow* rowWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bd5, true));
-        mAbilityLines[i].FindWindowByID(0x4c01bbe, true);
-        IWindow* textWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bc4, true));
-        IWindow* levelWin = ((IWindow*)mAbilityLines[i].FindWindowByID(0x4c01bca, true));
+        IWindow* rowWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bd5, true));
+        lines[i].FindWindowByID(0x4c01bbe, true);
+        IWindow* textWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bc4, true));
+        IWindow* levelWin = ((IWindow*)lines[i].FindWindowByID(0x4c01bca, true));
         Math::Rectangle r = rowWin->GetRealArea();
         r.x2 = r.x1 + width;
         rowWin->SetLayoutArea(r);
@@ -1844,8 +1867,8 @@ void cSPEditorBlockAbilities_s005a_0510::LayoutAbilities(IWindow* pParent, bool 
     }
 
     Math::Rectangle area = pParent->GetRealArea();
-    area.x2 = area.x1 + width;
     area.y2 = area.y1 + totalHeight;
+    area.x2 = area.x1 + width;
     pParent->SetLayoutArea(area);
 }
 }  // namespace SP

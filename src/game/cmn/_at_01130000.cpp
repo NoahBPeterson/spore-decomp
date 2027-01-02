@@ -1595,137 +1595,184 @@ extern "C" int F_0113f1d0(int a, int b, int c, int* obj, int sizeParam) throw(..
     return -9;
 }
 
+struct SndFormat_0113f250 {       // what a packet plays
+    unsigned short mSampleRate;   // +0x00
+    unsigned char mChannels;      // +0x02
+    unsigned char mB3;            // +0x03
+};
+struct SndHeader_0113f250 {       // where its samples are
+    short mPitch;                 // +0x00
+    char mPad02;
+    unsigned char mB3;            // +0x03
+    char mPad04[4];
+    short mPans[6];               // +0x08
+    int mSources[6];              // +0x14
+};
+struct SndVolumes_0113f250 {
+    signed char mVolume;          // +0x00
+    char mPad01[2];
+    unsigned char mB3;            // +0x03
+    signed char mGain;            // +0x04
+    char mPad05;
+    unsigned short mW06;          // +0x06
+    unsigned short mW08;          // +0x08
+    unsigned short mW0a;          // +0x0a
+    unsigned short mW0c;          // +0x0c
+    unsigned short mW0e;          // +0x0e
+};
+struct SndPacket_0113f250 {       // a stream's packet; other code watches these while it plays
+    volatile int mResult;         // +0x00 the voice handle, or an error
+    volatile int m04, m08, m0c;   // +0x04
+    volatile int mPlayed[6];      // +0x10
+    volatile short mW28[6];       // +0x28
+    volatile short mW34[6];       // +0x34
+    short mW40;                   // +0x40
+    volatile unsigned char mLastVoice;      // +0x42 the channel with the highest voice number
+    char mPad43;
+    volatile unsigned short mW44; // +0x44
+    volatile unsigned short mW46; // +0x46
+    volatile int m48, m4c;        // +0x48
+    char mPad50[0xc];
+    SndFormat_0113f250 mFormat;   // +0x5c
+    volatile int mSources[6];     // +0x60
+};
+struct SndVoice_0113f250 {        // one voice of the table g_voices points to (0x84 bytes)
+    int mHandle;                  // +0x00
+    short mVoices[6];             // +0x04 the voices of the group
+    char mPad10[2];
+    short mW12;                   // +0x12
+    int mF14;                     // +0x14
+    int mF18;                     // +0x18
+    short mPan;                   // +0x1c
+    signed char mGain;            // +0x1e
+    bool mbLowFrequency;          // +0x1f the sixth channel
+    unsigned short mSampleRate;   // +0x20
+    unsigned char mB22;           // +0x22
+    unsigned char mNumVoices;     // +0x23
+    unsigned char mB24, mB25;     // +0x24
+    char mPad26[5];
+    unsigned char mB2b;           // +0x2b
+    char mPad2c[4];
+    float mF30;                   // +0x30
+    char mPad34[4];
+    float mVolume;                // +0x38
+    int mF3c, mF40, mF44;         // +0x3c
+    float mTargetVolume;          // +0x48
+    short mW4c;                   // +0x4c
+    char mPad4e[6];
+    short mPans[6];               // +0x54
+    unsigned char mB60, mB61, mB62, mB63;   // +0x60
+    float* mpChannelGains;        // +0x64
+    char mPad68[4];
+    int mF6c, mF70, mF74, mF78;   // +0x6c
+    short mPitch;                 // +0x7c
+    short mW7e;                   // +0x7e
+    unsigned short mW80;          // +0x80
+    short mW82;                   // +0x82
+};
+void FUN_011564e0(int a);                              // 0x011564e0
+extern "C" unsigned char g_016e7bfa[];                // 0x016e7bfa voices the allocator may use
+extern short g_16e7c80[][6];                          // 0x016e7c80 default pan of each channel, one row per channel count
 // @ 0x0113f250
 extern "C" int F_0113f250(int index, int* desc, short* param3, char* param4) throw(...)
 {
-    if (g_16e7c1c == 0) return -10;
-    Sub_11564e0((int)param4);
-    unsigned uVar3 = (unsigned)*(unsigned char*)((char*)desc + 2);
-    unsigned* tbl = (unsigned*)0x16e7fcc;
-    int* pkt = (int*)tbl[index];
-    if (pkt == 0) return -1;
-    pkt[0x17] = *desc;
-    pkt[1] = 0;
-    pkt[0x12] = 0;
-    pkt[0x13] = 0;
-    pkt[3] = 0;
-    pkt[2] = 0;
-    *(unsigned short*)((char*)pkt + 0x46) = 0;
-    *(unsigned short*)(pkt + 0x11) = 0;
-    int local1c = 0;
-    unsigned char* pb = (unsigned char*)pkt;
-    if (pb[0x5e] != 0) {
-        int* pl = (int*)((char*)param3 + 20);
-        unsigned* p9 = (unsigned*)(pkt + 0x18);
-        unsigned* p4 = (unsigned*)(pkt + 10);
-        do {
-            local1c++;
-            *(unsigned*)((char*)p9 - 0x50) = 0;
-            *(unsigned short*)(p4 + 3) = 0;
-            *(unsigned short*)p4 = 0;
-            int v = *pl;
-            pl++;
-            *p9 = (unsigned)v;
-            p4 = (unsigned*)((char*)p4 + 2);
-            p9++;
-        } while (local1c < (int)(unsigned char)pb[0x5e]);
+    int i;
+
+    if (g_16e7c1c == 0)
+        return -10;
+    FUN_011564e0((int)param4);
+    const int channels = ((const SndFormat_0113f250*)desc)->mChannels;
+    SndPacket_0113f250* const packet = (SndPacket_0113f250*)g_16e7fcc[index];
+    if (packet == 0)
+        return -1;
+    packet->mFormat = *(const SndFormat_0113f250*)desc;
+    packet->m04 = 0;
+    packet->m48 = 0;
+    packet->m4c = 0;
+    packet->m0c = 0;
+    packet->m08 = 0;
+    packet->mW46 = 0;
+    packet->mW44 = 0;
+    for (i = 0; i < packet->mFormat.mChannels; i++) {
+        packet->mPlayed[i] = 0;
+        packet->mW34[i] = 0;
+        packet->mW28[i] = 0;
+        packet->mSources[i] = ((const SndHeader_0113f250*)param3)->mSources[i];
     }
-    for (;;) {
-        int local8;
-        int iv = SNDVOICEI_alloc((int)uVar3, 0x65, &local8, 0, (int)A16(0x16e7bf8 + 2));
-        if (iv < 0) { *pkt = -9; return *pkt; }
-        *pkt = local8;
-        int li = -1;
-        if (*(unsigned char*)((char*)desc + 2) != 0) {
-            short best = -1;
-            int* pl = (int*)(iv * 0x84 + 4 + A32(0x16e7c78));
-            int k = 0;
-            do {
-                short v = (short)*pl;
-                if (best < v) { li = k; best = v; }
-                pl = (int*)((char*)pl + 2);
-                k++;
-            } while (k < (int)(unsigned char)*(unsigned char*)((char*)desc + 2));
+    int result;
+    do {
+        int handle;
+        const int voiceIndex = SNDVOICEI_alloc(channels, 0x65, &handle, 0, g_016e7bfa[0]);
+        if (voiceIndex < 0) {
+            packet->mResult = -9;
+            break;
         }
-        pb[0x42] = (unsigned char)li;
-        int base = iv * 0x84 + (int)A32(0x16e7c78);
-        *(int*)(base + 0x18) = -1;
-        *(int*)(base + 0x14) = 0;
-        *(short*)(base + 0x20) = (short)*desc;
-        *(unsigned char*)(base + 0x22) = *(unsigned char*)((char*)desc + 3);
-        *(unsigned char*)(base + 0x23) = *(unsigned char*)((char*)desc + 2);
-        if (*(unsigned char*)((char*)desc + 2) == 1) {
-            *(unsigned short*)(base + 0x1c) = *(unsigned short*)(param4 + 6);
-        } else {
-            F_0113fc50((void*)base);
+        packet->mResult = handle;
+        int highest = -1;
+        int last = -1;
+        for (i = 0; i < ((const SndFormat_0113f250*)desc)->mChannels; i++) {
+            if (((SndVoice_0113f250*)g_voices)[voiceIndex].mVoices[i] > highest) {
+                highest = ((SndVoice_0113f250*)g_voices)[voiceIndex].mVoices[i];
+                last = i;
+            }
         }
-        *(unsigned short*)(base + 0x12) = 0xffff;
-        *(unsigned short*)(base + 0x4c) = 0;
-        *(unsigned short*)(base + 0x7c) = *param3;
-        *(unsigned short*)(base + 0x80) = *(unsigned short*)(param4 + 8);
-        *(unsigned char*)(base + 0x1e) = param4[4];
-        **(float**)(base + 100) = (float)(int)param4[4] * 0.007874016f;
-        *(unsigned char*)(base + 0x24) = 0;
-        *(unsigned char*)(base + 0x25) = 0;
-        *(unsigned*)(base + 0x78) = 0;
-        *(float*)(base + 0x38) = (float)(int)*param4 * 0.007874016f;
-        unsigned nd = (unsigned)*(unsigned char*)((char*)desc + 2);
-        int i10 = 0;
-        if (nd != 0) {
-            do {
-                *(short*)(base + 0x54 + i10 * 2) =
-                    param3[i10 + 4] - *(short*)(0x16e7c74 + (i10 + nd * 6) * 2);
-                int vi = *(short*)(base + 4 + i10 * 2) * 0x84 + (int)A32(0x16e7c78);
-                *(char*)(vi + 99) = param4[3];
-                *(unsigned char*)(vi + 0x2b) = *(unsigned char*)((char*)param3 + 3);
-                *(unsigned*)(vi + 0x38) = *(unsigned*)(base + 0x38);
-                *(unsigned*)(vi + 0x70) = 0;
-                *(unsigned*)(vi + 0x30) = 0;
-                *(unsigned*)(vi + 0x48) = *(unsigned*)(vi + 0x38);
-                *(unsigned char*)(vi + 0x60) = 1;
-                *(unsigned char*)(vi + 0x62) = 0;
-                *(unsigned char*)(vi + 0x61) = 0;
-                *(unsigned*)(vi + 0x40) = 0x7f0000;
-                *(unsigned*)(vi + 0x44) = 0x7fffffff;
-                *(unsigned*)(vi + 0x3c) = 0;
-                *(unsigned*)(vi + 0x6c) = 0;
-                *(unsigned*)(vi + 0x74) = 0;
-                *(unsigned char*)(vi + 0x1f) = (i10 == 5);
-                nd = *(unsigned char*)((char*)desc + 2);
-                i10++;
-            } while (i10 < (int)nd);
+        packet->mLastVoice = (unsigned char)last;
+        SndVoice_0113f250* const voice = &((SndVoice_0113f250*)g_voices)[voiceIndex];
+        voice->mF18 = -1;
+        voice->mF14 = 0;
+        voice->mSampleRate = ((const SndFormat_0113f250*)desc)->mSampleRate;
+        voice->mB22 = ((const SndFormat_0113f250*)desc)->mB3;
+        voice->mNumVoices = ((const SndFormat_0113f250*)desc)->mChannels;
+        if (((const SndFormat_0113f250*)desc)->mChannels == 1)
+            voice->mPan = ((const SndVolumes_0113f250*)param4)->mW06;
+        else
+            F_0113fc50(voice);
+        voice->mW4c = 0;
+        voice->mW12 = -1;
+        voice->mPitch = ((const SndHeader_0113f250*)param3)->mPitch;
+        voice->mW80 = ((const SndVolumes_0113f250*)param4)->mW08;
+        voice->mGain = ((const SndVolumes_0113f250*)param4)->mGain;
+        voice->mpChannelGains[0] = ((const SndVolumes_0113f250*)param4)->mGain * 0.007874016f;
+        voice->mB24 = 0;
+        voice->mB25 = 0;
+        voice->mF78 = 0;
+        voice->mVolume = ((const SndVolumes_0113f250*)param4)->mVolume * 0.007874016f;
+        for (i = 0; i < ((const SndFormat_0113f250*)desc)->mChannels; i++) {
+            voice->mPans[i] = ((const SndHeader_0113f250*)param3)->mPans[i] - g_16e7c80[((const SndFormat_0113f250*)desc)->mChannels - 1][i];
+            SndVoice_0113f250* const channel = &((SndVoice_0113f250*)g_voices)[voice->mVoices[i]];
+            channel->mB63 = ((const SndVolumes_0113f250*)param4)->mB3;
+            channel->mB2b = ((const SndHeader_0113f250*)param3)->mB3;
+            channel->mVolume = voice->mVolume;
+            channel->mF70 = 0;
+            channel->mF30 = 0.0f;
+            channel->mTargetVolume = channel->mVolume;
+            channel->mB60 = 1;
+            channel->mB62 = 0;
+            channel->mB61 = 0;
+            channel->mF40 = 0x7f0000;
+            channel->mF44 = 0x7fffffff;
+            channel->mF3c = 0;
+            channel->mF6c = 0;
+            channel->mF74 = 0;
+            if (i == 5)
+                channel->mbLowFrequency = true;
+            else
+                channel->mbLowFrequency = false;
         }
-        local1c = 0;
-        if (*(unsigned char*)((char*)desc + 2) != 0) {
-            short* ps = (short*)(base + 0x54);
-            do {
-                int ch = (int)*(ps - 0x28);
-                short sv = *ps;
-                ps++;
-                short* dst = (short*)(ch * 0x84 + (int)A32(0x16e7c78) + 0x1c);
-                *dst = (short)(*dst + sv);
-                local1c++;
-            } while (local1c < (int)(unsigned char)*(unsigned char*)((char*)desc + 2));
+        for (i = 0; i < ((const SndFormat_0113f250*)desc)->mChannels; i++) {
+            SndVoice_0113f250* const channel = &((SndVoice_0113f250*)g_voices)[voice->mVoices[i]];
+            channel->mPan += voice->mPans[i];
         }
-        *(unsigned short*)(base + 0x7e) = 0;
-        FUN_011433b0(iv);
-        int r = FUN_01140b70(iv, *(unsigned short*)(param4 + 10), *(unsigned short*)(param4 + 0xc),
-                            *(unsigned short*)(param4 + 0xe), param3);
-        if (r >= 0) {
-            int ecx2 = *pkt;
-            return ecx2;
+        voice->mW7e = 0;
+        FUN_011433b0(voiceIndex);
+        result = FUN_01140b70(voiceIndex, ((const SndVolumes_0113f250*)param4)->mW0a, ((const SndVolumes_0113f250*)param4)->mW0c, ((const SndVolumes_0113f250*)param4)->mW0e, param3);
+        if (result < 0) {
+            for (i = 0; i < channels; i++)
+                SNDVOICEI_free(((SndVoice_0113f250*)g_voices)[voiceIndex].mVoices[i]);
+            packet->mResult = result;
         }
-        if (uVar3 != 0) {
-            int q = iv * 0x84 + 4;
-            unsigned cnt = uVar3;
-            do {
-                SNDVOICEI_free((int)*(short*)(q + (int)A32(0x16e7c78)));
-                q += 2;
-                cnt--;
-            } while (cnt != 0);
-        }
-        *pkt = r;
-    }
+    } while (result < 0);
+    return packet->mResult;
 }
 
 struct Cursor_0113fa70 {

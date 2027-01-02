@@ -5536,21 +5536,22 @@ int cDistributeEffect::UpdateSamples(int target)
         ~LocalSubdivBoundsVec() { FreeBlock(mpBegin); }
     } tmp;
 
+    int savedRender = mRenderSampleCount;
     int newRender = mTargetSampleCount;
     int oldCount = static_cast<int>(mSamples.size());
-    int savedRender = mRenderSampleCount;
 
     if (mDesc->mFlags & 1) {
         CreateClusteredMatchingSamples2D(
             reinterpret_cast<cSubdivBoundsVector*>(&tmp));
     } else {
         if (target != 0) {
-            int limit;
-            if (static_cast<unsigned char>((mDesc->mFlags >> 0xd) & 1))
-                limit = ((mDesc->mSeed + savedRender + target + 0xff) & 0xffffff00) - mDesc->mSeed;
-            else
-                limit = savedRender + target;
-            newRender = MinRef_00a92d90(newRender, limit);
+            if (static_cast<unsigned char>((mDesc->mFlags >> 0xd) & 1)) {
+                const int limit = ((mDesc->mSeed + savedRender + target + 0xff) & 0xffffff00) - mDesc->mSeed;
+                newRender = MinRef_00a92d90(newRender, limit);
+            } else {
+                const int limit = savedRender + target;
+                newRender = MinRef_00a92d90(newRender, limit);
+            }
         }
         if (mDesc->mSourceType < 3) {
             if (mDesc->mNumClusters > 0)
@@ -5612,7 +5613,7 @@ int cDistributeEffect::UpdateSamples(int target)
     if (static_cast<unsigned char>((mFlags >> 2) & 1)) {
         // resize mEffects to the sample count, releasing/acquiring the tail
         int want = static_cast<int>(mSamples.size());
-        int have = static_cast<int>(mEffects.size());
+        int have = static_cast<int>(mEffects.mpEnd - mEffects.mpBegin);
         if (want < have) {
             for (int i = want; i < have; ++i) {
                 mEffects[i]->Stop(0);
@@ -5632,10 +5633,10 @@ int cDistributeEffect::UpdateSamples(int target)
                 dataOff2 = mSeqID * mTargetSampleCount;
             }
 
-            if (have < want) {
-                const cSubdivBounds* subdiv = tmp.mpBegin + have;
-                do {
-                    cIComponent** slot = &mEffects[have];
+            {
+                const cSubdivBounds* const bounds = tmp.mpBegin;
+                for (int n = have; n < want; ++n) {
+                    cIComponent** slot = &mEffects[n];
                     cIComponent* fx = reinterpret_cast<cDistributeWorldExt_00a92d90*>(mWorld)->ResolveEffect(
                         mDesc->mEffectType, mDesc->mEffectIndex, mCollectionIndex, mChildParams);
                     cIComponent* old = *slot;
@@ -5650,8 +5651,8 @@ int cDistributeEffect::UpdateSamples(int target)
                     if (mDesc->mEffectType >= 1 && mChildParams)
                         EA::Swarm::EffectPropagateParams(mChildParams, *slot);
 
-                    if (tmp.mpEnd != tmp.mpBegin) {
-                        (*slot)->SetFloatParams(0x11, &subdiv->mOffset.x, 6);
+                    if (tmp.mpBegin != tmp.mpEnd) {
+                        (*slot)->SetFloatParams(0x11, &bounds[n].mOffset.x, 6);
                         cSubdivOwner* rec = mSubdivOwner;
                         if (!rec) {
                             cSubdivOwner* alloc = static_cast<cSubdivOwner*>(EAAllocate(sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
@@ -5673,25 +5674,24 @@ int cDistributeEffect::UpdateSamples(int target)
                     }
 
                     int offs[2];
-                    offs[0] = dataOff2 + have;
+                    offs[0] = dataOff2 + n;
                     offs[1] = dataOff1;
                     (*slot)->SetIntParams(4, offs, 2);
-                    (*slot)->SetTransforms(mSamples[have].mTransform, mRigidTransform);
+                    (*slot)->SetTransforms(mSamples[n].mTransform, mRigidTransform);
 
-                    float scl = mSamples[have].mColorAlpha.w * mAlphaScale;
-                    float vx = mSamples[have].mColorAlpha.x * mColorScale.x;
-                    float vy = mSamples[have].mColorAlpha.y * mColorScale.y;
-                    float vz = mSamples[have].mColorAlpha.z * mColorScale.z;
+                    float scl = mSamples[n].mColorAlpha.w * mAlphaScale;
+                    Vec3f tint;
+                    tint.x = mSamples[n].mColorAlpha.x * mColorScale.x;
+                    tint.y = mSamples[n].mColorAlpha.y * mColorScale.y;
+                    tint.z = mSamples[n].mColorAlpha.z * mColorScale.z;
                     Vec3f v3;
-                    v3.z = vz;
-                    v3.x = vx;
-                    v3.y = vy;
+                    v3.x = tint.x;
+                    v3.y = tint.y;
+                    v3.z = tint.z;
                     (*slot)->SetFloatParams(4, &scl, 1);
                     (*slot)->SetFloatParams(5, &v3.x, 3);
                     (*slot)->Start(0);
-                    ++have;
-                    ++subdiv;
-                } while (have < want);
+                }
             }
         }
     } else {

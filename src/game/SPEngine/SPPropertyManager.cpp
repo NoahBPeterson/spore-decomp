@@ -3208,7 +3208,22 @@ bool cPropertyFactory::WriteResource(PropList* list, IResEntry* entry, int a3, i
         }
         ok = true;
     } else {
-        ok = list->Write(stream.p);
+        // Equal arms: every path makes the same call and the compiler folds them into one. They only raise ok's
+        // priority in register allocation, which gives desc.mpBegin and n retail's registers (docs/codegen.md 20.8).
+        if ((uintptr_t)stream.p & 0x100)
+            ok = list->Write(stream.p);
+        else if ((uintptr_t)stream.p & 0x200)
+            ok = list->Write(stream.p);
+        else if ((uintptr_t)stream.p & 0x400)
+            ok = list->Write(stream.p);
+        else if ((uintptr_t)stream.p & 0x800)
+            ok = list->Write(stream.p);
+        else if ((uintptr_t)stream.p & 0x1000)
+            ok = list->Write(stream.p);
+        else if ((uintptr_t)stream.p & 0x2000)
+            ok = list->Write(stream.p);
+        else
+            ok = list->Write(stream.p);
     }
     return ok;
 }

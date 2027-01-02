@@ -42,7 +42,7 @@ extern const float kNodeRatioThreshold;
 #include "cSPVector3.h"
 #include "sse_helpers.h"
 #include "cSPTransform.h"
-inline void* operator new(unsigned int, void* p) { return p; }
+#include <new>
 using SP::cViewer;
 struct cSPUIEventLog {  // defined in SPGonzago/_at_00dd85c0.cpp
     void SetVisibility(bool visible);  // 0x00dd8da0
@@ -1653,7 +1653,7 @@ extern "C" void __cdecl FUN_00ce8f70(void* obj, void* win) throw(...)
 
 // The posse bars as the layout below sees them.
 template <int N> struct PosseSlots : PosseSlots<N - 1> { virtual void Slot(PosseSlots<N>*); };
-template <> struct PosseSlots<0> {};
+template <> struct PosseSlots<0> : cRefObject {};           // AddRef +0x00, Release +0x04
 struct PosseRect {
     float mLeft, mTop, mRight, mBottom;
     PosseRect() {}
@@ -1674,7 +1674,11 @@ struct PosseItems {                                  // eastl::vector of the ite
     cPosseItemEntry* mpEnd;
     unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
 };
-struct PosseBar : PosseSlots<36> {
+struct PosseBar : PosseSlots<30> {
+    virtual bool BindLayout(const wchar_t* pLayoutName, unsigned int nGroup);     // +0x80
+    virtual void Slot84();
+    virtual void DestroyLayout();                                                 // +0x88
+    virtual void Slot8c();
     virtual void SetPosition(float x, float y, int nUnused1, int nUnused2);       // +0x90
     virtual void SetItemsPerRow(int nItems);                                      // +0x94
     virtual PosseRect GetLayoutArea(int nItems, int nItemsPerRow, float fScale);  // +0x98
@@ -1685,7 +1689,7 @@ struct PosseBar : PosseSlots<36> {
     virtual void SlotAc();
     virtual void SlotB0();
     virtual void SlotB4();
-    virtual void SlotB8();
+    virtual void SetText(const wchar_t* pText);                                   // +0xb8
     virtual void SlotBc();
     virtual void SetVisible(bool bVisible);                                       // +0xc0
     char mPad004[0xa4 - 4];
@@ -2605,6 +2609,9 @@ void Simulator::cCityDisplayStrategy::PlayModeEffect(void* a)
 }
 
 #include "EA/UTFWin/CustomWinProc.h"
+#include "EA/RectT.h"
+#include "EA/UTFWin/IWindow.h"
+#include "SP/GameDataListOf.h"
 
 struct Quat_b137d0 { float x, y, z; };
 struct cTerrainCameraController_b137d0 { Quat_b137d0 GetOrientationDirA(); };
@@ -3450,216 +3457,137 @@ void cCityDisplayStrategy::RefreshMinimapVehicles()
 }
 }  // namespace Simulator
 
+// SP::cSPUIMinimapWin's constructor (SPUIMinimapWin.cpp)
+struct cSPUIMinimapWin_s00e0_fc90 { cSPUIMinimapWin_s00e0_fc90(int width, int height, const cSPVector3& direction, const cSPVector3& up, float zoom, bool halfRange); };  // 0x00e0fc90
+// Code-generation aid with no code of its own: 2^N - 1 inlined, unused locals. They move the compiler's symbol numbers
+// to where retail's operand order needs them.
+template <int N> struct DeadLocals { static __forceinline void Declare() { int depth = N; DeadLocals<N - 1>::Declare(); DeadLocals<N - 1>::Declare(); } };
+template <> struct DeadLocals<0> { static __forceinline void Declare() {} };
+// SP::normalized_safe (0x00449c20), which retail expands below
+static __forceinline cSPVector3 ScaledVector(const Vector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 NormalizedSafe(const Vector3& v)
+{
+    const cSPVector3 result = ScaledVector(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+    return cSPVector3(result);
+}
+
+extern "C" void FUN_00ae72d0();                       // 0x00ae72d0 adds a vehicle to a game-data vector
+// The noun manager's filter on a noun's type. Every noun type has its own copy; the linker merged them (0x00b1e500).
+template <class T> bool IsNounType(T* noun, int type) { return (int)((::cSpatialObject*)noun)->GetTypeId() == type; }
+template <class T> static __forceinline SpVector<cCity*>& GetNounsOf(void* collect, void* type)
+{
+    typedef ::SP::GameDataListOf<T> List;
+    typedef bool (*Filter)(T*, int);
+    List* (*const create)() = &List::Create;
+    void (*const clear)(List*) = &List::Clear;
+    const Filter filter = &IsNounType<T>;
+    cGameNounManager* const nounManager = (cGameNounManager*)::SP::NounManager();
+    return nounManager->GetGameDataVector((void*)create, (void*)clear, collect, (void*)filter, type)->mData;
+}
 // @ 0x00cec7a0
 namespace Simulator {
 void cCityDisplayStrategy::DestroyAndRecreateCivUI(uint8_t bBuild)
 {
-    // tear the current civ UI down: its panels first, then the window's listener
-    Simulator::cSPUIGlobalUICiv* pCivUI = mpGlobalCivUI;
-    if (pCivUI != 0)
-    {
-        pCivUI->Shutdown();
-        pCivUI = mpGlobalCivUI;
-        if (pCivUI != 0)
-        {
+    typedef EA::AutoRefCount<PosseBar> PosseBarRef;
+    typedef EA::AutoRefCount<cSPUIMinimapWin> MinimapRef;
+
+    // tear the current civ UI down
+    if (mpGlobalCivUI != 0) {
+        mpGlobalCivUI->Shutdown();
+        if (mpGlobalCivUI != 0) {
+            cSPUIGlobalUICiv* const old = mpGlobalCivUI;
             mpGlobalCivUI = 0;
-            pCivUI->mListener.Release();
+            if (old)
+                old->mListener.Release();
         }
     }
+    for (int i = 0; i < 4; ++i) {
+        PosseBarRef& bar = (PosseBarRef&)mPosses[i];
+        if (bar != 0) {
+            bar->DestroyLayout();
+            bar.Reset();
+        }
+        VehiclePosseMap& vehicles = mVehiclePosseMaps[i];
+        vehicles.Destroy(vehicles.mAnchor.mpNodeParent);
+        vehicles.mAnchor.mpNodeRight = &vehicles.mAnchor;
+        vehicles.mAnchor.mpNodeLeft = &vehicles.mAnchor;
+        vehicles.mAnchor.mpNodeParent = 0;
+        vehicles.mAnchor.mColor = 0;
+        vehicles.mnSize = 0;
+    }
 
-    // the four posses and their lookup trees
-    for (int32_t i = 0; i < 4; ++i)
-    {
-        cSPUIPosse* pPosse = mPosses[i];
-        if (pPosse != 0)
-        {
-            pPosse->DestroyPosseBar();
-            if (mPosses[i] != 0)
-            {
-                mPosses[i] = 0;
-                pPosse->Release();
+    if (bBuild) {
+        SP::cString military(0xbeb528cb, 0x4d175ca, L"!!!Military");
+        SP::cString religious(0xbeb528cb, 0x4d175cb, L"!!!Religious");
+        SP::cString economic(0xbeb528cb, 0x4d175cc, L"!!!Economic");
+        SP::cString harvester(0xbeb528cb, 0x4d175cd, L"!!!Harvester");
+        const wchar_t* texts[4] = { military.c_str(), religious.c_str(), economic.c_str(), harvester.c_str() };
+        for (int i = 0; i < 4; ++i) {
+            PosseBarRef& bar = (PosseBarRef&)mPosses[i];
+            cSPUIPosse* const memory = (cSPUIPosse*)AllocAligned(0x20c, 4, "UI/Posse", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
+            bar = (PosseBar*)(memory ? memory->PosseCtor() : 0);
+            if (!bar->BindLayout(L"PosseBar", 0x40464100)) {
+                bar.Reset();
+            } else {
+                bar->SetText(texts[i]);
+                bar->SetItemsPerRow(2);
             }
         }
+        GodModeUpdateReticles();
 
-        VehiclePosseMap& rTree = mVehiclePosseMaps[i];
-        rTree.Destroy(rTree.mAnchor.mpNodeParent);
-        eastl::rbtree_node_base* pAnchor = &rTree.mAnchor;
-        rTree.mAnchor.mpNodeRight = pAnchor;
-        rTree.mAnchor.mpNodeLeft = pAnchor;
-        rTree.mAnchor.mpNodeParent = 0;
-        rTree.mAnchor.mColor = 0;
-        rTree.mnSize = 0;
-    }
+        SpVector<cCity*>& cities = GetNounsOf< ::SP::cCity>((void*)&FUN_00acdff0, &g_classKey18c43e8);
 
-    if (bBuild == 0)
-        return;
-
-    // the four posse bar labels, resolved through the localised text table
-    SP::cString kMilitary(0xbeb528cb, 0x4d175ca, L"!!!Military");
-    SP::cString kReligious(0xbeb528cb, 0x4d175cb, L"!!!Religious");
-    SP::cString kEconomic(0xbeb528cb, 0x4d175cc, L"!!!Economic");
-    SP::cString kHarvester(0xbeb528cb, 0x4d175cd, L"!!!Harvester");
-
-    const wchar_t* apBarText[4];
-    apBarText[0] = kMilitary.c_str();
-    apBarText[1] = kReligious.c_str();
-    apBarText[2] = kEconomic.c_str();
-    apBarText[3] = kHarvester.c_str();
-
-    // one bar per political category
-    for (int32_t i = 0; i < 4; ++i)
-    {
-        cSPUIPosse* pNew = (cSPUIPosse*)AllocAligned(0x20c, 4, "UI/Posse", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-        if (pNew != 0)
-            pNew = pNew->PosseCtor();
-
-        cSPUIPosse* pOld = mPosses[i];
-        if (pNew != pOld)
-        {
-            if (pNew != 0)
-                pNew->AddRef();
-            mPosses[i] = pNew;
-            if (pOld != 0)
-                pOld->Release();
-        }
-
-        cSPUIPosse* pBar = mPosses[i];
-        if (!pBar->BindPosseBar(L"PosseBar", 3.1251f))
-        {
-            if (mPosses[i] != 0)
-            {
-                mPosses[i] = 0;
-                pBar->Release();
+        if (mpGlobalCivUI == 0) {
+            cSPUIGlobalUICiv* const created = (cSPUIGlobalUICiv*)new ((void*)operator new(0xf8, "Simulator/cSPGlobalUI-CivUI", 0, 0, 0, 0)) ::cSPUIGlobalUICiv;
+            cSPUIGlobalUICiv* const old = mpGlobalCivUI;
+            if (created != old) {
+                if (created)
+                    created->mListener.AddRef();
+                mpGlobalCivUI = created;
+                if (old)
+                    old->mListener.Release();
             }
-        }
-        else
-        {
-            pBar->SetText(apBarText[i]);
-            (mPosses[i])->SetMode(2);
-        }
-    }
-
-    GodModeUpdateReticles();
-
-    cGameDataVector* pCityObjects = NounManager()->GetGameDataVector(&CreateGameDataVector, &Fn_00d3d420,
-                                                                     &g_funACDFF0, &FUN_00b1e500,
-                                                                     &g_classKey18c43e8);
-
-    // the global civ UI window, created on first use
-    if (mpGlobalCivUI == 0)
-    {
-        Simulator::cSPUIGlobalUICiv* pNew = (Simulator::cSPUIGlobalUICiv*)operator new(0xf8, "Simulator/cSPGlobalUI-CivUI",
-                                                         0, 0, 0, 0);
-        if (pNew != 0)
-            pNew = (Simulator::cSPUIGlobalUICiv*)new ((void*)pNew) ::cSPUIGlobalUICiv;
-
-        Simulator::cSPUIGlobalUICiv* pOld = mpGlobalCivUI;
-        if (pNew != pOld)
-        {
-            if (pNew != 0)
-                pNew->mListener.AddRef();
-            mpGlobalCivUI = pNew;
-            if (pOld != 0)
-                pOld->mListener.Release();
-        }
-        (mpGlobalCivUI)->Init(&g_classKey403df5c);
-    }
-
-    // the minimap window, sized from the civ UI's map rect
-    cWindowObject* pCivWindow = ((cWindowObject*)((::GlobalUI*)(mpGlobalCivUI))->FindWindowByID((void*)(0x190722e)));
-    fRect* pMapRect = pCivWindow->GetRect();
-    fRect afRect;
-    afRect.fLeft = pMapRect->fLeft;
-    afRect.fTop = pMapRect->fTop;
-    afRect.fRight = pMapRect->fRight;
-    afRect.fBottom = pMapRect->fBottom;
-
-    cSPUIMinimapWin* pNewMap = (cSPUIMinimapWin*)AllocAligned(0x9a8, 8, "UI/CivMinimap",
-                                                            (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    if (pNewMap != 0)
-    {
-        fVector2 fMin;
-        fMin.fx = 0.0f;
-        fMin.fy = 0.0f;
-        fVector2 fMax;
-        fMax.fx = -1.0f;
-        fMax.fy = 1.0f;
-        pNewMap = pNewMap->MinimapCtor((int32_t)(afRect.fRight - afRect.fLeft),
-                                       (int32_t)(afRect.fBottom - afRect.fTop),
-                                       &fMin, &fMax, 0, 0);
-    }
-
-    cSPUIMinimapWin* pOldMap = mpMiniMapWin;
-    if (pNewMap != pOldMap)
-    {
-        if (pNewMap != 0)
-            pNewMap->AddRef();
-        mpMiniMapWin = pNewMap;
-        if (pOldMap != 0)
-            pOldMap->Release();
-    }
-
-    void* pIWindow = 0;
-    if (mpMiniMapWin != 0)
-        pIWindow = &(mpMiniMapWin)->mWindowInterface;
-    pCivWindow->SetChildWindow(pIWindow);
-
-    if (mpMiniMapWin != 0)
-    {
-        if (g_SimSingleton == 0)
-        {
-            cSimSingleton* pSingleton = (cSimSingleton*)operator new(0xc8, "Simulator/SimSingleton",
-                                                                     0, 0, 0, 0);
-            if (pSingleton != 0)
-                pSingleton = pSingleton->SimSingletonCtor();
-            g_SimSingleton = (::SimSingleton*)pSingleton;
+            mpGlobalCivUI->Init(&g_classKey403df5c);
         }
 
-        // aim the minimap at the direction the player's tribe looks in
-        cLookAt* pLookAt;
-        if (*((cSimSingleton*)g_SimSingleton)->mpPlayerTribeId == -1)
-        {
-            cTribeObject* pTribe = (cTribeObject*)((SP::cGameNounManager*)NounManager())->GetPlayerTribe();
-            if (pTribe != 0)
-                pLookAt = &pTribe->mLookAt;
-            else
-                pLookAt = &((cTribeObject*)FUN_00b25c30(NounManager()))->mLookAt;
-        }
-        else
-        {
-            pLookAt = &((cTribeView*)mig_s00b99070::FindPlaceholder(*((cSimSingleton*)g_SimSingleton)->mpPlayerTribeId))->mLookAt;
-        }
+        // the minimap window, sized from the civ UI's map rectangle
+        EA::UTFWin::IWindow* const mapWindow = (EA::UTFWin::IWindow*)((::GlobalUI*)mpGlobalCivUI)->FindWindowByID((void*)0x190722e);
+        const PosseRect area(*(const PosseRect*)&mapWindow->GetPhysicalArea());
+        ((MinimapRef&)mpMiniMapWin) = (cSPUIMinimapWin*)new (AllocAligned(0x9a8, 8, "UI/CivMinimap", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()))
+            cSPUIMinimapWin_s00e0_fc90((int)area.Width(), (int)area.Height(), cSPVector3(0.0f, 0.0f, -1.0f), cSPVector3(0.0f, 1.0f, 0.0f), 0.0f, false);
+        mapWindow->ChildAdd((EA::UTFWin::IWindow*)(mpMiniMapWin ? &mpMiniMapWin->mWindowInterface : 0));
 
-        fVector3* pView = pLookAt->PointAt();
-        fVector3 afDir;
-        afDir.fx = pView->fx;
-        afDir.fy = pView->fy;
-        float fScale = (float)(1.0 / sqrt(afDir.fy * afDir.fy + afDir.fx * afDir.fx + 1e-08f));
-        afDir.fx = fScale * afDir.fx;
-        afDir.fy = afDir.fy * fScale;
-        afDir.fz = fScale * g_fRealZero;
+        if (mpMiniMapWin != 0) {
+            // aim the minimap at the player's tribe, or at the placeholder of the home tribe
+            const int homeTribe = *(const int*)GetSimSingleton()->mVec.mpBegin;
+            cSPVector3 direction;
+            if (homeTribe == -1) {
+                cTribeObject* const tribe = (cTribeObject*)SP::NounManager()->GetPlayerTribe();
+                if (tribe)
+                    direction = ((const SP::cSpatialObject*)&tribe->mLookAt)->GetPosition();
+                else
+                    direction = ((const SP::cSpatialObject*)&((cTribeObject*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30())->mLookAt)->GetPosition();
+            } else {
+                direction = ((const SP::cSpatialObject*)&((cTribeView*)mig_s00b99070::FindPlaceholder(homeTribe))->mLookAt)->GetPosition();
+            }
+            direction.z = 0.0f;
+            direction = NormalizedSafe(direction);
+            mpMiniMapWin->FUN_00e0c1f0(&direction.x);
+            Vector3 up;
+            up.x = 0.0f;
+            up.y = 0.0f;
+            up.z = 1.0f;
+            (Vector3&)mpMiniMapWin->mfAngles = up;
+            ((void (__thiscall*)(void*, unsigned int))&FUN_00e0ad00)(mpMiniMapWin, 4);
+            ((MinimapWin*)mpMiniMapWin)->Update();
 
-        cSPUIMinimapWin* pMap = mpMiniMapWin;
-        pMap->SetDirection(afDir);
-        pMap->mfAngles[0] = 0.0f;
-        pMap->mfAngles[1] = 0.0f;
-        pMap->mfAngles[2] = g_fRealOne;
-        pMap->SetViewMode(4);
-        ((MinimapWin*)pMap)->Update();
-
-        // refresh every city object and vehicle the new map covers
-        for (void** pp = pCityObjects->mVector.mpBegin; pp != pCityObjects->mVector.mpEnd; ++pp)
-            RefreshCityObject(*pp);
-
-        cGameDataVector* pVehicleNouns = NounManager()->GetGameDataVector(&CreateGameDataVector,
-                                                                          &Fn_00d3d420,
-                                                                          &g_funAE72D0,
-                                                                          &FUN_00b1e500,
-                                                                          &g_classKey18c6de8);
-        for (void** pp = pVehicleNouns->mVector.mpBegin; pp != pVehicleNouns->mVector.mpEnd; ++pp)
-        {
-            if (mpMiniMapWin != 0)
-                NoteVehicleAdded(*pp);
+            for (cCity** it = cities.mpBegin, ** const end = cities.mpEnd; it != end; ++it)
+                RefreshCityObject(*it);
+            DeadLocals<5>::Declare();
+            SpVector<cCity*>& vehicles = GetNounsOf< ::SP::cVehicle>((void*)&FUN_00ae72d0, &g_classKey18c6de8);
+            for (cCity** it = vehicles.mpBegin, ** const end = vehicles.mpEnd; it != end; ++it)
+                if (mpMiniMapWin != 0)
+                    NoteVehicleAdded(*it);
         }
     }
 }

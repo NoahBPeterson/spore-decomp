@@ -25,10 +25,10 @@ struct WStr {            // eastl::basic_string<wchar_t, allocator>
     wchar_t* mpCapacity;
     u32 mAllocator;
 
-    WStr(const WStr& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
+    __forceinline WStr(const WStr& other) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(other.mpBegin, other.mpEnd); }
     WStr(const wchar_t* text, int) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text); }
-    WStr(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text, text + Length(text)); }
-    ~WStr()
+    __forceinline WStr(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text, text + Length(text)); }
+    __forceinline ~WStr()
     {
         if ((mpCapacity - mpBegin) > 1 && mpBegin)
             ea_delete(mpBegin);
@@ -47,7 +47,7 @@ struct WStr {            // eastl::basic_string<wchar_t, allocator>
         return dest + (end - begin);
     }
     void AllocateSelf() { mpBegin = gEmptyW; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
-    void AllocateSelf(unsigned count)
+    __forceinline void AllocateSelf(unsigned count)
     {
         if (count > 1) {
             mpBegin = (wchar_t*)AllocateBytes(count * 2);
@@ -57,7 +57,7 @@ struct WStr {            // eastl::basic_string<wchar_t, allocator>
             AllocateSelf();
         }
     }
-    void RangeInitialize(const wchar_t* begin, const wchar_t* end)
+    __forceinline void RangeInitialize(const wchar_t* begin, const wchar_t* end)
     {
         const unsigned count = (unsigned)(end - begin);
         AllocateSelf(count + 1);
@@ -82,10 +82,10 @@ template <class T> struct SpVector {   // eastl::vector<T, sp_vector_allocator>
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
-    u32 mAllocator;
+    u32 mAllocator[2];
 
     SpVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~SpVector()
+    __forceinline ~SpVector()
     {
         Destroy(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
@@ -101,7 +101,7 @@ template <class T> struct SpVector {   // eastl::vector<T, sp_vector_allocator>
     T& operator[](int i) { return mpBegin[i]; }
     const T& operator[](int i) const { return mpBegin[i]; }
     void DoInsertValue(T* position, const T& value);
-    void push_back(const T& value)
+    __forceinline void push_back(const T& value)
     {
         if (mpEnd < mpCapacity)
             ::new ((void*)mpEnd++) T(value);
@@ -301,6 +301,12 @@ void* Fn_b6e270(void* p);                           // 0xb6e270
 void* Fn_b6e290(void* p);                           // 0xb6e290
 void* Fn_b6e2b0(void* p);                           // 0xb6e2b0
 
+static inline Profile* GetSpeciesProfile(u32 key)
+{
+    Profile* const profile = Fn_401090()->GetProfile(key);
+    return profile;
+}
+
 // ---- the comm event -----------------------------------------------------------
 struct CommDlg {
     virtual void AddRef();
@@ -321,11 +327,8 @@ struct CommDlg {
     u32 mTargetID;
     u32 pad44[3];
     SpVector<CommReplyKey> mReplies;
-    u32 pad60;
     SpVector<CommAct> mActions;
-    u32 pad74;
     SpVector<CommAct> mReplyActions;
-    u32 pad88;
     SpVector<unsigned char> mFlags;
 
     u32 GetStar() const { return mStarID; }
@@ -421,6 +424,11 @@ template <class T> static __forceinline T* CastTo(T* object, u32 type) { return 
 
 struct CellPair { int a, b; CellPair() : a(0), b(0) {} };
 
+// Code-generation aid with no code of its own: 2^N - 1 inlined, unused locals. They move the compiler's symbol numbers for
+// the strings and vectors declared after them to where retail's operand order needs them.
+template <int N> struct DeadLocals { static __forceinline void Declare() { int depth = N; DeadLocals<N - 1>::Declare(); DeadLocals<N - 1>::Declare(); } };
+template <> struct DeadLocals<0> { static __forceinline void Declare() {} };
+
 struct HostCls {
     u32 pad[8];
     CommDlgRef mCurrent;
@@ -440,9 +448,8 @@ void HostCls::ShowDialog(CommDlg* event)
     const bool civ = mode == 0x1654c04;
     HideUTFMenu(1);
 
-    CellPair cells;
-    int& cell = cells.a;
-    int& cell2 = cells.b;
+    int cell = 0;
+    int cell2 = 0;
     cString speaker;
     SpVector<cString> texts;
     void* const planet = StarManager()->ba6dc0(event->GetPlanet());
@@ -463,11 +470,11 @@ void HostCls::ShowDialog(CommDlg* event)
     if (action.mType != -1) {
         switch (event->mKind) {
         case 1:
-            Fn_aeb890(&action, event->GetCivilizationOfStar(), event->GetCity(), event->GetTargetCity());
+            Fn_aeb890(&action, event->GetCivilization(), event->GetCity(), event->GetTargetCity());
             break;
         case 0: {
             u32 target = event->mTargetID;
-            Fn_aeb7b0(&action, event->mStarID, event->mPlanetID, target);
+            Fn_aeb7b0(&action, event->GetStar(), event->mPlanetID, target);
             break;
         }
         }
@@ -478,8 +485,10 @@ void HostCls::ShowDialog(CommDlg* event)
         Empire* other = 0;
         if (space)
             other = StarManager()->GetEmpireByID(event->GetStar());
-        if (!previous)
-            GameTimeManager()->IncPauseGate(0x4d02e35);
+        if (!previous) {
+            GameTimeMgr* const timer = GameTimeManager();
+            timer->IncPauseGate(0x4d02e35);
+        }
         ShowMsgScope message(0x3ac86ad);
         message.Set(0, (void*)event->mKind);
         message.Set(1, event->mKind == 0 ? (void*)other : (void*)event->GetCivilization());
@@ -495,7 +504,7 @@ void HostCls::ShowDialog(CommDlg* event)
                 ui->ae8d00(profile->GetAnimal(), ui->ae7ce0(other, 0, event->mPlanetID), other->GetColor(), profile->GetModel(), 0, screen->GetMainCreatureScreen());
                 ui->ae8820(screen->dd1f70(other, 0), other->GetColor(), 0, screen->dd1e30(other, 0));
             }
-            Profile* const own = Fn_401090()->GetProfile(GetPlayerEmpire()->Fn_c30f90());
+            Profile* const own = GetSpeciesProfile(GetPlayerEmpire()->Fn_c30f90());
             if (own && screen->dd22f0()) {
                 ui->ae8d00(own->GetAnimal(), ui->ae7ce0(GetPlayerEmpire(), 0, GetPlayerHomePlanet()->ce6950()), GetPlayerEmpire()->GetColor(), own->GetModel(), 1, GetCommScreen()->dd22f0());
                 ui->ae8820(screen->dd1f70(GetPlayerEmpire(), 0), GetPlayerEmpire()->GetColor(), 1, screen->dd1e30(GetPlayerEmpire(), 0));
@@ -539,19 +548,15 @@ void HostCls::ShowDialog(CommDlg* event)
 
     u32 oldTargetID;
     Empire* oldEmpire;
-    u32 oldSpeech;
-    u32 oldInventory;
     if (space) {
         oldTargetID = gpTokenTr->SwapTarget(event->mTargetID);
         oldEmpire = gpTokenTr->SwapEmpire(empire);
-        oldSpeech = gpTokenTr->SwapSpeech(event->mSpeech);
-        oldInventory = gpTokenTr->SwapInventory(GetUFOSimulator()->GetPlayerInventory());
     } else {
         oldTargetID = 0;
         oldEmpire = 0;
-        oldSpeech = 0;
-        oldInventory = 0;
     }
+    const u32 oldSpeech = space ? gpTokenTr->SwapSpeech(event->mSpeech) : 0;
+    const u32 oldInventory = space ? gpTokenTr->SwapInventory(GetUFOSimulator()->GetPlayerInventory()) : 0;
     GObj* const refs = gGObj;
     void* const oldSourceRef = civ ? refs->cfe780(source) : 0;
     void* const oldTargetRef = civ ? SetTargetReference(refs, event->mpTargetCity) : 0;
@@ -559,6 +564,7 @@ void HostCls::ShowDialog(CommDlg* event)
     void* const oldNoun = Fn_b6e290(noun);
     void* const oldTarget = Fn_b6e2b0(targetNoun);
 
+    DeadLocals<9>::Declare();
     WStr speakerText(speaker.GetText(), 0);
     SpVector<WStr> lines;
     const int textCount = texts.size();

@@ -835,6 +835,8 @@ struct cSPVector3_s005b_a320 {
     cSPVector3_s005b_a320(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
     cSPVector3_s005b_a320(const cSPVector3_s005b_a320& v) : x(v.x), y(v.y), z(v.z) {}
     void Set(float fx, float fy, float fz) { x = fx; y = fy; z = fz; }
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
     cSPVector3_s005b_a320 operator+(const cSPVector3_s005b_a320& v) const { return cSPVector3_s005b_a320(x + v.x, y + v.y, z + v.z); }
     cSPVector3_s005b_a320 operator-(const cSPVector3_s005b_a320& v) const { return cSPVector3_s005b_a320(x - v.x, y - v.y, z - v.z); }
     cSPVector3_s005b_a320 operator*(float f) const { return cSPVector3_s005b_a320(x * f, y * f, z * f); }
@@ -862,12 +864,25 @@ class HK_ALIGN16 hkVector4_s00b6_5b10 { public:
     float& operator()(int i) { return (&x)[i]; }
     const float& operator()(int i) const { return (&x)[i]; }
     void set(float a, float b, float c, float d = 0.0f) { x = a; y = b; z = c; w = d; }
+    void setInterpolate4(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b, const float& t)
+    {
+        const float s = 1.0f - t;
+        x = s * a.x + t * b.x;
+        y = s * a.y + t * b.y;
+        z = s * a.z + t * b.z;
+        w = s * a.w + t * b.w;
+    }
     void setTransformedPos(const class hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& v);  // 0x01081360
     void setTransformedInversePos(const class hkTransform_s0108_13d0& t, const hkVector4_s00b6_5b10& v);  // 0x010813d0
 };
 class hkTransform_s00b6_5b10 { public:
-    hkVector4_s00b6_5b10 m_rotation[3];
+    hkVector4_s00b6_5b10 m_col0, m_col1, m_col2;   // the rotation's columns
     hkVector4_s00b6_5b10 m_translation;
+    hkTransform_s00b6_5b10() {}
+    __forceinline hkTransform_s00b6_5b10(const hkTransform_s00b6_5b10& t)
+        : m_col0(t.m_col0), m_col1(t.m_col1), m_col2(t.m_col2), m_translation(t.m_translation) {}
+    __forceinline hkTransform_s00b6_5b10(const hkVector4_s00b6_5b10* r, const hkVector4_s00b6_5b10& p)
+        : m_col0(r[0]), m_col1(r[1]), m_col2(r[2]), m_translation(p) {}
     static const hkTransform_s00b6_5b10& getIdentity() { return s_identity; }
     static const hkTransform_s00b6_5b10 s_identity;   // 0x015b9b20
 };
@@ -889,6 +904,7 @@ class hkArray { public:
     int m_size;
     int m_capacityAndFlags;
     int getSize() const { return m_size; }
+    void clear() { m_size = 0; }
     int getCapacity() const { return m_capacityAndFlags & CAPACITY_MASK; }
     T& operator[](int i) { return m_data[i]; }
     ~hkArray()
@@ -974,12 +990,17 @@ class hkCdPointCollector_s005b_a320 { public:
     float m_earlyOutDistance;
 };
 class hkAllCdPointCollector_s010c2570 : public hkCdPointCollector_s005b_a320 { public:
-    hkAllCdPointCollector_s010c2570() {}
+    hkAllCdPointCollector_s010c2570() { reset(); }
     virtual ~hkAllCdPointCollector_s010c2570() {}
     virtual void addCdPoint(const void* point);
     hkInplaceArray<hkRootCdPoint_s005b_a320, 8> m_hits;     // +0x10
     hkArray<hkRootCdPoint_s005b_a320>& getHits() { return m_hits; }
     bool hasHit() const { return m_hits.getSize() > 0; }
+    void reset()
+    {
+        m_hits.clear();
+        m_earlyOutDistance = HK_REAL_MAX;
+    }
     void sortPoints();                            // 0x010c2570
 };
 struct hkLinearCastInput_s005b_a320 {
@@ -1047,6 +1068,38 @@ class vector_s005b_a320 : public VectorBase_s005b_a320<T, Allocator> { public:
             DoInsertValue(mpEnd, value);  // 0x00621fc0 (eastl::vector::DoInsertValue)
     }
 };
+// 0x00630b30: every pointer vector's insert is folded onto it. The callers keep the vector in registers because this
+// body is visible. Same behaviour as retail's code, read side by side, but not its exact instructions; its row is in
+// SPPlayModePhotoBrowser.cpp.
+template <typename T, typename Allocator>
+inline __declspec(noinline) void vector_s005b_a320<T, Allocator>::DoInsertValue(T* position, const T& value)
+{
+    if (mpEnd != mpCapacity) {
+        const T* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            *mpEnd = *(mpEnd - 1);
+        memmove(mpEnd - (mpEnd - 1 - position), position, (char*)(mpEnd - 1) - (char*)position);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const size_type nPrevSize = (size_type)(mpEnd - mpBegin);
+        const size_type nNewSize = nPrevSize ? nPrevSize * 2 : 1;
+        T* const pNewData = nNewSize ? (T*)operator new[](nNewSize * sizeof(T), "Editor", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        T* pNewEnd = (T*)memcpy(pNewData, mpBegin, (char*)position - (char*)mpBegin) + (position - mpBegin);
+        if (pNewEnd)
+            *pNewEnd = value;
+        ++pNewEnd;
+        pNewEnd = (T*)memcpy(pNewEnd, position, (char*)mpEnd - (char*)position) + (mpEnd - position);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 }
 namespace EA {
 template <typename T>
@@ -1172,14 +1225,16 @@ inline void cSPBoundingBox_GetCorners(const cSPBoundingBox& box, cSPVector3_s005
 namespace SP {
 __forceinline void GetAabbCorners(const hkAabb_s005b_a320& aabb, cSPVector3_s005b_a320* c)
 {
-    c[0] = cSPVector3_s005b_a320(aabb.m_min(0), aabb.m_min(1), aabb.m_min(2));
-    c[1] = cSPVector3_s005b_a320(aabb.m_max(0), aabb.m_min(1), aabb.m_min(2));
-    c[2] = cSPVector3_s005b_a320(aabb.m_min(0), aabb.m_max(1), aabb.m_min(2));
-    c[3] = cSPVector3_s005b_a320(aabb.m_max(0), aabb.m_max(1), aabb.m_min(2));
-    c[4] = cSPVector3_s005b_a320(aabb.m_min(0), aabb.m_min(1), aabb.m_max(2));
-    c[5] = cSPVector3_s005b_a320(aabb.m_max(0), aabb.m_min(1), aabb.m_max(2));
-    c[6] = cSPVector3_s005b_a320(aabb.m_min(0), aabb.m_max(1), aabb.m_max(2));
-    c[7] = cSPVector3_s005b_a320(aabb.m_max(0), aabb.m_max(1), aabb.m_max(2));
+    const cSPVector3_s005b_a320 mn(aabb.m_min(0), aabb.m_min(1), aabb.m_min(2));
+    const cSPVector3_s005b_a320 mx(aabb.m_max(0), aabb.m_max(1), aabb.m_max(2));
+    c[0] = cSPVector3_s005b_a320(mn.x, mn.y, mn.z);
+    c[1] = cSPVector3_s005b_a320(mx.x, mn.y, mn.z);
+    c[2] = cSPVector3_s005b_a320(mn.x, mx.y, mn.z);
+    c[3] = cSPVector3_s005b_a320(mx.x, mx.y, mn.z);
+    c[4] = cSPVector3_s005b_a320(mn.x, mn.y, mx.z);
+    c[5] = cSPVector3_s005b_a320(mx.x, mn.y, mx.z);
+    c[6] = cSPVector3_s005b_a320(mn.x, mx.y, mx.z);
+    c[7] = cSPVector3_s005b_a320(mx.x, mx.y, mx.z);
 }
 }
 namespace SP {
@@ -1959,6 +2014,9 @@ bool cSPEditorManipulationSpine::DoOnMouseMove(float x, float y, int modifiers)
 namespace SP {
 hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTarget(cSPEditorBlock_s005b_a320* block, int mode, cSPVector3_s005b_a320 rayOrigin, cSPVector3_s005b_a320 rayDirection, cSPVector3_s005b_a320* outPosition)
 {
+    struct Local {
+        static __forceinline hkVector4_s00b6_5b10 ToHavok(const cSPVector3_s005b_a320& v) { return hkVector4_s00b6_5b10(v.x, v.y, v.z, 0.0f); }
+    };
     cSPEditorModel_s005b_a320* pModel = block->mEditorModel;
     hkRigidBody_s00ae_f610* pBody = block->mpRigidBody;
     if (pBody == 0)
@@ -1968,8 +2026,8 @@ hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
     hkAabb_s005b_a320 aabb;
     pBody->getCollidable()->getShape()->getAabb(pBody->getTransform(), 0.0f, aabb);
     cSPVector3_s005b_a320 corners[8];
-    GetAabbCorners(aabb, corners);
     float blockTop = aabb.m_max(2);
+    GetAabbCorners(aabb, corners);
     float blockMinX = FLT_MAX_VALUE;
     float blockMaxX = FLT_MIN_VALUE;
     for (int i = 0; i < 8; ++i) {
@@ -1983,26 +2041,34 @@ hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
     GetStackCandidates(block, mode, &candidates);
     int bestIndex = -1;
     if (!candidates.empty()) {
+        // The k locals emit no code: naming a field here sets the operand order in the plane test below.
+        float k0 = rayOrigin.y;
+        cSPVector3_s005b_a320 horizontal(rayDirection[0], rayDirection[1], 0.0f);
         int count = (int)candidates.size();
-        cSPVector3_s005b_a320 horizontal(rayDirection.x, rayDirection.y, 0.0f);
         eastl::vector_s005b_a320<cSPVector3_s005b_a320> hits;
         hits.resize(count);
         float bestScore = FLT_MAX_VALUE;
+        cSPVector3_s005b_a320* hitPoints = &hits[0];
         for (int i = 0; i < count; ++i) {
             cSPEditorBlock_s005b_a320* candidate = candidates[i];
             cSPVector3_s005b_a320 position(candidate->mPosition);
             if (candidate == mBlock)
                 position = mTargetPosition;
+            float k1 = position.x, k2 = position.y, k3 = rayOrigin.x;
 
             // vertical plane through the candidate, facing the camera
-            cSPPlane plane(-horizontal, position);
+            cSPVector3_s005b_a320 facing(-horizontal);
+            float k4 = facing.x, k5 = facing.y;
+            cSPPlane plane(facing, position);
             float denom = plane.mNormal.Dot(rayDirection);
             if (denom == 0.0f)
                 continue;
+            float k6 = rayDirection.z, k7 = rayDirection.y;
             float t = -((plane.mNormal.Dot(rayOrigin) + plane.mD) / denom);
             if (t >= 0.0f) {
-                hits[i] = rayOrigin + rayDirection * t;
-                cSPVector3_s005b_a320& hit = hits[i];
+                float k8 = rayDirection.x;
+                cSPVector3_s005b_a320& hit = hitPoints[i];
+                hit = rayOrigin + rayDirection * t;
                 float dx = hit.x - block->mPosition.x;
                 float dy = hit.y - block->mPosition.y;
                 float distToBlock = (float)sqrt(dx * dx + dy * dy);
@@ -2013,13 +2079,13 @@ hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
                     hkRigidBody_s00ae_f610* body = candidates[i]->mpRigidBody;
                     hkAabb_s005b_a320 candAabb;
                     body->getCollidable()->getShape()->getAabb(body->getTransform(), 0.0f, candAabb);
-                    GetAabbCorners(candAabb, candCorners);
                     candTop = candAabb.m_max(2);
+                    GetAabbCorners(candAabb, candCorners);
                 } else {
                     cSPBoundingBox box;
                     candidates[i]->GetBBox(&box, 0, 0, 0);
-                    cSPBoundingBox_GetCorners(box, candCorners);
                     candTop = box.mMax.z;
+                    cSPBoundingBox_GetCorners(box, candCorners);
                 }
                 float ex = hit.x - position.x;
                 float ey = hit.y - position.y;
@@ -2048,7 +2114,7 @@ hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
         if (bestIndex != -1) {
             cSPVector3_s005b_a320* bestHit = &hits[bestIndex];
             cSPVector3_s005b_a320 start(*bestHit);
-            start.z = pModel->GetGridSize() * 0.05f + start.z;
+            start[2] = pModel->GetGridSize() * 0.05f + start[2];
             cSPVector3_s005b_a320 down = -kSPUpAxis;
             cSPEditorModel_s005b_a320* model = block->mEditorModel;
             ((SP::cSPEditorModel_s004a_c610*)model)->NumberBlocks();
@@ -2057,56 +2123,58 @@ hkRigidBody_s00ae_f610* cSPEditorManipulationStacking_s005b_a320::FindStackingTa
                 return 0;
             hkVector4_s00b6_5b10 savedPosition(rb->getPosition());
             AssignCollisionGroups((cSPEditorBlock_s004a_6690*)block, (BlockVector_s004a_6690*)mode, 0, 1, 1);
-            model->GetPhysicsWorld()->SetFloorFilter(true);
+            ((s004b8af0::SP::cSPEditorPhysicsWorld_s8af0*)model->GetPhysicsWorld())->SetFloorFilter(1);
 
             hkLinearCastInput_s005b_a320 input;
             cSPVector3_s005b_a320 to = start + down * 20.0f;
-            input.m_to = hkVector4_s00b6_5b10(to.x, to.y, to.z, 0.0f);
-            rb->setPosition((const hkVector4_s00ae_f610&)hkVector4_s00b6_5b10(start.x, start.y, start.z, 0.0f));
+            input.m_to.set(to.x, to.y, to.z, 0.0f);
+            rb->setPosition((const hkVector4_s00ae_f610&)Local::ToHavok(start));
             rb->getCollidable()->getShape()->getMaximumProjection(hkVector4_s00b6_5b10(0.0f, 0.0f, -1.0f, 0.0f));
 
+            hkRigidBody_s00ae_f610* body = block->mpRigidBody;
             hkAllCdPointCollector_s010c2570 collector;
-            model->GetPhysicsWorld()->World()->linearCast(block->mpRigidBody->getCollidable(), input, collector);
+            model->GetPhysicsWorld()->World()->linearCast(body->getCollidable(), input, collector);
 
             bool found = false;
             if (collector.getHits().getSize() > 0) {
                 collector.sortPoints();
-                hkRigidBody_s00ae_f610* foundBody = 0;
-                cSPVector3_s005b_a320 foundPosition;
                 eastl::vector_s005b_a320<hkRigidBody_s00ae_f610*> visited;
                 int numHits = collector.getHits().getSize();
+                hkRigidBody_s00ae_f610* foundBody = 0;
+                cSPVector3_s005b_a320 foundPosition;
                 hkAabb_s005b_a320 rbAabb;
                 rb->getCollidable()->getShape()->getAabb(hkTransform_s00b6_5b10::getIdentity(), 0.0f, rbAabb);
                 hkTransform_s00b6_5b10 rbTransform(rb->getTransform());
                 for (int i = 0; i < numHits; ++i) {
-                    hkRootCdPoint_s005b_a320& pt = collector.getHits()[i];
+                    hkRootCdPoint_s005b_a320 pt(collector.getHits()[i]);
                     hkRigidBody_s00ae_f610* hitBody = (hkRigidBody_s00ae_f610*)pt.m_rootCollidableB->getOwner();
-                    hkContactPoint_s005b_a320 contact(pt.m_contact);
+                    bool alreadyVisited = false;
                     int n = (int)visited.size();
-                    int j;
-                    for (j = 0; j < n; ++j)
-                        if (visited[j] == hitBody)
+                    for (int j = 0; j < n; ++j) {
+                        if (visited[j] == hitBody) {
+                            alreadyVisited = true;
                             break;
-                    if (j < n)
+                        }
+                    }
+                    if (alreadyVisited)
                         continue;
                     visited.push_back(hitBody);
 
-                    hkVector4_s00b6_5b10 contactPos(contact.getPosition());
+                    hkVector4_s00b6_5b10 contactPos(pt.m_contact.getPosition());
                     hkVector4_s00b6_5b10 localPos;
                     localPos.setTransformedInversePos((const hkTransform_s0108_13d0&)rbTransform, contactPos);
 
-                    float fraction = contact.getDistance();
-                    cSPVector3_s005b_a320 castTo(input.m_to(0), input.m_to(1), input.m_to(2));
-                    cSPVector3_s005b_a320 p = castTo * fraction + start * (1.0f - fraction);
+                    hkVector4_s00b6_5b10 p;
+                    p.setInterpolate4(Local::ToHavok(start), input.m_to, pt.m_contact.m_separatingNormal.w);
 
                     hkAabb_s005b_a320 hitAabb;
                     hitBody->getCollidable()->getShape()->getAabb(hkTransform_s00b6_5b10::getIdentity(), 0.0f, hitAabb);
-                    if (fabs((rbAabb.m_min(2) + p.z) - (hitBody->getPosition()(2) + hitAabb.m_max(2)))
+                    if (fabs((p(2) + rbAabb.m_min.z) - (hitBody->getPosition()(2) + hitAabb.m_max(2)))
                         < gStackingHeightTolerance) {
-                        float drop = bestHit->z - p.z;
+                        float drop = bestHit->z - p(2);
                         float stackOffset = pModel->GetGridSize() * 0.05f;
                         if (drop < stackOffset * 3.0f) {
-                            foundPosition = p;
+                            foundPosition = cSPVector3_s005b_a320(p(0), p(1), p(2));
                             foundBody = hitBody;
                             found = true;
                             break;
@@ -2220,14 +2288,23 @@ namespace SP {
 int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_s005b_bb5a0* block, BlockList_s005b_bb5a0* pile,
     cSPVector3_s005b_a320 rayOrigin, cSPVector3_s005b_a320 rayDirection)
 {
+    struct Local {
+        static __forceinline const hkTransform_s00b6_5b10& GetTransform(const hkRigidBody_s00ae_f610* body) {
+            const hkMotion_s005b_a320* motion = body->m_motion;
+            return motion->m_motionState.m_transform;
+        }
+        static __forceinline hkVector4_s00b6_5b10 ToHavok(const cSPVector3_s005b_a320& v) {
+            return hkVector4_s00b6_5b10(v.x, v.y, v.z, 0.0f);
+        }
+    };
     hkRigidBody_s00ae_f610* rb = block->mpRigidBody;
     if (rb == 0)
         return 0;
 
     hkAabb_s005b_a320 rbAabb;
     rb->getCollidable()->getShape()->getAabb(hkTransform_s00b6_5b10::getIdentity(), 0.0f, rbAabb);
-    cSPVector3_s005b_a320 savedPosition(block->mPosition);
     cSPEditorModel_s005b_bb5a0* model = block->mEditorModel;
+    cSPVector3_s005b_a320 savedPosition(block->mPosition);
     cSPMatrix3 savedOrientation(block->mOrientation);
 
     cSPVector3_s005b_a320 pinNormal;
@@ -2239,13 +2316,13 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
 
     float bottom;
     if (block->mParentBlock)
-        bottom = rb->getPosition()(2) + rbAabb.m_min(2);
+        bottom = Local::GetTransform(rb).m_translation(2) + rbAabb.m_min(2);
     else
         bottom = g_015ea5a8;
     float pickedTop = 0.0f;
     if (picked && picked->mpRigidBody) {
         hkAabb_s005b_a320 pickedAabb;
-        picked->mpRigidBody->getCollidable()->getShape()->getAabb(picked->mpRigidBody->getTransform(), 0.0f, pickedAabb);
+        picked->mpRigidBody->getCollidable()->getShape()->getAabb(Local::GetTransform(picked->mpRigidBody), 0.0f, pickedAabb);
         pickedTop = pickedAabb.m_max(2);
     }
     float minHeight = max_alt(bottom, pickedTop);
@@ -2255,16 +2332,17 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
     model->GetPhysicsWorld()->UpdateCollisionFilters();
 
     hkLinearCastInput_s005b_a320 input;
-    rb->setPosition((const hkVector4_s00ae_f610&)hkVector4_s00b6_5b10(rayOrigin.x, rayOrigin.y, rayOrigin.z, 0.0f));
-    cSPVector3_s005b_a320 to = rayOrigin + rayDirection * gStackRayLength;
-    input.m_to.set(to.x, to.y, to.z, 0.0f);
+    rb->setPosition((const hkVector4_s00ae_f610&)Local::ToHavok(rayOrigin));
+    const float length = gStackRayLength;
+    input.m_to.set(rayOrigin[0] + rayDirection[0] * length, rayOrigin[1] + rayDirection[1] * length,
+        rayOrigin[2] + rayDirection[2] * length, 0.0f);
     hkAllCdPointCollector_s010c2570 collector;
     model->GetPhysicsWorld()->World()->linearCast(rb->getCollidable(), input, collector);
 
     cSPVector3_s005b_a320 cameraPosition;
     cSPVector3_s005b_a320 cameraDirection;
     ((cSPApp_s005b_bb5a0&)*SP::App()).GetViewer()->GetCameraLocationInfo((::cSPVector3*)&cameraPosition, (::cSPVector3*)&cameraDirection, 0, 0);
-    bool lowAngle = fabs(kSPUpAxis.x * cameraDirection.x + kSPUpAxis.y * cameraDirection.y + kSPUpAxis.z * cameraDirection.z) < gLowAngleCosine;
+    bool lowAngle = fabs(kSPUpAxis.Dot(cameraDirection)) < gLowAngleCosine;
 
     model->GetPhysicsWorld()->SetDefaultFloorFilter();
 
@@ -2275,47 +2353,53 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
     bool hit = collector.hasHit();
     if (hit) {
         collector.sortPoints();
-        hkTransform_s00b6_5b10 rbTransform(rb->getTransform());
         eastl::vector_s005b_a320<hkRigidBody_s00ae_f610*> visited;
         int numHits = collector.getHits().getSize();
+        hkTransform_s00b6_5b10 rbTransform(&rb->getTransform().m_col0, rb->getPosition());
         for (int i = 0; i < numHits; ++i) {
-            hkRootCdPoint_s005b_a320& pt = collector.getHits()[i];
+            hkRootCdPoint_s005b_a320 pt(collector.getHits()[i]);
             hkRigidBody_s00ae_f610* hitBody = (hkRigidBody_s00ae_f610*)pt.m_rootCollidableB->getOwner();
-            hkContactPoint_s005b_a320 contact(collector.getHits()[i].m_contact);
-            int n = (int)visited.size();
-            int j;
-            for (j = 0; j < n; ++j)
-                if (visited[j] == hitBody)
+            bool alreadyVisited = false;
+            for (int j = 0; j < (int)visited.size(); ++j) {
+                if (visited[j] == hitBody) {
+                    alreadyVisited = true;
                     break;
-            if (j < n)
+                }
+            }
+            if (alreadyVisited)
                 continue;
             visited.push_back(hitBody);
 
-            hkVector4_s00b6_5b10 contactPos(contact.getPosition());
+            hkVector4_s00b6_5b10 contactPos(pt.m_contact.getPosition());
             localPos.setTransformedInversePos((const hkTransform_s0108_13d0&)rbTransform, contactPos);
 
-            float fraction = contact.getDistance();
-            cSPVector3_s005b_a320 castTo(input.m_to(0), input.m_to(1), input.m_to(2));
-            cSPVector3_s005b_a320 p = castTo * fraction + rayOrigin * (1.0f - fraction);
+            hkVector4_s00b6_5b10 p;
+            p.setInterpolate4(Local::ToHavok(rayOrigin), input.m_to, pt.m_contact.m_separatingNormal.w);
+            // The k locals (and u0, u1) emit no code: naming a field here sets the operand order in the plane test below.
+            float k0 = p.x, k1 = p.z, k2 = p.y;
 
             hkAabb_s005b_a320 hitAabb;
             hitBody->getCollidable()->getShape()->getAabb(hkTransform_s00b6_5b10::getIdentity(), 0.0f, hitAabb);
-            float hitTop = hitBody->getPosition()(2) + hitAabb.m_max(2);
-            float blockBottom = rbAabb.m_min(2) + p.z;
+            float hitTop = Local::GetTransform(hitBody).m_translation(2) + hitAabb.m_max(2);
+            float blockBottom = rbAabb.m_min(2) + p(2);
             float rise = hitTop - minHeight;
             if (fabs(blockBottom - hitTop) < gStackingHeightTolerance && rise < gStackingHeightTolerance) {
-                finalPosition.Set(p.x, p.y, p.z);
+                finalPosition.Set(p(0), p(1), p(2));
                 cSPVector3_s005b_a320 position;
-                position = finalPosition;
                 found = true;
+                position = finalPosition;
                 if (lowAngle) {
                     cSPPlane plane(mPlaneNormal, mPlanePoint);
+                    int u0 = 0, u1 = 0;
+                    float k3 = plane.mNormal.z, k4 = plane.mNormal.y, k5 = rayDirection.x;
                     float denom = plane.mNormal.Dot(rayDirection);
                     if (denom != 0.0f) {
                         float t = -((plane.mNormal.Dot(finalPosition) + plane.mD) / denom);
+                        float k6 = rayDirection.z, k7 = rayDirection.y;
                         if (t >= 0.0f) {
-                            position.x = rayDirection.x * t + finalPosition.x;
-                            position.y = rayDirection.y * t + finalPosition.y;
+                            cSPVector3_s005b_a320 onPlane = rayDirection * t + finalPosition;
+                            position.x = onPlane.x;
+                            position.y = onPlane.y;
                         }
                     }
                 }
@@ -2354,7 +2438,7 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
 
     if (block->mParentBlock != parent) {
         if (block->mParentBlock) {
-            block->mParentBlock->SetUIState(mParentPreviousState, true, false, true);
+            ((cSPEditorBlock_s0043_a460*)block->mParentBlock)->SetUIState((eBlockUIState_s0043_a460)mParentPreviousState, true, false, true);
             block->mParentBlock->RemoveChildBlock(block);
         }
         if (parent) {
@@ -2365,7 +2449,8 @@ int cSPEditorManipulationStacking_s005b_bb5a0::MoveBlockStacking(cSPEditorBlock_
     }
     if (parent) {
         hkVector4_s00b6_5b10 worldPos;
-        worldPos.setTransformedPos(block->mpRigidBody->getTransform(), localPos);
+        hkRigidBody_s00ae_f610* blockBody = block->mpRigidBody;
+        worldPos.setTransformedPos(Local::GetTransform(blockBody), localPos);
         cSPVector3_s005b_a320 d = cSPVector3_s005b_a320(worldPos(0), worldPos(1), worldPos(2)) - block->mPosition;
         cSPVector3_s005b_a320 dir = d.Normalized();
         if (dir.Length() > 0.5f)

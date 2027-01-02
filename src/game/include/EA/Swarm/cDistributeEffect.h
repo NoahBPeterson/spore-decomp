@@ -195,8 +195,8 @@ struct cSubdivBoundsVector {
     cSubdivBounds* mpBegin;
     cSubdivBounds* mpEnd;
     cSubdivBounds* mpCapacity;
-    void reserve(unsigned n);                             // 0x00a8bf60
-    void insert(cSubdivBounds* position, const cSubdivBounds& value); // 0x00a8c540
+    __declspec(noalias) void reserve(unsigned n);                             // 0x00a8bf60
+    __declspec(noalias) void insert(cSubdivBounds* position, const cSubdivBounds& value); // 0x00a8c540
 };
 
 struct cSubdivOwner : public EA::COM::IUnknown32 {        // 0x14 bytes
