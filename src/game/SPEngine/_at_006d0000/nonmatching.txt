@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
-006d49d0 4  schedule: after the loop, retail loads weightStream's buffer before boneStream's and cl loads them the other way round; everything else is the same. The same template is byte-exact for the
-006d4fa0 4  schedule: after the loop, retail loads weightStream's buffer before boneStream's and cl loads them the other way round; everything else is the same. The same template is byte-exact for the
 006d35a0  0  other: restored from match/slices/s006d35a0/s006d35a0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

@@ -7,7 +7,7 @@ extern "C" void* kGaitPosKeyVtbl[];  // 0x01447cc0
 extern "C" void* kGaitRotKeyVtbl[];  // 0x01447cc4
 extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 
-#include "assign_vector_range.h"
+#include "construct_vector_copy.h"
 #include "game/types.h"
 #include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
@@ -2196,6 +2196,15 @@ template <> GaitVec<GaitFoot>::GaitVec(unsigned int n, const GaitFoot& value, in
         ++p;
     }
     mpEnd = mpBegin + n;
+}
+
+// @ 0x009df930 ??0?$GaitVec@UAnalysisInfo@Text@EA@@@@QAE@ABU0@@Z
+template <> GaitVec<AnalysisInfo>::GaitVec(const GaitVec<AnalysisInfo>& src)
+{
+    VectorCopy::allocateForCopy(*this, src, "Anim/gait/untagged");
+    typedef VectorCopy::CopyIterator<AnalysisInfo> Iterator;
+    const Iterator end(ConstructInfoTail(Iterator(src.mpBegin), Iterator(src.mpEnd), Iterator(mpBegin), VectorCopy::Tag()));
+    mpEnd = end.current;
 }
 
 // @ 0x009df9b0 ??4?$GaitVec@UAnalysisInfo@Text@EA@@@@QAEAAU0@ABU0@@Z

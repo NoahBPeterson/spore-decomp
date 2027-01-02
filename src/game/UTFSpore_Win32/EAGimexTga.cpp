@@ -17,6 +17,20 @@ int __stdcall TGA_free(void* p)
     return r;
 }
 
+// Reads one little-endian pixel of 1 to 4 bytes.
+static __forceinline uint32_t GetPixel(const uint8_t* p, int elemsize)
+{
+    if (elemsize == 1)
+        return *p;
+    if (elemsize == 2)
+        return *(const uint16_t*)p;
+    if (elemsize == 4)
+        return *(const uint32_t*)p;
+    if (elemsize == 3)
+        return (((p[2] << 8) | p[1]) << 8) | p[0];
+    return 0;
+}
+
 // Counts how many of the next pixels (at most 128) equal the first one.
 // @ 0x0084fa60
 static __declspec(noinline) int TGA_display_check(const uint8_t* first, int count, int elemsize)
@@ -27,22 +41,8 @@ static __declspec(noinline) int TGA_display_check(const uint8_t* first, int coun
     if (count > 0) {
         const uint8_t* cur = first;
         do {
-            uint32_t a, b;
-            if (elemsize == 1) {
-                a = *first;
-                b = *cur;
-            } else if (elemsize == 2) {
-                a = *(const uint16_t*)first;
-                b = *(const uint16_t*)cur;
-            } else if (elemsize == 4) {
-                a = *(const uint32_t*)first;
-                b = *(const uint32_t*)cur;
-            } else if (elemsize == 3) {
-                a = (((first[2] << 8) | first[1]) << 8) | first[0];
-                b = (((cur[2] << 8) | cur[1]) << 8) | cur[0];
-            } else {
-                a = b = 0;
-            }
+            const uint32_t a = GetPixel(first, elemsize);
+            const uint32_t b = GetPixel(cur, elemsize);
             if (a != b)
                 break;
             ++i;

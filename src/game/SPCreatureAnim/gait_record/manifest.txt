@@ -124,3 +124,4 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?Eval@Curve1c1c@@QBE?AUGaitBndKey@@MPBH@Z  009dd1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?WriteGaitKeysBinary@GaitStaticTable@@QAEXPAX@Z  009dd780  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UGaitRotKey@@@@QAEAAU0@ABU0@@Z  009dfec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ??0?$GaitVec@UAnalysisInfo@Text@EA@@@@QAE@ABU0@@Z  009df930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

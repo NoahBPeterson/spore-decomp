@@ -1,2 +1,1 @@
-00b3d6a0  50  FUN_00b3d6a0 mode dispatch; complete behavior, register allocation for p40 differs (original keeps p40 in esi); equiv=WEAK (326 valid, 34.3% coverage - indirect-call paths not exercised)
 00b3d9c0  163  FUN_00b3d9c0 centre/size vector; complete behavior; equiv=PASS 362/362

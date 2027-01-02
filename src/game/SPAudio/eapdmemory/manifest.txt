@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/eapdmemory.cpp  _getbytes  00a49610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdmemory.cpp  ?freebytes@Eapd@Audio@EA@@YAXPAXI@Z  00a49650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdmemory.cpp  ?resizebytes@Eapd@Audio@EA@@YAPAXPAXIIPBD@Z  00a49670  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

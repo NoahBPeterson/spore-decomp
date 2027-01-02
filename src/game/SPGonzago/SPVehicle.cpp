@@ -1757,10 +1757,6 @@ float g_1400a58 = 128.0f;         // 0x01400a58
 unsigned int g_list_a_flags = 0;     // 0x01699adc
 int g_list_a_data[3];            // 0x01699ac8
 extern "C" int g_list_a_alt;                // 0x0169a104
-unsigned int g_list_b_flags = 0;     // 0x01699af8
-extern void* g_list_b_cell;             // 0x01699ae0
-void* g_list_b_zero = 0;             // 0x01699af0
-void* g_list_b_result = 0;           // 0x01699af4
 struct ExtObj {
     void __thiscall ClearCreature();                    // 0x00ca0430
     void __thiscall ResetModel();                       // 0x00ca42c0
@@ -1776,7 +1772,6 @@ struct ExtObj {
 struct EastlString {
 };
 void __cdecl FUN_013c4400(void);
-void __cdecl FUN_013c4420(void);
 extern "C" void* __cdecl GetSystemAT(void) throw(...);                       // EA::Audio::GetSystemAT
 void __cdecl FUN_00d9a290(int a, void* b, void* c, int* d);
 namespace EA { namespace Messaging { class Server; Server* GetServer(); } }   // 0x00883860
@@ -1803,13 +1798,7 @@ struct BlockList;
 struct ObjectAt508 {
     void** mpVtbl;          // +0x00
 };
-struct Object71d0 {
-    char pad00[0x508];
-    ObjectAt508 mObject;    // +0x508
-    char pad50c[0xb68 - 0x50c];
-    void* mpCur;            // +0xb68
-    void* mpEnd;            // +0xb6c
-};
+struct Object71d0;   // the vehicle, as the callers of FUN_00ca71d0 declare it
 struct StringOwner {
     char pad00[0xd14];
     char mString;           // +0xd14
@@ -7246,32 +7235,23 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
     RecordEvent2(g_1474af8[mB20], GetAudioState_00ca6ff0());
 }
 
+// The vehicle's first order, or "no orders" when it has none (cVehicle::GetFrontOrder in the development build).
+inline SP::tVehicleOrders::tVehicleOrders() {}
+inline SP::tVehicleOrders::~tVehicleOrders() {}
+
 // @ 0x00ca71d0
 extern "C" __declspec(noinline) void* __fastcall FUN_00ca71d0(Object71d0* self) throw(...)
 {
-    int one = 1;
-    if ((g_list_b_flags & one) == 0) {
-        g_list_b_flags |= one;
-        g_list_b_cell = 0;
-        atexit(FUN_013c4420);
-    }
+    static SP::tVehicleOrders sNoOrders;   // 0x01699ae0, its init guard 0x01699af8
 
-    void* cur = self->mpCur;
-    if (cur != self->mpEnd)
-        return cur;
+    VehicleFields* const vehicle = (VehicleFields*)self;
+    if (!vehicle->mOrders.empty())
+        return vehicle->mOrders.begin();
 
-    void* old = g_list_b_cell;
-    if (old != 0) {
-        g_list_b_cell = 0;
-        void** vtbl = *(void***)old;
-        ((void (__thiscall*)(void*))vtbl[1])(old);
-    }
-
-    g_list_b_zero = 0;
-    void* result = ((void* (__thiscall*)(void*))
-                    (*(void***)((char*)self + 0x508))[4])((char*)self + 0x508);
-    g_list_b_result = result;
-    return &g_list_b_cell;
+    sNoOrders.mpTarget = 0;
+    sNoOrders.mAction = SP::kVoNoOrders;
+    sNoOrders.mPlayerID = vehicle->mCombatant.GetOwner();
+    return &sNoOrders;
 }
 
 // @ 0x00ca7250
@@ -10465,10 +10445,9 @@ void Agent34::Update()
             void* t = *it;
             if (t != (void*)R()) {
                 RwVector3* a = PosOf(this);
-                char* sp = (char*)t + 0x34;
-                RwVector3* b = PosOf(sp);
+                RwVector3* b = PosOf((char*)t + 0x34);
                 if (DistXYZ(a, b) < range)
-                    AddUnique(&mNear, sp);
+                    AddUnique(&mNear, (char*)t + 0x34);
             }
             ++it;
         } while (it != end);
@@ -10482,8 +10461,8 @@ void Agent34::Update()
     end = sl->mEnd;
     if (it != end) {
         do {
-            RwVector3* a = PosOf(this);
             void* sp = *it;
+            RwVector3* a = PosOf(this);
             RwVector3* b = PosOf(sp);
             if (DistZYX(a, b) < range)
                 AddUnique(&mNear, sp);
@@ -10518,11 +10497,11 @@ void Agent34::Update()
                 void** me = mv->mEnd;
                 if (mp != me) {
                     do {
+                        char* m = (char*)*mp;
                         RwVector3* a2 = PosOf(this);
-                        char* sp = (char*)*mp + 0x34;
-                        RwVector3* b2 = PosOf(sp);
+                        RwVector3* b2 = PosOf(m + 0x34);
                         if (DistZYX(a2, b2) < range)
-                            AddUnique(&mNear, sp);
+                            AddUnique(&mNear, m + 0x34);
                         ++mp;
                     } while (mp != me);
                 }
@@ -10530,11 +10509,11 @@ void Agent34::Update()
                 void** ae = t->mAgentsEnd;
                 if (ap != ae) {
                     do {
+                        char* m = (char*)*ap;
                         RwVector3* a2 = PosOf(this);
-                        char* sp = (char*)*ap + 0x34;
-                        RwVector3* b2 = PosOf(sp);
+                        RwVector3* b2 = PosOf(m + 0x34);
                         if (DistZYX(a2, b2) < range)
-                            AddUnique(&mNear, sp);
+                            AddUnique(&mNear, m + 0x34);
                         ++ap;
                     } while (ap != ae);
                 }
@@ -10556,52 +10535,40 @@ void Agent34::Update()
     }
 
     // 4. rebuild the creature list from the near list
-    {
-        void** first = mCreatures.mBegin;
-        void** last = mCreatures.mEnd;
-        void** newEnd = CopyPtrRange(last, mCreatures.mEnd, first);
-        void** cEnd = mCreatures.mEnd;
-        for (void** p = newEnd; p < cEnd; ++p)
-            if (*p) CrRelease(*p);
-        mCreatures.mEnd -= (last - first);
-    }
+    CrList* const creatures = &mCreatures;
+    EraseCreatures(creatures, creatures->mBegin, creatures->mEnd);
     int myId = mGauge.GetOwnerId();
     void** np = mNear.mBegin;
     void** ne = mNear.mEnd;
-    if (np != ne) {
-        do {
-            void* item = *np;
-            void* c;
-            if (item && (c = SpCast(item, (uint32_t)&g_13f94d4)) != 0) {
-                void* q1 = CastOrNull(np, 0x4f176642);
-                void* q2 = CastOrNull(np, 0x403df5f);
-                void* q3 = CastOrNull(np, 0x116d858);
-                void* q4 = CastOrNull(np, 0xb033b403);
-                if (!q1 && !q2 && !q3 && !q4) {
-                    bool add = false;
-                    SP::eGameMode mode = SP::GetCurrentGameMode();
-                    int (__thiscall *getOwner)(void*) = (int (__thiscall*)(void*))VSLOT(c, 0x10);
-                    if (mode == 0x1654c10) {
-                        add = getOwner(c) != myId;
+    for (; np != ne; ++np) {
+        void* item = *np;
+        void* c;
+        if (item && (c = SpCast(item, (uint32_t)&g_13f94d4)) != 0) {
+            void* q1 = CastOrNull(np, 0x4f176642);
+            void* q2 = CastOrNull(np, 0x403df5f);
+            void* q3 = CastOrNull(np, 0x116d858);
+            void* q4 = CastOrNull(np, 0xb033b403);
+            if (!q1 && !q2 && !q3 && !q4) {
+                if (SP::GetCurrentGameMode() != 0x1654c10) {
+                    int v = ((int (__thiscall*)(void*))VSLOT(c, 0x10))(c);
+                    if (v != myId && v != -1) {
+                        void* rel = ((void*(__thiscall*)(void*))VSLOT(c, 0xc))(c);
+                        int a = ((int(__thiscall*)(void*))VSLOT(R(), 0x4c))(R());
+                        int b = ((int(__thiscall*)(void*))VSLOT(rel, 0x4c))(rel);
+                        RelBook* rels = (RelBook*)SP::RelationshipManager();
+                        if (rels->GetRelLevel(b, a, 1) > 1)
+                            continue;
                     } else {
-                        int v = getOwner(c);
-                        if (v == myId || v == -1) {
-                            void* r = ((void*(__thiscall*)(void*, uint32_t))VSLOT(c, 0x5c))(c, 0xce9f6639);
-                            if (r)
-                                add = ((C_s00c0_bd70*)r)->Flag388();
-                        } else {
-                            void* rel = ((void*(__thiscall*)(void*))VSLOT(c, 0xc))(c);
-                            int a = ((int(__thiscall*)(void*))VSLOT(R(), 0x4c))(R());
-                            int b = ((int(__thiscall*)(void*))VSLOT(rel, 0x4c))(rel);
-                            add = ((RelBook*)SP::RelationshipManager())->GetRelLevel(b, a, 1) <= 1;
-                        }
+                        void* r = ((void*(__thiscall*)(void*, uint32_t))VSLOT(c, 0x5c))(c, 0xce9f6639);
+                        if (!r || !((C_s00c0_bd70*)r)->Flag388())
+                            continue;
                     }
-                    if (add)
-                        PushCreature(&mCreatures, c);
+                } else if (((int (__thiscall*)(void*))VSLOT(c, 0x10))(c) == myId) {
+                    continue;
                 }
+                PushCreature(creatures, c);
             }
-            ++np;
-        } while (np != ne);
+        }
     }
     R()->FinalStep();
 }
@@ -13002,7 +12969,6 @@ void FUN_01357eb0(void)
 // globals this file uses, with the values the game starts with
 float g_013eb1bc = -1.0f;  // 0x013eb1bc
 float g_0157c908 = -1.0f;  // 0x0157c908
-void* g_list_b_cell = 0;  // 0x01699ae0
 float g_1699b08 = 0.0f;  // 0x01699b08
 float g_1699b0c = 0.0f;  // 0x01699b0c
 float g_1699b10 = 0.0f;  // 0x01699b10

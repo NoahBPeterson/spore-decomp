@@ -184,11 +184,7 @@ struct cCity_s00bd_91e0 : cCity_s00bd_81d0 {  // defined in SPGonzago/SPCity.cpp
     bool HasTradePartner(unsigned int);  // 0x00bd9260
     int IsCultureActive();
 };
-struct Vec3_s00bdca30;
-struct cCity_s00bdca30 : cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
-    Vec3_s00bdca30* GetVehicleSpawnPoint(Vec3_s00bdca30*, int);  // 0x00bdca30
-};
-struct cCity_s00fa_0e00 : cCity_s00bdca30 {  // defined in SPTerrain/SmallFunctions.cpp
+struct cCity_s00fa_0e00 : cCity_s00bd_91e0 {  // defined in SPTerrain/SmallFunctions.cpp
     int* GetLocation();  // 0x00fa0e00
 };
 struct cCity_s00ca_75e0;
@@ -2395,7 +2391,7 @@ struct VehicleExt_s00cab550 : cCity_s00fa_0e00 {
     bool CanTargetCity(VehicleExt_s00cab550* c) { return ((CStub*)this)->CanTargetCity((VehicleFields*)c) != 0; }
     void Order(VehicleExt_s00cab550* target, int type, int z); // 0x00cac000
     bool CanTarget(VehicleExt_s00cab550* t) { return ((Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca8340((cCity_s00ca_75e0*)t); }
-    void MoveTo(Vec3 p, int z);                // 0x00cac0e0
+    void MoveTo(cSPVector3 p, int z);                // 0x00cac0e0
     float FUN_00bfdea0() { return ((cCommunity_s00bf_d9f0*)this)->GetPhaseRatio(); }
     int FUN_00bd8210();                        // 0x00bd8210 (ret 0)
     bool CanBuildVehicle(int purpose, int locomotion) { return ((CStub*)this)->FUN_00bdb930(purpose, locomotion) != 0; }
@@ -2441,21 +2437,21 @@ __forceinline void Game::BuyIfAffordable(VehicleExt_s00cab550* city, int index)
         return;
     int type = RadiusTableValue(SP::kVehicleEnvoy, index);
     const Bits3_s00bf9300* key = mHelper.FUN_00bf9700(type);
-    const int inSpace = SP::GetCurrentGameMode() == SP::kSpaceMode;
-    ((cCity_s00bf9820*)city)->FUN_00bddda0(SP::kVehicleEnvoy, index, *key, inSpace);
+    const int mode = SP::GetCurrentGameMode();
+    ((cCity_s00bf9820*)city)->FUN_00bddda0(SP::kVehicleEnvoy, index, *key, mode == SP::kSpaceMode);
     mBudget = mBudget - cost;
 }
+
+// A city that has not been placed yet is at the origin.
+inline bool IsPlaced(const Vec3& position) { return position.x != g_ZeroVec.x || position.y != g_ZeroVec.y || position.z != g_ZeroVec.z; }
 
 // @ 0x00bfb020
 void Game::Tick()
 {
-    VehicleExt_s00cab550* u;
-    VehicleExt_s00cab550** end = mUfoEnd;
-    VehicleExt_s00cab550** it = mUfoBegin;
-    bool foundTarget = false;
     if (mpTargetCity) {
-        for (; it != end; ++it) {
-            u = *it;
+        bool foundTarget = false;
+        for (VehicleExt_s00cab550 **it = mUfoBegin, **end = mUfoEnd; it != end; ++it) {
+            VehicleExt_s00cab550* u = *it;
             if (u && u->mState == 2 && u->GetInter()->type == 0xb) {
                 if (u->GetInter()->target == mpTargetCity) {
                     foundTarget = true;
@@ -2464,12 +2460,14 @@ void Game::Tick()
             }
         }
         if (!foundTarget) {
-            for (it = mUfoBegin, end = mUfoEnd; it != end; ++it) {
-                u = *it;
+            for (VehicleExt_s00cab550 **it = mUfoBegin, **end = mUfoEnd; it != end; ++it) {
+                VehicleExt_s00cab550* u = *it;
                 if (u && u->mState == 2 && u->CanTargetCity(mpTargetCity) && u->GetInter()->type != 0xb) {
+                    VehicleExt_s00cab550* target = mpTargetCity;
                     int n = (int)(mCitiesEnd - mCitiesBegin) * 600 + 0x578;
-                    float nf = (float)n;
-                    if ((mpTargetCity->FUN_00bfdea0() + 1.0f) * 0.5f * nf <= GetMoney()) {
+                    const float nf = (float)n;
+                    const float scale = (target->FUN_00bfdea0() + 1.0f) * 0.5f;
+                    if (scale * nf <= GetMoney()) {
                         u->Order(mpTargetCity, 0xb, 0);
                         break;
                     }
@@ -2477,8 +2475,8 @@ void Game::Tick()
             }
         }
     } else {
-        for (; it != end; ++it) {
-            u = *it;
+        for (VehicleExt_s00cab550 **it = mUfoBegin, **end = mUfoEnd; it != end; ++it) {
+            VehicleExt_s00cab550* u = *it;
             if (u && u->mState == 2 && u->GetInter()->type == 0xb)
                 u->Order(0, 0, 0);
         }
@@ -2489,21 +2487,16 @@ void Game::Tick()
             PlanetMdl_s00bf_b020* pm = (PlanetMdl_s00bf_b020 *)SP::PlanetModel();
             VehicleExt_s00cab550* best = 0;
             int bestScore = 0;
-            VehicleExt_s00cab550** cit = mCitiesBegin;
-            VehicleExt_s00cab550** cend = mCitiesEnd;
-            for (; cit != cend; ++cit) {
+            for (VehicleExt_s00cab550 **cit = mCitiesBegin, **cend = mCitiesEnd; cit != cend; ++cit) {
                 VehicleExt_s00cab550* city = *cit;
                 if (city->GetVehicleSpecialty() == SP::kVehicleEnvoy) {
                     int score = SP::sMathRandom.RandomUint32Uniform(100);
-                    PairVec_s00bf_b020* emp = ((NounMgr_s00bf_b020*)SP::NounManager())->GetEmpires();
-                    Game** e = emp->begin;
-                    Game** eEnd = emp->end;
-                    for (; e != eEnd; ++e) {
+                    NounMgr_s00bf_b020* nouns = (NounMgr_s00bf_b020*)SP::NounManager();
+                    PairVec_s00bf_b020* emp = nouns->GetEmpires();
+                    for (Game **e = emp->begin, **eEnd = emp->end; e != eEnd; ++e) {
                         Game* g = *e;
                         if (g != this) {
-                            VehicleExt_s00cab550** c = g->mCitiesBegin;
-                            VehicleExt_s00cab550** ce = g->mCitiesEnd;
-                            for (; c != ce; ++c) {
+                            for (VehicleExt_s00cab550 **c = g->mCitiesBegin, **ce = g->mCitiesEnd; c != ce; ++c) {
                                 if (*c != city && (*c)->Trades(city))
                                     score += 10;
                             }
@@ -2519,29 +2512,20 @@ void Game::Tick()
                 int same = 0;
                 int contin = 0;
                 int total = 0;
-                PairVec_s00bf_b020* emp = ((NounMgr_s00bf_b020*)SP::NounManager())->GetEmpires();
-                Game** eit = emp->begin;
-                Game** eend = emp->end;
-                for (; eit != eend; ++eit) {
+                NounMgr_s00bf_b020* nouns = (NounMgr_s00bf_b020*)SP::NounManager();
+                PairVec_s00bf_b020* emp = nouns->GetEmpires();
+                for (Game **eit = emp->begin, **eend = emp->end; eit != eend; ++eit) {
                     Game* g = *eit;
                     if (g == this)
                         continue;
-                    VehicleExt_s00cab550** c = g->mCitiesBegin;
-                    VehicleExt_s00cab550** ce = g->mCitiesEnd;
-                    for (; c != ce; ++c) {
+                    for (VehicleExt_s00cab550 **c = g->mCitiesBegin, **ce = g->mCitiesEnd; c != ce; ++c) {
                         VehicleExt_s00cab550* c2 = *c;
                         if (c2->Trades(best) || ((Rel*)&g_ScoreTable)->FUN_00ceee30(c2, this) == 1.0f) {
                             if (c2->FUN_00bd8210() == best->FUN_00bd8210())
                                 ++same;
-                            Vec3* p1 = c2->Location();
-                            if (p1->x != g_ZeroVec.x || p1->y != g_ZeroVec.y || p1->z != g_ZeroVec.z) {
-                                Vec3* p2 = best->Location();
-                                if (p2->x != g_ZeroVec.x || p2->y != g_ZeroVec.y || p2->z != g_ZeroVec.z) {
-                                    int k1 = pm->GetContinent(c2->Location());
-                                    int k2 = pm->GetContinent(best->Location());
-                                    if (k1 == k2)
-                                        ++contin;
-                                }
+                            if (IsPlaced(*(Vec3*)c2->GetLocation()) && IsPlaced(*(Vec3*)best->GetLocation())) {
+                                if (pm->GetContinent((Vec3*)c2->GetLocation()) == pm->GetContinent((Vec3*)best->GetLocation()))
+                                    ++contin;
                             }
                             ++total;
                         }
@@ -2562,28 +2546,22 @@ void Game::Tick()
 
     // Idle UFOs: pick a (own city, rival city) pair to attack.
     {
-        VehicleExt_s00cab550** ue = mUfoEnd;
-        for (VehicleExt_s00cab550** ui = mUfoBegin; ui != ue; ++ui) {
-            u = *ui;
+        for (VehicleExt_s00cab550 **ui = mUfoBegin, **ue = mUfoEnd; ui != ue; ++ui) {
+            VehicleExt_s00cab550* u = *ui;
             if (u && u->mState == 2 && u->GetInter()->type == 0) {
                 VehicleExt_s00cab550* bestA = 0;
                 VehicleExt_s00cab550* bestB = 0;
                 int bestScore = 0;
-                VehicleExt_s00cab550** cit = mCitiesBegin;
-                VehicleExt_s00cab550** cend = mCitiesEnd;
-                for (; cit != cend; ++cit) {
+                for (VehicleExt_s00cab550 **cit = mCitiesBegin, **cend = mCitiesEnd; cit != cend; ++cit) {
                     VehicleExt_s00cab550* city = *cit;
                     if (u->CanTarget(city)) {
-                        PairVec_s00bf_b020* emp = ((NounMgr_s00bf_b020*)SP::NounManager())->GetEmpires();
-                        Game** eit = emp->begin;
-                        Game** eend = emp->end;
-                        for (; eit != eend; ++eit) {
+                        NounMgr_s00bf_b020* nouns = (NounMgr_s00bf_b020*)SP::NounManager();
+                        PairVec_s00bf_b020* emp = nouns->GetEmpires();
+                        for (Game **eit = emp->begin, **eend = emp->end; eit != eend; ++eit) {
                             Game* g = *eit;
                             if (g == this)
                                 continue;
-                            VehicleExt_s00cab550** c = g->mCitiesBegin;
-                            VehicleExt_s00cab550** ce = g->mCitiesEnd;
-                            for (; c != ce; ++c) {
+                            for (VehicleExt_s00cab550 **c = g->mCitiesBegin, **ce = g->mCitiesEnd; c != ce; ++c) {
                                 VehicleExt_s00cab550* c2 = *c;
                                 if (u->CanTarget(c2)) {
                                     if (c2->Trades(city) || ((Rel*)&g_ScoreTable)->FUN_00ceee30(c2, this) == 1.0f) {
@@ -2613,19 +2591,16 @@ void Game::Tick()
 
     // Still-idle UFOs: fly toward the nearest own city when it is far away.
     {
-        VehicleExt_s00cab550** ue = mUfoEnd;
-        for (VehicleExt_s00cab550** ui = mUfoBegin; ui != ue; ++ui) {
-            u = *ui;
+        for (VehicleExt_s00cab550 **ui = mUfoBegin, **ue = mUfoEnd; ui != ue; ++ui) {
+            VehicleExt_s00cab550* u = *ui;
             if (u && u->mState == 2 && u->GetInter()->type == 0) {
-                int n = (int)(mCitiesEnd - mCitiesBegin);
                 VehicleExt_s00cab550* bestC = 0;
                 float bestScore = 0.0f;
+                int n = (int)(mCitiesEnd - mCitiesBegin);
                 for (int i = 0; i < n; ++i) {
                     VehicleExt_s00cab550* c = mCitiesBegin[i];
                     if (u->CanTarget(c)) {
-                        Vec3* pu = u->pos34.GetPos();
-                        Vec3* pc = c->pos120.GetPos();
-                        float d = SP::PlanetModel()->DistanceBetweenPoints(*(const cSPVector3*)pc, *(const cSPVector3*)pu);
+                        float d = SP::PlanetModel()->DistanceBetweenPoints(*(const cSPVector3*)c->pos120.GetPos(), *(const cSPVector3*)u->pos34.GetPos());
                         float score = (2.0f - d / (SP::PlanetModel()->GetMinAltitude() * kRadiusScale)) * 100.0f;
                         if (score > bestScore) {
                             bestC = c;
@@ -2641,9 +2616,8 @@ void Game::Tick()
                     float dz = pu->z - pc->z;
                     float dist = (float)sqrt((dz * dz + dy * dy) + dx * dx);
                     if (120.0f < dist) {
-                        Vec3 pt;
-                        bestC->GetVehicleSpawnPoint((Vec3_s00bdca30*)&pt, u->mId);
-                        u->MoveTo(pt, 0);
+                        const SP::eVehicleLocomotion locomotion = (SP::eVehicleLocomotion)u->mId;
+                        u->MoveTo(((SP::cCity*)bestC)->GetVehicleSpawnPoint(locomotion), 0);
                     }
                 }
             }

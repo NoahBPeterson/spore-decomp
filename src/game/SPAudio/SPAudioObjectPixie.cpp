@@ -1,5 +1,5 @@
 #include <string.h>
-#include "vector_copy.h"
+#include "construct_vector_copy.h"
 // src/game/SPAudio/SPAudioObjectPixie.cpp -- migrated from slice(s) s00a3ec00, s00a3dbd0, s00a3cbb0 by tools/migrate/rewrite.py
 // Object file: SPAudio/SPAudioObjectPixie.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -385,9 +385,14 @@ struct PdSys {
     virtual char Slot78(void* key, void* name, int a, int b);     // +0x78
 };
 
-struct TrackMember {
+VectorCopy::CopyIterator<Atom> ConstructAtomRange(VectorCopy::CopyIterator<Atom> first, VectorCopy::CopyIterator<Atom> last, VectorCopy::CopyIterator<Atom> dest, VectorCopy::Tag);   // 0x00898b80
+
+struct TrackMember {                     // the atoms of a track entry
+    Atom* mpBegin;       // +0x00
+    Atom* mpEnd;         // +0x04
+    Atom* mpCapacity;    // +0x08
+    int   mAllocator[2]; // +0x0c
     TrackMember(const TrackMember& o);   // 0x00a3d5b0
-    int d[5];
 };
 
 struct TrackEntryCopy {
@@ -404,6 +409,15 @@ struct TrackIt {
     TrackIt& operator++() { ++p; return *this; }
     bool operator!=(const TrackIt& o) const { return p != o.p; }
 };
+
+// @ 0x00a3d5b0
+TrackMember::TrackMember(const TrackMember& o)
+{
+    VectorCopy::allocateForCopy(*this, o, "EASTL");
+    typedef VectorCopy::CopyIterator<Atom> Iterator;
+    const Iterator end(ConstructAtomRange(Iterator(o.mpBegin), Iterator(o.mpEnd), Iterator(mpBegin), VectorCopy::Tag()));
+    mpEnd = end.current;
+}
 
 // @ 0x00a3d630
 TrackVecObj::TrackVecObj(int a, const char* b)

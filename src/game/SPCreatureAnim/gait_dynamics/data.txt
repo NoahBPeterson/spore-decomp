@@ -1,3 +1,4 @@
+01551504 sIdleSpeedFraction
 015514bc kEpsSq
 015514c0 kEpsK
 015514c4 kThicknessBias

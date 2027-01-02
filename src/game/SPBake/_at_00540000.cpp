@@ -3140,9 +3140,9 @@ struct il2c_pi_4_int_8919c3cc { char pad[4]; int x; __forceinline int f() { retu
 #pragma pack(pop)
 template<class T> __forceinline T il2c_k(T v) { return v; }
 
-struct D_00546f80 { void FUN_00546f80(); };
+struct FeedEntry { ~FeedEntry(); };            // the 0x118-byte feed entry as its destructor sees it
 // @ 0x00546f80 (lifted body, chosen for byte-exactness)
-void D_00546f80::FUN_00546f80()
+FeedEntry::~FeedEntry()
 {
     int v_l24;
     int dead_0_15[3];

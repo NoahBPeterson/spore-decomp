@@ -23,3 +23,4 @@
 016dc1f8 s0100_b890::k_placecolony
 016dc3b4 s0100_b890::k_CreatureCreate
 016dc3c0 s0100_b890::k_CreatureEdit
+016e0d08 g_pTokenTranslator

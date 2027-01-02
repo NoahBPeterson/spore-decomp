@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/mix/smixlowp.cpp  ?MIX_setlowpass@?A0xdf42245b@@YAXHM@Z  01156960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -5774,6 +5774,7 @@ void* FreePool::AllocSegment(uint32 nBytes)
         DWORD flAllocationType = 0x3000;
         if (mNoCommit != 0)
             flAllocationType = 0x103000;
+        uint32 pad = 0;
         int* p = (int*)VirtualAlloc(0, size, flAllocationType, 4);
         if (p != 0) {
             mMapBytes += size;
@@ -5781,14 +5782,14 @@ void* FreePool::AllocSegment(uint32 nBytes)
             size -= 0x10;
             int* q;
             if (((uint32)p & 7) != 0) {
-                uint32 pad = 8 - ((uint32)p & 7);
+                pad = 8 - ((uint32)p & 7);
                 size -= pad;
                 q = (int*)((char*)p + pad);
                 q[0] = pad;
                 q[1] = size - pad | 2;
             } else {
                 q = p;
-                q[0] = 0;
+                q[0] = pad;
                 q[1] = size | 2;
             }
             FreeChunk* trailer = (FreeChunk*)((char*)q + size);

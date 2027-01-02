@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "assign_vector_range.h"
 #include "SP/cSPUIAssetGrid.h"
 #include "SP/cPollinator.h"
 #include "SP/cSPUIAssetBrowser.h"
@@ -809,11 +810,11 @@ struct MsgServer {
     virtual void Register(void* listener, uint32_t id);
 };
 template <class T> struct VecT {
-    T* mpBegin; T* mpEnd; T* mpCap;
+    T* mpBegin; T* mpEnd; T* mpCapacity;
     void DoInsertValue(T* pos, const T& v);
     void DoInsertValues(T* pos, uint32_t n, const T& v);
     void push_back(const T& v) {
-        if (mpEnd < mpCap) ::new((void*)mpEnd++) T(v);
+        if (mpEnd < mpCapacity) ::new((void*)mpEnd++) T(v);
         else DoInsertValue(mpEnd, v);
     }
     void resize(uint32_t n);
@@ -821,6 +822,8 @@ template <class T> struct VecT {
     void set_capacity_impl(uint32_t n);
     void Init(uint32_t n, void* alloc);
     void swap(VecT& o);
+    VecT& operator=(const VecT& src);
+    T* AllocateAndCopy(uint32_t n, T* first, T* last);
     __forceinline T* Erase(T* pos) {
         T* dest = pos;
         T* first = pos + 1;
@@ -1022,7 +1025,7 @@ static __forceinline void UninitFillTail(QueryKey* dest, unsigned n, const Query
 // @ 0x642ec0
 template <>
 void VecT<QueryKey>::DoInsertValues(QueryKey* position, uint32_t n, const QueryKey& value) {
-    if (n <= (unsigned)(mpCap - mpEnd)) {
+    if (n <= (unsigned)(mpCapacity - mpEnd)) {
         if (n > 0) {
             const QueryKey temp = value;
             const unsigned nExtra = (unsigned)(mpEnd - position);
@@ -1052,7 +1055,7 @@ void VecT<QueryKey>::DoInsertValues(QueryKey* position, uint32_t n, const QueryK
             operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
-        mpCap = pNewData + nNewSize;
+        mpCapacity = pNewData + nNewSize;
     }
 }
 
@@ -1112,6 +1115,18 @@ struct KVHintMap {
 struct HubB {
     bool OnMessage(uint32_t id, const uint32_t* m);
 };
+
+template <> QueryKey* VecT<QueryKey>::AllocateAndCopy(uint32_t n, QueryKey* first, QueryKey* last);   // 0x00642aa0
+extern "C" QueryKey* copy_705250(const QueryKey* first, const QueryKey* last, QueryKey* dest) throw(...);   // 0x00705250
+typedef VectorCopy::CopyIterator<QueryKey> QueryKeyIterator;
+typedef QueryKeyIterator (__cdecl* ConstructQueryKeys)(QueryKeyIterator, QueryKeyIterator, QueryKeyIterator, VectorCopy::Tag);
+typedef QueryKey* (__cdecl* CopyQueryKeys)(QueryKey*, QueryKey*, QueryKey*);
+// @ 0x00642de0 ??4?$VecT@UQueryKey@@@@QAEAAU0@ABU0@@Z
+template <> VecT<QueryKey>& VecT<QueryKey>::operator=(const VecT<QueryKey>& src)
+{
+    return VectorCopy::assign(*this, src, &VecT<QueryKey>::AllocateAndCopy, reinterpret_cast<CopyQueryKeys>(copy_705250),
+                              reinterpret_cast<ConstructQueryKeys>(UninitCopy16), operator delete[]);
+}
 
 // @ 0x006435e0
 void GridHelper::Remove(const Key3* k) {
@@ -1442,7 +1457,7 @@ void VecT<QueryKey>::set_capacity_impl(uint32_t n) {
         QueryKey* newEnd = pNew + (mpEnd - mpBegin);
         QueryKey* newCap = pNew + n;
         mpBegin = pNew;
-        mpCap = newCap;
+        mpCapacity = newCap;
         mpEnd = newEnd;
     }
 }
@@ -1752,7 +1767,7 @@ void cBrowserConfig::Load(VecT<Key3>* v, char b) {    AT(uint8_t, 0xa10) = 0;
 // a local query vector: the two words after the pointers are its allocator
 struct QueryVec : VecE {
     uint32_t mAlloc[2];
-    QueryVec() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    QueryVec() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
     ~QueryVec() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 
