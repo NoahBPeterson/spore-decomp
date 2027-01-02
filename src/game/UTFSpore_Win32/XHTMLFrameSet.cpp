@@ -220,13 +220,35 @@ struct WindowPtrStack : eastl::VectorBase<WindowOps*> {
     void pop_back() { --mpEnd; }
 };
 
-inline cXHTMLFrameSet::FrameMapEntry* cXHTMLFrameSet::FindFrame(uint32_t hash, FrameMapEntry* end)
+// The entries with one id: eastl::vector_map's equal_range and find, inlined in retail.
+struct FrameRange {
+    FrameMapEntry* first;
+    FrameMapEntry* second;
+    FrameRange(FrameMapEntry* a, FrameMapEntry* b) : first(a), second(b) {}
+};
+static __forceinline FrameRange FindFrameRange(FrameMapVector& map, FrameMapEntry* end, uint32_t hash)
 {
     uint32_t key = hash;
-    FrameMapEntry* it = LowerBoundId(mFrameMap.mpBegin, end, &key, mFrameMap.mCompare);
-    if (it == end || hash < it->key || it == it + 1)
-        it = end;
-    return it;
+    FrameMapEntry* const lower = LowerBoundId(map.mpBegin, end, &key, map.mCompare);
+    if (lower == end || hash < lower->key)
+        return FrameRange(lower, lower);
+    FrameMapEntry* upper = lower;
+    return FrameRange(lower, ++upper);
+}
+inline cXHTMLFrameSet::FrameMapEntry* cXHTMLFrameSet::FindFrame(uint32_t hash, FrameMapEntry* end)
+{
+    const FrameRange range = FindFrameRange(mFrameMap, end, hash);
+    return range.first != range.second ? range.first : end;
+}
+
+// The job queue iterator's operator++ (eastl::deque, 16 entries to a block).
+static __forceinline void NextJob(JobDequeIter& it)
+{
+    if (++it.mpCurrent == it.mpEnd) {
+        it.mpBegin = *++it.mpCurrentArrayPtr;
+        it.mpEnd = it.mpBegin + 16;
+        it.mpCurrent = it.mpBegin;
+    }
 }
 
 // @ 0x00996280
@@ -733,17 +755,12 @@ bool cXHTMLFrameSet::HandleLocationChange(EA::UTFWin::IWindow* window, const wch
     ((WinXHTMLRetail*)ctrl)->SetLinkCursor(mLoadingLinkCursor);
     ((WinXHTMLRetail*)ctrl)->ClearDocument();
     {
-        JobDequeIter end = mJobQueue.mItEnd;
         JobDequeIter it = mJobQueue.mItBegin;
+        JobDequeIter end = mJobQueue.mItEnd;
         while (it.mpCurrent != end.mpCurrent) {
             if (it.mpCurrent->mpTarget == win)
                 prov->CancelRequest(it.mpCurrent->mnJobID);
-            it.mpCurrent++;
-            if (it.mpCurrent == it.mpEnd) {
-                it.mpCurrent = it.mpCurrentArrayPtr[1];
-                it.mpCurrentArrayPtr++;
-                it.mpEnd = it.mpCurrent + 16;
-            }
+            NextJob(it);
         }
     }
     JobEntry je(win, reload);
