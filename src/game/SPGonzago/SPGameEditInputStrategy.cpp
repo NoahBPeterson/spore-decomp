@@ -2039,7 +2039,7 @@ public:
     void FUN_00d15600();                                              // 0x00d15600
     static __forceinline cCommandGameplayMarkerForUiEvents* RotateObject(SelectedRef* pSelected);  // 0x00d15330
 
-    void ShowOptionWindows(int templateValue, int ruleValue)
+    __forceinline void ShowOptionWindows(int templateValue, int ruleValue)
     {
         IWindow* w = mGameplayMarkerRoot;
         if (w)
@@ -4907,191 +4907,189 @@ SP::cPropertyListNameSortForCopy::cPropertyListNameSortForCopy(uint32_t groupID)
 // @ 0x00d197a0
 bool cGameEditInputStrategyForUiEvents::HandleUIMessage(IWindow* pWindow, const UIMessage& msg)
 {
-    if (msg.mParam == gIgnoreParam)
-        return false;
+    if (msg.mParam != gIgnoreParam) {
+        IGameInput* pInput = GameInputManager();
 
-    IGameInput* pInput = GameInputManager();
-
-    if (msg.mType == 0x8ef0c8dd) {
-        if (msg.mParam == 0x36c3e74) {
-            int v = mGameplayMarkerScrollbar->GetValue();
-            mGameplayMarkerArea->SetArea(0.0f, (float)-v);
+        if (msg.mType == 0x8ef0c8dd) {
+            if (msg.mParam == 0x36c3e74) {
+                int v = mGameplayMarkerScrollbar->GetValue();
+                const float y = (float)-v;
+                mGameplayMarkerArea->SetArea(0.0f, y);
+            }
+            return true;
         }
-        return true;
-    }
+        if (msg.mType == 0x4f5527e8) {
+            switch ((int)msg.mParam) {
+            case 0xabc0fff8: {
+                MessageBasicRC5* pMsg = new("App", 0, 0, 0, 0) MessageBasicRC5(0);
+                if (pMsg)
+                    pMsg->AddRef();
+                pMsg->mMessageID = 0x3d0891e;
+                pMsg->mValue = mGameplayMarkerScrollbar ? mGameplayMarkerScrollbar->GetValue() : 0;
+                pMsg->mFlag = 1;
+                MessageServerForUiEvents()->Post(pMsg->mMessageID, pMsg, 0, 0);
+                pMsg->Release();
+                break;
+            }
+            case 0xabc0fff9:
+                if (RotateObject(&mpSelectedObject)) {
+                    uint32_t classId = GetGameplayMarkerClassId(GetGameplayMarkerTypeFromUI());
+                    uint32_t x = FUN_00d16820();
+                    cCommandGameplayMarkerForUiEvents* pMarker = RotateObject(&mpSelectedObject);
+                    FUN_00b931c0(pMarker, classId, x);
+                }
+                break;
+            case 0x3e0691c:
+                if (mVisibilityCombo) {
+                    int sel = mVisibilityCombo->GetSelection();
+                    if (sel == 0)
+                        gMarkerVisibilityMode = 0;
+                    else
+                        gMarkerVisibilityMode = IDFromName16((const wchar_t*)mVisibilityCombo->GetText(sel));
+                }
+                break;
+            }
+        }
 
-    if (msg.mType == 0x4f5527e8) {
         switch ((int)msg.mParam) {
-        case 0xabc0fff8: {
-            MessageBasicRC5* pMsg = new("App", 0, 0, 0, 0) MessageBasicRC5(0);
-            if (pMsg)
-                pMsg->AddRef();
-            pMsg->mMessageID = 0x3d0891e;
-            pMsg->mValue = mGameplayMarkerScrollbar ? mGameplayMarkerScrollbar->GetValue() : 0;
-            pMsg->mFlag = 1;
-            MessageServerForUiEvents()->Post(pMsg->mMessageID, pMsg, 0, 0);
-            pMsg->Release();
-            break;
-        }
-        case 0xabc0fff9:
-            if (RotateObject(&mpSelectedObject)) {
-                uint32_t classId = GetGameplayMarkerClassId(GetGameplayMarkerTypeFromUI());
-                uint32_t x = FUN_00d16820();
-                cCommandGameplayMarkerForUiEvents* pMarker = RotateObject(&mpSelectedObject);
-                FUN_00b931c0(pMarker, classId, x);
+        case 0x135688e:
+            SetButtonHighlight(SourceRef(msg.mpSource));
+            pInput->SetCursorMode(0x137d8fe, true);
+            ShowOptionWindows(0, 0);
+            return true;
+        case 0x92b3c8eb:
+            SetButtonHighlight(SourceRef(msg.mpSource));
+            pInput->SetCursorMode(0x12ba6ae8, true);
+            return true;
+        case 0x13e7786:
+            mLoadDialogWindow->SetFlag(1, 1);
+            PopulateLoadDialogGridWithLevels();
+            return true;
+        case 0x13e7736: {
+            string16ForUiEvents name;
+            if (GetSaveFileName(&name, 0)) {
+                GetEditMode();
+                SaveScenario(name.mpBegin);
             }
-            break;
-        case 0x3e0691c:
-            if (mVisibilityCombo) {
-                int sel = mVisibilityCombo->GetSelection();
-                if (sel == 0)
-                    gMarkerVisibilityMode = 0;
-                else
-                    gMarkerVisibilityMode = IDFromName16((const wchar_t*)mVisibilityCombo->GetText(sel));
+            return true;
+        }
+        case 0x13e778c: {
+            ((cGameNounManager_s00b2_5c30*)NounManagerForUiEvents())->FUN_00b25fe0();
+            if (mpSelectedObjectManipulator) {
+                ::SP::NounManager()->RemoveNoun((::SP::cGameData*)mpSelectedObjectManipulator);
+                mpSelectedObjectManipulator = 0;
             }
-            break;
+            PrepareDialog();
+            gEditorFlag20 = 1;
+            mGameplayMarkerRoot->SetFlag(1, 0);
+            return true;
         }
-    }
-
-    switch ((int)msg.mParam) {
-    case 0x135688e:
-        SetButtonHighlight(SourceRef(msg.mpSource));
-        pInput->SetCursorMode(0x137d8fe, true);
-        ShowOptionWindows(0, 0);
-        return true;
-    case 0x92b3c8eb:
-        SetButtonHighlight(SourceRef(msg.mpSource));
-        pInput->SetCursorMode(0x12ba6ae8, true);
-        return true;
-    case 0x136abf8:
-        SetButtonHighlight(SourceRef(msg.mpSource));
-        pInput->SetCursorMode(0x137c407, true);
-        ShowOptionWindows(0, 0);
-        return true;
-    case 0x13e7786:
-        mLoadDialogWindow->SetFlag(1, 1);
-        PopulateLoadDialogGridWithLevels();
-        return true;
-    case 0x13e7736: {
-        string16ForUiEvents name;
-        if (GetSaveFileName(&name, 0)) {
-            GetEditMode();
-            SaveScenario(name.mpBegin);
-        }
-        return true;
-    }
-    case 0x13e778c: {
-        ((cGameNounManager_s00b2_5c30*)NounManagerForUiEvents())->FUN_00b25fe0();
-        if (mpSelectedObjectManipulator) {
-            NounManagerForUiEvents()->RemoveNoun(mpSelectedObjectManipulator);
-            mpSelectedObjectManipulator = 0;
-        }
-        PrepareDialog();
-        gEditorFlag20 = 1;
-        mGameplayMarkerRoot->SetFlag(1, 0);
-        return true;
-    }
-    case 0x14143be: {
-        mLoadDialogWindow->SetFlag(1, 0);
-        void* pItem;
-        int index;
-        wchar_t* pPath;
-        int key = 0;
-        if (mGridFileList->GetSelected(&pItem, &index)) {
-            mGridFileList->GetItemText(0, index, &pPath);
-            key = mGridFileList->GetItemKey(0, index);
-        }
-        if (gEditorFlag21) {
-            if (key == 0)
+        case 0x136abf8:
+            SetButtonHighlight(SourceRef(msg.mpSource));
+            pInput->SetCursorMode(0x137c407, true);
+            ShowOptionWindows(0, 0);
+            return true;
+        case 0x14143be: {
+            mLoadDialogWindow->SetFlag(1, 0);
+            void* pItem;
+            int index;
+            wchar_t* pPath;
+            int key = 0;
+            if (mGridFileList->GetSelected(&pItem, &index)) {
+                mGridFileList->GetItemText(0, index, &pPath);
+                key = mGridFileList->GetItemKey(0, index);
+            }
+            if (!gEditorFlag21) {
+                wchar_t name[256];
+                EA::IO::SplitPath(pPath, 0, 0, name, 0, 4);
+                ((::cGameNounManager*)::SP::NounManager())->RemoveNounsOfType(0x36be27e);
+                FUN_00d1c610(IDFromName16(name), 1);
+                mLevelNameTextEdit->SetText(name, 0);
                 return true;
-            ((SP::cGameEditInputStrategyForRotate*)this)->FUN_00d15a10((void*)key);
-            return true;
-        }
-        wchar_t name[256];
-        EA::IO::SplitPath(pPath, 0, 0, name, 0, 4);
-        NounManagerForUiEvents()->RemoveNounsOfType(0x36be27e);
-        FUN_00d1c610(IDFromName16(name), 1);
-        mLevelNameTextEdit->SetText(name, 0);
-        return true;
-    }
-    case 0x14143b4:
-        mLoadDialogWindow->SetFlag(1, 0);
-        mGameplayMarkerRoot->SetFlag(1, 0);
-        return true;
-    case 0x147c3f6:
-        mLoadPlanetDialogWindow->SetFlag(1, 1);
-        PopulateLoadPlanetDialogGrid();
-        return true;
-    case 0x147ccec:
-        mLoadPlanetDialogWindow->SetFlag(1, 0);
-        return true;
-    case 0x147ccf2: {
-        mLoadPlanetDialogWindow->SetFlag(1, 0);
-        ((cGameNounManager_s00b2_5c30*)NounManagerForUiEvents())->FUN_00b25fe0();
-        void* pItem;
-        int index;
-        if (!mPlanetGridFileList->GetSelected(&pItem, &index))
-            return true;
-        PlanetKey key = mPlanetKeysBegin[index];
-        SetPlanet(&key);
-        ((cPlanetModel*)PlanetModelForUiEvents())->Shutdown();
-        ((cPlanetModel_s00b8_d190*)PlanetModelForUiEvents())->FUN_00b8d8a0((uint32_t)&key, 0, 1);
-        PlanetModelForUiEvents()->mpTerrain->SetSomething((uint32_t)(uintptr_t)Renderer_0067dd50());
-        GetEditMode()->MarkDirty();
-        return true;
-    }
-    case 0x2afbb64:
-        SetButtonHighlight(SourceRef(msg.mpSource));
-        pInput->SetCursorMode(0x2afab18, true);
-        ShowOptionWindows(0, 0);
-        return true;
-    case 0x29fe4ed:
-        PrepareDialog();
-        EnterGameMode(GetCurrentGameModeAlt());
-        return true;
-    case 0x36c46d4:
-        CommitChangesToGameplayMarker(RotateObject(&mpSelectedObject), true);
-        return false;
-    case 0x36c4718: {
-        ((SP::cGameEditInputStrategyForRotate*)this)->FUN_00d15600();
-        cCommandGameplayMarkerForUiEvents* p = RotateObject(&mpSelectedObject);
-        if (!p)
-            return false;
-        FUN_00b931c0(p, 0xffffffff, 0xffffffff);
-        return false;
-    }
-    case 0x3a869e8:
-        SetButtonHighlight(SourceRef(msg.mpSource));
-        pInput->SetCursorMode(0x3a86a56, true);
-        ShowOptionWindows(1, 0);
-        return true;
-    case 0x12b933e5:
-        SetButtonHighlight(SourceRef(msg.mpSource));
-        pInput->SetCursorMode(0x3a86a57, true);
-        ShowOptionWindows(0, 1);
-        return true;
-    case 0x4f65940: {
-        cCommandGameplayMarkerForUiEvents* p = RotateObject(&mpSelectedObject);
-        if (!(p && p->mMarkerType == 0xc012ae1f && p->mShape == 4 && p->mpFirst == 0)) {
-            IReleasable* q = mpSelectedObject.mpObject;
-            if (q) {
-                mpSelectedObject.mpObject = 0;
-                q->ReleaseRef();
             }
+            if (key != 0)
+                ((SP::cGameEditInputStrategyForRotate*)this)->FUN_00d15a10((void*)key);
+            return true;
         }
-        pInput->SetCursorMode(0x4f64c5d, true);
-        return true;
-    }
-    case 0x52b3c8d7: {
-        string16ForUiEvents name;
-        if (GetSaveFileName(&name, 0))
-            DoSaveSelectedFile(&name);
-        return true;
-    }
+        case 0x14143b4:
+            mLoadDialogWindow->SetFlag(1, 0);
+            mGameplayMarkerRoot->SetFlag(1, 0);
+            return true;
+        case 0x147c3f6:
+            mLoadPlanetDialogWindow->SetFlag(1, 1);
+            PopulateLoadPlanetDialogGrid();
+            return true;
+        case 0x147ccec:
+            mLoadPlanetDialogWindow->SetFlag(1, 0);
+            return true;
+        case 0x147ccf2: {
+            mLoadPlanetDialogWindow->SetFlag(1, 0);
+            ((cGameNounManager_s00b2_5c30*)NounManagerForUiEvents())->FUN_00b25fe0();
+            void* pItem;
+            int index;
+            if (mPlanetGridFileList->GetSelected(&pItem, &index)) {
+                PlanetKey key = mPlanetKeysBegin[index];
+                SetPlanet(&key);
+                ((cPlanetModel*)PlanetModelForUiEvents())->Shutdown();
+                ((cPlanetModel_s00b8_d190*)PlanetModelForUiEvents())->FUN_00b8d8a0((uint32_t)&key, 0, 1);
+                PlanetModelForUiEvents()->mpTerrain->SetSomething((uint32_t)(uintptr_t)Renderer_0067dd50());
+                GetEditMode()->MarkDirty();
+            }
+            return true;
+        }
+        case 0x2afbb64:
+            SetButtonHighlight(SourceRef(msg.mpSource));
+            pInput->SetCursorMode(0x2afab18, true);
+            ShowOptionWindows(0, 0);
+            return true;
+        case 0x29fe4ed:
+            PrepareDialog();
+            EnterGameMode(GetCurrentGameModeAlt());
+            return true;
+        case 0x36c46d4:
+            CommitChangesToGameplayMarker(RotateObject(&mpSelectedObject), true);
+            return false;
+        case 0x36c4718: {
+            ((SP::cGameEditInputStrategyForRotate*)this)->FUN_00d15600();
+            cCommandGameplayMarkerForUiEvents* p = RotateObject(&mpSelectedObject);
+            if (!p)
+                return false;
+            FUN_00b931c0(p, 0xffffffff, 0xffffffff);
+            return false;
+        }
+        case 0x3a869e8:
+            SetButtonHighlight(SourceRef(msg.mpSource));
+            pInput->SetCursorMode(0x3a86a56, true);
+            ShowOptionWindows(1, 0);
+            return true;
+        case 0x12b933e5:
+            SetButtonHighlight(SourceRef(msg.mpSource));
+            pInput->SetCursorMode(0x3a86a57, true);
+            ShowOptionWindows(0, 1);
+            return true;
+        case 0x4f65940: {
+            cCommandGameplayMarkerForUiEvents* p = RotateObject(&mpSelectedObject);
+            if (!(p && p->mMarkerType == 0xc012ae1f && p->mShape == 4 && p->mpFirst == 0)) {
+                IReleasable* q = mpSelectedObject.mpObject;
+                if (q) {
+                    mpSelectedObject.mpObject = 0;
+                    q->ReleaseRef();
+                }
+            }
+            pInput->SetCursorMode(0x4f64c5d, true);
+            return true;
+        }
+        case 0x52b3c8d7: {
+            string16ForUiEvents name;
+            if (GetSaveFileName(&name, 0))
+                DoSaveSelectedFile(&name);
+            return true;
+        }
         case 0x72b3c8e2:
-        SetButtonHighlight(SourceRef(msg.mpSource));
-        pInput->SetCursorMode(0xb2ba6adb, true);
-        return true;
+            SetButtonHighlight(SourceRef(msg.mpSource));
+            pInput->SetCursorMode(0xb2ba6adb, true);
+            return true;
+        }
     }
     return false;
 }
