@@ -1609,7 +1609,8 @@ inline SP::cEltArrayRef::cEltArrayRef(const SP::cEltArrayRef& other)
 }
 
 // The rectangle allocator the packer keeps on its stack: SP::cRectAllocator's layout.  Its out-of-line members are
-// defined in SPGraphicsTextureUtilities.cpp; its destructor and Rect() are inline here.
+// defined in SPGraphicsTextureUtilities.cpp, the constructor (as C00d0) and AddRect (as PageInfo::AllocRect) on other
+// stand-ins; its destructor and Rect() are inline here.
 template <typename T>
 struct RectAllocVector {
     T* mpBegin;
