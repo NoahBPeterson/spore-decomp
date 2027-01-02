@@ -8,18 +8,20 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
-extern "C" void jpeg_start_compress(int*, int) throw(...);  // 0x00850570
-extern "C" void jpeg_finish_compress(int*) throw(...);  // 0x008503f0
-extern "C" void jpeg_CreateCompress(int*, int, int) throw(...);  // 0x008502a0
 using EA::Allocator::ICoreAllocator;
 
 // Callees and globals owned by other translation units (address in the comment).
-extern "C" int  jpeg_std_error(void*);                            // 0x85f190
 struct jpeg_compress_struct;
-extern "C" void jpeg_set_defaults(jpeg_compress_struct*) throw(...);              // 0x855a30
-extern "C" void jpeg_set_quality(void*, int, int);                // 0x8550e0
-extern "C" void jpeg_write_scanlines(void*, void*, int) throw(...);          // 0x8505f0
-extern "C" void jpeg_destroy_compress(void*) throw(...);                              // 0x850370
+extern "C" {  // libjpeg 6a, built from its published source (THIRD_PARTY.md)
+    void jpeg_start_compress(int*, int) throw(...);  // 0x00850570
+    void jpeg_finish_compress(int*) throw(...);  // 0x008503f0
+    void jpeg_CreateCompress(int*, int, int) throw(...);  // 0x008502a0
+    int  jpeg_std_error(void*);  // 0x85f190
+    void jpeg_set_defaults(jpeg_compress_struct*) throw(...);  // 0x855a30
+    void jpeg_set_quality(void*, int, int);  // 0x8550e0
+    void jpeg_write_scanlines(void*, void*, int) throw(...);  // 0x8505f0
+    void jpeg_destroy_compress(void*) throw(...);  // 0x850370
+}
 
 typedef unsigned char u8;
 

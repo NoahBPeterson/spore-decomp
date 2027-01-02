@@ -25,31 +25,18 @@ extern "C" char* __cdecl strncpy(char* dst, const char* src, unsigned int n);
 extern "C" __declspec(dllimport,noreturn) void __cdecl longjmp(void* jb, int val);  // msvcr90!longjmp
 extern "C" int   __cdecl setjmp3(void* jb, int arg);                               // 0x011e0cac
 
-// ------------------------------------------------------------------ libjpeg
-namespace lib_jpeg {
+// ------------------------------------------------------------------ libjpeg 6a (published source)
+extern "C" {
     void* jpeg_std_error(void* errmgr);
     void  jpeg_destroy(void* cinfo);
     void  jpeg_stdio_src(void* cinfo, void* io);
+    void  jpeg_CreateDecompress(void* cinfo, int version, int structsize);   // 0x00857730
+    void  jpeg_set_marker_processor(void* cinfo, int marker, void* reader);  // 0x00857820
+    void  jpeg_read_header(void* cinfo, int require_image);                  // 0x00857bf0
+    void  jpeg_start_decompress(void* cinfo);                                // 0x00857e10
+    void  jpeg_read_scanlines(void* cinfo, void* rows, int count);           // 0x00857d70
+    void  jpeg_finish_decompress(void* cinfo);                               // 0x00857b20
 }
-extern "C" void FUN_00857730(void* cinfo, int a, int size);
-extern "C" void FUN_00857820(void* cinfo, int marker, void* reader);
-extern "C" void FUN_00857bf0(void* cinfo, int a);
-extern "C" void FUN_00857e10(void* cinfo);
-extern "C" void FUN_00857d70(void* cinfo, void* buf, int n);
-extern "C" void FUN_00857b20(void* cinfo);
-extern "C" void* FUN_00862ef0(void* cinfo, int a, int b);  // alloc helper (jmemmgr)
-extern "C" int  FUN_00862d80(void* cinfo, int a, int b, int c);
-extern "C" void FUN_00862e80(void* cinfo, void* p, int n);
-extern "C" int  FUN_00863100(void* cinfo, int a, int b, int c);
-extern "C" int  FUN_008631b0(void* cinfo, int a, int b, int c);
-extern "C" void FUN_008668f0(void* p, int n);              // jzero_far
-extern "C" void FUN_00862d60(void* cinfo, void* p, int n); // jpeg_free_small
-
-extern "C" int FUN_008634e0(void* cinfo, int* arr, int write);
-extern "C" int FUN_00863580(void* cinfo, int* arr, int write);
-extern "C" int FUN_00863620(void* cinfo, int* arr, u32 start, u32 rows, int writable);
-extern "C" int FUN_00863770(void* cinfo, int* arr, u32 start, u32 rows, int writable);
-extern "C" void FUN_008638c0(void* cinfo, int pool_id);
 extern "C" void FUN_00863b10(u8* src, u8* dst);
 extern "C" void FUN_00863b70(u8* dst, u8* src, int count1, int count2, int fmt, int flag);
 extern "C" int FUN_00863c50(void* cinfo);
@@ -385,24 +372,24 @@ void* __stdcall FUN_00864050(void* handle, int a2)
     u32* d;
     int  rc;
 
-    *(void**)(dec + 8) = lib_jpeg::jpeg_std_error(errmgr);
+    *(void**)(dec + 8) = jpeg_std_error(errmgr);
     *(void**)(dec + 0) = (void*)&FUN_00863e40;
     local_5f4 = *(void**)(dec + 4);
 
     rc = setjmp3(jmpbuf, 0);
     if (rc != 0) {
-        lib_jpeg::jpeg_destroy(dec);
+        jpeg_destroy(dec);
         return NULL;
     }
-    FUN_00857730(dec + 4, 0x3d, 0x5d8);
-    FUN_00857820(dec + 4, 0xed, (void*)&FUN_00863c50);
-    FUN_00857820(dec + 4, 0xfe, (void*)&FUN_00863d50);
+    jpeg_CreateDecompress(dec + 4, 0x3d, 0x5d8);
+    jpeg_set_marker_processor(dec + 4, 0xed, (void*)&FUN_00863c50);
+    jpeg_set_marker_processor(dec + 4, 0xfe, (void*)&FUN_00863d50);
     gseek(*(void**)((u8*)handle + 0x10), 0, 0);
-    lib_jpeg::jpeg_stdio_src(dec + 4, *(void**)((u8*)handle + 0x10));
+    jpeg_stdio_src(dec + 4, *(void**)((u8*)handle + 0x10));
     *(int*)0x01650394 = 0;
-    FUN_00857bf0(dec + 4, 1);
+    jpeg_read_header(dec + 4, 1);
     local_18 = *(int*)0x01650394;
-    FUN_00857e10(dec + 4);
+    jpeg_start_decompress(dec + 4);
     local_14 = *(int*)(dec + 0x70);
     local_20 = *(unsigned*)(dec + 0x74);
     local_588 = *(int*)(dec + 0x70);
@@ -419,10 +406,10 @@ void* __stdcall FUN_00864050(void* handle, int a2)
         void* p;
         p = (*(void*(**)(void*, int, int, int))((char*)local_5f4 + 8))(dec + 4, 1, eax, 1);
         while (local_56c < local_584)
-            FUN_00857d70(dec + 4, p, 1);
+            jpeg_read_scanlines(dec + 4, p, 1);
     }
-    FUN_00857b20(dec + 4);
-    lib_jpeg::jpeg_destroy(dec + 4);
+    jpeg_finish_decompress(dec + 4);
+    jpeg_destroy(dec + 4);
     if (local_1c != 0) {
         local_8 = 0x18;
         if (local_57c == 1)
