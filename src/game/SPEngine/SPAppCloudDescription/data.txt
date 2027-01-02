@@ -39,3 +39,6 @@
 015b0b84 kCloudMapAdvectCommandName
 015b0b88 kCloudMapForceCommandName
 015b0b8c kCloudPhysicsCommandName
+0148e8b0 kAlignmentNames
+015b0b90 kPhysicsNames
+015b0bfc kSimulatedCloudFlags
