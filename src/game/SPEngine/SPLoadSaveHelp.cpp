@@ -1331,9 +1331,10 @@ bool ReadVariant(EA::IO::IStream* io, EA::Variant* v, int endian)
       break;
     }
   } else if ((v->mFlags & 0x40) == 0) {
-    bResult = bResult && EA::IO::ReadInt32(io, (int*)&v->mPointer.mElementCount, 1, endian) &&
-              EA::IO::ReadInt32(io, (int*)&v->mPointer.mElementSize, 1, endian);
-    v->mPointer.mpData = operator new(v->mPointer.mElementCount * v->mPointer.mElementSize,
+    EA::Variant::Pointer& ptr = v->mPointer;
+    bResult = bResult && EA::IO::ReadInt32(io, (int*)&ptr.mElementCount, 1, endian) &&
+              EA::IO::ReadInt32(io, (int*)&ptr.mElementSize, 1, endian);
+    ptr.mpData = operator new(ptr.mElementCount * ptr.mElementSize,
                                   "App/PropertyList/Variant/PointerPtr", 0, 0, 0, 0);
     char* end = (char*)v->mPointer.mpData + v->mPointer.mElementSize * v->mPointer.mElementCount;
     char* p = (char*)v->mPointer.mpData;

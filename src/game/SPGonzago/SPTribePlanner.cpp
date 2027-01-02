@@ -3647,7 +3647,8 @@ void Planner::Update(unsigned __int64 elapsed)
     context.mFood = mpTribe->GetFood();
     context.mAttitude = -1;
     context.mPlayerAdults = 0;
-    if (Tribe* const player = (Tribe*)SP::NounManager()->GetPlayerTribe()) {
+    SP::cGameNounManager* nouns = SP::NounManager();
+    if (Tribe* const player = (Tribe*)nouns->GetPlayerTribe()) {
         context.mAttitude = ((RelBook*)SP::RelationshipManager())->GetRelLevel(mpTribe->GetPoliticalID(), player->GetPoliticalID(), 1);
         context.mPlayerAdults = ((cTribe*)player)->GetAdultPopulation();
         context.mPlayer = player;

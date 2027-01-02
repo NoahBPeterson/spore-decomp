@@ -1,3 +1,2 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
 00b65b10 1830 complete; same size/call sequence, /O2 register allocation and spill layout differ (frame 0x134 vs 0xe4) [equiv WEAK 385/400 valid inputs, 56.2% coverage] flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00b677e0 677 /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest UNSUPPORTED (sret return buffer ABI, only 15/400 valid, fake-arity discards): ours 936 vs 1024 bytes, switch dispatch and colour-load block layout differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

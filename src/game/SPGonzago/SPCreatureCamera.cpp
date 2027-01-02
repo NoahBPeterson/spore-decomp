@@ -3983,7 +3983,9 @@ void cCreatureCamera::SetTransform(float dt)
         bool done = true;
         static float sTurnSpeed = g_158280c;
         const float heading = mF174;
-        const float turn = SseClamp(FUN_005b4f20(-heading), -(sTurnSpeed * dt), sTurnSpeed * dt);
+        const float& direction = FUN_005b4f20(-heading);
+        const float& lower = -(sTurnSpeed * dt);
+        const float turn = SseClamp(direction, lower, sTurnSpeed * dt);
         if (fabsf(turn) > kEpsilon) {
             done = false;
             mF174 = turn + heading;

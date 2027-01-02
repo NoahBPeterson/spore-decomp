@@ -427,7 +427,7 @@ extern bool __cdecl StrEqual(const MemberStr16& a, const wchar_t* b);  // 0x6ab7
 
 struct cArguments
 {
-    uint32_t mWords[0x19];
+    uint32_t mWords[0x11];
     __forceinline EA::ArgScript::cArguments* Real() { return (EA::ArgScript::cArguments*)this; }
     __forceinline cArguments() { Real()->EA::ArgScript::cArguments::cArguments(); }  // 0x837ff0
     ~cArguments();                                 // 0x837fa0
@@ -437,9 +437,21 @@ struct cArguments
 };
 
 // plain results of the parser (no constructors: retail leaves its temporaries uninitialised)
-struct ParsedVec2 { float x, y; };
-struct ParsedVec3 { float x, y, z; };
-struct ParsedVec4 { float x, y, z, w; };
+struct ParsedVec2 {
+    float x, y;
+    ParsedVec2() {}
+    ParsedVec2(const ParsedVec2& other) : x(other.x), y(other.y) {}
+};
+struct ParsedVec3 {
+    float x, y, z;
+    ParsedVec3() {}
+    ParsedVec3(const ParsedVec3& other) : x(other.x), y(other.y), z(other.z) {}
+};
+struct ParsedVec4 {
+    float x, y, z, w;
+    ParsedVec4() {}
+    ParsedVec4(const ParsedVec4& other) : x(other.x), y(other.y), z(other.z), w(other.w) {}
+};
 
 namespace EA { namespace ArgScript {
 class cParser {  // defined in UTFSpore_Win32/Parser.cpp
@@ -454,7 +466,7 @@ public:
 struct cParser
 {
     __forceinline EA::ArgScript::cParser* Real() { return (EA::ArgScript::cParser*)this; }
-    uint32_t mWords[0x6c];
+    uint32_t mWords[0x70];
     cParser();    // 0x847490
     ~cParser();   // 0x847200
     bool ParseBool(const char* s);       // 0x8413e0
@@ -1608,133 +1620,184 @@ uint32_t* ParamMap::findInsert(uint32_t* key)
     return it + 1;
 }
 
+// strings of the parser below with their inlined constructors and destructors
+struct OwnedString8 : Str8 {
+    uint32_t mAllocator;
+    OwnedString8(const wchar_t* text) { ConvertToString8(this, text, -1); }
+    ~OwnedString8() { if (c - b > 1 && b) operator delete[](b); }
+};
+struct OwnedString16 : Str16 {
+    uint32_t mAllocator;
+    OwnedString16() {}
+    ~OwnedString16() { if (c - b > 1 && b) operator delete[](b); }
+};
+static __forceinline const wchar_t* EndOf(const wchar_t* text)
+{
+    const wchar_t* p = text;
+    while (*p) ++p;
+    return text + (p - text);
+}
+struct NameBuffer : FixedStr16 {   // eastl::fixed_string<wchar_t, 32>
+    NameBuffer(const wchar_t* text)
+    {
+        pool = buf;
+        b = e = buf;
+        c = b + 32;
+        *b = 0;
+        assign(text, EndOf(text));
+    }
+    ~NameBuffer() { if (c - b > 1 && b && b != pool) operator delete[](b); }
+    __forceinline void operator=(const wchar_t* text) { ((RawFixed*)this)->AssignCStr(text); }
+    uint32_t size() const { return e - b; }
+};
+struct PropertyListRef {
+    PropertyList* p;
+    PropertyListRef() : p(0) {}
+    ~PropertyListRef() { if (p) p->Release(); }
+    SP::cPropertyList** Out()
+    {
+        if (p) { PropertyList* const old = p; p = 0; old->Release(); }
+        return (SP::cPropertyList**)&p;
+    }
+};
+// the function above with the calling convention of the member function it is
+static __forceinline void CopyParameters(cSPUIShaderProxy* self, float* values, int start, int count)
+{
+    ((void (__thiscall*)(cSPUIShaderProxy*, float*, int, int))&ShaderProxy_CopyFloats)(self, values, start, count);
+}
+
 // @ 0x0082f9a0
 bool __fastcall ShaderProxy_SetFromArgScript(cSPUIShaderProxy* self, int, const wchar_t* args)
 {
     g_keyVec.resize(0);
     {
-        ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
-        MapEntry* f = (MapEntry*)pm->mpBegin;
-        MapEntry* l = (MapEntry*)pm->mpEnd;
-        copy_705250(l, l, f);
-        pm->mpEnd = (uint32_t*)(l - (l - f));
+        MapEntry* const first = (MapEntry*)((ParamMap*)self->mMaterialParamInfos)->mpBegin;
+        MapEntry* const last = (MapEntry*)((ParamMap*)self->mMaterialParamInfos)->mpEnd;
+        copy_705250(last, last, first);
+        *(MapEntry**)&((ParamMap*)self->mMaterialParamInfos)->mpEnd -= last - first;
     }
-    Str8 s8;
-    ConvertToString8(&s8, args, -1);
-
-    FixedStr16 fs;
-    fs.b = fs.buf; fs.e = fs.b; fs.pool = fs.buf; fs.c = fs.buf + 32; fs.buf[0] = 0;
-    {
-        const wchar_t* p = args;
-        while (*p) ++p;
-        fs.assign(args, args + (p - args));
-    }
-    {
-        cArguments a;
-        a.SplitIntoArguments(s8.b);
-        int count = 0;
-        const char** argv = 0;
-        a.GetArguments(count, argv);
-        if (count > 0)
+    OwnedString8 text(args);
+    NameBuffer name(args);
+    cArguments arguments;
+    arguments.SplitIntoArguments(text.b);
+    int count = 0;
+    const char** argv = 0;
+    arguments.GetArguments(count, argv);
+    if (count > 0) {
         {
-            Str16 t;
-            ((RawFixed*)&fs)->AssignCStr(ConvertToString16(&t, argv[0], -1)->b);
-            if (t.c - t.b > 1 && t.b) operator delete[](t.b);
-            if (count > 1)
+            OwnedString16 wide;
+            name = EA::ConvertToString16((eastl::string16*)&wide, argv[0], -1)->c_str();
+        }
+        if (count > 1) {
+            PropertyListRef list;
             {
-                PropertyListPtr list; list.p = 0;
-                SP::cIPropertyManager* mgr = SP::PropertyManager();
-                list.reset();
-                uint32_t h = EA::Hash::FNV1_String8(argv[0], 0x811c9dc5, 1);
-                mgr->GetPropertyList(h, (SP::cPropertyList **)&list.p);
-                if (!list.p)
-                {
-                    mgr = SP::PropertyManager();
-                    list.reset();
-                    h = EA::Hash::FNV1_String16(g_defaultMaterialName, 0x811c9dc5, 1);
-                    mgr->GetPropertyList(h, (SP::cPropertyList **)&list.p);
-                }
-                if (list.p)
-                {
-                    list.p->GetPropertyKeys(&g_keyVec);
-                    while (g_keyVec.b != g_keyVec.e)
-                    {
-                        uint32_t key = *--g_keyVec.e;
-                        uint32_t n = 0;
-                        uint32_t* arr = 0;
-                        if (GetPropertyAsUint32Array(list.p, key, n, arr) || n == 2)
-                        {
-                            int type = arr[1];
-                            int comps;
-                            switch (type)
-                            {
-                            case 0: case 1: comps = 1; break;
-                            case 2: comps = 2; break;
-                            case 3: case 5: comps = 3; break;
-                            case 4: case 6: comps = 4; break;
-                            default: continue;
-                            }
-                            uint32_t off = arr[0];
-                            if (off + comps <= 0x10)
-                            {
-                                uint32_t* v = ((ParamMap*)self->mMaterialParamInfos)->findInsert(&key);
-                                v[0] = off; v[1] = comps; v[2] = type;
-                            }
+                SP::cIPropertyManager* const manager = SP::PropertyManager();
+                SP::cPropertyList** const out = list.Out();
+                const char* const materialName = argv[0];
+                const uint32_t id = EA::Hash::FNV1_String8(materialName, 0x811c9dc5, 1);
+                manager->GetPropertyList(id, out);
+            }
+            if (!list.p) {
+                SP::cIPropertyManager* const manager = SP::PropertyManager();
+                SP::cPropertyList** const out = list.Out();
+                const uint32_t id = EA::Hash::FNV1_String16(g_defaultMaterialName, 0x811c9dc5, 1);
+                manager->GetPropertyList(id, out);
+            }
+            if (list.p) {
+                list.p->GetPropertyKeys(&g_keyVec);
+                while (g_keyVec.b != g_keyVec.e) {
+                    uint32_t key = g_keyVec.e[-1];
+                    --g_keyVec.e;
+                    uint32_t n = 0;
+                    uint32_t* arr = 0;
+                    if (GetPropertyAsUint32Array(list.p, key, n, arr) || n == 2) {
+                        const uint32_t type = arr[1];
+                        uint32_t comps;
+                        switch (type) {
+                        case 0: case 1: comps = 1; break;
+                        case 2: comps = 2; break;
+                        case 3: case 5: comps = 3; break;
+                        case 4: case 6: comps = 4; break;
+                        default: continue;
                         }
-                    }
-                    cParser parser;
-                    uint32_t off = 0x10;
-                    uint32_t type = 0xffffffff;
-                    for (int i = 1; i < count; ++i)
-                    {
-                        const char* arg = argv[i];
-                        if (*arg == '-')
-                        {
-                            if (a.HasArgument(arg + 1))
-                            {
-                                uint32_t tmp = 0x10;
-                                off = 0x10;
-                                uint32_t h2 = EA::Hash::FNV1_String8(arg + 1, 0x811c9dc5, 1);
-                                if (self->GetMaterialParameterInfo(h2, &tmp, 0, &type)) off = tmp;
-                                continue;
-                            }
-                        }
-                        if (off < 0x10)
-                        {
-                            switch (type)
-                            {
-                            case 0: self->mParameters[off] = parser.ParseFloat(arg); break;
-                            case 1: self->mParameters[off] = parser.ParseBool(arg) ? DAT_01485720 : 0.0f; break;
-                            case 2: { ParsedVec2 tmp; const float* r = parser.ParseVector2(&tmp.x, arg);
-                                      float v[4] = { r[0], r[1], 0, 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 2); break; }
-                            case 3: { ParsedVec3 tmp; const float* r = parser.ParseVector3(&tmp.x, arg);
-                                      float v[4] = { r[0], r[1], r[2], 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 4: { ParsedVec4 tmp; const float* r = parser.ParseRGBA(&tmp.x, arg);
-                                      float v[4] = { r[0], r[1], r[2], r[3] }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
-                            case 5: { ParsedVec3 tmp; const float* r = parser.ParseVector3(&tmp.x, arg);
-                                      float v[4] = { r[0], r[1], r[2], 0 }; ShaderProxy_CopyFloats(self, 0, v, off, 3); break; }
-                            case 6: { ParsedVec4 tmp; const float* r = parser.ParseRGB(&tmp.x, arg);
-                                      float v[4] = { r[0], r[1], r[2], r[3] }; ShaderProxy_CopyFloats(self, 0, v, off, 4); break; }
-                            }
+                        const uint32_t start = arr[0];
+                        if (start + comps <= 0x10) {
+                            uint32_t* const info = ((ParamMap*)self->mMaterialParamInfos)->findInsert(&key);
+                            info[0] = start;
+                            info[1] = comps;
+                            info[2] = type;
                         }
                     }
                 }
-                if (list.p) list.p->Release();
+                cParser parser;
+                uint32_t start = 0x10;
+                uint32_t type = 0xffffffff;
+                for (int i = 1; i < count; ++i) {
+                    const char* const arg = argv[i];
+                    if (*arg == '-' && arguments.HasArgument(arg + 1)) {
+                        start = 0x10;
+                        const uint32_t id = EA::Hash::FNV1_String8(arg + 1, 0x811c9dc5, 1);
+                        if (!self->GetMaterialParameterInfo(id, &start, &type, 0))
+                            start = 0x10;
+                    } else if (start < 0x10) {
+                        switch (type) {
+                        case 1:
+                            self->mParameters[start] = parser.ParseBool(arg) ? DAT_01485720 : 0.0f;
+                            break;
+                        case 0:
+                            self->mParameters[start] = parser.ParseFloat(arg);
+                            break;
+                        case 2: {
+                            ParsedVec2 tmp;
+                            const ParsedVec2 value(*(const ParsedVec2*)parser.ParseVector2(&tmp.x, arg));
+                            float values[4] = { value.x, value.y };
+                            CopyParameters(self, values, start, 2);
+                            break;
+                        }
+                        case 3: {
+                            ParsedVec3 tmp;
+                            const ParsedVec3 value(*(const ParsedVec3*)parser.ParseVector3(&tmp.x, arg));
+                            float values[4] = { value.x, value.y, value.z };
+                            CopyParameters(self, values, start, 3);
+                            break;
+                        }
+                        case 4: {
+                            ParsedVec4 tmp;
+                            const ParsedVec4 value(*(const ParsedVec4*)parser.ParseRGBA(&tmp.x, arg));
+                            float values[4] = { value.x, value.y, value.z, value.w };
+                            CopyParameters(self, values, start, 4);
+                            break;
+                        }
+                        case 5: {
+                            ParsedVec3 tmp;
+                            const ParsedVec3 value(*(const ParsedVec3*)parser.ParseVector3(&tmp.x, arg));
+                            float values[4] = { value.x, value.y, value.z };
+                            CopyParameters(self, values, start, 3);
+                            break;
+                        }
+                        case 6: {
+                            ParsedVec4 tmp;
+                            const ParsedVec4 value(*(const ParsedVec4*)parser.ParseRGB(&tmp.x, arg));
+                            float values[4] = { value.x, value.y, value.z, value.w };
+                            CopyParameters(self, values, start, 4);
+                            break;
+                        }
+                        }
+                    }
+                }
             }
         }
-        MemberStr16* nameStr = (MemberStr16*)self->mMaterialName;
-        if (fs.e - fs.b) nameStr->assign(fs.b, fs.e);
-        if (nameStr->e - nameStr->b == 0)
-        {
-            const wchar_t* p = g_defaultMaterialName;
-            while (*p) ++p;
-            nameStr->assign(g_defaultMaterialName, g_defaultMaterialName + (p - g_defaultMaterialName));
-        }
-        if (StrEqual(*nameStr, g_defaultMaterialName)) self->mMaterialID = 0;
-        else self->mMaterialID = EA::Hash::FNV1_String16(nameStr->b, 0x811c9dc5, 1);
     }
-    if (fs.c - fs.b > 1 && fs.b && fs.b != fs.pool) operator delete[](fs.b);
-    if (s8.c - s8.b > 1 && s8.b) operator delete[](s8.b);
+    if (name.size() > 0)
+        ((MemberStr16*)self->mMaterialName)->assign(name.b, name.e);
+    if ((uint32_t)(((MemberStr16*)self->mMaterialName)->e - ((MemberStr16*)self->mMaterialName)->b) < 1)
+        ((MemberStr16*)self->mMaterialName)->assign(g_defaultMaterialName, EndOf(g_defaultMaterialName));
+    if (StrEqual(*(MemberStr16*)self->mMaterialName, g_defaultMaterialName))
+        self->mMaterialID = 0;
+    else {
+        const wchar_t* const materialName = ((MemberStr16*)self->mMaterialName)->b;
+        self->mMaterialID = EA::Hash::FNV1_String16(materialName, 0x811c9dc5, 1);
+    }
     return true;
 }
 

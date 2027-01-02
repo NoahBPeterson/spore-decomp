@@ -86,3 +86,4 @@
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  _SortIntro  00694d00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  __unwindfunclet$??1Binder_00693900@@UAE@XZ$0  0120cf90  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPLoadSaveHelp.cpp  __unwindfunclet$??0SaveRecord_006940d0@@QAE@ABU0@@Z$0  0120cfb0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPLoadSaveHelp.cpp  ?ReadVariant@@YA_NPAVIStream@IO@EA@@PAUVariant@3@H@Z  00694440  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

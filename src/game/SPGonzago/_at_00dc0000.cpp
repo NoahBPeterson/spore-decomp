@@ -1626,6 +1626,7 @@ extern const float kTwoPi_0159fdd8;   // 0x0159fdd8, 6.2831855
 // Written out here instead of through the file's shared reference and vector stand-ins: the
 // original takes the reference without a null test, frees the array in the vector's own
 // destructor and keeps the vector's end in a register across the out-of-line insert.
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int, int position, int value);   // 0x00aea5d0, vector insert
 namespace ring_s00dc32d0 {
     typedef cSpatialObject_s00dc_2720 Entry;
     // a counted reference to one entry
@@ -1653,7 +1654,10 @@ namespace ring_s00dc32d0 {
         }
         // 0x00aea5d0. It changes the vector and the reference counts of the entries, none of which
         // this function holds in a local across the call; noalias tells the compiler so.
-        __declspec(noalias) void DoInsertValue(Ref* position, const Ref& value);
+        void DoInsertValue(Ref* position, const Ref& value)
+        {
+            ((void (__thiscall*)(RefVector*, Ref*, const Ref*))FUN_00aea5d0)(this, position, &value);
+        }
         void push_back(const Ref& value) {
             if (mpEnd < mpCapacity)
                 ::new (mpEnd++) Ref(value);

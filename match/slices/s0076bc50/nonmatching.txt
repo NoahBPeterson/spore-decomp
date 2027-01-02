@@ -1,1 +1,0 @@
-0076bc50  1233 TakeSnapshot: complete body (RTT tiling, scene-view job dispatch, 8 EH scopes); difftest WEAK 283 valid/0 mismatches, 4.7% coverage (21/449) because App-global paths fault on null globals; flags /O2 /MD /Gy /EHsc /TP

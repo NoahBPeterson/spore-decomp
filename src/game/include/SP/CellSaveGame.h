@@ -31,14 +31,34 @@ struct CellSaveGame : public SP::cISerializableObject /* +0x0 */ {
   CellSaveGame();                                                        // dev only
 
  public:  // data (retail offsets)
-  EA::ResourceMan::Key mPlayerCreatureKey;                     // 0x004 relaid
-  int mFoodProgression;                                        // 0x010 relaid
-  SP::ePartUnlockState mUnlockedParts[13];                     // 0x014 relaid
-  bool mPartCinematicPlayed;                                   // 0x048 relaid
-  bool mHasGottenPartEver;                                     // 0x049 relaid
+  int mRetail004;                                              // 0x004 relaid
+  int mRetail008;                                              // 0x008 relaid
+  int mGameMode;                                               // 0x00c relaid
+  EA::ResourceMan::Key mPlayerCreatureKey;                     // 0x010 (dev 0x004) relaid
+  int mFoodProgression;                                        // 0x01c (dev 0x010) relaid
+  int mPlantFoodProgression;                                   // 0x020 relaid
+  int mOverPlantFoodProgression;                               // 0x024 relaid
+  int mOverAnimalFoodProgression;                              // 0x028 relaid
+  int mEvolutionPointsSpent;                                   // 0x02c relaid
+  int mRetail030;                                              // 0x030 relaid
+  SP::ePartUnlockState mUnlockedParts[13];                     // 0x034 (dev 0x014) relaid
+  bool mPartCinematicPlayed;                                   // 0x068 (dev 0x048) relaid
+  bool mShowMateButton;                                        // 0x069 relaid
+  int mKillCount;                                              // 0x06c relaid
+  int mDeathCount;                                             // 0x070 relaid
+  int gameTimeMS;                                              // 0x074 relaid
+  short gameID;                                                // 0x078 relaid
+  int difficulty;                                              // 0x07c relaid
+  unsigned char missions[96];                                  // 0x080 relaid
+  bool playerHasMoved;                                         // 0x0e0 relaid
+  bool playerHasEaten;                                         // 0x0e1 relaid
+  bool mFirstEditorEntry;                                      // 0x0e2 relaid
+  int mNanites;                                                // 0x0e4 relaid
+  bool mNanovirusActive;                                       // 0x0e8 relaid
+  bool mAddedStartTelemetry;                                   // 0x0e9 relaid
 };
 #pragma pack(pop)
-// sizeof(CellSaveGame) expected 0x4c (unverified)
+// sizeof(CellSaveGame) expected 0xec (unverified)
 
 }  // namespace SP
 

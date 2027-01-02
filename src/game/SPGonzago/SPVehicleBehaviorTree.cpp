@@ -10157,6 +10157,10 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
     CombatantHandle<cCombatant_s00dc_f2e0>& current = *(CombatantHandle<cCombatant_s00dc_f2e0>*)&mCurrentBestTarget.mpBegin[pVehicle->mLocomotion];
     CombatantRef& next = mNextBuildingTarget.mpBegin[pVehicle->mLocomotion];
 
+    struct TargetRange {
+        cTargetProviderObject** cursor;
+        const void* end;
+    } range;
     bool abandon = true;
     if (current.mp && IsValidFireTarget(&static_cast<cCombatant_s00dc_f2e0&>(*pVehicle), current.mp)) {
         cCityBuildingView* pBuilding = (cCityBuildingView*)(current.mp ? current.mp->Cast(kBuildingType) : 0);
@@ -10198,7 +10202,9 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
             next.Release();
             float bestDist = FLT_MAX;
             MemberVec* pMembers = (MemberVec*)((City_s00c8_e810*)mpCity.get())->GetMembers();
-            for (cCityMemberView** ppMember = pMembers->mpBegin, **ppEnd = pMembers->mpEnd; ppMember != ppEnd; ++ppMember) {
+            cCityMemberView** ppMember = pMembers->mpBegin;
+            range.end = pMembers->mpEnd;
+            for (; ppMember != range.end; ++ppMember) {
                 cCityBuildingView* pMember = (cCityBuildingView*)*ppMember;
                 if (pMember->HasFlag(kProtectBuildingFlag))
                     continue;
@@ -10225,8 +10231,10 @@ cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVe
             float bestDist = FLT_MAX;
             FixedTargetVector<cTargetProviderObject*, 32> targets;
             mpCity->CollectTargets((TargetVec*)&targets);
-            for (cTargetProviderObject** it = targets.mpBegin, **itEnd = targets.mpEnd; it != itEnd; ++it) {
-                cTargetProviderObject* pCandidate = *it;
+            range.cursor = targets.mpBegin;
+            range.end = targets.mpEnd;
+            for (; range.cursor != range.end; ++range.cursor) {
+                cTargetProviderObject* pCandidate = *range.cursor;
                 cCombatant_s00dc_f2e0* pTarget = pCandidate;
                 if (!IsValidFireTarget(&static_cast<cCombatant_s00dc_f2e0&>(*pVehicle), pTarget))
                     continue;

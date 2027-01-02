@@ -1716,6 +1716,10 @@ static __forceinline rw::math::fpu::Vector3Template<float, 0> Normalize(const rw
 static __forceinline rw::math::fpu::Vector3Template<float, 0> AddVectors(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
 static __forceinline rw::math::fpu::Vector3Template<float, 0> SubtractVectors(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 
+typedef eastl::vector<EA::AutoRefCount<SP::cSPPlayMode_Creature>, eastl::sp_vector_allocator> CreatureVector;
+
+static __forceinline cSPVector3 SumOfPositions(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // True while the creature is on a path that takes it out of another one's way.
 static __forceinline bool IsMovingOutOfTheWay(const SP::cSPPlayMode_Creature* creature)
 {
@@ -1728,19 +1732,20 @@ static __forceinline bool IsMovingOutOfTheWay(const SP::cSPPlayMode_Creature* cr
 void SP::cSPPlayMode::CollisionUpdate()
 {
   bool isColliding = false;
+  CreatureVector& creatures = mPlayModeCreatures;
   if (mCurrentNumberOfBabies > 0) {
     unsigned int count = mPlayModeCreatures.size();
     cSPEditorAnimatedCreatureData* momData = mPlayModeCreatures[0]->mAnimatedCreatureData;
     cSPVector3 momPosition;
     momPosition = momData->mActualPosition;
     for (unsigned int i = 1; i < count; i++) {
-      cSPEditorAnimatedCreatureData* data = mPlayModeCreatures[i]->mAnimatedCreatureData;
+      cSPEditorAnimatedCreatureData* data = creatures[i]->mAnimatedCreatureData;
       cSPVector3 position;
       position = data->mActualPosition;
       float radius = mPlayModeCreatures[i]->mCollisionRadius + mPlayModeCreatures[0]->mCollisionRadius;
       if (radius > kMaxCollisionDistance)
         radius = kMaxCollisionDistance;
-      cSPVector3 center = ScaleVector(AddVectors(position, momPosition), 0.5f);
+      cSPVector3 center = ScaleVector(SumOfPositions(momPosition, position), 0.5f);
       cSPVector3 delta = SubtractVectors(momPosition, position);
       float distance = sqrtf(delta.y * delta.y + (delta.z * delta.z + delta.x * delta.x));
       if (distance < radius) {

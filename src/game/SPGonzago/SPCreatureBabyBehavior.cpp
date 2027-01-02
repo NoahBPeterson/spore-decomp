@@ -997,6 +997,10 @@ inline rw::math::fpu::Vector3Template<float, 0> Scaled(const cSPVector3& v, floa
 inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
 inline float InverseLength(const cSPVector3& v) { return 1.0f / sqrtf(LengthSquared(v) + 1e-8f); }
 inline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f); }
+// The same operations returning the game's own vector class. Two stack temporaries of these may share a slot without
+// counting as address-taken, which the order of the loads in BABY_IDLE_Tick depends on.
+inline cSPVector3 ScaledVector(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+inline cSPVector3 OffsetBetweenPoints(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 // The same unit vector in two forms: they compile differently, and the function below needs both.
 inline cSPVector3 UnitVector(const cSPVector3& v) { return Scaled(v, InverseLength(v)); }
 inline cSPVector3 UnitVectorByLength(const cSPVector3& v) { return Scaled(v, 1.0f / Length(v)); }
@@ -1018,13 +1022,13 @@ bool BABY_IDLE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behavio
     {
         // far: a random point `reach` away from the avatar, facing it
         const cSPVector3 point = ((SP::cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(*(const cSPVector3*)avatar->mLoco.GetPosition(), reach, reach);
-        const cSPVector3 facing = UnitVectorByLength(Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), point));
+        const cSPVector3 facing = UnitVectorByLength(OffsetBetweenPoints(*(const cSPVector3*)avatar->mLoco.GetPosition(), point));
         ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&point), (Vec3f*)(&facing), 1.0f, 2.0f);
     }
     else
     {
         // near: stand `reach` in front of the avatar on the surface, facing it
-        const cSPVector3 point = ((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), Scaled(dir, reach)));
+        const cSPVector3 point = ((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), ScaledVector(dir, reach)));
         ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&point), (Vec3f*)(&dir), 1.0f, 2.0f);
     }
 
