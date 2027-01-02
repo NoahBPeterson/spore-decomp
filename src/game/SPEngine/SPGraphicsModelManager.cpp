@@ -7904,9 +7904,9 @@ bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* pStart, const cSPVe
         vector.z = g_f1485720;
         PickBasis lineBasis;
         basis = *(const PickBasis*)BuildBasis((Matrix33_s0074_e2b0*)&lineBasis, &direction, &vector);
-        const ::cSPVector3 low(-radius, -radius, -radius);
-        bounds.mMax = ::cSPVector3(radius, radius, length + radius);
-        bounds.mMin = low;
+        const PickBounds box = {::cSPVector3(-radius, -radius, -radius), ::cSPVector3(radius, radius, length + radius)};
+        bounds.mMax = box.mMax;
+        bounds.mMin = box.mMin;
     }
     HitPair hit;
     if (mHierGrid.mGridsBegin != mHierGrid.mGridsEnd && ((AppProperties*)SP::sAppProperties)->mpValues->mValue > 1) {
