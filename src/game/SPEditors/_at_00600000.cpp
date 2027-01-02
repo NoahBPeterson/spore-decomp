@@ -425,7 +425,7 @@ struct evp_cipher_ctx_st_s0060_9790 {
 };
 extern "C" void EVP_CIPHER_CTX_init(evp_cipher_ctx_st_s0060_9790* ctx);
 extern "C" int EVP_CIPHER_CTX_cleanup(evp_cipher_ctx_st_s0060_9790* ctx);
-extern "C" const evp_cipher_st* EVP_aes_128_cfb8();  // FUN_01176e10 (exact cipher unverified)
+extern "C" const evp_cipher_st* EVP_rc4();  // 0x01176e10
 extern "C" int EVP_EncryptInit_ex(evp_cipher_ctx_st_s0060_9790* ctx, const evp_cipher_st* type, void* impl, const unsigned char* key,
 const unsigned char* iv);
 extern "C" int EVP_EncryptUpdate(evp_cipher_ctx_st_s0060_9790* ctx, unsigned char* out, int* outl, const unsigned char* in, int inl);
@@ -1123,7 +1123,7 @@ bool cEncryptedStream::Init(const uint8_t* pKey)
     uint8_t key[16];
     for (int i = 0; i < 16; ++i) key[i] = pKey[i] ^ kKeyMask[i];
     EVP_CIPHER_CTX_init(&mContext);
-    if (EVP_EncryptInit_ex(&mContext, EVP_aes_128_cfb8(), 0, key, 0) > 0) {
+    if (EVP_EncryptInit_ex(&mContext, EVP_rc4(), 0, key, 0) > 0) {
       mKey = *(const Key*)pKey;
       mState = 0;
       return true;

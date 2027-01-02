@@ -1,8 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s01187e90/s01187e90.cpp  _BN_mod_inverse  01187e90  /O2 /arch:SSE /MD /Gy /TP
-slices/s01187e90/s01187e90.cpp  _BN_usub         011892f0  /O2 /arch:SSE /MD /Gy /TP
-slices/s01187e90/s01187e90.cpp  ?fmtint@@YAXPAPAD0PAI1JHHHH@Z  011897e0  /O2 /arch:SSE /MD /Gy /TP
-slices/s01187e90/s01187e90.cpp  ?fmtfp@@YAXPAPAD0PAI1NHHH@Z    01189a30  /O2 /arch:SSE /MD /Gy /TP
 # Upstream OpenSSL 0.9.8g byte-exact matches
 slices/s01187e90/oss_a_type.cpp  _ASN1_TYPE_get  011895f0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s01187e90/oss_a_type.cpp  _ASN1_TYPE_set  01189610  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

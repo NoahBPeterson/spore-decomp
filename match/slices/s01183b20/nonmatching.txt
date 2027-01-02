@@ -1,5 +1,4 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
-01183b20  792  RC4: complete canonical OpenSSL rc4_enc implementation -- x/y reload from
                the RC4_KEY header (+0/+4), data[] S-box at +8, the 8x-unrolled RC4_STEP
                main loop, the tail step loop, and the x/y write-back. Byte layout differs
                (cl scheduled the unrolled body differently) but difftest PASSes 348 valid
