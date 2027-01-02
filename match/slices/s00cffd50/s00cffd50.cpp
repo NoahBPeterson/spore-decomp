@@ -877,4 +877,3 @@ bool SP::cCivTokenTranslator::TranslateToken(const wchar_t* token, WString2* out
         return cGameTokenTranslator::TranslateToken(token, out);
     return true;
 }
-
