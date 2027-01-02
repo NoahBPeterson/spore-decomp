@@ -1,3 +1,2 @@
 # va diff reason
 007f1bf0  0  other: restored from match/slices/s007f1220/s007f1220.cpp; flags: /O2 /MD /Gy /EHsc /TP
-007f20d0  0  regalloc: complete source; retail keeps the index in ebx and the label pointer in edi, ours the other way round, and one lea comes before a push. Tried: for, while and do loops, stepping pointer or index, declaration and increment orders, the stacks emptied through a reference, a pointer or a member
