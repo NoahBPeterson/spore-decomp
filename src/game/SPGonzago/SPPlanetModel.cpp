@@ -1089,7 +1089,7 @@ namespace SP {
 }
 struct CubeCell {
     int x, y, face;
-    __forceinline void Set(int cellX, int cellY, int cellFace) { y = cellY; face = cellFace; x = cellX; }
+    __forceinline void Set(int cellX, int cellY, int cellFace) { x = cellX; y = cellY; face = cellFace; }
 };
 // The unit direction of a corner of the 64 x 64 cells of a cube face.
 static __forceinline void VertexDirection(int face, int x, int y, float* direction)
@@ -5094,6 +5094,12 @@ static __forceinline cSPVector3 OnSphere(const cSPVector3& v, float radius) { re
 
 // @ 0x00b8a760
 namespace SP {
+static __forceinline void WrapCell(CubeCell& cell)
+{
+    if ((cell.x | cell.y) & ~63)
+        WrapCubeFace(64, &cell.face, &cell.x, &cell.y, 0, 0);
+}
+static __forceinline int CellIndex(const CubeCell& cell) { return (cell.face * 64 + cell.y) * 64 + cell.x; }
 void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
 {
     float radius = GetRadius();
@@ -5111,19 +5117,15 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
                 cells[1].Set(x, y - 1, face);
                 cells[2].Set(x, y, face);
                 cells[3].Set(x - 1, y, face);
-                if ((cells[0].x | cells[0].y) & ~63)
-                    WrapCubeFace(64, &cells[0].face, &cells[0].x, &cells[0].y, 0, 0);
-                if ((cells[1].x | cells[1].y) & ~63)
-                    WrapCubeFace(64, &cells[1].face, &cells[1].x, &cells[1].y, 0, 0);
-                if ((cells[2].x | cells[2].y) & ~63)
-                    WrapCubeFace(64, &cells[2].face, &cells[2].x, &cells[2].y, 0, 0);
-                if ((cells[3].x | cells[3].y) & ~63)
-                    WrapCubeFace(64, &cells[3].face, &cells[3].x, &cells[3].y, 0, 0);
+                WrapCell(cells[0]);
+                WrapCell(cells[1]);
+                WrapCell(cells[2]);
+                WrapCell(cells[3]);
                 char c[4];
-                c[0] = zoneMap[(cells[0].face * 64 + cells[0].y) * 64 + cells[0].x];
-                c[1] = zoneMap[(cells[1].face * 64 + cells[1].y) * 64 + cells[1].x];
-                c[2] = zoneMap[(cells[2].face * 64 + cells[2].y) * 64 + cells[2].x];
-                c[3] = zoneMap[(cells[3].face * 64 + cells[3].y) * 64 + cells[3].x];
+                c[0] = zoneMap[CellIndex(cells[0])];
+                c[1] = zoneMap[CellIndex(cells[1])];
+                c[2] = zoneMap[CellIndex(cells[2])];
+                c[3] = zoneMap[CellIndex(cells[3])];
                 if (c[0] != c[1] || c[0] != c[2] || c[0] != c[3]) {
                     TileKey wrapped;
                     wrapped.x = x; wrapped.y = y; wrapped.z = face;
@@ -5178,9 +5180,10 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
             cSPVector3 direction;
             VertexDirection(node->mKey.z, node->mKey.x, node->mKey.y, &direction.x);
             const cSPVector3 position = ScaleVec3(direction, radius);
-            node->mValue.mPos.x = position.x;
-            node->mValue.mPos.y = position.y;
-            node->mValue.mPos.z = position.z;
+            Vec3& corner = node->mValue.mPos;
+            corner.x = position.x;
+            corner.y = position.y;
+            corner.z = position.z;
         }
     }
 

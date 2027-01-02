@@ -7685,8 +7685,10 @@ struct Locomotive {
 struct Vehicle {
     char pad000[0x34]; Locomotive mLocomotive;   // +0x034
     char pad038[0x2a4 - 0x38]; uint32_t mFlags;  // +0x2a4
+    uint32_t GetFlags() const { return mFlags; }
     char pad2a8[0xb00 - 0x2a8]; int mPatrolCount, mPathIndex, mPathStep;   // +0xb00, +0xb04, +0xb08
     char padb0c[0xb1c - 0xb0c]; int mMode;       // +0xb1c
+    int GetMode() const { return mMode; }
 };
 struct PatrolState {
     int m00; float mTimer; const cSPVector3* mpPath; const cSPVector3* mpPathEnd; char pad10[0x1c - 0x10]; int mPathMode;   // +0x1c
@@ -7706,7 +7708,7 @@ bool FUN_00dcc0a0(vehicle_patrol::Vehicle* vehicle, int, int, int, int, vehicle_
 {
     using namespace vehicle_patrol;
     vehicle_patrol::PatrolState* const state = data;
-    if (vehicle->mFlags & 8) {
+    if (vehicle->GetFlags() & 8) {
         state->mbScattered = true;
         const cSPVector3 position = SP::PlanetModel()->MakeRandomWorldPosition(vehicle->mLocomotive.GetPosition(), 1.0f, 8.0f);
         SendTo(vehicle, position);
@@ -7714,7 +7716,7 @@ bool FUN_00dcc0a0(vehicle_patrol::Vehicle* vehicle, int, int, int, int, vehicle_
     }
     if (state->mbWaiting) {
         state->mTimer -= dt;
-        if (state->mTimer <= 0.0f || vehicle->mMode == 2) {
+        if (state->mTimer <= 0.0f || vehicle->GetMode() == 2) {
             state->mbWaiting = false;
             state->mTimer = 0.0f;
             const cSPVector3 position = state->mpPath[vehicle->mPathIndex];

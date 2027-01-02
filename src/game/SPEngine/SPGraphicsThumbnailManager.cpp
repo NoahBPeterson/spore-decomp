@@ -5027,10 +5027,14 @@ struct JobBase_007b4e10 {                // vtable 0x013ebcdc
 struct ImageSource_007b4e10 {            // vtable 0x01453eac
     int mWidth; int mHeight; int mFormat; void* mpPixels;   // +0x1c
     ImageSource_007b4e10(int width, int height) : mWidth(width), mHeight(height), mFormat(-1), mpPixels(0) {}
-    virtual ~ImageSource_007b4e10();
+    virtual void Release();
     virtual void* GetPixels();
 };
-struct PixelJob_007b4e10 : JobBase_007b4e10, ImageSource_007b4e10 {   // vtables 0x0140fef4, 0x013ebcb8
+struct ImageJob_007b4e10 : JobBase_007b4e10, ImageSource_007b4e10 {   // vtables 0x013ebca4, 0x013ebcb8
+    ImageJob_007b4e10(int width, int height) : ImageSource_007b4e10(width, height) {}
+    virtual ~ImageJob_007b4e10();           // 0x007043d0, frees the pixels
+};
+struct PixelJob_007b4e10 : ImageJob_007b4e10 {   // vtables 0x0140fef4, 0x013ebcb8
     int mA; int mB; bool mbOwned;           // +0x2c
     PixelJob_007b4e10(int width, int height, const void* pixels, int a, int b);
     virtual void v0();
@@ -5038,7 +5042,7 @@ struct PixelJob_007b4e10 : JobBase_007b4e10, ImageSource_007b4e10 {   // vtables
 };
 
 // @ 0x007b4e10
-PixelJob_007b4e10::PixelJob_007b4e10(int width, int height, const void* pixels, int a, int b) : ImageSource_007b4e10(width, height)
+PixelJob_007b4e10::PixelJob_007b4e10(int width, int height, const void* pixels, int a, int b) : ImageJob_007b4e10(width, height)
 {
     const unsigned int size = width * height * 4;
     mpPixels = operator new[](size, "Graphics", 0, 0, 0, 0);
@@ -5048,9 +5052,20 @@ PixelJob_007b4e10::PixelJob_007b4e10(int width, int height, const void* pixels, 
     mbOwned = true;
 }
 
+inline SP::cIThumbnailManager::cIThumbnailManager() {}
+inline EA::Messaging::IHandler::IHandler() {}
+inline EA::Messaging::IHandlerRC::IHandlerRC() {}
 // @ 0x007b4ee0
-void partial_007b4ee0(void)
-{}
+SP::cThumbnailManager::cThumbnailManager()
+    : mLargeBufferTexture(0),
+      mMultiplyDiffuseWithAO(false),
+      mSplatInProgress(0),
+      mCurrentlyCapturingAO(false),
+      mTerrainFilterInitialized(false),
+      mAmbOccTextureCount(0),
+      mAOTimer(EA::Stopwatch::kUnitsSeconds, false)
+{
+}
 
 inline SP::cIThumbnailManager::~cIThumbnailManager() {}
 inline EA::Messaging::IHandler::~IHandler() {}

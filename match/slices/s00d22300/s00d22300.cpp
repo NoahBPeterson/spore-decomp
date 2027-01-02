@@ -12,18 +12,7 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include <math.h>
 #include "types.h"
-
-// SSE clamp helper from the original headers (maxss then minss).
-__forceinline float Clamp(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
+#include "sse_helpers.h"
 
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 
@@ -54,15 +43,11 @@ struct Vector2 { float x, y; };
 // results (that conversion is the temp copy before each normalized_safe call).
 struct cSPVector3 : Vector3 {
     cSPVector3() {}
-    cSPVector3(const Vector3& v) : Vector3(v) {}
+    cSPVector3(const Vector3& v) : Vector3(v.x, v.y, v.z) {}
 };
-inline cSPVector3 Cross(const Vector3& a, const Vector3& b)
+inline Vector3 Cross(const Vector3& a, const Vector3& b)
 {
-    cSPVector3 r;
-    r.x = a.y * b.z - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - a.y * b.x;
-    return r;
+    return Vector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 
 
@@ -176,7 +161,7 @@ void cCreatureCamera::ManageAutoCameraMovement(float dt)
             avatarToDest = normalized_safe(RemoveComponent(avatarToDest, normalized_safe(mVec114)));
             Vector3 off = mVec114 - destination;
             float distance = sqrtf(off.x * off.x + off.y * off.y + off.z * off.z);
-            float angleToDestination = acosf(Clamp(Dot(avatarToDest, cameraToAvatar), -1.0f, 1.0f));
+            float angleToDestination = acosf(SseClamp(Dot(avatarToDest, cameraToAvatar), -1.0f, 1.0f));
             if (distance > 1.5258789e-05f && angleToDestination <= g_1582870 && angleToDestination >= g_1582874
                 && loco->GetState()->field_5c != 0)
                 pctRotating = Min(distance / g_15827a8, 1.0f);
@@ -191,8 +176,8 @@ void cCreatureCamera::ManageAutoCameraMovement(float dt)
             avatarToDest = normalized_safe(destination - mVec114);
             avatarToDest = normalized_safe(RemoveComponent(avatarToDest, normalized_safe(mVec114)));
             Vector3 off = mVec114 - destination;
-            float distance = sqrtf(off.x * off.x + off.y * off.y + off.z * off.z);
-            float angleToDestination = acosf(Clamp(Dot(avatarToDest, cameraToAvatar), -1.0f, 1.0f));
+            float distance = sqrtf(off.y * off.y + off.z * off.z + off.x * off.x);
+            float angleToDestination = acosf(SseClamp(Dot(avatarToDest, cameraToAvatar), -1.0f, 1.0f));
             if (angleToDestination <= g_1582870 && angleToDestination >= g_1582874
                 && !FUN_00d21ca0(cameraToAvatar, avatarToDest, 1.5258789e-05f) && distance > 1.5258789e-05f)
                 pctRotating = Min(distance / g_15827a8, 1.0f);
@@ -202,14 +187,15 @@ void cCreatureCamera::ManageAutoCameraMovement(float dt)
 
     if (fabsf(pctRotating) > 1.5258789e-05f && !mbActive) {
         float rate = Min(1.0f, g_15827a4 * dt);
-        sAutoThetaSpeed = Clamp(rate * pctRotating, sAutoThetaSpeed - g_15827e0, g_15827dc + sAutoThetaSpeed);
+        sAutoThetaSpeed = SseClamp(rate * pctRotating, sAutoThetaSpeed - g_15827e0, g_15827dc + sAutoThetaSpeed);
         float angleToDestination;
         {
-            cSPVector3 desiredDir = normalized_safe(RotateTowards(cameraToAvatar, avatarToDest, Clamp(sAutoThetaSpeed, 0.0f, 1.0f)));
-            angleToDestination = acosf(Clamp(Dot(desiredDir, cameraToAvatar), -1.0f, 1.0f));
+            cSPVector3 desiredDir = normalized_safe(RotateTowards(cameraToAvatar, avatarToDest, SseClamp(sAutoThetaSpeed, 0.0f, 1.0f)));
+            angleToDestination = acosf(SseClamp(Dot(desiredDir, cameraToAvatar), -1.0f, 1.0f));
         }
-        float sign = (Dot(normalized_safe(Cross(cameraToAvatar, normalized_safe(mVec48))), avatarToDest) < 0.0f) ? 1.0f : -1.0f;
-        mTargetTheta += Clamp(sign * angleToDestination, -g_15827ac, g_15827ac);
+        cSPVector3 turnAxis = normalized_safe(Cross(cameraToAvatar, normalized_safe(mVec48)));
+        float sign = (Dot(turnAxis, avatarToDest) < 0.0f) ? 1.0f : -1.0f;
+        mTargetTheta += SseClamp(sign * angleToDestination, -g_15827ac, g_15827ac);
     } else {
         sAutoThetaSpeed = 0.0f;
     }
@@ -223,10 +209,10 @@ void cCreatureCamera::ManageAutoCameraMovement(float dt)
     }
 
     if (mbAutoPitchActive && GetCurrentGameMode() != &g_1654c10) {
-        float t = Clamp((mMaxCameraDistance - mCurrentDistance) / mMaxCameraDistance, 0.0f, 1.0f);
+        float t = SseClamp((mMaxCameraDistance - mCurrentDistance) / mMaxCameraDistance, 0.0f, 1.0f);
         float hi = (mAvatarMovingAutoPitchClose.y - mAvatarMovingAutoPitchFar.y) * t + mAvatarMovingAutoPitchFar.y;
         float lo = (mAvatarMovingAutoPitchClose.x - mAvatarMovingAutoPitchFar.x) * t + mAvatarMovingAutoPitchFar.x;
-        float target = Clamp(mTargetPhi, lo, hi);
+        float target = SseClamp(mTargetPhi, lo, hi);
         mTargetPhi = mTargetPhi + (target - mTargetPhi) * (1.0f - expf(dt / mAvatarMovingAutoPitchInterpTime * -0.30103f));
     }
 }

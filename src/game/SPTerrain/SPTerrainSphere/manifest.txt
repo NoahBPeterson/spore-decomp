@@ -213,3 +213,5 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?HandleMessage@TerrainSphereHandler@@QAE_NIPAUSlotMessage@@@Z  00fa9300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?GenerateImpostorUpdate@cTerrainSphere_s00fa_86c0@@QAEXHH@Z  00fa8850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RefractionMapRender@Sphere@s00fa2a20@@QAEXPAVcViewer@SP@@AAURenderStatistics@2@@Z  00fa2a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddLightingRegion@cTerrainSphere_s00fa_6480@@QAEPAXPAX@Z  00fa6480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?Update@SkyState@@QAEXXZ  00f98970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

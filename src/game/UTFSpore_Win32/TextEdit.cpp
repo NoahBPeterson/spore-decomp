@@ -4032,7 +4032,10 @@ void EA::UTFWinControls::WinTextEdit::RecalculateCursorPosition()
     if (mDirtyFlags & 4)
         RecalculateLineBreaks();
     mDirtyFlags &= ~1u;
-    const Paragraph* para = FindParagraphByTextIndex(mCursorIndex);
+    unsigned index = mCursorIndex;
+    const Paragraph* __restrict last = mParagraphs.mpEnd;
+    const Paragraph* __restrict first = mParagraphs.mpBegin;
+    const Paragraph* para = eastl::upper_bound(first, last, index, TextIndexComparator()) - 1;
     SetParagraphCache(para);
     unsigned int* lineBreaks = (unsigned int*)mLineBreaks.mpBegin;
     unsigned int* __restrict lineBreak = FindLineBreak(lineBreaks, (unsigned int*)mLineBreaks.mpEnd, mCursorIndex - para->mTextIndex) - 1;

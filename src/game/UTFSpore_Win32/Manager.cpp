@@ -2537,40 +2537,37 @@ bool ManagerImpl::ReloadResource(const EA::ResourceMan::Key& key, EA::ResourceMa
 {
     struct TypeVec_s008df7a0 { uint32 mType; uint32* mpBegin; uint32* mpEnd; };
 
-    EA::ResourceMan::Manager* pManager = reinterpret_cast<EA::ResourceMan::Manager*>(this);
     bool bResult = false;
     bool bOpen = false;
     EA::AutoRefCount<EA::ResourceMan::Record> record;
     if (!pDatabase)
-        pDatabase = pManager->FindDatabase(key);
+        pDatabase = Interface()->FindDatabase(key);
     HashTable* pMap = &mResourceToRecordMap;
     HashTable::ResourceIter it = pMap->find(key.mType);
     if (it.mpNode == pMap->mpBucketArray[pMap->mnBucketCount]) {
         if (!pFactory)
-            pFactory = pManager->FindFactory(key.mType, pResource->mKey.mType);
+            pFactory = Interface()->FindFactory(key.mType, pResource->mKey.mType);
         if (pFactory)
             bOpen = pDatabase->OpenRecord(key, record.AsPPTypeParam(), 1, 3, 1, 0);
     } else {
         TypeVec_s008df7a0* pTypes = static_cast<TypeVec_s008df7a0*>(it.mpNode);
         EA::ResourceMan::Key typeKey = key;
         uint32* pCur = pTypes->mpBegin;
-        uint32* const pEnd = pTypes->mpEnd;
-        while (pCur != pEnd) {
+        // The end is taken as begin + size in bytes: loading mpEnd directly puts key and pFactory in each other's registers.
+        const int nBytes = reinterpret_cast<char*>(pTypes->mpEnd) - reinterpret_cast<char*>(pTypes->mpBegin);
+        uint32* const pEnd = reinterpret_cast<uint32*>(reinterpret_cast<char*>(pCur) + nBytes);
+        for (; pCur != pEnd; ++pCur) {
             typeKey.mType = *pCur;
             EA::ResourceMan::Factory* pFound = pFactory;
-            if (!pFound) {
-                pFound = pManager->FindFactory(typeKey.mType, pResource->mKey.mType);
-                if (!pFound) {
-                    ++pCur;
-                    continue;
+            if (!pFound)
+                pFound = Interface()->FindFactory(typeKey.mType, pResource->mKey.mType);
+            if (pFound) {
+                bOpen = pDatabase->OpenRecord(typeKey, record.AsPPTypeParam(), 1, 3, 1, 0);
+                if (bOpen) {
+                    pFactory = pFound;
+                    break;
                 }
             }
-            bOpen = pDatabase->OpenRecord(typeKey, record.AsPPTypeParam(), 1, 3, 1, 0);
-            if (bOpen) {
-                pFactory = pFound;
-                break;
-            }
-            ++pCur;
         }
     }
     if (pFactory && bOpen) {

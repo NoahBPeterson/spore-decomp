@@ -5367,35 +5367,36 @@ void RetailDynamicsFoot::UpdateFootOffset(RetailGaitParams* p)
     }
 }
 
+static __forceinline void SetVector(float* out, const Vec3Copy_009cfa90& v)
+{
+    out[0] = v.x;
+    out[1] = v.y;
+    out[2] = v.z;
+}
+static __forceinline Vec3Copy_009cfa90 Minus(const Vec3Copy_009cfa90& a, const Vec3Copy_009cfa90& b)
+{
+    return Vec3Copy_009cfa90(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline Vec3Copy_009cfa90 Times(const Vec3Copy_009cfa90& a, const Vec3f& b)
+{
+    return Vec3Copy_009cfa90(a.x * b.x, a.y * b.y, a.z * b.z);
+}
+// v turned about z by -angle
+static __forceinline Vec3Copy_009cfa90 TurnedBack(const float* v, float angle)
+{
+    const float s = static_cast<float>(sin(static_cast<double>(angle)));
+    const float c = static_cast<float>(cos(static_cast<double>(angle)));
+    return Vec3Copy_009cfa90(v[0] * c + v[1] * s, v[1] * c - v[0] * s, v[2]);
+}
+
 // @ 0x009d46d0
 void RetailDynamicsFoot::UpdateOrbit(RetailGaitParams* p)
 {
     if (gEnableCurveGait && curve_64 && curve_68) {
         Vec3f out;
         SampleBlendPos(&out, (1.0f - phase) * kCurveTimeScale);
-        float s = 0.0f;
-        float c = 0.0f;
-        float* v = vel_pos;
-        float ox = out.x;
-        float oy = out.y - kNegOneFloat;
-        float oz = out.z;
-        float dx = d.x;
-        _ReadWriteBarrier();
-        float ex = dx * ox;
-        float dy = d.y;
-        vel_pos[1] = dy * oy;
-        v[2] = d.z * oz;
-        v[0] = ex;
-        float ey = dy * oy;
-        s = static_cast<float>(sin(static_cast<double>(fec)));
-        c = static_cast<float>(cos(static_cast<double>(fec)));
-        Vec3f r;
-        r.x = ex * c + ey * s;
-        r.y = ey * c - ex * s;
-        r.z = v[2];
-        vel_pos[0] = r.x;
-        v[1] = r.y;
-        vel_pos[2] = r.z;
+        SetVector(vel_pos, Times(Minus(reinterpret_cast<const Vec3Copy_009cfa90&>(out), Vec3Copy_009cfa90(0.0f, kNegOneFloat, 0.0f)), d));
+        SetVector(vel_pos, TurnedBack(vel_pos, fec));
     }
 
     float phaseA = EasePhase(p->f_94);
@@ -5412,26 +5413,15 @@ void RetailDynamicsFoot::UpdateOrbit(RetailGaitParams* p)
     float radius = CalcBendBlendFactor(p, extent);
     ff4 = radius;
 
-    float* pf88_2 = &p->f_88;
-    float*& rpf88_2 = pf88_2;
-    float f88_c = *rpf88_2;
+    float f88_c = p->f_88;
     float zLift = static_cast<float>((radius / (1.0f - cos(static_cast<double>(f88_c * kHalfPi_01447a08)))) * lift);
 
     swerve = p->f_98 * lift + swerve;
-    float scale = 0.0f;
-    float vx = d.x * swerve;
-    float vy = d.y * swerve;
-    float vz = d.z * swerve;
-    float tx, ty, tz;
-    if ((reinterpret_cast<size_t>(p) & 0x100) != 0) {
-        tx = vx; ty = vy; tz = vz;
-    } else {
-        tx = vx; ty = vy; tz = vz;
-    }
-    scale = (1.0f / (phu - phl)) * p->f_a4;
-    fb4.x = tx * scale;
-    fb4.y = ty * scale;
-    fb4.z = (tz + zLift) * scale;
+    const Vec3Copy_009cfa90 swing = Vec3Copy_009cfa90(d.x * swerve, d.y * swerve, d.z * swerve);
+    const float scale = (1.0f / (phu - phl)) * p->f_a4;
+    fb4.x = swing.x * scale;
+    fb4.y = swing.y * scale;
+    fb4.z = (swing.z + zLift) * scale;
 }
 
 // @ 0x009d49b0
@@ -6008,12 +5998,6 @@ static __forceinline float ClampUnit(float v)
 {
     const float low = v > 0.0f ? v : 0.0f;
     return low > 1.0f ? 1.0f : low;
-}
-static __forceinline void SetVector(float* out, const nSPCreatureAnim::Vec3Copy_009cfa90& v)
-{
-    out[0] = v.x;
-    out[1] = v.y;
-    out[2] = v.z;
 }
 
 // @ 0x009d5f10  moves the foot through the phases the gait group advanced by, one stance or swing part at a time.

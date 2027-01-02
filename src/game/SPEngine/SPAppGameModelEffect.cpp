@@ -945,13 +945,10 @@ void cGameModelEffect::UpdateTick(float dt, float lod, int time)
 
     if (!mAnimationInfo.empty() && ((unsigned char)(MWModelFlags(mGameModel.mpObject) >> 14) & 1)) {
         unsigned count = mAnimationInfo.size();
-        double dx = (double)mLastLocation[0] - (double)mComponentXform.mTranslation[0];
-        double dy = (double)mLastLocation[1] - (double)mComponentXform.mTranslation[1];
-        double dz = (double)mLastLocation[2] - (double)mComponentXform.mTranslation[2];
-        double sq = dx * dx;
-        sq += dy * dy;
-        sq += dz * dz;
-        float dist = (float)(sqrt(sq) / (double)mComponentXform.mScale);
+        const cSPVector3 moved(mLastLocation[0] - mComponentXform.mTranslation[0],
+                               mLastLocation[1] - mComponentXform.mTranslation[1],
+                               mLastLocation[2] - mComponentXform.mTranslation[2]);
+        float dist = (float)(sqrt(moved.z * moved.z + moved.y * moved.y + moved.x * moved.x) / mComponentXform.mScale);
         for (unsigned i = 0; i < count; ++i) {
             cAnimationInfo& animation = mAnimationInfo.mpBegin[i];
             float rate = mDesc->mpDescs[i].mRate;

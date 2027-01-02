@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0098e9d0  374  RecalculateCursorPosition: complete; float temp/slot layout, x87 vs SSE for caret x, line-break index ordering

@@ -410,7 +410,10 @@ char __fastcall UpdateFootprintTextures(CCloudTypeStep* step, int, cTerrainSpher
     case 8: {
         const unsigned count = step->mFootprintTextures.mpEnd - step->mFootprintTextures.mpBegin;
         for (unsigned i = 0; i < count; ++i) {
-            SP::TextureManager()->StallUntilLoaded(static_cast<SP::cTextureInstance*>(step->mFootprintTextures.mpBegin[i]));
+            SP::cTextureManager* const manager = SP::TextureManager();
+            SP::cTextureInstance* const texture = static_cast<SP::cTextureInstance*>(step->mFootprintTextures.mpBegin[i]);
+            _ReadWriteBarrier();   // keeps the texture's load in front of the vtable's, as in the original
+            manager->StallUntilLoaded(texture);
         }
         break;
     }
@@ -435,7 +438,8 @@ char __fastcall UpdateFootprintTextures(CCloudTypeStep* step, int, cTerrainSpher
         break;
     }
 
-    step->mCycles.mpBegin[step->mState].mElapsed += __rdtsc() - start;
+    const int state = step->mState;
+    step->mCycles.mpBegin[state].mElapsed += __rdtsc() - start;
     if (step->mDone)
         ++step->mCompletionCount;
     ++step->mState;
