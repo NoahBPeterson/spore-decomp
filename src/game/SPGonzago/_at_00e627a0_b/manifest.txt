@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00e627a0_b.cpp  @FUN_00e627a0@12  00e627a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e627a0_b.cpp  ?Assign@CellRecord@@QAEAAU1@ABU1@@Z  00e627a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/Havok/_at_010ff800.cpp  ?FUN_010ff800@@YAXHHH@Z  010ff800  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010ff800.cpp  ?hkGskManifold_cleanupEntry@@YAXHHH@Z  010ff800  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
