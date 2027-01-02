@@ -10,3 +10,4 @@
 01582574 SP::kBuildingHintKey
 015da7c4 SP::Editor::kDefaultValidationLevel
 015fd918 SP::sAppProperties
+015823a0 gCameraDragPi
