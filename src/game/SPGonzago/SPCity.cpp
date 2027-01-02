@@ -19532,135 +19532,192 @@ void _E445()
     gPropDesc_mMessiahTimer = d;
 }
 
-struct Be4kVec { void** begin; void** cur; void** cap; };
+// ---- 0x00be45b0: types of the city's vehicle dispatch
+// A noun as the dispatch reads it: the interfaces of INoun_s00be4000 and the part lookup behind them.
+struct IDispatchNoun : INoun_s00be4000 {
+  virtual void v88();
+  virtual void v8c();
+  virtual void v90();
+  virtual void v94();
+  virtual void v98();
+  virtual void v9c();
+  virtual void va0();
+  virtual void va4();
+  virtual void va8();
+  virtual void vac();
+  virtual void vb0();
+  virtual void vb4();
+  virtual void* GetPart(uint32_t partID);          // +0xb8
+};
+// The counted interface the city simulator keeps of a building.
+struct IDispatchSubsystem {
+  virtual void v00();
+  virtual void v04();
+  virtual int Release();                           // +0x08
+  virtual int AddRef();                            // +0x0c
+};
+struct DispatchSite {
+  char pad000[0x114];
+  IDispatchNoun* mpOccupant;             // +0x114
+};
+struct DispatchBuilding {
+  char pad000[0x504];
+  IDispatchSubsystem mSubsystem;              // +0x504
+  char pad508[0x518 - 0x508];
+  DispatchSite* mpSite;                  // +0x518
+  char pad51c[0x5d8 - 0x51c];
+  IDispatchNoun* mpOwnerNoun;            // +0x5d8
+};
+struct DispatchVehicleOwner {
+  virtual void v00();
+  virtual void v04();
+  virtual void v08();
+  virtual void v0c();
+  virtual int GetCivilizationId();                 // +0x10
+};
+struct DispatchVehicleHead {
+  virtual void h00();
+  char pad004[0x504];
+};
+struct DispatchVehicle : DispatchVehicleHead, DispatchVehicleOwner {   // the owner part is a base class at +0x508
+  char pad50c[0xb20 - 0x50c];
+  int mType;                                       // +0xb20
+  __forceinline Order_s00be4000* GetOrder() { return (Order_s00be4000*)::FUN_00ca71d0((Object71d0*)this); }   // 0x00ca71d0
+};
+typedef eastl::vector<DispatchBuilding*, eastl::sp_vector_allocator> DispatchBuildings;
+typedef eastl::vector<DispatchVehicle*, eastl::sp_vector_allocator> DispatchVehicles;
 
-static void Be4kVecPush(Be4kVec* v, void* obj)
+// The create and clear callbacks of a game data vector exist once per noun type; the linker kept one copy of each.
+template <typename T> SP::cGameNounManager::tGameDataVector* __cdecl CreateNounVector()   // 0x00cd7d10
 {
-  if (v->cur < v->cap) {
-    void** slot = v->cur;
-    v->cur = slot + 1;
-    if (slot) {
-      *slot = obj;
-      if (obj) ((void (__thiscall*)(void*))VFn(obj, 0xc))(obj);
-    }
-  } else {
-    void* tmp = obj;
-    ((void (__thiscall*)(void*, void**, void**))FUN_00ae6d20)(v, v->cur, &tmp);
-    obj = tmp;
-  }
-  if (obj) ((void (__thiscall*)(void*))VFn(obj, 8))(obj);
+  void* memory = operator new[](0x18, "Simulator/tGameDataVectorT", 0, 0, 0, 0);
+  if (memory)
+    return ::new (memory) SP::cGameNounManager::tGameDataVector;
+  return 0;
+}
+template <typename T> void __cdecl ClearNounVector(SP::cGameNounManager::tGameDataVector* data)   // 0x00d3d420
+{
+  data->mObjects.erase(data->mObjects.begin(), data->mObjects.end());
 }
 
+struct DispatchSubsystemRef { IDispatchSubsystem* mpObject; };
+// The local list of counted references (an eastl vector with the game's allocator).
+struct DispatchSubsystemRefs {
+  DispatchSubsystemRef* mpBegin;
+  DispatchSubsystemRef* mpEnd;
+  DispatchSubsystemRef* mpCapacity;
+  int mAllocator[2];
+  __declspec(noalias) void DoInsertValue(DispatchSubsystemRef* pos, const DispatchSubsystemRef& value);   // 0x00ae6d20
+  // Appends a counted reference to the object.
+  __forceinline void push_back(IDispatchSubsystem* object)
+  {
+    DispatchSubsystemRef ref;
+    ref.mpObject = object;
+    if (object) object->AddRef();
+    if (mpEnd < mpCapacity) {
+      DispatchSubsystemRef* slot = mpEnd++;
+      if (slot) {
+        slot->mpObject = ref.mpObject;
+        if (ref.mpObject) ref.mpObject->AddRef();
+      }
+    } else {
+      DoInsertValue(mpEnd, ref);
+    }
+    if (ref.mpObject) ref.mpObject->Release();
+  }
+};
+
+// Registers the buildings of one civilization (or of one owner) with the city simulator, then sends every
+// vehicle of that civilization whose order points at the owner back to its base.
 // @ 0x00be45b0
 extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter) throw(...)
 {
-  void* mgr = SP::NounManager();
-  int* v = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
-      mgr, 0xcd7d10, 0xd3d420, 0xbe2e60, 0xb1e500, 0x24270c5);
-  int n = (*(int*)((char*)v + 8) - *(int*)((char*)v + 4)) >> 2;
-  Be4kVec vec;
-  vec.begin = 0;
-  vec.cur = 0;
-  vec.cap = 0;
-  for (int i = 0; i < n; ++i) {
-    int* elem = ((int**)((char*)v + 4))[i];
-    if (ownerFilter == 0) {
-      int* p = *(int**)(*(int*)((char*)elem + 0x518) + 0x114);
-      if (p) {
-        int* q = (int*)((int (__thiscall*)(void*, int))VFn(p, 0xb8))(p, 0x137e8e0);
-        if (q && (*(int*)((char*)q + 0xb20) == 0 || *(int*)((char*)q + 0xb20) == 1)) {
+  DispatchBuildings& buildings = (DispatchBuildings&)NounsOf(SP::NounManager())->GetGameDataVector(
+      &CreateNounVector<DispatchBuilding>, &ClearNounVector<DispatchBuilding>,
+      (tDataVectorAddFn)&FUN_00be2e60, (tNounFilterFn)&FUN_00b1e500, 0x24270c5)->mObjects;
+  DispatchSubsystemRefs subsystems;
+  subsystems.mpBegin = 0;
+  subsystems.mpEnd = 0;
+  subsystems.mpCapacity = 0;
+  const int buildingCount = (int)buildings.size();
+  for (int i = 0; i < buildingCount; ++i) {
+    DispatchBuilding* building = buildings[i];
+    if (ownerFilter != 0) {
+      IDispatchNoun* ownerNoun = building->mpOwnerNoun;
+      if (!ownerNoun)
+        continue;
+      INoun_s00be4000* owner = (INoun_s00be4000*)ownerNoun->GetPart(0x17f243b);
+      if (!owner)
+        continue;
+      INoun_s00be4000* city = (INoun_s00be4000*)owner->Cast(0xe9cb8ba);
+      cCreatureLike_s00bc_e5c0* creature = (cCreatureLike_s00bc_e5c0*)owner->Cast(0x436f315);
+      if (!(city && (int)city->v84() == ownerFilter) && !(creature && (int)creature->GetCommunity() == ownerFilter))
+        continue;
+      subsystems.push_back(&building->mSubsystem);
+    } else {
+      IDispatchNoun* occupant = building->mpSite->mpOccupant;
+      if (occupant) {
+        DispatchVehicle* vehicle = (DispatchVehicle*)occupant->GetPart(0x137e8e0);
+        if (vehicle && (vehicle->mType == 0 || vehicle->mType == 1)) {
           if (civFilter != 0) {
-            int u = ((int (__thiscall*)(void*))VFn((char*)q + 0x508, 0x10))((char*)q + 0x508);
-            if (SP::NounManager()->GetCivilizationById(u) != civFilter)
+            if (SP::NounManager()->GetCivilizationById(vehicle->GetCivilizationId()) != civFilter)
               continue;
           }
-          void* obj = (char*)elem + 0x504;
-          if (obj) ((void (__thiscall*)(void*))VFn(obj, 0xc))(obj);
-          Be4kVecPush(&vec, obj);
-        }
-      }
-    } else {
-      int* p5 = *(int**)((char*)elem + 0x5d8);
-      if (p5) {
-        int* q = (int*)((int (__thiscall*)(void*, int))VFn(p5, 0xb8))(p5, 0x17f243b);
-        if (q) {
-          int* a = (int*)((int (__thiscall*)(void*, int))VFn(q, 0xc))(q, 0xe9cb8ba);
-          int* d = (int*)((int (__thiscall*)(void*, int))VFn(q, 0xc))(q, 0x436f315);
-          if ((a && ((int (__thiscall*)(void*))VFn(a, 0x84))(a) == ownerFilter) ||
-              (d && (int)((cCreatureLike_s00bc_e5c0*)d)->GetCommunity() == ownerFilter)) {
-            void* obj = (char*)elem + 0x504;
-            if (obj) ((void (__thiscall*)(void*))VFn(obj, 0xc))(obj);
-            Be4kVecPush(&vec, obj);
-          }
+          subsystems.push_back(&building->mSubsystem);
         }
       }
     }
   }
-  int m = (int)((char*)vec.cur - (char*)vec.begin) >> 2;
-  for (int i = 0; i < m; ++i) {
-    int* obj = ((int**)vec.begin)[i];
+  DispatchSubsystemRef* const firstRef = subsystems.mpBegin;
+  const int refCount = (int)(subsystems.mpEnd - firstRef);
+  for (int i = 0; i < refCount; ++i) {
+    IDispatchSubsystem* subsystem = firstRef[i].mpObject;
     if (g_pCitySimulator_0167a690 == 0) {
-      void* p = operator new[](0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
-      if (p == 0)
-        g_pCitySimulator_0167a690 = 0;
-      else
-        g_pCitySimulator_0167a690 = (int*)((int* (__thiscall*)(void*))FUN_00ae6a70)(p);
+      void* memory = operator new[](0x40, "Simulator/SimSingleton", 0, 0, 0, 0);
+      g_pCitySimulator_0167a690 = memory ? (int*)((int* (__thiscall*)(void*))FUN_00ae6a70)(memory) : 0;
     }
-    ((Ns00ae6240::cCitySimulator*)g_pCitySimulator_0167a690)->AddSubsystem((Ns00ae6240::IQuery04*)obj);
+    ((Ns00ae6240::cCitySimulator*)g_pCitySimulator_0167a690)->AddSubsystem((Ns00ae6240::IQuery04*)subsystem);
   }
-  void* mgr2 = SP::NounManager();
-  int* v2 = (int*)((void* (__thiscall*)(void*, int, int, int, int, int))FUN_00b21340)(
-      mgr2, 0xcd7d10, 0xd3d420, 0xae72d0, 0xb1e500, 0x18c6de8);
-  int n2 = (*(int*)((char*)v2 + 8) - *(int*)((char*)v2 + 4)) >> 2;
-  for (int i = 0; i < n2; ++i) {
-    int* elem = ((int**)((char*)v2 + 4))[i];
-    int t = *(int*)((char*)elem + 0xb20);
-    if (t == 0 || t == 1) {
-      if (civFilter != 0) {
-        int u = ((int (__thiscall*)(void*))VFn((char*)elem + 0x508, 0x10))((char*)elem + 0x508);
-        if (SP::NounManager()->GetCivilizationById(u) != civFilter)
+  DispatchVehicles& vehicles = (DispatchVehicles&)NounsOf(SP::NounManager())->GetGameDataVector(
+      (tMakeDataVector)&CreateGameDataVector, (tDataVectorFn)&Fn_00d3d420,
+      (tDataVectorAddFn)&FUN_00ae72d0, (tNounFilterFn)&FUN_00b1e500, 0x18c6de8)->mObjects;
+  const int vehicleCount = (int)vehicles.size();
+  for (int i = 0; i < vehicleCount; ++i) {
+    DispatchVehicle* vehicle = vehicles[i];
+    if (vehicle->mType != 0 && vehicle->mType != 1)
+      continue;
+    if (civFilter != 0) {
+      if (SP::NounManager()->GetCivilizationById(vehicle->GetCivilizationId()) != civFilter)
+        continue;
+    }
+    Order_s00be4000* order = vehicle->GetOrder();
+    if (order->mType == (vehicle->mType != 0) + 2) {
+      INoun_s00be4000* building = CastNoun_s00be4000<INoun_s00be4000>(order->mpTarget, 0x3d5c477);
+      if (ownerFilter != 0 && (int)order->mpTarget != ownerFilter) {
+        if (!building)
+          continue;
+        if ((int)CastNoun_s00be4000<void>(building->v30(), 0xee9b2232) != ownerFilter)
           continue;
       }
-      int* pi = (int*)((Be4kThis*)elem)->FUN_00ca71d0();
-      if (pi[4] == (t != 0) + 2) {
-        int* r2 = 0;
-        if (*(void**)pi) r2 = (int*)((int (__thiscall*)(void*, int))VFn(*(void**)pi, 0xc))(*(void**)pi, 0x3d5c477);
-        if (ownerFilter == 0 || *(int*)pi == ownerFilter) {
-          ((CStub_s00c9_ef20*)elem)->FUN_00c9f250();
-          ((Be4kThis*)elem)->FUN_00cac000(0, 0xc, 0);
-        } else if (r2) {
-          int* r3 = (int*)((int (__thiscall*)(void*))VFn(r2, 0x30))(r2);
-          int ok;
-          if (r3 == 0)
-            ok = (ownerFilter == 0);
-          else
-            ok = (((int (__thiscall*)(void*, int))VFn(r3, 0xc))(r3, 0xee9b2232) == ownerFilter);
-          if (ok) {
-            ((CStub_s00c9_ef20*)elem)->FUN_00c9f250();
-            ((Be4kThis*)elem)->FUN_00cac000(0, 0xc, 0);
-          }
-        }
-      } else if (pi[4] == 1) {
-        int* a = 0;
-        int* d = 0;
-        if (*(void**)pi) a = (int*)((int (__thiscall*)(void*, int))VFn(*(void**)pi, 0xc))(*(void**)pi, 0xe9cb8ba);
-        if (*(void**)pi) d = (int*)((int (__thiscall*)(void*, int))VFn(*(void**)pi, 0xc))(*(void**)pi, 0x436f315);
-        if (a && ((int (__thiscall*)(void*))VFn(a, 0x84))(a) == ownerFilter) {
-          ((CStub_s00c9_ef20*)elem)->FUN_00c9f250();
-          ((Be4kThis*)elem)->FUN_00cac000(0, 0xc, 0);
-        } else if (d && (int)((cCreatureLike_s00bc_e5c0*)d)->GetCommunity() == ownerFilter) {
-          ((CStub_s00c9_ef20*)elem)->FUN_00c9f250();
-          ((Be4kThis*)elem)->FUN_00cac000(0, 0xc, 0);
-        }
-      }
+    } else {
+      if (order->mType != 1)
+        continue;
+      INoun_s00be4000* city = CastNoun_s00be4000<INoun_s00be4000>(order->mpTarget, 0xe9cb8ba);
+      cCreatureLike_s00bc_e5c0* creature = CastNoun_s00be4000<cCreatureLike_s00bc_e5c0>(order->mpTarget, 0x436f315);
+      if (!(city && (int)city->v84() == ownerFilter) && !(creature && (int)creature->GetCommunity() == ownerFilter))
+        continue;
     }
+    ((CStub_s00c9_ef20*)vehicle)->FUN_00c9f250();
+    ((VehicleExt_s00cab550*)vehicle)->FUN_00cac000(0, 0xc, 0);
   }
-  for (void** pp = vec.begin; pp != vec.cur; ++pp) {
-    void* o = *pp;
-    if (o) ((void (__thiscall*)(void*))VFn(o, 8))(o);
+  DispatchSubsystemRef* const first = subsystems.mpBegin;
+  DispatchSubsystemRef* const last = subsystems.mpEnd;
+  for (DispatchSubsystemRef* ref = first; ref < last; ++ref) {
+    IDispatchSubsystem* held = ref->mpObject;
+    if (held) held->Release();
   }
-  if (vec.begin && ((int*)vec.begin)[-1] != 0)
-    operator delete[](vec.begin);
+  if (first && ((int*)first)[-1] != 0)
+    operator delete[](first);
 }
 
 // globals this file uses, with the values the game starts with
