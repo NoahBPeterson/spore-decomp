@@ -883,14 +883,10 @@ void Cmd_ecb0::Execute(void* args)
 struct CheatHandler_0067ed00 {
     int mData[8];
     CheatHandler_0067ed00(CheatMgr* manager);   // 0x0067e9a0
-    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct CheatConsole_0067ed00 {
     int mData[10];
     CheatConsole_0067ed00(const char* name, CheatMgr* manager);   // 0x0067e100
-    static void* operator new(size_t size, const char* name) { return ::operator new(size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct CheatParser_0067ed00 {
     virtual void AddRef();   // +0x00
@@ -983,11 +979,11 @@ bool CheatMgr::Init()
         parser = (CheatParser_0067ed00*)((void*)::EA::ArgScript::CreateParser());
         parser->Init();
         ((cCheatManager*)this)->AddBuiltInCheats();
-        parser->SetHandler(new ("App/CheatManager") CheatHandler_0067ed00(this));
+        parser->SetHandler(new ("App/CheatManager", 0, 0, 0, 0) CheatHandler_0067ed00(this));
         parser->Start();
         CheatTrace_0067ed00* const trace = (CheatTrace_0067ed00*)EA::Trace::GetServer();
         if (trace) {
-            trace->AddConsole(new ("App/CheatManager") CheatConsole_0067ed00("AppConsole", this));
+            trace->AddConsole(new ("App/CheatManager", 0, 0, 0, 0) CheatConsole_0067ed00("AppConsole", this));
             trace->Configure("AppConsole", 0, 100);
             trace->Configure("AppConsole", "Console", 1);
         }

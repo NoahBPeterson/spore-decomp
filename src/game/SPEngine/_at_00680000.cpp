@@ -1091,8 +1091,8 @@ struct PairUW {
   PairUW(const unsigned* k, const WStr& src);
   PairUW(const PairUW& o);
   static void* operator new(unsigned int n) { return ::operator new(n); }
-  static void* operator new(unsigned int n, void* p, int) { return p; }
-  static void operator delete(void*, void*, int) {}
+  static void* operator new(unsigned int n, void* p) { return p; }
+  static void operator delete(void*, void*) {}
   static void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags,
                             const char* pFile, int line) {
     return ::operator new(n, pName, flags, debugFlags, pFile, line);
@@ -3978,7 +3978,7 @@ PairUW::PairUW(const PairUW& o) : key(o.key), str(o.str) {}
 // @ 0x006887c0
 BigPair* __stdcall CloneBigPair(const PairUW& o) {
   BigPair* p = (BigPair*)PairUW::operator new(0x24, "App", 0, 0, kEastlAllocFile, 0xd1);
-  new((void*)&p->pair, 0) PairUW(o);
+  new((void*)&p->pair) PairUW(o);
   return p;
 }
 

@@ -1097,17 +1097,18 @@ void cJobManager::ScheduleJob(cJobData& job)
     }
 }
 
+struct DeferredJobLinks {
+    intrusive_list_node anchor;
+    DeferredJobLinks() {
+        anchor.mpPrev = &anchor;
+        anchor.mpNext = &anchor;
+    }
+    ~DeferredJobLinks() { ClearList(&anchor); }
+};
 // @ 0x00690630
 void cJobManager::FailJobDependents(cJobData& job, bool keepWeak)
 {
-    struct DeferredLinks {
-        intrusive_list_node anchor;
-        DeferredLinks() {
-            anchor.mpPrev = &anchor;
-            anchor.mpNext = &anchor;
-        }
-        ~DeferredLinks() { ClearList(&anchor); }
-    } keep;
+    DeferredJobLinks keep;
 
     while (!IsListEmpty(&job.mDependents.mAnchor)) {
         cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependentNode*>(job.mDependents.mAnchor.mpPrev));

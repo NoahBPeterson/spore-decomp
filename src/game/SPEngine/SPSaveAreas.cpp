@@ -895,15 +895,10 @@ bool __cdecl SP_CreateCachedDirectorySave(uint32_t id, const wchar_t* sub1, cons
 extern "C" bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
     LStr_006b3430 dir(SP::GetDirFromID(id));
-    struct Guard {
-        DbPackedFile* p;
-        Guard(DbPackedFile* x) : p(x) { if (p) { p->ref.AddRef(); } }
-        ~Guard() { if (p) { p->ref.Release(); } }
-    };
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
     EnsureDirectoryExists(dir.mpBegin);
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
-    Guard files(new("App", 0, 0, 0, 0) DbPackedFile(dir.mpBegin, 0));
+    SubRef<DbPackedFile> files(new("App", 0, 0, 0, 0) DbPackedFile(dir.mpBegin, 0));
     if (files.p) {
         ((EA::ResourceMan::DatabasePackedFile*)files.p)->SetHoleUse(0x12, g_13eb95c);
         files.p->Open(0);
@@ -925,15 +920,10 @@ extern "C" bool __cdecl cDirectoriesCheat_Execute(uint32_t id, const wchar_t* su
 extern "C" bool __cdecl SP_CreatePackageSave(uint32_t id, const wchar_t* sub1, const wchar_t* sub2, IRef6** outFile) throw(...)
 {
     LStr_006b3430 dir(SP::GetDirFromID(id));
-    struct Guard {
-        DbXFile* p;
-        Guard(DbXFile* x) : p(x) { if (p) { p->ref.AddRef(); } }
-        ~Guard() { if (p) { p->ref.Release(); } }
-    };
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub1), (unsigned short const*)((unsigned short const*)(WStrEnd(sub1))));
     EnsureDirectoryExists(dir.mpBegin);
     ((WStr_s0042_92a0*)&dir)->Append((unsigned short const*)((unsigned short const*)sub2), (unsigned short const*)((unsigned short const*)(WStrEnd(sub2))));
-    Guard files(new("App", 0, 0, 0, 0) DbXFile(dir.mpBegin, 0));
+    SubRef<DbXFile> files(new("App", 0, 0, 0, 0) DbXFile(dir.mpBegin, 0));
     if (files.p) {
         ((DatabasePackedFile*)files.p)->SetHoleOptions(0x12, g_13eb95c);
         files.p->Open(0);

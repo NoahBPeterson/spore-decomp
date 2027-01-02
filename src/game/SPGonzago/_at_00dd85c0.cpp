@@ -12,6 +12,7 @@ using eastl::rbtree_node_base;
 #include "SP/Accessor.h"
 #include "cSPUILayout.h"
 #include "EA/Stopwatch.h"
+#include "cSPVector3.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::QuaternionTemplate<float, 0> Quaternion;
 
@@ -163,12 +164,20 @@ inline int64_t rdtsc64()
     return (int64_t)__rdtsc();
 }
 
+struct Rotation : Quaternion {
+    Rotation() {}
+    Rotation(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
+    Rotation& operator=(const Rotation& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+};
 struct cSPUIThrobber {
     uint32_t pad00[3];                  // +0x00
     Vector3 mPosition;                     // +0x0c  design position
-    uint32_t pad18[9];                  // +0x18
+    uint32_t pad18[3];                  // +0x18
+    Vector3 mGravity;                      // +0x24  pull towards the origin
+    uint32_t pad30[3];                  // +0x30
     Vector3 mSoundPosition;                // +0x3c  position the 3d sound is started at
-    uint32_t pad48[0x14];               // +0x48
+    Rotation mRotation;                 // +0x48
+    uint32_t pad58[0x10];               // +0x58
     float mf98;                         // +0x98  offset applied to the window
     uint32_t pad9c[3];                  // +0x9c
     float mfA8;                         // +0xa8  amplitude
@@ -178,6 +187,10 @@ struct cSPUIThrobber {
     uint32_t mSoundId;                  // +0xd0
     bool mbFinished;                    // +0xd4
     bool mbReverse;                     // +0xd5
+    uint16_t padD6[3];                  // +0xd6
+    float mSpinSpeed;                   // +0xdc
+    uint32_t padE0[2];                  // +0xe0
+    cSPVector3 mSpinAxis;               // +0xe8
 
     void FUN_00dd9080();                                          // 0x00dd9080
 };
@@ -367,4 +380,60 @@ static __declspec(noinline) void UpdateThrobberOffset(cSPUIThrobber* pThrobber)
             pThrobber->mf98 = pThrobber->mfA8 * t;
     }
 }
-void UpdateThrobberOffsetOf(cSPUIThrobber** ppThrobber) { UpdateThrobberOffset(*ppThrobber); }
+
+static inline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.y * b.y + a.z * b.z + a.x * b.x; }
+static inline cSPVector3 operator*(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b)
+{
+    cSPVector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z;
+    return r;
+}
+static inline Vector3 Cross(Vector3 a, const Vector3& b)
+{
+    Vector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+static inline Rotation Product(const Rotation& a, const Rotation& b)
+{
+    const cSPVector3 av(a.x, a.y, a.z);
+    const cSPVector3 bv(b.x, b.y, b.z);
+    Vector3 cross = Cross(av, bv);
+    Vector3 v = bv * a.w + av * b.w + cross;
+    float w = a.w * b.w - Dot(av, bv);
+    return Rotation(v.x, v.y, v.z, w);
+}
+static inline Rotation RotationAbout(const cSPVector3& axis, float halfAngle)
+{
+    float s = sinf(halfAngle);
+    float c = cosf(halfAngle);
+    return Rotation(s * axis.x, s * axis.y, s * axis.z, c);
+}
+// v / |v|; the small term keeps a zero vector finite.
+static inline cSPVector3 Direction(const Vector3& v)
+{
+    float inverse = 1.0f / (float)sqrt(v.y * v.y + v.z * v.z + v.x * v.x + 1e-8f);
+    return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse);
+}
+static inline cSPVector3 operator-(const Vector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+extern float DAT_016a0b58;              // turns per unit of spin speed
+extern float gNebulaPlanetGravity;      // 0x016a0ff8
+
+// One step of a spinning element: turns it about its axis and, outside the unit sphere, pulls it towards the origin.
+// @ 0x00ddab10
+bool __stdcall FUN_00ddab10(cSPUIThrobber* pTarget, float seconds)
+{
+    const float angle = pTarget->mSpinSpeed * DAT_016a0b58 * seconds;
+    const float halfAngle = angle * 0.5f;
+    pTarget->mRotation = Product(pTarget->mRotation, RotationAbout(pTarget->mSpinAxis, halfAngle));
+
+    float distanceSquared = pTarget->mPosition.x * pTarget->mPosition.x + pTarget->mPosition.y * pTarget->mPosition.y
+                            + pTarget->mPosition.z * pTarget->mPosition.z;
+    if (distanceSquared > 1.0f) {
+        const cSPVector3& pull = -Direction(pTarget->mPosition) * (gNebulaPlanetGravity / distanceSquared);
+        pTarget->mGravity.x = pull.x;
+        pTarget->mGravity.y = pull.y;
+        pTarget->mGravity.z = pull.z;
+    }
+    UpdateThrobberOffset(pTarget);
+    return true;
+}

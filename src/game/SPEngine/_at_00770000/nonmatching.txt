@@ -10,4 +10,3 @@ other: 355 vs 354. The whole body is now the original's: FUN_011f1120, the two u
 0077d510  0  other: restored from match/slices/s0077c8b0/s0077c8b0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 0077e2c0  0  other: restored from match/slices/s0077d800/s0077d800.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00776730 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01213850 (the fragment is 29 bytes, retail has 43): an object's type, destructor or order of construction is not the original's
-00776920 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01213850 (the fragment is 29 bytes, retail has 43): an object's type, destructor or order of construction is not the original's

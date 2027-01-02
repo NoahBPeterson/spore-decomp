@@ -6190,9 +6190,13 @@ struct Vector_007b8b30 {
     Vector_007b8b30() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~Vector_007b8b30();
 };
+struct FilterPointer {   // starts at zero and releases nothing: retail's constructor has no cleanup for it
+    void* mpObject;
+    FilterPointer() : mpObject(0) {}
+};
 struct FilterResource_007b8b30 : Object_007b8b30, Counted_007b8b30 {
-    Ref_007b8b30 mc;   // +0x0c
-    Ref_007b8b30 m10;   // +0x10
+    FilterPointer mc;   // +0x0c
+    FilterPointer m10;   // +0x10
     char pad14[0x80];   // +0x14
     int m94;   // +0x94
     int m98;   // +0x98
@@ -6201,7 +6205,7 @@ struct FilterResource_007b8b30 : Object_007b8b30, Counted_007b8b30 {
     Ref_007b8b30 ma4;   // +0xa4
     Ref_007b8b30 ma8;   // +0xa8
     Vector_007b8b30 mac;   // +0xac
-    Ref_007b8b30 mc0;   // +0xc0
+    FilterPointer mc0;   // +0xc0
     bool mc4;   // +0xc4
     char padc5[0x13];   // +0xc5
     bool md8;   // +0xd8

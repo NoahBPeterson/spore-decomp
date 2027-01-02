@@ -5296,17 +5296,18 @@ void ReleaseCountedObject(CountedRecord* rec)
     }
 }
 
+struct KDTreeBuildRef {
+    KDTreeForeign* p;
+    KDTreeBuildRef(KDTreeForeign* q) : p(q) { if (p) ((IRefCount*)p)->AddRef(); }
+    ~KDTreeBuildRef() { if (p) ((IRefCount*)p)->Release(); }
+};
 // @ 0x00753fe0
 void BuildKDTreeResource(void** dst, void* src)
 {
     ArenaExportedObject local;
 
     if (MakeKDTreeFromMesh(src, 0, 0, 0x10, &local) != 0) {
-        struct KDRef {
-            KDTreeForeign* p;
-            KDRef(KDTreeForeign* q) : p(q) { if (p) ((IRefCount*)p)->AddRef(); }
-            ~KDRef() { if (p) ((IRefCount*)p)->Release(); }
-        } kd(new ("Graphics", 0, 0, 0, 0) KDTreeForeign(&local, 0));
+        KDTreeBuildRef kd(new ("Graphics", 0, 0, 0, 0) KDTreeForeign(&local, 0));
 
         RegisterKDTreeAsset(dst, kd.p, &local, 1, (int)&local, 1, "RenderAsset/KDTree");
         SetCachingType(2, *dst);
