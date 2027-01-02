@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c15470  1061  cSPCreatureBase::FUN_00c15470 (body-effect slot install): full path incl. 4x0x34 slot search, ability lookup, spatial midpoint, effect create and matrix/template setup; written 1069 vs 1196; retail hoists several x87 expressions (fsqrt/fdivrp) into a different order, so the FP block cannot be reproduced from C++ source; equiv UNSUPPORTED (fake-arity)

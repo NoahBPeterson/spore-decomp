@@ -13372,7 +13372,7 @@ void cCreatureBase_s00c1_2640::StartRangedAttack(uint32_t abilityIndex, int part
         if (!found) {
             attack = mRangedAttacks;
             attack->Reset();
-            mInUseRangedAttackBits.set(1);
+            mInUseRangedAttackBits.set(1);   // bit 1 although the record is the first one: retail does the same
         }
         if (found || attack) {
             cCreatureAbility_s00c1_2640* ability = GetAbility(abilityIndex);
