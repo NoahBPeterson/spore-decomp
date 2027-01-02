@@ -61,3 +61,4 @@
 ../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd3210@@YAXHD@Z  00fd3210  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd2a30@@YAXPAEPAX@Z  00fd2a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPMovie/_at_00fd0000.cpp  ?FUN_00fd4cb0@@YAXPAXPAHH@Z  00fd4cb0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/_at_00fd0000.cpp  _vp6_filter_row  00fd6ed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
