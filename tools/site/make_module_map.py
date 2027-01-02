@@ -36,13 +36,13 @@ def main():
     M = MM["functions"]
     gaps = sorted((int(g["lo"], 16), int(g["hi"], 16), g.get("before") or "", g.get("after") or "") for g in MM.get("gaps", []))
     los = [g[0] for g in gaps]
-    libs, cblock = set(), set()     # cblock: OpenSSL and the other C libraries, which the linker put in two blocks
+    libs, cblock = set(), set()     # cblock: OpenSSL, expat and the other C libraries, which the linker put in three blocks
     for line in open(os.path.join(ROOT, "symbols", "lib_names.txt")):
         p = line.split("#", 1)[0].split()
         if len(p) >= 2:
             libs.add(int(p[0], 16))
             if (p[1].startswith(("lib_openssl::", "lib_cblock::")) and 0x01170000 <= int(p[0], 16) < 0x011e2000 or
-                    p[1].startswith(("lib_png::", "lib_zlib::", "lib_jpeg::"))):
+                    p[1].startswith(("lib_png::", "lib_zlib::", "lib_jpeg::", "lib_expat::"))):
                 cblock.add(int(p[0], 16))
     try:
         kinds = json.load(open(os.path.join(ROOT, "work", "kinds.json")))
