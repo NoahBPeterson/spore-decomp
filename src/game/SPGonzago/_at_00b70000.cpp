@@ -1187,10 +1187,10 @@ struct HashTable {      // eastl fixed hashtable header (full object is 0x43c by
     void* CtorBase(void* pPoolBlock, const void* pHasher, const void* pEq1, const void* pEq2,
                   const void* pEq3, const void* pEq4, const void* pAlloc);  // 0x00c14400
 };
+struct GridRange { void* mBegin; void* mEnd; };
 struct Grid {
     u32 pad[0x24 / 4];
-    void* mBegin;        // +0x24
-    void* mEnd;          // +0x28
+    GridRange mCells;    // +0x24
     int Add(float r, Vec3* pos, Obj* o);   // 0x00703d50
     void Remove(int slot);                 // 0x00702da0
 };
@@ -5859,35 +5859,23 @@ __declspec(noinline) void Mgr::FUN_00b76e00(int items, float k2)
 }
 
 // @ 0x00b76f10
-bool Spawner::Spawn(SpawnReq* p, u32 hash)
+static __forceinline bool GetSpawnParameters(SpawnReq* p, u32 id, Model* ref, u32 extra, bool isPlant, bool isOther,
+    u64& key, u32& value, u32& kind, Vec3& defPos, float& sx, float& sy, float& sz)
 {
-    bool result = false;
-    Elem* arr = p->elems;
-    Model* ref = p->ref;
-    u32 extra = p->extra;
-    u32 id = p->id;
-    u32 count = p->count;
-    bool isPlant = (hash == 0x25630b7 || hash == 0x477c00d || hash == 0x2e9977e);
-    bool isOther = (hash == 0x31018b9);
-    Vec3 defPos = g_DefaultPos;
-    u32 kind = 0;
-    if (id == 0) goto done;
-    if (id == 0x2ebcd6a6) goto done;
+    if (id == 0) return false;
+    if (id == 0x2ebcd6a6) return false;
 
-    float sx, sy, sz;
-    u32 value;
-    u64 key;
     if (isPlant) {
         float* e = ((PlantMgr*)SP::GamePlantManager())->Find(p);
-        if (!e) goto done;
-        Species* sp = GetSpeciesMgr()->GetSpecies(e);
-        if (!sp) goto done;
-        defPos.x = e[0]; defPos.y = e[1]; defPos.z = e[2];
+        if (!e) return false;
+        Species* sp = (Species*)((S*)GetSpeciesMgr())->FUN_00b90410(e);
+        if (!sp) return false;
+        defPos = *(const Vec3*)e;
         u32 hi = sp->GetKind();
+        key = ((u64)hi << 32) | (u64)extra;
         sx = sp->mSize0;
         value = sp->mValue;
         sy = sp->mSize1;
-        key = ((u64)hi << 32) | (u64)extra;
         sz = sp->mSize2;
         switch (sp->GetKind()) {
         case 0x29c388a: kind = 1; break;
@@ -5895,156 +5883,183 @@ bool Spawner::Spawn(SpawnReq* p, u32 hash)
         case 0x6d60a1cc: kind = 2; break;
         }
     } else {
-        if (!isOther) goto done;
+        if (!isOther) return false;
         TableMgr* tm = (TableMgr*)SP::GamePlantManager();
+        u32 i = 0;
         TableEntry* t = tm->tabBegin;
         u32 n = (u32)(tm->tabEnd - tm->tabBegin);
-        u32 i = 0;
-        if (n == 0) goto done;
+        if (n == 0) return false;
         do {
-            if (t->idA == id || t->idB == id) goto foundEntry;
-            i++;
-            t++;
+            if (t->idA == id || t->idB == id) {
+                const bool enabled = t->IsEnabled();
+                if (enabled) {
+                    key = (u64)(int)(u32)ref;
+                    sx = t->s0;
+                    sy = t->s1;
+                    sz = t->s2;
+                    value = t->val;
+                    kind = 3;
+                }
+                return enabled;
+            }
+            ++i;
+            ++t;
         } while (i < n);
-        goto done;
-foundEntry:
-        if (!((u8)t->flags & 1)) goto done;
-        sx = t->s0;
-        sy = t->s1;
-        key = (u64)(int)(u32)ref;
-        sz = t->s2;
-        value = t->val;
-        kind = 3;
+        return false;
     }
-    if (key == 0) goto done;
+    return true;
+}
 
-    HtRange res;
-    res.first.node = 0; res.first.bucket = 0; res.last.node = 0; res.last.bucket = 0;
-    bool bMain = true;
-    result = true;
-    bool found = Find(&res, (u32)key, (u32)(key >> 32), count, false);
-    if (!found && hash == 0x2e9977e) {
-        bMain = false;
-        found = Find(&res, (u32)key, (u32)(key >> 32), count, true);
-    }
-    if (found)
-    {
-        HtNode* node = res.first.node;
-        HtNode** bucket = res.first.bucket;
-        if (node != res.last.node) {
-            Elem* e = arr;
-            do {
-                Obj* o = node->obj;
+bool Spawner::Spawn(SpawnReq* p, u32 hash)
+{
+    bool result = false;
+    Model* ref = p->ref;
+    Elem* arr = p->elems;
+    u32 extra = p->extra;
+    u32 id = p->id;
+    u32 count = p->count;
+    bool isPlant = (hash == 0x25630b7 || hash == 0x477c00d || hash == 0x2e9977e);
+    bool isOther = (hash == 0x31018b9);
+    Vec3 defPos;
+    defPos = g_DefaultPos;
+    u32 kind = 0;
+    float sx, sy, sz;
+    u32 value;
+    u64 key;
+    if (GetSpawnParameters(p, id, ref, extra, isPlant, isOther, key, value, kind, defPos, sx, sy, sz) && key != 0) {
+        HtRange res;
+        res.first.node = 0; res.first.bucket = 0; res.last.node = 0; res.last.bucket = 0;
+        result = true;
+        bool bMain = true;
+        bool found = Find(&res, (u32)key, (u32)(key >> 32), count, false);
+        if (!found && hash == 0x2e9977e) {
+            bMain = false;
+            found = Find(&res, (u32)key, (u32)(key >> 32), count, true);
+        }
+        if (found)
+        {
+            HtIter it = res.first;
+            if (it != res.last) {
+                Elem* e = arr;
+                do {
+                    Obj* o = it.node->obj;
+                    if (o) o->AddRef();
+                    float a = (o->mFlags & 1) ? 0.0f : 1.0f;
+                    ((EA::Swarm::cDistributeEffect*)ref)->SetSampleAlpha(o->mIndex, a);
+                    if (bMain) {
+                        Model* old = o->mpModel;
+                        if (ref != old) {
+                            if (ref) ref->AddRef();
+                            o->mpModel = ref;
+                            if (old) old->Release();
+                        }
+                        o->mpSource = arr;
+                        if (hash == 0x2e9977e) o->mFlags |= 4; else o->mFlags &= ~4u;
+                        float scale = e->scale;
+                        if (hash == 0x2e9977e) scale = 1.0f;
+                        *(Vec3A*)&o->mPos = *(Vec3A*)&e->pos;
+                        o->mSize[0] = scale * sx;
+                        o->mSize[1] = scale * sy;
+                        o->mSize[2] = scale * sz;
+                        HtValue ent;
+                        ent.key = key; ent.obj = o;
+                        ent.obj->AddRef();
+                        HtResult r;
+                        mAlt.Insert(&r, (HtEntry*)&ent, TrueTag());
+                        if (ent.obj) ent.obj->Release();
+                    }
+                    e++;
+                    o->Release();
+                    ++it;
+                } while (it != res.last);
+            }
+            if (bMain) {
+                HtResult r;
+                mMain.Erase(&r, res.first, res.last);
+            }
+        }
+        else
+        {
+            RecA* rec = 0;
+            if (isOther) {
+                RbTree& tree = ((TableMgr*)SP::GamePlantManager())->mTree;
+                u32 k = (u32)ref;
+                void* it;
+                ((RbTreeNoAlias*)&tree)->Find(&it, &k);
+                struct RecordNode {
+                    RecordNode *right, *left, *parent;
+                    u32 color, key;
+                    RecA* value;
+                };
+                if (it != &tree.mAnchor) rec = static_cast<RecordNode*>(it)->value;
+            }
+            PlanetModel_b3d350* planet = (PlanetModel_b3d350*)SP::PlanetModel();
+            for (u32 i = 0; i < count; i++) {
+                Vec3C pos = *(Vec3C*)&arr[i].pos;
+                float scale = arr[i].scale;
+                if (hash == 0x2e9977e) scale = 1.0f;
+                Obj* o = (Obj*)FUN_00b74370((int)this);
                 if (o) o->AddRef();
-                float a = (o->mFlags & 1) ? 0.0f : 1.0f;
-                ref->SetAlpha(o->mIndex, a);
-                if (bMain) {
-                    Model* old = o->mpModel;
+                o->Reset();
+                o->mPos = *(Vec3*)&pos;
+                o->mSize[0] = scale * sx;
+                o->mSize[1] = scale * sy;
+                o->mSize[2] = scale * sz;
+                o->mScale = 1.0f;
+                o->mId = id;
+                ReleaseShared(o->mpA);
+                o->mValue = value;
+                ReleaseShared(o->mpB);
+                o->mDefPos = defPos;
+                o->mIndex = i;
+                o->mExtra = extra;
+                o->mpSource = arr;
+                {
+                    int slot = 0; // Keep the model load after the index, extra and source stores.
+                    Model* old = o[slot].mpModel;
                     if (ref != old) {
                         if (ref) ref->AddRef();
                         o->mpModel = ref;
                         if (old) old->Release();
                     }
-                    o->mpSource = arr;
-                    if (hash == 0x2e9977e) o->mFlags |= 4; else o->mFlags &= ~4u;
-                    float scale = e->scale;
-                    if (hash == 0x2e9977e) scale = 1.0f;
-                    *(Vec3A*)&o->mPos = *(Vec3A*)&e->pos;
-                    o->mSize[0] = scale * sx;
-                    o->mSize[1] = scale * sy;
-                    o->mSize[2] = scale * sz;
-                    HtEntry ent;
-                    ent.lo = (u32)key; ent.hi = (u32)(key >> 32); ent.obj = o;
-                    o->AddRef();
-                    HtResult r;
-                    mAlt.Insert(&r, &ent, TrueTag());
-                    if (ent.obj) ent.obj->Release();
                 }
-                e++;
+                o->mKind = kind;
+                if (hash == 0x2e9977e) o->mFlags |= 4; else o->mFlags &= ~4u;
+                const GridRange* cells = &mpGrid->mCells;
+                if (cells->mBegin == cells->mEnd) FUN_00b74130((cObstacleManager*)this);
+                {
+                    Grid* g = ((Global2*)SP::ObstacleManager())->pGrid;
+                    if (g && o->mGridSlot < 0 && g->mCells.mBegin != g->mCells.mEnd)
+                        o->mGridSlot = g->Add(o->mSize[1], &o->mPos, o);
+                }
+                if (rec && rec->arr[i]) {
+                    o->mFlags |= 1;
+                    _ReadWriteBarrier();
+                    if (o->mpModel) {
+                        o->mpModel->SetAlpha(o->mIndex, 0.0f);
+                    } else if (o->mpA) {
+                        o->mpA->mFlags &= ~1u;
+                        VCALL2(o->mpA->mpOwner, 0x16c, o->mpA, 0);
+                    }
+                    Grid* g = ((Global2*)SP::ObstacleManager())->pGrid;
+                    if (g && o->mGridSlot >= 0) {
+                        if (g->mCells.mBegin != g->mCells.mEnd) g->Remove(o->mGridSlot);
+                        o->mGridSlot = -1;
+                    }
+                }
+                if (kind == 3 && !rec && ((PropList*)SP::sAppProperties)->Has(0x4233e37)) {
+                    ((cPlanetModel_s00b8_32d0*)planet)->FUN_00b83c40((const float*)&pos, (float)sqrt(pos.y * pos.y + (pos.z * pos.z + pos.x * pos.x)) * 0.00390625f + o->mSize[0], 0x10000000, 0);
+                }
+                HtValue ent;
+                ent.key = key; ent.obj = o;
+                o->AddRef();
+                HtResult r;
+                mAlt.Insert(&r, (HtEntry*)&ent, TrueTag());
+                if (ent.obj) ent.obj->Release();
                 o->Release();
-                node = node->next;
-                while (!node) node = *++bucket;
-            } while (node != res.last.node);
-        }
-        if (bMain) {
-            HtResult r;
-            mMain.Erase(&r, res.first, res.last);
+            }
         }
     }
-    else
-    {
-        RecA* rec = 0;
-        if (isOther) {
-            TableMgr* tm = (TableMgr*)SP::GamePlantManager();
-            u32 k = (u32)ref;
-            void* it;
-            tm->mTree.Find(&it, &k);
-            if (it != (void*)&tm->mTree.mAnchor) rec = *(RecA**)((char*)it + 0x14);
-        }
-        PlanetModel_b3d350* planet = (PlanetModel_b3d350*)SP::PlanetModel();
-        for (u32 i = 0; i < count; i++) {
-            Vec3C pos = *(Vec3C*)&arr[i].pos;
-            float scale = arr[i].scale;
-            if (hash == 0x2e9977e) scale = 1.0f;
-            Obj* o = (Obj*)FUN_00b74370((int)this);
-            if (o) o->AddRef();
-            o->Reset();
-            o->mPos = *(Vec3*)&pos;
-            o->mSize[0] = scale * sx;
-            o->mSize[2] = scale * sz;
-            o->mSize[1] = scale * sy;
-            o->mScale = 1.0f;
-            o->mId = id;
-            ReleaseShared(o->mpA);
-            o->mValue = value;
-            ReleaseShared(o->mpB);
-            o->mDefPos = defPos;
-            o->mpSource = arr;
-            o->mIndex = i;
-            o->mExtra = extra;
-            {
-                Model* old = o->mpModel;
-                if (ref != old) {
-                    if (ref) ref->AddRef();
-                    o->mpModel = ref;
-                    if (old) old->Release();
-                }
-            }
-            o->mKind = kind;
-            if (hash == 0x2e9977e) o->mFlags |= 4; else o->mFlags &= ~4u;
-            if (mpGrid->mBegin == mpGrid->mEnd) FUN_00b74130((cObstacleManager*)this);
-            {
-                Grid* g = ((Global2*)SP::ObstacleManager())->pGrid;
-                if (g && o->mGridSlot < 0 && g->mBegin != g->mEnd)
-                    o->mGridSlot = g->Add(o->mSize[1], &o->mPos, o);
-            }
-            if (rec && rec->arr[i]) {
-                o->mFlags |= 1;
-                if (o->mpModel) {
-                    o->mpModel->SetAlpha(o->mIndex, 0.0f);
-                } else if (o->mpA) {
-                    o->mpA->mFlags &= ~1u;
-                    VCALL2(o->mpA->mpOwner, 0x16c, o->mpA, 0);
-                }
-                Grid* g = ((Global2*)SP::ObstacleManager())->pGrid;
-                if (g && o->mGridSlot >= 0) {
-                    if (g->mBegin != g->mEnd) g->Remove(o->mGridSlot);
-                    o->mGridSlot = -1;
-                }
-            }
-            if (kind == 3 && !rec && ((PropList*)SP::sAppProperties)->Has(0x4233e37)) {
-                ((cPlanetModel_s00b8_32d0*)planet)->FUN_00b83c40((const float*)&pos, (float)sqrt(pos.x * pos.x + pos.z * pos.z + pos.y * pos.y) * 0.00390625f + o->mSize[0], 0x10000000, 0);
-            }
-            HtEntry ent;
-            ent.lo = (u32)key; ent.hi = (u32)(key >> 32); ent.obj = o;
-            o->AddRef();
-            HtResult r;
-            mAlt.Insert(&r, &ent, TrueTag());
-            if (ent.obj) ent.obj->Release();
-            o->Release();
-        }
-    }
-done:
     return result;
 }
 
@@ -6261,7 +6276,7 @@ __declspec(noinline) void Spawner::ClearTable(HashTable* pTable, u64 key)
         AutoRef plant(it.node->obj);
         Grid* const pGrid = ((Global2*)SP::ObstacleManager())->pGrid;
         if (pGrid && plant->mGridSlot >= 0) {
-            if (pGrid->mBegin != pGrid->mEnd)
+            if (pGrid->mCells.mBegin != pGrid->mCells.mEnd)
                 pGrid->Remove(plant->mGridSlot);
             plant->mGridSlot = -1;
         }
