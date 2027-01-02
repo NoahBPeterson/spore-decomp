@@ -9028,16 +9028,15 @@ cSurfaceOrientation cTS143::BuildSurfaceOrientationV(const cSPVector3& position,
 }
 
 // `a` moved by `distance` along `direction`.
-static __forceinline RwVector3 PitchedOffset(const cSPVector3& a, const cSPVector3& direction, float distance)
+static __forceinline RwVector3 PitchedOffset(const cSPVector3& a, float distance, cSPVector3 direction)
 {
-    cSPVector3 r(direction);
-    r.x *= distance;
-    r.y *= distance;
-    r.z *= distance;
-    r.x += a.x;
-    r.y += a.y;
-    r.z += a.z;
-    return r;
+    direction.x *= distance;
+    direction.y *= distance;
+    direction.z *= distance;
+    direction.x += a.x;
+    direction.y += a.y;
+    direction.z += a.z;
+    return direction;
 }
 
 static __forceinline RwVector3 PitchedDifferenceOf(const RwVector3& a, const RwVector3& b)
@@ -9073,8 +9072,8 @@ cSurfaceOrientation cTS143::BuildPitchedSurfaceOrientation(const cSPVector3& pos
 {
     RwMatrix33 basis;
     ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
-    cSPVector3 ahead(PitchedOffset(position, basis.yAxis, pitch));
-    cSPVector3 side(PitchedOffset(position, basis.xAxis, pitch));
+    cSPVector3 ahead(PitchedOffset(position, pitch, basis.yAxis));
+    cSPVector3 side(PitchedOffset(position, pitch, basis.xAxis));
     const float height = (*(cTerrainMapSet_s00f9_c470**)((uint8_t*)this + 0x2c))->GetHeightAt((const Vec3*)&ahead);
     cSPVector3 ground(PitchedRaisedTo(ahead, height));
     cSPVector3 forward(PitchedDifferenceOf(ground, position));
