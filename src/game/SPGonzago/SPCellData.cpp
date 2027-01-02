@@ -518,11 +518,11 @@ bool cProcObj::FUN_00e4d120(void* stream, void** out, int p4, int p5)
     return ok;
 }
 
-// @ 0x00e4d1d0
 // Splits a layer box (min, max) into its four XY quadrants, written as four (min, max) pairs.
 typedef rw::math::fpu::Vector3Template<float, 0> LayerVec3;
 static inline void SetVec3(LayerVec3& v, const float& x, const float& y, const float& z) { v.x = x; v.y = y; v.z = z; }
 static inline LayerVec3 MakeVec3(const float& x, const float& y, const float& z) { LayerVec3 v; SetVec3(v, x, y, z); return v; }
+// @ 0x00e4d1d0
 NOINLINE void FUN_00e4d1d0(float* in, float* out)
 {
     const LayerVec3* src = (const LayerVec3*)in;       // min, max
@@ -536,8 +536,12 @@ NOINLINE void FUN_00e4d1d0(float* in, float* out)
     box[1] = c;
     box[2].y = src[0].y;
     box[2].z = 0.0f;
-    SetVec3(box[3], src[1].x, c.y, 0.0f);
-    SetVec3(box[4], src[0].x, c.y, 0.0f);
+    box[3].x = src[1].x;
+    box[3].y = c.y;
+    box[3].z = 0.0f;
+    box[4].x = src[0].x;
+    box[4].y = c.y;
+    box[4].z = 0.0f;
     box[5].x = c.x;
     box[5].y = src[1].y;
     box[6] = c;

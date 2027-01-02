@@ -18880,7 +18880,12 @@ bool SP_LOCATING_CALL_Tick(cCreature_s00d8_e8d0* c, u32, u32, u8 flags, u32, Tic
             const bool allCreatures = SizeAfter_00d8ed40(&st->mn20) == (int)st->mn20;
             const bool allHerds = SizeAfter_00d8ed40(&st->mn40) == (int)st->mn40;
             const bool allNests = SizeAfter_00d8ed40(&st->mn58) == (int)st->mn58;
-            for (u32 i = 0, count = found.size(); i < count; ++i) {
+            u32 i = 0;
+            const u32 size = found.size();
+            // Store the loop bound once so the species comparison can use ebx.
+            u32 loopEnd;
+            (volatile u32&)loopEnd = size;
+            if (i < size) do {
                 LocatingObject_00d8ed40* const object = found.mpBegin[i];
                 if (!object)
                     continue;
@@ -18889,7 +18894,7 @@ bool SP_LOCATING_CALL_Tick(cCreature_s00d8_e8d0* c, u32, u32, u8 flags, u32, Tic
                     continue;
                 if ((IsSameSpecies_00d8ed40(c, other) && !allCreatures) || !allHerds || !allNests)
                     ((BehaviorTree*)((char*)other->mpBt + 8))->Stim(0x800, 0, 0.5f, c);
-            }
+            } while (++i < loopEnd);
             if ((bool)((c->mnFlags >> 9) & 1) && drama) {
                 cCreature_s00d8_e8d0* const caller = (cCreature_s00d8_e8d0*)((const ::SP::cCityData*)drama)->GetCaptureID();
                 if (caller)

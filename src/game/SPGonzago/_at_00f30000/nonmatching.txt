@@ -1,4 +1,4 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact here)
 00f34dd0  0  other: moved from match/slices/s00f347e0/s00f347e0.cpp (no status in the slice).
 00f3b440  0  other: restored from match/slices/s00f3b0c0/s00f3b0c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00f3fa20 c2force-equivalent (equivalent.txt): the source gives every instruction; the item key is loaded after the global instead of before it (`order`). The first item part is read again after the count, else cl folds the test into `neg/sbb/and`.
+00f3fa20 1 schedule: c2force-equivalent, 162 bytes, all instructions present, but the global and item key tie in schedwant, so the global loads first, and a by-value key helper loads the key first but picks eax instead of edx and grows to 164 bytes. Keep the first-part reread after the count to avoid neg/sbb/and.
