@@ -132,7 +132,7 @@ class cStarManager : public SP::cGonzagoSubsystem /* +0x0 */, public EA::Messagi
   SP::eGameMode GetHighestLevelAchieved() const;                         // dev only
   eastl::map<unsigned int, EA::AutoRefCount<SP::cEmpire>, eastl::less<unsigned int>, eastl::allocator> const & GetEmpires() const; // dev only
   int GetPercentChanceStarHasRare() const;                               // dev only
-  SP::cStarRecord * GetStarRecordFromKey(unsigned int) const;            // dev only
+  SP::cStarRecord * GetStarRecordFromKey(unsigned int) const;            // 0x00ba6d80
   SP::cStarRecord * GetWormholeDestination(SP::cStarRecord *) const;     // dev only
   void SetPlanetScript(SP::cPlanetRecord *, unsigned int, unsigned int); // dev only
   // UNDECLARABLE (names eastl::bitset, which no header defines): SP::eTechLevel GeneratePlanetaryTechLevel(SP::eTechLevel, eastl::bitset<6> *); // dev only, private

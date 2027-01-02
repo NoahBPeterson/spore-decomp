@@ -19,6 +19,7 @@ class bitset {
     }
     return *this;
   }
+  bool operator[](size_t i) const { return ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }   // no range check
   bool test(size_t i) const { return i < N && ((mWord[i >> 5] >> (i & 31)) & 1) != 0; }
 };
 

@@ -38,7 +38,7 @@
 ../src/game/SPGonzago/SPEmpire.cpp  ?Reset_34140@cEmpire_s00c3_3ab0@SP@@QAEXXZ  00c34140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?AddEnemy_345f0@cEmpire_s00c3_3ab0@SP@@QAEXPAX@Z  00c345f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?AddAlly_34680@cEmpire_s00c3_3ab0@SP@@QAEXPAX@Z  00c34680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPEmpire.cpp  ?Resize_34710@EVec@@QAEXIPAX@Z  00c34710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPEmpire.cpp  ?resize@?$vector@V?$AutoRefCount@VcStarRecord@SP@@@EA@@Usp_vector_allocator@eastl@@@eastl@@QAEXIABV?$AutoRefCount@VcStarRecord@SP@@@EA@@@Z  00c34710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?AddPlanet@cEmpire_s00c3_49e0@@QAEXPAUObj_s00c3_49e0@@@Z  00c34e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  _ChangeStarEmpireOwnership  00c35240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPEmpire.cpp  ?FUN_00c352f0@cEmpire_s00c3_49e0@@QAEPAXPAX@Z  00c352f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

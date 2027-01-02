@@ -464,7 +464,6 @@ struct EVec {                       // eastl vector header (0x14 bytes in retail
     uintptr_t mPad10;               // +0x10
 
     void Insert_33da0(void* pos, unsigned n, void* value);  // 0x00c33da0
-    void Resize_34710(uint32_t n, void* value);             // 0x00c34710
     uint32_t Size() const { return (uint32_t)(((char*)mEnd - (char*)mBegin) >> 2); }
 };
 struct Key { uint32_t instanceID, typeID, groupID; };   // 12-byte resource key
@@ -549,8 +548,6 @@ typedef signed   int   i32;
 #define RELEASE_s00c3_49e0(o) (((Fn_v_p)VTSLOT((o), 4))((void*)(o)))
 typedef void  (__thiscall *Fn_v_p)(void*);
 typedef void  (__thiscall *Fn_v_ppi)(void*, void*, int);
-typedef void  (__thiscall *Fn_v_piii)(void*, int, int, void**);
-typedef bool  (__thiscall *Fn_b_pi)(void*, int, void**);
 typedef int   (__thiscall *Fn_i_p)(void*);
 typedef void  (__thiscall *Fn_v_pp)(void*, void*);
 typedef void  (__thiscall *Fn_v_pw)(void*, const wchar_t*);
@@ -563,17 +560,10 @@ struct cEmpire_s00c3_49e0;
 struct cStarRecord;
 extern "C" void* DAT_016dda8c = 0;                 // 0x016dda8c  cSPBackgroundSimManager*
 extern "C" u8    gDebugAlwaysPick = 0;                 // 0x015b7436  debug "always pick" flag
-extern "C" float DAT_01485548 = 1.5f;              // 0x01485548  0x3FC00000
-extern "C" float kDefaultCosThreshold = 0.70710678f;       // 0x0146b79c  0x3F34FDF4  cos(45 deg)
-extern "C" float kDefaultAngleDegrees = 45.0f;             // 0x0140f330  45.0f
-extern "C" float DAT_01485720 = 1.0f;              // 0x01485720  HK_REAL_ONE
-extern "C" float kDegreesToRadians = 0.017453292f;      // 0x0146b688  0x3C8EFA35  pi/180
 extern const float g_146b68c = 3.402823466e38f;   // 0x0146b68c  FLT_MAX (0x7F7FFFFF)
 extern "C" Obj_s00c3_49e0*    __cdecl ObjectTemplateDB_0067cb40() throw(...);     // 0x0067cb40
 extern "C" void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar) throw(...);  // 0x00c35240
 void __cdecl UpdatePosseMembers(void* p);                                     // 0x0102c1a0
-void __cdecl FUN_00c34060(cStarRecord** begin, cStarRecord** end,
-                          float x, float y, float z);                         // 0x00c34060
 struct Obj_s00c3_49e0 {
     Vec3*  m_5c65e0();                        // 0x005c65e0  cCivData::GetCities
     void   m_af0d40(void* p);                 // 0x00af0d40  (ret 4)
@@ -616,7 +606,6 @@ struct cEmpire_s00c3_49e0 {
     char  FUN_00c31bf0(u32 empireID);                 // 0x00c31bf0 (ret 4)
     void* FUN_00c352f0(void* p);                      // 0x00c352f0 (ret 4)
     void  AddPlanet(Obj_s00c3_49e0* p);                       // 0x00c34e70 (ret 4)
-    int   UpdateStarGraph();                          // 0x00c349e0
     void  PickRandomPersonality();                    // 0x00c35320
     void  SetUFOKey(int* key);                        // 0x00c35740 (ret 4)
 };
@@ -2941,13 +2930,15 @@ void SP::cEmpire_s00c3_3ab0::AddAlly_34680(void* p)
 }
 
 // @ 0x00c34710
-void EVec::Resize_34710(uint32_t n, void* value)
+// resize(n, value) of a vector of star references: grows with copies of value, or erases the tail.
+template <>
+void eastl::vector<EA::AutoRefCount<SP::cStarRecord>, eastl::sp_vector_allocator>::resize(uint32_t n, const value_type& value)
 {
-    if (n > Size()) {
-        ((StarVec*)this)->FUN_00babb70(mEnd, (int)(n - Size()), value);
+    if (n > size()) {
+        ((StarVec*)this)->FUN_00babb70(mpEnd, (int)(n - size()), &value);
         return;
     }
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)((this)))->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)((char*)mBegin + n * 4), (EA::AutoRefCount<EA::Trace::ILogReporter>*)mEnd);
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)(mpBegin + n), (EA::AutoRefCount<EA::Trace::ILogReporter>*)mpEnd);
 }
 
 // The empire as a real class: an interface, the counted base (vtable 0x013ef094) and the identity as bases; the name,
@@ -3064,98 +3055,6 @@ Empire_00c34830::Empire_00c34830()
 {
     mFieldF0.resize(12, -1.0f);
     mIDColorID = 0x53dbcf2;
-}
-
-// @ 0x00c349e0
-int cEmpire_s00c3_49e0::UpdateStarGraph()
-{
-    if ((this->mFlags & 0x10) == 0)
-        return 0;
-
-    float cosThreshold = kDefaultCosThreshold;
-    float scaleLimit = DAT_01485548;
-
-    Obj_s00c3_49e0* prop = 0;
-    Obj_s00c3_49e0* pm = (Obj_s00c3_49e0*)SP::PropertyManager();
-    if (prop != 0) {
-        RELEASE_s00c3_49e0(prop);
-        prop = 0;
-    }
-    ((Fn_v_piii)VTSLOT(pm, 0x2c))(pm, 0xcdf8d12f, 0x2ae0c7e, (void**)&prop);
-
-    if (prop != 0) {
-        Obj_s00c3_49e0* out = 0;
-        float angle = kDefaultAngleDegrees;                       // 45 degrees
-        if (((Fn_b_pi)VTSLOT(prop, 0x24))(prop, 0x4bf0dac, (void**)&out)
-            && *(u16*)((char*)out + 0x12) == 0xd)
-            angle = ((EA::Variant*)out)->GetFloat()[0];
-        cosThreshold = cosf(angle * kDegreesToRadians);
-
-        if (((Fn_b_pi)VTSLOT(prop, 0x24))(prop, 0x4bf0dbd, (void**)&out)
-            && *(u16*)((char*)out + 0x12) == 0xd) {
-            scaleLimit = ((EA::Variant*)out)->GetFloat()[0];
-            if (scaleLimit < DAT_01485720)
-                scaleLimit = DAT_01485720;
-        }
-    }
-
-    cStarRecord* home = (cStarRecord*)((int(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (u32)this->mUFOKey);
-    if (home == 0) {
-        if (prop != 0)
-            RELEASE_s00c3_49e0(prop);
-        return 0;
-    }
-
-    Vec3* hc = ((Obj_s00c3_49e0*)home)->m_5c65e0();
-    float hx = hc->x, hy = hc->y, hz = hc->z;
-    FUN_00c34060(this->mStarsBegin, this->mStarsEnd, hx, hy, hz);
-
-    i32 n = (i32)(this->mStarsEnd - this->mStarsBegin);
-    i32 sel = 0;
-    ((EVec*)&this->mNextStar)->Resize_34710(n, &sel);
-
-    for (i32 i = 0; i < n; ++i) {
-        cStarRecord* si = this->mStarsBegin[i];
-        if (si == home)
-            continue;
-
-        Vec3* a = ((Obj_s00c3_49e0*)si)->m_5c65e0();
-        float dx = a->x - hx, dy = a->y - hy, dz = a->z - hz;
-        float bestDist = sqrtf(dx * dx + dy * dy + dz * dz);
-        i32 bestIdx = 0;
-
-        for (i32 j = 1; j < i; ++j) {
-            Vec3* b = ((Obj_s00c3_49e0*)this->mStarsBegin[j])->m_5c65e0();
-            float ex = b->x - hx, ey = b->y - hy, ez = b->z - hz;
-            float dist = sqrtf(ex * ex + ey * ey + ez * ez);
-            float ux = dx - ex, uy = dy - ey, uz = dz - ez;
-            float ulen = sqrtf(ux * ux + uy * uy + uz * uz);
-            if (ulen > 0.0f && dist < bestDist && dist > 0.0f) {
-                float dot = (dx * ex + dy * ey + dz * ez) / (bestDist * dist);
-                if (dot >= cosThreshold * scaleLimit) {
-                    bestDist = dist;
-                    bestIdx = j;
-                    dx = ex; dy = ey; dz = ez;
-                }
-            }
-        }
-
-        cStarRecord** slot = &this->mNextStar[i];
-        cStarRecord* chosen = this->mStarsBegin[bestIdx];
-        cStarRecord* old = *slot;
-        if (chosen != old) {
-            if (chosen)
-                ADDREF_s00c3_49e0(chosen);
-            *slot = chosen;
-            if (old)
-                RELEASE_s00c3_49e0(old);
-        }
-    }
-
-    this->mFlags &= ~0x10u;
-    if (prop != 0)
-        RELEASE_s00c3_49e0(prop);
-    return 1;
 }
 
 // @ 0x00c34e70
