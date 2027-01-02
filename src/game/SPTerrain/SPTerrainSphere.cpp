@@ -6413,7 +6413,6 @@ struct SkyFloat4 {
     SkyFloat4(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
     SkyFloat4(const SkyFloat4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
 };
-static __forceinline SkyFloat4 SkyFloat4Of(float x, float y, float z, float w) { return SkyFloat4(x, y, z, w); }
 static __forceinline SkyFloat4 operator-(SkyFloat4 a, const SkyFloat4& b)
 {
     SkyFloat4 r(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
@@ -6438,6 +6437,7 @@ static __forceinline SkyFloat4 Blend(const SkyFloat4& from, SkyFloat4 to, float 
     step.w *= t;
     return step + from;
 }
+struct SkyComponent { float value; };   // one of the four numbers of a SkyFloat4
 // Sky settings of the scene record, at +0x2f4.
 struct SkySettings {
     char pad000[0x58];
@@ -6509,10 +6509,13 @@ __declspec(noinline) void SkyState::Update()
     const float inner = 1.0f / (cos2 - cos3);
     const float outer = 1.0f / (cos0 - cos1);
     const SkyFloat4 axis(sky.axisX, sky.axisY, sky.axisZ, cos2);
-    sky.axis = axis;
+    // the direction is copied whole and the cosine by its index
+    int w = 3;
+    (Vec3&)sky.axis = (const Vec3&)axis;
+    ((SkyComponent*)&sky.axis)[w] = ((const SkyComponent*)&axis)[w];
     const float outerBias = 0.0f - outer * cos1;
     const float innerBias = 0.0f - inner * cos3;
-    sky.cone = SkyFloat4Of(outer, inner, outerBias, innerBias);
+    sky.cone = SkyFloat4(outer, inner, outerBias, innerBias);
 
     sky.transform = *(const SkyTransform*)settings->transform;
     sky.level = sky.levels[1];
