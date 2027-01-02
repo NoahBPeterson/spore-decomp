@@ -27,13 +27,14 @@ float kGroundCoverSpawnProb = 0.1f; // 0x0153d638
 uint32_t gGroundCoverConfigStamp = 0; // 0x01636c20
 uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
-extern "C" float* FUN_00a816d0() throw(...);                                            // 0x00a816d0
-extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
 extern "C" double cConfigManagerUnnamedB90(float* range);                        // 0x007cdb90
 
 extern RandomLinearCongruential sRandom;   // 0x016778dc
 
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+
+extern "C" Vector3 FUN_00a816d0(const EA::Swarm::cBoundingBox& box) throw(...);                  // 0x00a816d0: a random point on the box
+extern "C" Vector3 FUN_00a817c0(const EA::Swarm::cBoundingBox& box, float radius) throw(...);    // 0x00a817c0: a random point of the box within a radius
 
 struct IFilter {
     virtual void a0();
@@ -506,122 +507,143 @@ bool GroundCoverBoxPhysics(GroundCoverParticle* particle, float dt, GroundCoverS
     return true;
 }
 
-// @ 0x007ce500
-int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSystem* sys, GroundCoverEmitter* emitter)
+// a vector turned by a rotation matrix (the vector is a row: it multiplies from the left)
+static inline Vector3 Rotate(const Vector3& v, const rw::math::fpu::Matrix33Template<float, 0>& m)
 {
-    float acc = dt + self->mAge;
-    self->mAge = acc;
-    if (self->mLifetime <= acc)
-        return 0;
+    Vector3 r;
+    r.x = (m.zAxis.x * v.z + m.yAxis.x * v.y) + m.xAxis.x * v.x;
+    r.y = (m.xAxis.y * v.x + m.zAxis.y * v.z) + m.yAxis.y * v.y;
+    r.z = (m.xAxis.z * v.x + m.zAxis.z * v.z) + m.yAxis.z * v.y;
+    return r;
+}
 
-    float m0 = emitter->mXformA.mTranslation.x;
-    float m1 = emitter->mXformA.mTranslation.y;
-    float m2 = emitter->mXformA.mTranslation.z;
-    float vx = m0, vy = m1, vz = m2;
-    if ((unsigned char)emitter->mXformB.mFlags & 2) {
-        vx = emitter->mXformB.mRotation.zAxis.x * m2 + emitter->mXformB.mRotation.yAxis.x * m1 + emitter->mXformB.mRotation.xAxis.x * m0;
-        vy = emitter->mXformB.mRotation.xAxis.y * m0 + emitter->mXformB.mRotation.zAxis.y * m2 + emitter->mXformB.mRotation.yAxis.y * m1;
-        vz = emitter->mXformB.mRotation.xAxis.z * m0 + emitter->mXformB.mRotation.zAxis.z * m2 + emitter->mXformB.mRotation.yAxis.z * m1;
+// the rotation of a placement applied to a direction
+inline void EA::Swarm::cTransform::TransformDirection(Vector3& v) const
+{
+    if (mFlags & kHasRotation)
+        v = Rotate(v, mRotation);
+}
+
+// a point of the placement's space in the space around it (the out-of-line copy is 0x007cdee0)
+__forceinline void EA::Swarm::cTransform::TransformPoint(Vector3& v) const
+{
+    TransformDirection(v);
+    const float& s = mScale;
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    v.x = mTranslation.x + v.x;
+    v.y = mTranslation.y + v.y;
+    v.z = mTranslation.z + v.z;
+}
+
+static inline float Dot(const Vector3& a, const Vector3& b) { return (a.x * b.x + a.z * b.z) + a.y * b.y; }
+
+// 0x007cdbe0 as its callers see it: a random point of a box, returned by value (the function is written above with the
+// result's address as its first parameter, which is the same call)
+typedef Vector3 (__cdecl* RandomPointFn)(const EA::Swarm::cBoundingBox& box);
+
+
+// @ 0x007ce500
+// ages a ground-cover particle and keeps it inside a cone around the emitter: one that left the cone is either put at a new
+// random place or mirrored back towards the axis, and is put on the surfaces and the maps again; false when its life is over
+bool GroundCoverCirclePhysics(GroundCoverParticle* particle, float dt, GroundCoverSystem* system, GroundCoverEmitter* emitter)
+{
+    if (particle->mAge + dt >= particle->mLifetime) {
+        particle->mAge += dt;
+        return false;
     }
-    float k = emitter->mXformB.mScale;
-    float* pos = &self->mPosition.x;
-    float cx = emitter->mXformB.mTranslation.x + k * vx;
-    float sx0 = pos[0];
-    float cy = emitter->mXformB.mTranslation.y + k * vy;
-    float sy0 = pos[1];
-    float cz = emitter->mXformB.mTranslation.z + k * vz;
-    float sz0 = pos[2];
-    float rx = sx0, ry = sy0, rz = sz0;
-    if ((unsigned char)emitter->mXformB.mFlags & 2) {
-        rx = emitter->mXformB.mRotation.zAxis.x * sz0 + emitter->mXformB.mRotation.yAxis.x * sy0 + sx0 * emitter->mXformB.mRotation.xAxis.x;
-        ry = emitter->mXformB.mRotation.xAxis.y * sx0 + emitter->mXformB.mRotation.zAxis.y * sz0 + emitter->mXformB.mRotation.yAxis.y * sy0;
-        rz = emitter->mXformB.mRotation.xAxis.z * sx0 + emitter->mXformB.mRotation.zAxis.z * sz0 + emitter->mXformB.mRotation.yAxis.z * sy0;
-    }
-    float k2 = emitter->mXformB.mScale;
-    float px = emitter->mXformB.mTranslation.x + rx * k2;
-    float py = emitter->mXformB.mTranslation.y + ry * k2;
-    float pz = emitter->mXformB.mTranslation.z + rz * k2;
+    particle->mAge += dt;
 
-    float A = (cx * cx + cz * cz) + cy * cy;
-    float B = (px * cx + pz * cz) + py * cy;
-    float C = (px * px + pz * pz) + py * py;
+    cSPVector3 centre(emitter->mXformA.mTranslation.x, emitter->mXformA.mTranslation.y, emitter->mXformA.mTranslation.z);
+    emitter->mXformB.TransformPoint(centre);
+    Vector3& position = particle->mPosition;
+    cSPVector3 point(position.x, position.y, position.z);
+    emitter->mXformB.TransformPoint(point);
 
-    if (B * B < ((A / (kGroundCoverRadius * kGroundCoverRadius + A)) * C) * A) {
-        double r = sRandom.RandomDoubleUniform();
-        if ((float)r >= kGroundCoverSpawnProb) {
-            float t = B / A;
-            double r2 = sRandom.RandomDoubleUniform();
-            double s = (1.0 - r2) * ((double)t / sqrt((double)C - (double)t * (double)B)) * (double)kGroundCoverRadius + r2;
-            float f = (float)(s + s);
-            px = (cx * t - px) * f + px;
-            py = (cy * t - py) * f + py;
-            pz = (cz * t - pz) * f + pz;
-            pos[0] = px;
-            pos[1] = py;
-            pos[2] = pz;
-        } else if (sys->mSpawnRadius < 0.0f) {
-            float* v;
-            if ((sys->mFlags >> 4 & 1) == 0)
-                v = cConfigManagerUnnamedBE0(&cx, &emitter->mBox.mMin.x);
-            else
-                v = FUN_00a816d0();
-            pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
-            ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
+    const float radius = kGroundCoverRadius;
+    const float centreSquared = Dot(centre, centre);
+    const float along = Dot(point, centre);
+    const float pointSquared = Dot(point, point);
+    if (along * along < ((centreSquared / (radius * radius + centreSquared)) * pointSquared) * centreSquared) {
+        if (sRandom.RandomDoubleUniform() < kGroundCoverSpawnProb) {
+            const float spawnRadius = system->mSpawnRadius;
+            if (spawnRadius >= 0.0f) {
+                position = FUN_00a817c0(emitter->mBox, spawnRadius);
+                ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&position.x);
+            } else {
+                if (TestFlag(system->mFlags, 4))
+                    position = FUN_00a816d0(emitter->mBox);
+                else
+                    position = ((RandomPointFn)cConfigManagerUnnamedBE0)(emitter->mBox);
+                ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&position.x);
+            }
         } else {
-            float* v = FUN_00a817c0(&cx, &emitter->mBox.mMin.x, sys->mSpawnRadius);
-            pos[0] = v[0]; pos[1] = v[1]; pos[2] = v[2];
-            ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(pos);
+            const float t = along / centreSquared;
+            const double random = sRandom.RandomDoubleUniform();
+            const float distance = (float)sqrt(pointSquared - (along / centreSquared) * along);
+            const float f = (float)(2.0 * ((1.0 - random) * (t / distance * radius) + random));
+            position = Add(Scale(Subtract(Scale(centre, t), point), f), point);
         }
-        self->mAlpha = 1.0f;
-        if (emitter->mHasFilters != 0) {
-            EffectFilterEntry* it = emitter->mFiltersBegin;
-            int base = emitter->mFilterParamBase;
-            while (it != emitter->mFiltersEnd) {
-                if ((float)(it->mDesc->mMask & kGroundCoverFilterMask) != 0.0f) {
-                    int iv = (it->mHasParam == 0) ? 0 : it->mParamOffset + base;
-                    if (it->mFilter->Test(pos, pos, &cx, 0, iv, 0)) {
-                        float w = it->mDesc->mWeight;
-                        if (w != 0.0f) {
-                            pos[0] = cx * w + pos[0];
-                            pos[1] += cy * w;
-                            pos[2] += cz * w;
-                        }
+        particle->mAlpha = 1.0f;
+
+        if (emitter->mHasFilters) {
+            const int state = emitter->mFilterParamBase;
+            for (EffectFilterEntry* it = emitter->mFiltersBegin; it != emitter->mFiltersEnd; ++it) {
+                if (((const FilterMask&)it->mDesc->mMask & (const FilterMask&)kGroundCoverFilterMask).any()) {
+                    Vector3 normal;
+                    if (it->mFilter->Test(&position.x, &position.x, &normal.x, 0, it->mHasParam ? state + it->mParamOffset : 0, 0)) {
+                        if (it->mDesc->mWeight != 0.0f)
+                            AddTo(particle->mPosition, Scale(normal, it->mDesc->mWeight));
                         break;
                     }
                 }
-                ++it;
             }
         }
-        if (((sys->mFlags >> 5 & 1) != 0) && emitter->mHeightProvider != 0) {
-            float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.BackTransformPoint((Vector3&)a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
-            if (emitter->mHeightProvider->Contains(&a)) {
-                c = emitter->mHeightProvider->Get(&a);
-                float e = emitter->mBox.mMin.z;
-                c = (float)(cConfigManagerUnnamedB90(&e) + (double)c);
-                if (emitter->mHeightInWorldSpace == 0) ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&a); else emitter->mXformB.BackTransformPoint((Vector3&)a);
-                pos[0] = a; pos[1] = b; pos[2] = c;
+
+        if (TestFlag(system->mFlags, 5) && emitter->mHeightProvider) {
+            cSPVector3 q(position);
+            if (emitter->mHeightInWorldSpace)
+                ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&q.x);
+            else
+                emitter->mXformA.BackTransformPoint(q);
+            if (((const EA::Swarm::cIMap*)emitter->mHeightProvider)->PointInMap(q)) {
+                q.z = ((const EA::Swarm::cIMap*)emitter->mHeightProvider)->Height(q);
+                float range[2] = { emitter->mBox.mMin.z, emitter->mBox.mMax.z };
+                q.z += (float)cConfigManagerUnnamedB90(range);
+                if (emitter->mHeightInWorldSpace)
+                    emitter->mXformB.BackTransformPoint(q);
+                else
+                    ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&q.x);
+                position = q;
             }
         }
-        if (emitter->mColorProvider != 0) {
-            float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mColorInWorldSpace == 0) emitter->mXformA.BackTransformPoint((Vector3&)a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
-            if (emitter->mColorProvider->Contains(&a)) {
-                emitter->mColorProvider->Sub(&a, &a);
-                self->mColor.x = a;
-                self->mColor.y = b;
-                self->mAlpha = c * self->mAlpha;
-                self->mColor.z = pos[2];
+
+        if (emitter->mColorProvider) {
+            cSPVector3 q(position);
+            if (emitter->mColorInWorldSpace)
+                ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&q.x);
+            else
+                emitter->mXformA.BackTransformPoint(q);
+            if (((const EA::Swarm::cIMap*)emitter->mColorProvider)->PointInMap(q)) {
+                const rw::math::fpu::Vector4Template<float, 0>& color = ((const EA::Swarm::cIMap*)emitter->mColorProvider)->ColorAlpha(q);
+                particle->mAlpha = color.w * particle->mAlpha;
+                particle->mColor = (const Vector3&)color;
             }
         }
-        if (emitter->mHeightProvider != 0) {
-            float a = pos[0], b = pos[1], c = pos[2];
-            if (emitter->mHeightInWorldSpace == 0) emitter->mXformA.BackTransformPoint((Vector3&)a); else ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&a);
-            float d = emitter->mHeightProvider->Get(&a);
-            if (d < 0.5f) self->mAlpha = 0.0f;
+
+        // no ground cover where the height map is low
+        if (emitter->mHeightProvider) {
+            cSPVector3 q(position);
+            if (emitter->mHeightInWorldSpace)
+                ((GroundCoverTransform*)&emitter->mXformB)->TransformVectorByMatrix(&q.x);
+            else
+                emitter->mXformA.BackTransformPoint(q);
+            if (((const EA::Swarm::cIMap*)emitter->mHeightProvider)->Height(q) < 0.5f)
+                particle->mAlpha = 0.0f;
         }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x007cec80

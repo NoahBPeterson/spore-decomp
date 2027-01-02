@@ -1,1 +1,0 @@
-007ce500  -     complete behavioural translation of GroundCoverCirclePhysics (SSE vector math); not byte-exact; equiv: UNSUPPORTED (unresolved ref RandomLinearCongruential::RandomDoubleUniform)
