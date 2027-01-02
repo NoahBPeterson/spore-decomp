@@ -8573,7 +8573,7 @@ static __forceinline void hkMonitorAddValue(const char* name, float value)
 	}
 }
 
-// hkTimerCommand whose time stamp keeps a stack slot of its own inside the track loop, as the original's first one does
+// hkTimerCommand whose time stamp keeps a stack slot of its own inside the track loop, as both of the original's do
 // (the original probably read the counter with inline assembly, which pins the variable).
 static __forceinline void timerCommandInLoop(const char* name)
 {
@@ -8642,24 +8642,24 @@ static __forceinline void processAgentInTrack(hkAgentNnEntry* entry, hkProcessCo
 					{
 						hkCdBody m_bodyA, m_bodyB;
 						hkTransform_s010fbd10 m_transformA, m_transformB;
-						hkAgent3Input_s010fbd10 m_input;
 					} atT0;
+					hkAgent3Input_s010fbd10 inputAtT0;
 					hkSweptTransformUtil::lerp2(((const hkMotionState*)in.m_bodyA->m_motion)->m_sweptTransform, in.m_input->m_stepInfo.m_startTime, atT0.m_transformA);
 					hkSweptTransformUtil::lerp2(((const hkMotionState*)in.m_bodyB->m_motion)->m_sweptTransform, in.m_input->m_stepInfo.m_startTime, atT0.m_transformB);
-					atT0.m_input.m_bodyA = &atT0.m_bodyA;
-					atT0.m_input.m_bodyB = &atT0.m_bodyB;
-					atT0.m_input.m_contactMgr = in.m_contactMgr;
-					atT0.m_input.m_input = in.m_input;
+					inputAtT0.m_bodyA = &atT0.m_bodyA;
+					inputAtT0.m_bodyB = &atT0.m_bodyB;
+					inputAtT0.m_contactMgr = in.m_contactMgr;
+					inputAtT0.m_input = in.m_input;
 					atT0.m_bodyA.setShape(in.m_bodyA->m_shape, in.m_bodyA->m_shapeKey);
 					atT0.m_bodyB.setShape(in.m_bodyB->m_shape, in.m_bodyB->m_shapeKey);
 					atT0.m_bodyB.m_parent = in.m_bodyB;
 					atT0.m_bodyA.m_parent = in.m_bodyA;
 					atT0.m_bodyA.m_motion = &atT0.m_transformA;
 					atT0.m_bodyB.m_motion = &atT0.m_transformB;
-					atT0.m_input.m_aTb.setMulInverseMul(atT0.m_transformA, atT0.m_transformB);
-					input->m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormal(&atT0.m_input, agentData, &entry->m_sepNormal);
+					inputAtT0.m_aTb.setMulInverseMul(atT0.m_transformA, atT0.m_transformB);
+					input->m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormal(&inputAtT0, agentData, &entry->m_sepNormal);
 				}
-				::hkTimerCommand(hkMonitorTimerEndTag);
+				timerCommandInLoop(hkMonitorTimerEndTag);
 			}
 		}
 		if (useNormal)
@@ -8709,8 +8709,10 @@ void __cdecl hkAgentNnMachine_ProcessTrack(hkAgentNnTrack* track, hkProcessColli
 			{
 				hkMemory* mem = hkMemoryInstance();
 				const int used = mem->m_sysAllocsSize + mem->m_pageMemoryUsed;
-				volatile int available;            // retail stores the amount left and never reads it back
-				if (mem->m_criticalMemoryLimit <= used || (available = mem->m_criticalMemoryLimit - used) == 0)
+				int available = 0;
+				if (mem->m_criticalMemoryLimit > used)
+					available = mem->m_criticalMemoryLimit - used;
+				if (available == 0)
 					mem->m_memoryState = 1;
 			}
 			if (hkMemoryInstance()->m_memoryState == 1)
