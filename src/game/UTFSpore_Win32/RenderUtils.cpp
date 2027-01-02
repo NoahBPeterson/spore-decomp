@@ -467,72 +467,150 @@ void FUN_0095c920(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst,
 }
 
 // @ 0x0095ca40
+static inline float MapTileEdge(const float& v, const float& size, const float& origin) { return size * v + origin; }
 extern "C" void FUN_0095ca40(IRenderer_s0095_c260* pRenderer, RectF_s0095_c260 const* pDst, RectF_s0095_c260 const* pUV, TileSource* pObj, float const* pSlices, float sx, float sy) throw(...)
 {
-  float a = pSlices[0];
-  float b = pSlices[1];
-  float c = pSlices[2];
-  float d = pSlices[3];
-  float uvW = pUV->mRight - pUV->mLeft;
-  float uvH = pUV->mBottom - pUV->mTop;
-  float wStep = ((float)pObj->mWidth * uvW) * sx;
-  float hStep = ((float)pObj->mHeight * uvH) * sy;
+    const RectF_s0095_c260& dst = *pDst;
+    const RectF_s0095_c260& src = *pUV;
+    float du = 0.0f, dv = 0.0f;
+    RectF_s0095_c260 uvIn;                      // the border as fractions, then the inner uv rect
+    uvIn.mLeft = pSlices[0];
+    uvIn.mTop = pSlices[1];
+    uvIn.mRight = pSlices[2];
+    uvIn.mBottom = pSlices[3];
+    const float top = src.mTop;
+    const int width = pObj->mWidth;
+    const float ew = src.mRight - src.mLeft;
+    du = (float)width;
+    du *= ew;
+    du *= sx;
+    const int height = pObj->mHeight;
+    const float eh = src.mBottom - top;
+    dv = (float)height;
+    dv *= eh;
+    dv *= sy;
+    const float innerBottom = dst.mBottom - (1.0f - uvIn.mBottom) * dv;
+    const float innerRight = dst.mRight - (1.0f - uvIn.mRight) * du;
+    const float innerTop = uvIn.mTop * dv + dst.mTop;
+    const float innerLeft = uvIn.mLeft * du + dst.mLeft;
+    RectF_s0095_c260 in(innerLeft, innerTop, innerRight, innerBottom);
+    // A border wider than the rect collapses to its middle.
+    if (in.mLeft > in.mRight)
+        in.mLeft = in.mRight = (in.mRight + in.mLeft) * 0.5f;
+    if (in.mTop > in.mBottom)
+        in.mTop = in.mBottom = (in.mBottom + in.mTop) * 0.5f;
 
-  float left = pDst->mLeft + a * wStep;
-  float top = pDst->mTop + b * hStep;
-  float right = pDst->mRight - (1.0f - c) * wStep;
-  float bottom = pDst->mBottom - (1.0f - d) * hStep;
-  if (left > right) {
-    left = (left + right) * 0.5f;
-    right = left;
-  }
-  if (top > bottom) {
-    top = (top + bottom) * 0.5f;
-    bottom = top;
-  }
+    uvIn.mLeft = MapTileEdge(uvIn.mLeft, ew, src.mLeft);
+    uvIn.mRight = MapTileEdge(uvIn.mRight, ew, src.mLeft);
+    uvIn.mTop = MapTileEdge(uvIn.mTop, eh, src.mTop);
+    uvIn.mBottom = MapTileEdge(uvIn.mBottom, eh, src.mTop);
 
-  float ul = pUV->mLeft + uvW * a;
-  float ut = pUV->mTop + uvH * b;
-  float ur = pUV->mLeft + uvW * c;
-  float ub = pUV->mTop + uvH * d;
-
-  RectF_s0095_c260 uvTL(pUV->mLeft, pUV->mTop, ul, ut);
-  RectF_s0095_c260 dstTL(pDst->mLeft, pDst->mTop, left, top);
-  pRenderer->DrawImage(&dstTL, pObj, &uvTL);
-
-  RectF_s0095_c260 uvTR(ur, pUV->mTop, pUV->mRight, ut);
-  RectF_s0095_c260 dstTR(right, pDst->mTop, pDst->mRight, top);
-  pRenderer->DrawImage(&dstTR, pObj, &uvTR);
-
-  RectF_s0095_c260 uvBL(pUV->mLeft, ub, ul, pUV->mBottom);
-  RectF_s0095_c260 dstBL(pDst->mLeft, bottom, left, pDst->mBottom);
-  pRenderer->DrawImage(&dstBL, pObj, &uvBL);
-
-  RectF_s0095_c260 uvBR(ur, ub, pUV->mRight, pUV->mBottom);
-  RectF_s0095_c260 dstBR(right, bottom, pDst->mRight, pDst->mBottom);
-  pRenderer->DrawImage(&dstBR, pObj, &uvBR);
-
-  if (left < right) {
-    RectF_s0095_c260 dstTop(left, pDst->mTop, right, top);
-    RectF_s0095_c260 uvTop(ul, pUV->mTop, ur, ut);
-    FUN_0095c800(pRenderer, &dstTop, &uvTop, pObj, sx, 0.0f);
-    RectF_s0095_c260 dstBot(left, bottom, right, pDst->mBottom);
-    RectF_s0095_c260 uvBot(ul, ub, ur, pUV->mBottom);
-    FUN_0095c800(pRenderer, &dstBot, &uvBot, pObj, sx, 0.0f);
-  }
-  if (top < bottom) {
-    RectF_s0095_c260 dstLeft(pDst->mLeft, top, left, bottom);
-    RectF_s0095_c260 uvLeft(pUV->mLeft, ut, ul, ub);
-    FUN_0095c920(pRenderer, &dstLeft, &uvLeft, pObj, sy, 0.0f);
-    RectF_s0095_c260 dstRight(right, top, pDst->mRight, bottom);
-    RectF_s0095_c260 uvRight(ur, ut, pUV->mRight, ub);
-    FUN_0095c920(pRenderer, &dstRight, &uvRight, pObj, sy, 0.0f);
-  }
-  if (left != right && top != bottom) {
-    RectF_s0095_c260 dstMid(left, top, right, bottom);
-    RectF_s0095_c260 uvMid(ul, ut, ur, ub);
-    FUN_0095c5f0(pRenderer, &dstMid, &uvMid, pObj, EA::Point2DT<float>(sx, sy), EA::Point2DT<float>(0.0f, 0.0f));
-  }
+    // corners
+    {
+        RectF_s0095_c260 dstRect, uvRect;
+    uvRect.mLeft = src.mLeft;
+    uvRect.mTop = src.mTop;
+    uvRect.mRight = uvIn.mLeft;
+    uvRect.mBottom = uvIn.mTop;
+    dstRect.mLeft = dst.mLeft;
+    dstRect.mTop = dst.mTop;
+    dstRect.mRight = in.mLeft;
+    dstRect.mBottom = in.mTop;
+    pRenderer->DrawImage(&dstRect, pObj, &uvRect);
+    }
+    {
+        RectF_s0095_c260 dstRect, uvRect;
+    uvRect.mLeft = uvIn.mRight;
+    uvRect.mTop = src.mTop;
+    uvRect.mRight = src.mRight;
+    uvRect.mBottom = uvIn.mTop;
+    dstRect.mLeft = in.mRight;
+    dstRect.mTop = dst.mTop;
+    dstRect.mRight = dst.mRight;
+    dstRect.mBottom = in.mTop;
+    pRenderer->DrawImage(&dstRect, pObj, &uvRect);
+    }
+    {
+        RectF_s0095_c260 dstRect, uvRect;
+    uvRect.mLeft = src.mLeft;
+    uvRect.mTop = uvIn.mBottom;
+    uvRect.mRight = uvIn.mLeft;
+    uvRect.mBottom = src.mBottom;
+    dstRect.mLeft = dst.mLeft;
+    dstRect.mTop = in.mBottom;
+    dstRect.mRight = in.mLeft;
+    dstRect.mBottom = dst.mBottom;
+    pRenderer->DrawImage(&dstRect, pObj, &uvRect);
+    }
+    {
+        RectF_s0095_c260 dstRect, uvRect;
+    uvRect.mLeft = uvIn.mRight;
+    uvRect.mTop = uvIn.mBottom;
+    uvRect.mRight = src.mRight;
+    uvRect.mBottom = src.mBottom;
+    dstRect.mLeft = in.mRight;
+    dstRect.mTop = in.mBottom;
+    dstRect.mRight = dst.mRight;
+    dstRect.mBottom = dst.mBottom;
+    pRenderer->DrawImage(&dstRect, pObj, &uvRect);
+    }
+    // top and bottom band
+    if (in.mRight - in.mLeft > 0.0f) {
+        {
+            RectF_s0095_c260 dstRect, uvRect;
+        uvRect.mLeft = uvIn.mLeft;
+        uvRect.mTop = src.mTop;
+        uvRect.mRight = uvIn.mRight;
+        uvRect.mBottom = uvIn.mTop;
+        dstRect.mLeft = in.mLeft;
+        dstRect.mTop = dst.mTop;
+        dstRect.mRight = in.mRight;
+        dstRect.mBottom = in.mTop;
+        FUN_0095c800(pRenderer, &dstRect, &uvRect, pObj, sx, 0.0f);
+        }
+        {
+            RectF_s0095_c260 dstRect, uvRect;
+        uvRect.mLeft = uvIn.mLeft;
+        uvRect.mTop = uvIn.mBottom;
+        uvRect.mRight = uvIn.mRight;
+        uvRect.mBottom = src.mBottom;
+        dstRect.mLeft = in.mLeft;
+        dstRect.mTop = in.mBottom;
+        dstRect.mRight = in.mRight;
+        dstRect.mBottom = dst.mBottom;
+        FUN_0095c800(pRenderer, &dstRect, &uvRect, pObj, sx, 0.0f);
+        }
+    }
+    // left and right band
+    if (in.mBottom - in.mTop > 0.0f) {
+        {
+            RectF_s0095_c260 dstRect, uvRect;
+        uvRect.mLeft = src.mLeft;
+        uvRect.mTop = uvIn.mTop;
+        uvRect.mRight = uvIn.mLeft;
+        uvRect.mBottom = uvIn.mBottom;
+        dstRect.mLeft = dst.mLeft;
+        dstRect.mTop = in.mTop;
+        dstRect.mRight = in.mLeft;
+        dstRect.mBottom = in.mBottom;
+        FUN_0095c920(pRenderer, &dstRect, &uvRect, pObj, sy, 0.0f);
+        }
+        {
+            RectF_s0095_c260 dstRect, uvRect;
+        uvRect.mLeft = uvIn.mRight;
+        uvRect.mTop = uvIn.mTop;
+        uvRect.mRight = src.mRight;
+        uvRect.mBottom = uvIn.mBottom;
+        dstRect.mLeft = in.mRight;
+        dstRect.mTop = in.mTop;
+        dstRect.mRight = dst.mRight;
+        dstRect.mBottom = in.mBottom;
+        FUN_0095c920(pRenderer, &dstRect, &uvRect, pObj, sy, 0.0f);
+        }
+    }
+    // centre
+    if (in.mLeft != in.mRight && in.mTop != in.mBottom)
+        FUN_0095c5f0(pRenderer, &in, &uvIn, pObj, EA::Point2DT<float>(sx, sy), EA::Point2DT<float>(0.0f, 0.0f));
 }
 
 // @ 0x0095d000
