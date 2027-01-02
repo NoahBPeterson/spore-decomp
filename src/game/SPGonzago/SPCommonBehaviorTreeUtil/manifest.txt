@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9a190@@YAHPAMPAX@Z  00d9a190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d99ff0@@YA_NPAXI@Z  00d99ff0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?FUN_00d9a4a0@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@PAX1@Z  00d9a4a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommonBehaviorTreeUtil.cpp  ?ProjectToSurface@@YAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@@Z  00d99e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
