@@ -759,16 +759,24 @@ short* vp6_filter_row_sse2_b(short* m, short* h, short* out)
 // in all 64 output samples.
 extern "C" void FUN_00fd2870(const short* input, const short* dequant, short* output)
 {
-    __m128i round = _mm_cvtsi32_si128(15);
-    __m128i dc = _mm_mullo_epi16(_mm_loadl_epi64((const __m128i*)input), _mm_loadl_epi64((const __m128i*)dequant));
-    dc = _mm_srai_epi16(_mm_add_epi16(dc, round), 5);
-    dc = _mm_unpacklo_epi16(dc, dc);
-    dc = _mm_unpacklo_epi32(dc, dc);
-    dc = _mm_unpacklo_epi64(dc, dc);
+    __m128i va = _mm_loadl_epi64((const __m128i*)input);
+    __m128i vb = _mm_loadl_epi64((const __m128i*)dequant);
+    __m128i v = _mm_mullo_epi16(va, vb);
+    v = _mm_add_epi16(v, _mm_cvtsi32_si128(15));
+    v = _mm_srai_epi16(v, 5);
+    v = _mm_unpacklo_epi16(v, v);
+    v = _mm_unpacklo_epi32(v, v);
+    v = _mm_unpacklo_epi64(v, v);
 
-    __m128i* rows = (__m128i*)output;
-    for (int i = 0; i < 8; ++i)
-        rows[i] = dc;
+    __m128i copy = v;
+    _mm_store_si128((__m128i*)(output + 0), v);
+    _mm_store_si128((__m128i*)(output + 8), copy);
+    _mm_store_si128((__m128i*)(output + 16), v);
+    _mm_store_si128((__m128i*)(output + 24), copy);
+    _mm_store_si128((__m128i*)(output + 32), v);
+    _mm_store_si128((__m128i*)(output + 40), copy);
+    _mm_store_si128((__m128i*)(output + 48), v);
+    _mm_store_si128((__m128i*)(output + 56), copy);
 }
 
 // 8-byte constant xored into the packed DC row (0x015b3bb0).
