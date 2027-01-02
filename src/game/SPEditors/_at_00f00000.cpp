@@ -372,7 +372,6 @@ template <typename T>
 struct generic_iterator_00f01140 {
     T mIterator;
     generic_iterator_00f01140() {}
-    generic_iterator_00f01140(const generic_iterator_00f01140& x) : mIterator(x.mIterator) {}
     explicit generic_iterator_00f01140(const T& x) : mIterator(x) {}
     T& operator*() const { return *mIterator; }
     generic_iterator_00f01140& operator++() { ++mIterator; return *this; }
@@ -748,8 +747,7 @@ struct VecBox {
     void* end;                    // +0x04
     void* cap;                    // +0x08
     void* f0c;                    // +0x0c
-    char  pad10[8];               // +0x10
-    void  fromVec(void* src);     // 0x00f02d80 ret 4
+    int   allocatorState;         // +0x10
     void  build(int n, void* src); // 0x00dfa400 ret 8
 };
 struct Vec30 {
@@ -772,6 +770,7 @@ struct Mgr_s00f0_2160 {
     int   f68;                    // +0x68
     char  pad6c[0x20];            // +0x6c .. +0x8b
     VecBox vec8c;                 // +0x8c
+    char padA0[4];                // +0xa0
     uint8_t fA4;                  // +0xa4
 };
 #define MGR ((Mgr_s00f0_2160*)g_mgr)
@@ -2563,6 +2562,26 @@ void __cdecl destroy_global_2dd0()
     g_mgr = 0;
 }
 
+struct ScenarioRecords : VecBox {
+    explicit ScenarioRecords(VecBox& source);
+    ~ScenarioRecords() {
+        if (begin && ((int*)begin)[-1])
+            operator delete[](begin);
+    }
+};
+
+// @ 0x00f02d80
+__declspec(noinline) ScenarioRecords::ScenarioRecords(VecBox& source)
+{
+    build(static_cast<Rec*>(source.end) - static_cast<Rec*>(source.begin), &source.f0c);
+    false_type_00f01140 tag;
+    generic_iterator_00f01140<Rec*> dest(static_cast<Rec*>(begin));
+    generic_iterator_00f01140<const Rec*> last(static_cast<Rec*>(source.end));
+    generic_iterator_00f01140<const Rec*> first(static_cast<Rec*>(source.begin));
+    const generic_iterator_00f01140<Rec*> copied = f01140(first, last, dest, tag);
+    end = copied.mIterator;
+}
+
 // @ 0x00f02e00
 void PL::f02e00()
 {
@@ -2608,18 +2627,7 @@ void PL::f02e00()
     }
 
     ((::cSphere*)pGame)->f45970();
-    struct VecBox20 {
-        void* begin;
-        void* end;
-        void* cap;
-        void* f0c;
-        int   pad10;
-        __forceinline ~VecBox20() {
-            if (begin && ((int*)begin)[-1]) operator delete[](begin);
-        }
-    };
-    VecBox20 local;
-    ((VecBox*)&local)->fromVec(&MGR->vec8c);
+    ScenarioRecords local(MGR->vec8c);
     ((void(__thiscall*)(PL*, int))((void**)vtable)[0x20 / 4])(this, 0);
     ((::ScenarioObj*)pGame)->f_42a00((int)(obj));
     if (reinterpret_cast<uint8_t&>(g_015acb40)) FUN_00eec940(&local, 0);
