@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete, not byte-exact)
-00655b00  800  regalloc: AddEntries in SPUIAssetGrid.cpp reached 94% when the loop reread the key count on each iteration. A scoped view changed release order. Making the insertion helper visible did not help. The feed condition and temporary lifetimes still differ. In the slice, confirm AddEntries is selected because an older symbol mapping picked RefreshAssetStates. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
