@@ -1,6 +1,0 @@
-# 0x007507e0: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelManager.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?UpdateVisibility@cModelWorld_s0075_07e0@SP@@QAEXIPAUcCamera@2@H@Z 770
-swap ?UpdateVisibility@cModelWorld_s0075_07e0@SP@@QAEXIPAUcCamera@2@H@Z 779
-swap ?UpdateVisibility@cModelWorld_s0075_07e0@SP@@QAEXIPAUcCamera@2@H@Z 838
-swap ?UpdateVisibility@cModelWorld_s0075_07e0@SP@@QAEXIPAUcCamera@2@H@Z 898
