@@ -1,8 +1,8 @@
 // 0x00b2a790: lifted from retail (byte-exact); names still to be recovered.
-#include "SP/cAppModeEditorBase.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #define STANDIN_BEAMPROJECTILE
 #include "SPGonzago/StandInCallees.h"
+#include "SPGonzago/PlayerInventory.h"
 
 struct il2c_vc0 {
     virtual void s0();
@@ -55,7 +55,7 @@ il2c_R __stdcall FUN_00b2a790()
     int t1050;
     t1002 = (int)((int (__cdecl*)(...))&SpaceGameGet)();
     t1006 = (int)((int)((SP::cSPSimulatorSpaceGame*)((C_00a1ad60*)(((int)(t1002)))))->GetPlayerInventory());
-    t1010 = (int)((SP::cAppModeEditorBase*)t1006)->GetPhysicsWorld();
+    t1010 = (int)((::cSPPlayerInventory*)t1006)->GetActiveTool();
     t1013 = (int)(t1010);
     if (t1013 != (int)0) {
         t1015 = (int)(((C_0104cd50*)(((int)(t1013))))->*reinterpret_cast<int (C_0104cd50::*)()>(&SpaceToolData_s0104_cd50::HasFlag))();

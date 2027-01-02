@@ -121,10 +121,6 @@ namespace SP {
 struct cSPOLDPaletteItemUIDragAndBuy {  // defined in SPGonzago/SPClassGetters.cpp
     SP::cSPPaletteItem* GetPaletteItem();  // 0x008414c0
 }; }
-namespace SP {
-struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
-}; }
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
 };
@@ -524,6 +520,7 @@ struct cCivData {
 struct cSPPlayerInventory {
     __forceinline char FUN_00c37170() { return ((SpaceGame_s00c3_7170*)this)->testA(); }                      // 0x00c37170
     void FUN_00ff4540(cInvItem*);  // 0x00ff4540
+    cInvItem* GetActiveTool();                 // 0x00ff3f00
 };
 struct cSPGameDataUFO {
     void SetDestinationFromCities(int cities); // 0x00c3c360
@@ -3550,8 +3547,7 @@ struct ClickedUFO { char mPad000[0x508]; char mTarget[0x714 - 0x508]; int mState
 struct ClickedShip { char mPad000[0x518]; char mTarget[4]; };
 struct ClickedTurret { char mPad000[0x588]; char mTarget[4]; };
 struct StarMarker { char mPad00[0x34]; int mHidden; };
-struct Inventory { __forceinline int GetPhysicsWorld() { return (int)((SP::cAppModeEditorBase*)this)->GetPhysicsWorld(); } };   // the tool in use
-struct SpaceGame { char mPad00[0x40]; Inventory* mpInventory; __forceinline void FaceCameraTowards(const Position& position) { ((::SimGame*)this)->f4c80((float*)&position); } };
+struct SpaceGame { char mPad00[0x40]; ::cSPPlayerInventory* mpInventory; __forceinline int GetToolInHand() { return (int)mpInventory->GetActiveTool(); } __forceinline void FaceCameraTowards(const Position& position) { ((::SimGame*)this)->f4c80((float*)&position); } };
 __forceinline Clock* GetClock() { return (Clock*)SP::GameTimeManager(); }
 }
 extern "C" int __fastcall cEmpireFUN_00c30c60(struct cEmpire*) throw(...);   // 0x00c30c60, GetHomeStar
@@ -3574,7 +3570,7 @@ bool SimGame::f53c0(int message, int* p)
     if (pauseFlags & 1)
         return true;
     arguments->GetArgument(1);
-    const int tool = self->mpInventory->GetPhysicsWorld();
+    const int tool = self->GetToolInHand();
 
     switch ((uint32_t)message) {
     case 0x2e81d88:

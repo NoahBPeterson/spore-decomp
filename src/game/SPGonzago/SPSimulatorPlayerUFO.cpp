@@ -3,7 +3,6 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "SP/cAppModeEditorBase.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -858,7 +857,9 @@ public:
     uint8_t  pad_724[0x76c - 0x724];// 0x724..0x76b
     int32_t  mState_76c;            // 0x76c
 };
+struct cInvItem;
 struct cSPPlayerInventory {
+    cInvItem* GetActiveTool();  // 0x00ff3f00, defined in SPGonzago/SPPlayerInventory.cpp
     __forceinline void* GetToolFromToolID(const void* key) { return ((void*(__thiscall*)(void*, const void*))::GetToolFromToolID)(this, key); }  // 0xff3d40
 };
 struct CToolObject;
@@ -4890,7 +4891,7 @@ void cPlayerUFOTick::OnTick(uint64_t deltaTime)
 {
     int context = GetUniverseContext();
     SP::GetActivePlanet();
-    int tool = (int)((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetPhysicsWorld();
+    int tool = (int)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()->GetActiveTool();
 
     if (tool && !((S_0104cce0*)tool)->get()) {
         cSPVector3 origin, direction, point;

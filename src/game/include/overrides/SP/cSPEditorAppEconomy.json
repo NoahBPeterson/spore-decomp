@@ -1,0 +1,28 @@
+{
+  "SP::cSPEditorAppEconomy": {
+    "evidence": "vtable and declarations only; layout is the PDB layout",
+    "vtable_insert": [
+      {
+        "before_dev_slot": 5,
+        "count": 1,
+        "evidence": "retail vtable 0x013f56b8 (holds 0x0059e580 at +0x10) has 15 slots: an extra slot 5 (+0x14, 0x00dde980, a folded `return false` with one argument) before SetBalanceCap (+0x18, 0x0059e3c0), then the dev order up to DeductBlockPileValue (+0x38, 0x0059eb40); each slot's function is byte-exact in SPEditors/_at_00590000.cpp or SPEditors/SPEditorAppEconomy.cpp"
+      }
+    ],
+    "retail_vtable": {
+      "va": "013f56b8",
+      "evidence": "holds 0x0059e580 (CanAffordWithReason) at +0x10 and the class's own functions in every slot from 1 on but 5"
+    },
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_5()",
+        "replace": "virtual bool RetailSlot5(int)",
+        "evidence": "0x00dde980 is `xor al, al; ret 4`; the name is ours"
+      },
+      {
+        "decl": "virtual void DeductBlockPileValue(SP::cSPEditorBlock *)",
+        "replace": "virtual void DeductBlockPileValue(SP::cSPEditorBlock *, int)",
+        "evidence": "0x0059eb40 takes a mode (0: each block of the pile, 2: the pile's price) and returns with ret 8"
+      }
+    ]
+  }
+}
