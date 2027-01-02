@@ -1,6 +1,6 @@
 # 0x00dcfc90: c2's choices that make cl 15.00 build retail's bytes from SPVehicleBehaviorTree.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-slot ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z _bestDist$54155 -156
-slot ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z _ppEnd$54129 -160
-slot ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z _itEnd$54209 -160
+slot ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z _bestDist$54188 -156
+slot ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z _ppEnd$54162 -160
+slot ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z _itEnd$54242 -160
 corder ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z _this$ < _next$
