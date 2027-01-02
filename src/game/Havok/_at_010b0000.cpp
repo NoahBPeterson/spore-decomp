@@ -1056,80 +1056,86 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 			state = 1;
 			break;
 
+		// The contacts and their 3D friction share one loop that runs once; its test, which is never true at the
+		// `continue`, is what makes cl place the single contact inside the second contact pair, as retail has it.
 		case 0x04:          // single contact (non-penetration)
+		do
 		{
-			do
+			{
+				do
+				{
+					hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
+					float rhs = j->getRhs() - getRelVel(*j, a, b);
+					if (!(rhs < 0.0f))
+					{
+						float impulse = rhs * j->getInvJacDiag();
+						applyImpulse(*j, a, b, impulse);
+						tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
+					}
+					schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + 4);
+					jac = j + 1;
+					tmp++;
+				} while (schema->m_type == 0x04);
+				break;
+			}
+
+			case 0x05:          // contact pair: 2x2 LCP, then usually its 3D friction
 			{
 				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
-				float rhs = j->getRhs() - getRelVel(*j, a, b);
-				if (!(rhs < 0.0f))
-				{
-					float impulse = rhs * j->getInvJacDiag();
-					applyImpulse(*j, a, b, impulse);
-					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
-				}
-				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + 4);
-				jac = j + 1;
-				tmp++;
-			} while (schema->m_type == 0x04);
-			break;
-		}
-
-		case 0x05:          // contact pair: 2x2 LCP, then usually its 3D friction
-		{
-			hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
-			solvePairContact(schema, j, a, b, tmp);
-			schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
-			j += 2;
-			tmp += 2;
-			jac = j;
-			if (schema->m_type != 0x05)
-				break;
-			solvePairContact(schema, j, a, b, tmp);
-			schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
-			j += 2;
-			tmp += 2;
-			jac = j;
-			if (schema->m_type != 0x0a)
-				break;
-		}
-			// fall through
-
-		case 0x0a:          // 3D friction (2 linear + 1 angular)
-		{
-			hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
-			hk2AngJacobian_s010b8b30* ja = (hk2AngJacobian_s010b8b30*)(j + 2);
-			hkJacobian3dFrictionSchema_s010b8b30* s = (hkJacobian3dFrictionSchema_s010b8b30*)schema;
-			HK_ALIGNED_VECTOR4 r;
-			r.x = j[0].getRhs() - getRelVel(j[0], a, b);
-			r.y = j[1].getRhs() - getRelVel(j[1], a, b);
-			const float maxForce = s->m_maxFrictionForce;
-			float r2 = (ja->getRhs() - getRelVel(*ja, a, b)) * ja->getInvJacDiag();
-			float i0 = r.y * s->m_coupling + r.x * j[0].m_angular[1].w;
-			float i1 = r.x * s->m_coupling + r.y * j[1].m_angular[1].w;
-			float lenSq = i0 * i0 + i1 * i1 + r2 * r2;
-			if (lenSq > maxForce * maxForce)
-			{
-				float f = s->m_maxFrictionForce / sqrtf(lenSq);
-				i0 = f * i0;
-				i1 = f * i1;
-				r2 = f * r2;
-				s->m_usedImpulseFactor = f;
+				solvePairContact(schema, j, a, b, tmp);
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
+				j += 2;
+				tmp += 2;
+				jac = j;
+				if (schema->m_type != 0x05)
+					continue;    // done: state is still 0
+				solvePairContact(schema, j, a, b, tmp);
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
+				j += 2;
+				tmp += 2;
+				jac = j;
+				if (schema->m_type != 0x0a)
+					break;
 			}
-			r2 = r2 * s->m_angularFrictionFactor;
-			applyImpulse(j[0], a, b, i0);
-			tmp[0].m_impulseApplied = i0 + tmp[0].m_impulseApplied;
-			applyImpulse(j[1], a, b, i1);
-			tmp[1].m_impulseApplied = i1 + tmp[1].m_impulseApplied;
-			applyImpulse(*ja, a, b, r2);
-			tmp[2].m_impulseApplied = r2 + tmp[2].m_impulseApplied;
-			schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobian3dFrictionSchema_s010b8b30));
-			jac = ja + 1;
-			tmp += 3;
-			if (schema->m_type == 0x01)
-				state = 1;
-			break;
-		}
+				// fall through
+
+			case 0x0a:          // 3D friction (2 linear + 1 angular)
+			{
+				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
+				hk2AngJacobian_s010b8b30* ja = (hk2AngJacobian_s010b8b30*)(j + 2);
+				hkJacobian3dFrictionSchema_s010b8b30* s = (hkJacobian3dFrictionSchema_s010b8b30*)schema;
+				HK_ALIGNED_VECTOR4 r;
+				r.x = j[0].getRhs() - getRelVel(j[0], a, b);
+				r.y = j[1].getRhs() - getRelVel(j[1], a, b);
+				const float maxForce = s->m_maxFrictionForce;
+				float r2 = (ja->getRhs() - getRelVel(*ja, a, b)) * ja->getInvJacDiag();
+				float i0 = r.y * s->m_coupling + r.x * j[0].m_angular[1].w;
+				float i1 = r.x * s->m_coupling + r.y * j[1].m_angular[1].w;
+				float lenSq = i0 * i0 + i1 * i1 + r2 * r2;
+				if (lenSq > maxForce * maxForce)
+				{
+					float f = s->m_maxFrictionForce / sqrtf(lenSq);
+					i0 = f * i0;
+					i1 = f * i1;
+					r2 = f * r2;
+					s->m_usedImpulseFactor = f;
+				}
+				r2 = r2 * s->m_angularFrictionFactor;
+				applyImpulse(j[0], a, b, i0);
+				tmp[0].m_impulseApplied = i0 + tmp[0].m_impulseApplied;
+				applyImpulse(j[1], a, b, i1);
+				tmp[1].m_impulseApplied = i1 + tmp[1].m_impulseApplied;
+				applyImpulse(*ja, a, b, r2);
+				tmp[2].m_impulseApplied = r2 + tmp[2].m_impulseApplied;
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobian3dFrictionSchema_s010b8b30));
+				jac = ja + 1;
+				tmp += 3;
+				if (schema->m_type == 0x01)
+					state = 1;
+				break;
+			}
+		} while (state != 0);
+		break;
 
 		case 0x09:          // 2D friction
 		{
