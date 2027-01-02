@@ -39,6 +39,7 @@
 #include "EA/Trace/LogReporterVector.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/GonzagoAccessor.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 int GetUniverseContext();                           // 0x01021080
 namespace s00b2a8d0 { struct AutoRef_s00b2a8d0; }
@@ -240,7 +241,6 @@ extern "C" void __fastcall FUN_00aea720(char*, int, int, int, int);
 extern "C" void __fastcall FUN_00aeaa80(void*, int, int, void*, unsigned int, unsigned int);
 extern "C" int __fastcall FUN_00ba6d80(char*, int, int);
 extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);
-extern "C" int __fastcall FUN_00bba790(char*, int);
 extern "C" void __fastcall FUN_00d01fb0(void*, void*, void*, void*);
 extern "C" void __fastcall SetDesiredModel(void*, void*, void*, void*);
 struct cEmpire;
@@ -260,7 +260,7 @@ namespace n00bb4100 { namespace SP {
 struct cSPGameDataUFO_s00bb4100;
 struct cStarManager { void ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100*, int); };
 }}
-namespace n00bb4f30 { struct cStarItem; struct cStarManager { cStarItem* GetMatchingItem(cStarItem*); }; }
+namespace n00bb4f30 { struct cStarManager { SP::cPlanetRecord* GetMatchingItem(SP::cStarRecord*); }; }   // 0x00bb5ae0
 namespace ba5650 { struct cEmpire; void* FUN_00ba5bc0(cEmpire*, int); }
 namespace port_00ba7320 { int FUN_00ba7320(int*); }
 struct cSPUISpace_s0106_a0a0 { void FUN_0106ac90(void*); };
@@ -316,7 +316,6 @@ struct cRewardTierOwner {
     void  m_aeaa80(int id, cRewardTierOwner* ctx, uint a, uint b);  // 0x00aeaa80 (ret 0x10)
     int   m_ba6d80(uint starID);            // 0x00ba6d80
     cRewardTierOwner*  m_bba500();                       // 0x00bba500
-    cRewardTierOwner*  m_bba790();                       // 0x00bba790
     void  m_bb4af0(int a, int b);           // 0x00bb4af0 (ActivatePlanetRecordsForQuery, ret 8)
     cRewardTierOwner*  m_bb5ae0(int a);                  // 0x00bb5ae0
     void  m_baf630(int a, int b);           // 0x00baf630 (ret 8)
@@ -435,7 +434,6 @@ extern "C" void* __cdecl FUN_01021240(void) throw(...);                         
 namespace SP { void  __cdecl SetPoliticalIDForPlanetRecord(void* planet, uint32_t id); }         // 0x00c737a0  cPlanet_LoadModuleData
 extern "C" void* __cdecl FUN_00c8c2a0(void* a) throw(...);                           // 0x00c8c2a0
 struct MC {
-    void* f_00bba790();                       // 0x00bba790
     void  f_00aea5d0(void* pos, void* v);     // 0x00aea5d0  DoInsertPtr
     void* f_00bb9b90(void* a);                // 0x00bb9b90
     bool  f_00d01f50(void* a, void* b);       // 0x00d01f50
@@ -535,7 +533,6 @@ struct cEmpire_s00c3_3ab0 {
     bool  CollectColonizable_344f0(EVec* out, void* arg2); // 0x00c344f0
     void  AddEnemy_345f0(void* p);                         // 0x00c345f0
     void  AddAlly_34680(void* p);                          // 0x00c34680
-    void* f_00bba790();                                    // 0x00bba790 (member form)
     void* f_00bb9b90(void* a);                             // 0x00bb9b90 (member form)
 };  // namespace SP
 }
@@ -581,7 +578,6 @@ struct Obj_s00c3_49e0 {
     Vec3*  m_5c65e0();                        // 0x005c65e0  cCivData::GetCities
     void   m_af0d40(void* p);                 // 0x00af0d40  (ret 4)
     int    m_b8de30();                        // 0x00b8de30
-    void*  m_bba790();                        // 0x00bba790  {begin, end, cap} triple
     void   m_bb4af0(void* star, void* flag);  // 0x00bb4af0  (ret 8)
     int    m_ba6d80(u32 starID);              // 0x00ba6d80  (ret 4)
     void*  m_ba9370(void* avatarID);          // 0x00ba9370  cStarManager::GetEmpireByID (ret 4)
@@ -1456,7 +1452,7 @@ void __fastcall cEmpireWarnPlayer(cEmpire* self)
     uint id0 = self->mEmpireID;
     ((SP::cPlayer_s00c7_b120*)((cRewardTierOwner*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere()))->SetWarFlag4(id0);
     cCivData* city = cEmpireFindNearestCity(self, *cCivData_GetCities((cCivData*)FUN_01021240()));
-    cRewardTierOwner* sr = (cRewardTierOwner*)((cRewardTierOwner*)((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((n00bb4f30::cStarItem*)(int)city));
+    cRewardTierOwner* sr = (cRewardTierOwner*)((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((SP::cStarRecord*)city);
     int id = (int)self->mEmpireID;
     ((Ns00aeb3e0::SpaceTool*)::SP::GetCommManager())->FUN_00aeb3e0(id, (int)city, (int)((cRewardTierOwner*)((cStarRecordRef_s00ce_6950*)sr)->GetCommContext()),
                                 0x95bbbbfc, 0xde4b97ed, 1, 0, 0);
@@ -1490,7 +1486,7 @@ void __fastcall cEmpireWelcomePlayer(cEmpire* self)
             t1059 = (int)self;
             t1060 = (int)cEmpireFindNearestCity((cEmpire*)t1059, *(Vec3*)t1055);
             t1063 = t1060;
-            t1068 = (int)((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((n00bb4f30::cStarItem*)t1063);
+            t1068 = (int)((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((SP::cStarRecord*)t1063);
             t1071 = self->mEmpireID;
             t1072 = t1068;
             t1013 = (int)((Ns00aeb3e0::SpaceTool*)SP::GetCommManager())->FUN_00aeb3e0(t1071, t1063, (int)((cStarRecordRef_s00ce_6950*)t1072)->GetCommContext(), -1782858756, -1355802068, 1, 0, 0);
@@ -1538,10 +1534,8 @@ extern "C" cRewardTierOwner* __fastcall cEmpireGetHomePlanet(cEmpire* self) thro
 {
     int star = ((int(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (uint)self->mUFOKey);
     if (self->mEmpireMoney == -1 && star != 0) {
-        cRewardTierOwner* s = (cRewardTierOwner*)star;
         ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)star, (int)0);
-        cRewardTierOwner* rec = (cRewardTierOwner*)((void*(__thiscall*)(void*))FUN_00bba790)(s);
-        self->SetHomePlanet((cRewardTierOwner*)((cRewardTierOwner*)(*(int*)(*(int*)rec))));
+        self->SetHomePlanet((cRewardTierOwner*)((SP::cStarRecord*)star)->GetPlanetRecords()[0].mpObject);
     }
     if (self->mEmpireMoney == -1)
         return 0;
@@ -2738,11 +2732,11 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
         }
     }
 
-    EVec* planets = (EVec*)((void*(__thiscall*)(void*))FUN_00bba790)(star);
-    const int planetCount = (int)planets->Size();
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)star)->GetPlanetRecords();
+    const int planetCount = planets.size();
     for (int i = 0; i < planetCount; ++i) {
-        void* planet = ((void**)planets->mBegin)[i];
-        if (((SP::cPlanetRecord*)planet)->GetTechLevel() == 5) {
+        SP::cPlanetRecord* planet = planets[i];
+        if (planet->GetTechLevel() == SP::kTechLevelSpace) {
             SP::SetPoliticalIDForPlanetRecord(planet, mPoliticalID);
             if (mPoliticalID == (uint32_t)SP::GetPlayerEmpireID())
                 ((cSPBackgroundSimManager*)g_16dda8c)->ActivatePlanet(planet);
@@ -2831,13 +2825,13 @@ bool SP::cEmpire_s00c3_3ab0::CollectColonizable_344f0(EVec* out, void* flag)
     for (int i = 0; i < starCount; ++i) {
         SP::cStarRecord* star = stars[i].mpObject;
         if (star == 0) continue;
-        EmpireStarList* planets = (EmpireStarList*)((void*(__thiscall*)(void*))FUN_00bba790)(star);
-        int planetCount = (int)planets->size();
+        const SP::PlanetRecords& planets = star->GetPlanetRecords();
+        int planetCount = planets.size();
         for (int j = 0; j < planetCount; ++j) {
-            SP::cStarRecord* planet = (*planets)[j].mpObject;
+            SP::cPlanetRecord* planet = planets[j];
             if (planet == 0) continue;
             if (SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7 *)planet, (WorldObject_c7 *)this, (char)flag)) {
-                result.push_back(StarRef(planet));
+                result.push_back(StarRef((SP::cStarRecord*)planet));
             }
         }
     }
@@ -3178,13 +3172,6 @@ void cEmpire_s00c3_49e0::AddPlanet(Obj_s00c3_49e0* p)
     }
 }
 
-struct cStarPlanets {                              // the planets of a star record, a vector
-    void** mpBegin;
-    void** mpEnd;
-    int size() const { return (int)(mpEnd - mpBegin); }
-    void* operator[](int i) const { return mpBegin[i]; }
-};
-static inline const cStarPlanets& PlanetsOf(void* star) { return *(const cStarPlanets*)((void*(__thiscall*)(void*))FUN_00bba790)(star); }
 typedef EA::AutoRefCount<SP::cStarRecord> cStarRef;
 
 // @ 0x00c34ee0
@@ -3199,11 +3186,11 @@ bool SP::cEmpire::RemoveStar(SP::cStarRecord* star, bool bImmediate)
             if (bImmediate) {
                 FUN_00c8c2a0(star);
             } else if (mPoliticalID == SP::GetPlayerEmpireID()) {
-                const cStarPlanets& planets = PlanetsOf(star);
+                const PlanetRecords& planets = star->GetPlanetRecords();
                 const int planetCount = planets.size();
                 for (int j = 0; j < planetCount; ++j) {
-                    void* const planet = planets[j];
-                    if (((SP::cPlanetRecord*)planet)->GetTechLevel() == 5)
+                    SP::cPlanetRecord* const planet = planets[j];
+                    if (planet->GetTechLevel() == SP::kTechLevelSpace)
                         ((BgSimMgr*)DAT_016dda8c)->RemovePlayerColony(planet);
                 }
             }
@@ -3234,10 +3221,10 @@ bool SP::cEmpire::RemoveStar(SP::cStarRecord* star, bool bImmediate)
                 }
                 if (nearestStar) {
                     ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)nearestStar, 0);
-                    const cStarPlanets& planets = PlanetsOf(nearestStar);
+                    const PlanetRecords& planets = nearestStar->GetPlanetRecords();
                     const int planetCount = planets.size();
                     for (int j = 0; j < planetCount; ++j) {
-                        void* const planet = planets[j];
+                        SP::cPlanetRecord* const planet = planets[j];
                         if (planet && SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)planet, (WorldObject_c7*)this, 0)) {
                             ((::cEmpire*)this)->SetHomePlanet((cRewardTierOwner*)planet);
                             return true;
@@ -3247,7 +3234,7 @@ bool SP::cEmpire::RemoveStar(SP::cStarRecord* star, bool bImmediate)
                 void* const homeStar = ((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
                 if (mHomePlanet == (unsigned)-1 && homeStar) {
                     ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)homeStar, 0);
-                    ((::cEmpire*)this)->SetHomePlanet((cRewardTierOwner*)PlanetsOf(homeStar)[0]);
+                    ((::cEmpire*)this)->SetHomePlanet((cRewardTierOwner*)((SP::cStarRecord*)homeStar)->GetPlanetRecords()[0].mpObject);
                 }
                 if (mHomePlanet != (unsigned)-1 && ((::BannerList*)SP::StarManager())->FUN_00ba6dc0(mHomePlanet))
                     ((void(*)(void*, int))ba5650::FUN_00ba5bc0)(this, 6);
@@ -3266,30 +3253,24 @@ bool SP::cEmpire::RemoveStar(SP::cStarRecord* star, bool bImmediate)
 
 extern "C" int __cdecl FUN_00b3d2a0(...);
 extern "C" int __cdecl FUN_00b3d4a0(...);
-struct C_00ce6950_s00c35240 { int FUN_00ce6950(); };
 // @ 0x00c35240
 extern "C" void __cdecl ChangeStarEmpireOwnership(cEmpire_s00c3_49e0* self, void* newOwnerAvatar) throw(...)
 {
-    int t1013, t1022, t1038, t1039, t1044, t1051, t1052, t1064;
+    int t1013, t1022, t1052, t1064;
     t1013 = (int)((cStarManager_s00ba_8830*)((int)SP::StarManager()))->GetEmpireByID((unsigned int)((int)((SP::cGameNounManager*)self)->GetAvatar()));
     t1022 = (int)((cStarManager_s00ba_8830*)((int)SP::StarManager()))->GetEmpireByID((unsigned int)newOwnerAvatar);
     ((SP::cEmpire*)t1013)->RemoveStar((SP::cStarRecord*)self, false);
     ((SP::cEmpire_s00c3_3ab0*)t1022)->AddStar((void *)self);
     UpdatePosseMembers((void *)self);
-    t1038 = 0;
-    t1039 = (int)((int(__thiscall*)(void*))FUN_00bba790)(self);
-    t1044 = (((int)(*(int*)((char*)t1039 + 4))) - *(int*)t1039) >> 2;
-    if (t1044 > 0) {
-        do {
-            t1051 = *(int*)((char*)(((int)(*(int*)((int)((int(__thiscall*)(void*))FUN_00bba790)(self))))) + t1038*4);
-            t1052 = (int)((cStarRecordRef_s00ce_6950*)((C_00ce6950_s00c35240*)t1051))->GetCommContext();
-            ((Ns00aea5d0::SpaceTool*)SP::GetCommManager())->RemoveByKey(t1052);
-            t1064 = *(int*)((char*)t1013 + 132);
-            t1039 = (int)((int(__thiscall*)(void*, int, int, int))FUN_00aea720)(SP::GetCommManager(), t1064, t1052, 0);
-            t1038 = t1038 + 1;
-        } while (t1038 < t1044);
+    int i = 0;
+    const int planetCount = (int)((SP::cStarRecord*)self)->GetPlanetRecords().size();
+    for (; i < planetCount; ++i) {
+        SP::cPlanetRecord* const planet = ((SP::cStarRecord*)self)->GetPlanetRecords()[i];
+        t1052 = (int)((cStarRecordRef_s00ce_6950*)planet)->GetCommContext();
+        ((Ns00aea5d0::SpaceTool*)SP::GetCommManager())->RemoveByKey(t1052);
+        t1064 = *(int*)((char*)t1013 + 132);
+        ((int(__thiscall*)(void*, int, int, int))FUN_00aea720)(SP::GetCommManager(), t1064, t1052, 0);
     }
-    return;
 }
 
 // @ 0x00c352f0

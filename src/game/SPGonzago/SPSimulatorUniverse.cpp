@@ -8,6 +8,7 @@
 #include "SP/cGameTimeManager.h"
 #include "SP/cStarRecord.h"
 #include "SP/cEmpire.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cSPLivingUniverse.h"
 namespace SP { class cEmpire; }
@@ -144,7 +145,6 @@ extern "C" void __stdcall FUN_00b95240(void*, void*) throw(...);                
 extern "C" void UninitCopyRefs_00829110(void) throw(...);                       // Spui/SPUIHelpers.cpp
 extern "C" void FUN_00ac97a0(void) throw(...);                                  // SPGonzago/_at_00ac0000.cpp
 extern "C" void __fastcall cEmpireGetHomePlanet(struct cEmpire*) throw(...);    // SPGonzago/SPEmpire.cpp
-extern "C" int __fastcall FUN_00bba790(char*, int) throw(...);                  // SPGonzago/_at_00bba790.cpp
 extern "C" void* DestroyTimerRange(void* first, void* last, void* dest) throw(...);  // 0x0100daa0
 void FUN_00aeb7a0();                                                 // SPGonzago/SmallFunctions.cpp
 float __stdcall FUN_01005c60(unsigned int);                          // SPGonzago/SPSimulatorSpaceGame.cpp
@@ -464,7 +464,7 @@ struct RefVector : eastl::VectorBase<EA::AutoRefCount<T>, eastl::sp_vector_alloc
     }
 };
 
-typedef eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>, eastl::sp_vector_allocator> PlanetRecordVector;
+typedef SP::PlanetRecords PlanetRecordVector;
 struct cSPMission_s0101_37b0;
 typedef RefVector<cSPMission_s0101_37b0> RunningEventList;
 struct UniverseAction;
@@ -2422,7 +2422,7 @@ int ArtifactEvent::TryCreateMission(UniverseAction& action, RunningEventList& mi
         SP::cStarRecord* const star = starList.mpBegin[SP::sMathRandom.RandomUint32Uniform(starList.mpEnd - starList.mpBegin)].mpObject;
         if (star) {
             ((n00bb4100::SP::cStarManager*)::SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)star, 0);
-            const PlanetRecordVector& planets = ((const PlanetRecordVector&(__thiscall*)(void*))FUN_00bba790)(star);  // cStarRecord::GetPlanetRecords
+            const PlanetRecordVector& planets = star->GetPlanetRecords();
             do {
                 if (planets.empty())
                     break;

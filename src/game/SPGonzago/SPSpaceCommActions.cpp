@@ -29,6 +29,7 @@ extern "C" char gCommSpeakerText[];  // 0x013fa1d4
 #include "SP/EditorAccessors.h"
 #include "SP/SPUILayoutHelpers.h"
 #include <string.h>
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 int GetUniverseContext();                           // 0x01021080
 int GetSetting1();
@@ -264,7 +265,6 @@ extern "C" cRewardTierOwner* __fastcall cEmpireGetHomePlanet(cEmpire*) throw(...
 cCivData* __fastcall cEmpireFindNearestCity(cEmpire*, Vec3);  // 0x00c313d0
 void __fastcall FUN_00c31a00(void*, void*, int);  // 0x00c31a00
 void __fastcall FUN_00c322f0(void*, void*, int);  // 0x00c322f0
-extern "C" int __fastcall FUN_00bba790(char*, int);  // 0x00bba790
 namespace Ns00ae9490 {  // defined in SPGonzago/_at_00ae0000.cpp
 struct String64;
 struct CommManager { void CloseCommEvent(); };         // 0x00aea210
@@ -347,7 +347,6 @@ struct Obj {
     void m_c485e0();
     void m_c485f0();
     void m_c52070();                      // ValidateProgressEvent
-    Obj* m_bba790() { return (Obj*)((int(__fastcall*)(void*))FUN_00bba790)(this); }
 };
 extern "C" PaintSystemHost* GetController_00675250() throw(...);  // Achievements::Controller::Get
 struct Planet { uint pad[79]; SP::cPlanetRecord* mpRecord; };           // +0x13c
@@ -670,9 +669,6 @@ struct cStarManager {
     void  GetStarRecords(const float* cities, void* criteria, VoidPtrVec* out); // 0x00bb1080
     void* GetEmpireByID(uint id); // 0x00ba9370
 };
-struct cRecordOwner {
-    VoidPtrVec* GetRecords() { return (VoidPtrVec*)((int(__fastcall*)(void*))FUN_00bba790)(this); }   // 0x00bba790
-};
 struct cStarRecordRef {
     uint GetCommContext();  // 0x00ce6950
 };
@@ -698,7 +694,7 @@ struct CommStar : IStarRef {                               // cStarRecord
     const cSPVector3& GetPosition() { return *(const cSPVector3*)((cGameNounManager*)this)->GetCities(); }
     bool              HasFlag(unsigned int flags) { return ((cStarRecord_s00bb_9af0*)this)->TestFlag(flags); }
     bool              IsKnown() { return ((cGameNounManager_s00bb_9c00*)this)->Flag(); }
-    VoidPtrVec*       GetPlanets() { return ((cRecordOwner*)this)->GetRecords(); }
+    const SP::PlanetRecords& GetPlanets() { return ((SP::cStarRecord*)this)->GetPlanetRecords(); }
 };
 struct CommStarRef {                                       // EA::AutoRefCount<cStarRecord>
     CommStar* mpObject;
@@ -1150,7 +1146,7 @@ static __forceinline SP::cPlanet* FindSurrenderPlanet_s0102d1b0(SP::cSolarSystem
     SP::cPlanet* best = 0;
     const cSPVector3 position = ((UfoSpatial_s0102d1b0*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory())->mSpatial.GetPosition();
     const float bestDistance = 3.40282346e+38f;
-    const int numPlanets = (int)planets.size();
+    const int numPlanets = planets.size();
     for (int i = 0; i < numPlanets; ++i) {
         if (((::cPlanet_s00c8_30f0*)planets[i].get())->GetTechLevel() == SP::kTechLevelSpace) {
             if (DistanceSquared_s0102d1b0(position, planets[i].get()->GetPosition()) < bestDistance)
@@ -1346,11 +1342,11 @@ extern "C" __declspec(noinline) void FUN_0102daa0(CommStar* from) throw(...)
 
         const int numSorted = sorted.size();
         for (int i = 0; i < numSorted; ++i) {
-            VoidPtrVec* const planets = sorted[i].mpObject->GetPlanets();
-            const int numPlanets = (int)(planets->end - planets->begin);
+            const SP::PlanetRecords& planets = sorted[i].mpObject->GetPlanets();
+            const int numPlanets = planets.size();
             for (int j = 0; j < numPlanets; ++j) {
-                void* const planet = planets->begin[j];
-                if (((SP::cPlanetRecord*)planet)->GetTechLevel() == 5) {
+                SP::cPlanetRecord* const planet = planets[j];
+                if (planet->GetTechLevel() == SP::kTechLevelSpace) {
                     AddAttackRequest(CommContextId(planet));
                     break;
                 }
@@ -1520,7 +1516,7 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
                 struct ShipHeader { virtual void v0() {} uint32_t pad_004[0x30 / 4]; };
                 struct Ship : ShipHeader, SP::cSpatialObject {};      // the player's ship is a spatial object at +0x34
                 const cSPVector3 position = ((Ship*)((SP::cSPSimulatorSpaceGame*)SP::GetUFOSimulator())->GetPlayerInventory())->GetPosition();
-                const int numPlanets = (int)planets.size();
+                const int numPlanets = planets.size();
                 for (int i = 0; i < numPlanets; ++i) {
                     void* const record = ((HostPlanet*)planets[i].get())->emp;
                     const uint player = SP::GetPlayerEmpireID();
@@ -1547,10 +1543,10 @@ void DoSpaceCommAction(int* msg, int arg, Obj* mission)
         Obj* avatar = ((Obj*)((SP::cGameNounManager*)FUN_01021240())->GetAvatar());
         FUN_00c8d000(FUN_01021240(), SP::GetPlayerEmpireID());
         int count = 0;
-        PtrVec* lst = (PtrVec*)FUN_01021240()->m_bba790();
-        int n = lst->e - lst->b;
-        for (int i = 0; i < n; i++)
-            if (((SP::cPlanetRecord*)lst->b[i])->GetTechLevel() == 5) count++;
+        const SP::PlanetRecords& planets = ((SP::cStarRecord*)FUN_01021240())->GetPlanetRecords();
+        int planetCount = planets.size();
+        for (int i = 0; i < planetCount; i++)
+            if (planets[i]->GetTechLevel() == SP::kTechLevelSpace) count++;
         char ok = (char)FUN_0102b690(avatar, SP::GetPlayerEmpireID(), count);
         ((SP::cAchievementsController*)GetController_00675250())->AutoTest(0xd3f14a26, 1);
         if (ok) return;

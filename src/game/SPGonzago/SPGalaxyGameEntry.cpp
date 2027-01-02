@@ -44,6 +44,7 @@ namespace EA { struct Variant_s0093_d740 { bool Construct(unsigned short type, u
 #include "SP/cSpeciesProfile.h"
 #include <math.h>
 #include "cSPUIPropertyLayout.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/SPIdentityColors.h"
 #include "SP/cPropertyManager.h"
@@ -21696,7 +21697,6 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first
     return found;
 }
 
-extern "C" void* __fastcall FUN_00bba790(void* star, int);                                             // 0x00bba790
 struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned int flag); };                                   // 0x00bb9af0
 struct MC_s00bb_9b80 { void* f_00bb9b80(); };                                                          // 0x00bb9b80
 struct StarState_00df7f60 {                                                                            // SP::cStarRecord's state
@@ -21708,8 +21708,6 @@ extern const wchar_t* g_saveExtension_015689a8;                                 
 extern const int g_saveVersionMajor_0145f8d4;                                                          // 0x0145f8d4  37
 extern const int g_saveVersionMinor_0145f8d8;                                                          // 0x0145f8d8  3
 __declspec(noalias) GameString_00df7ce0 operator+(const GameString_00df7ce0& a, const wchar_t* b);                         // 0x0057cba0
-struct SavedGameName_00df7f60 { char mPad[0x18]; GameString_00df7ce0 mPath; };                         // +0x18
-struct SavedGameNames_00df7f60 { SavedGameName_00df7f60** mpBegin; SavedGameName_00df7f60** mpEnd; };
 struct SavedGame_00df7f60 : NewGame_00df7ce0 {
     GameKey_00df7ce0& Captain() { return *(GameKey_00df7ce0*)&mWords3c[0]; }                           // +0x3c
     int& Profile() { return mWords3c[3]; }                                                             // +0x48
@@ -21733,9 +21731,9 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadSavedGames(cGameInfo_s00df_8730* firs
     int i;
     for (i = 0; i < found; ++i) {
         GameStar_00df7ce0* const star = ((SavedStars_00df7f60*)::SP::StarManager())->mStars.mpBegin[i];
-        const SavedGameNames_00df7f60& names = *((SavedGameNames_00df7f60* (__thiscall*)(void*))&FUN_00bba790)(star);
-        if (names.mpBegin != names.mpEnd)
-            game.mPath = names.mpBegin[0]->mPath;
+        const ::SP::PlanetRecords& planets = ((::SP::cStarRecord*)star)->GetPlanetRecords();
+        if (!planets.empty())
+            game.mPath = (const GameString_00df7ce0&)planets[0]->name;
         game.mIndex = i;
         game.mStarLocation = *star->GetPosition();
         game.mStarID = ((GetStarID_00df7ce0)&ba5650::FUN_00ba6230)(::SP::StarManager(), star);

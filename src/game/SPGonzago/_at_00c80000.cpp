@@ -95,6 +95,7 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
 };
 #include "EA/Random/RandomLinearCongruential.h"
 #include "sse_helpers.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
@@ -655,11 +656,6 @@ struct cNoun {
   void          AddRef() { ((void (__thiscall*)(cNoun*))mpVtbl_00[0])(this); }
   void          Release() { ((void (__thiscall*)(cNoun*))mpVtbl_00[1])(this); }
 };
-struct PtrVec {                  // eastl::vector<T*> (simulator noun list)
-  void** mpBegin;
-  void** mpEnd;
-  void** mpCap;
-};
 struct cNounVec {                // eastl::vector<cNoun*> with intrusive refcounts
   cNoun** mpBegin_00;
   cNoun** mpEnd_04;
@@ -683,7 +679,6 @@ struct cSim {
   u32     mLastMinute_0c;        // 0x0c  last processed game minute
   u8      mPad_10[0x4f4];
   u8      mBuffer_504[1];        // 0x504 pointer passed to FUN_00bb9b90
-  PtrVec* GetNouns();            // 0x00bba790
   bool    FUN_00bb9c30();        // 0x00bb9c30
   s32     FUN_00bb9ae0();        // 0x00bb9ae0
   void    FUN_00bb9b90(void* p); // 0x00bb9b90
@@ -818,7 +813,6 @@ public:
     uint8_t   mPad188[0x0c];        // +0x188
     int32_t   mn194;                // +0x194 noun type
 
-    tPtrVector* GetRelatedPlanets();        // 0x00bba790
 };
 extern "C" SP::cGameNounManager* __cdecl SpaceGameGet() throw(...);           // 0x01002bd0
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord(); }
@@ -1070,7 +1064,6 @@ __declspec(noinline) void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-struct C_00bba790_s00c8c2a0 { int FUN_00bba790(); };
 extern "C" void __cdecl FUN_00f47380(...);
 struct C_00ff2e30_s00c8c2a0 { void FUN_00ff2e30(); };
 // @ 0x00c8c2a0
@@ -1081,13 +1074,13 @@ extern "C" void FUN_00c8c2a0(cSim* sim) throw(...)
     ((cSim_s00bb_9ad0*)sim)->FUN_00bb9ad0(1);
     ((PAggC_s00a1_6a90*)sim)->SetMethod((int)(-1));
     ((n00bb9950::cStarRecord*)sim)->SetFlags(4, false);
-    int t1018 = (int)((C_00bba790_s00c8c2a0*)sim)->FUN_00bba790();
-    int t32 = t1018;
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)sim)->GetPlanetRecords();
+    int t1018;
     int t34 = 0;
-    int t33 = ((int)(((int)(*(int*)((char*)t32 + 4))) - *(int*)t32)) >> 2;
+    int t33 = planets.size();
     if (t33 > 0) {
         do {
-            int t1027 = *(int*)((char*)(((int)(*(int*)t32))) + t34*4);
+            int t1027 = (int)planets[t34].mpObject;
             ((SP::cPlanetRecord*)t1027)->SetScenarioDirty(false);
             t1018 = (int)((SP::cPlanetRecord*)t1027)->GetTechLevel();
             if (t1018 > 1) {
@@ -1153,7 +1146,6 @@ struct il2c_vc3_s00c8c420 {
 extern "C" unsigned char g_01601760[];
 struct C_00aea5d0_s00c8c420 { void FUN_00aea5d0(unsigned int, unsigned int); };
 struct C_00b8dab0_s00c8c420 { int FUN_00b8dab0(); };
-struct C_00bba790_s00c8c420 { int FUN_00bba790(); };
 extern "C" void __cdecl FUN_00f47380(...);
 struct il2c_m1_00c8c420 {
     __forceinline void f_s00c8c420() {
@@ -1178,19 +1170,19 @@ cNoun* FUN_00c8c420(cSim* sim)
 {
     int v_l20[5];
     int v_l28[1];
-    int t1005 = (int)((C_00bba790_s00c8c420*)sim)->FUN_00bba790();
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)sim)->GetPlanetRecords();
     int t1010 = 0;
-    int t1011 = (*(int*)((char*)t1005 + 4) - *(int*)t1005) >> 2;
+    int t1011 = planets.size();
     int t1012 = 0;
     (v_l20[0]) = t1010;
     (v_l20[1]) = t1010;
     (v_l20[2]) = t1010;
     if (t1011 > t1010) {
         for (;;) {
-            int t1014 = *(int*)((char*)(((int)(*(int*)t1005))) + t1012*4);
-            int t1015 = *(int*)((char*)(((int)(*(int*)t1005))) + t1012*4);
-            if (((int)((SP::cPlanetRecord*)((C_00b8dab0_s00c8c420*)t1015))->GetTechLevel()) == 5) {
-                if ((unsigned char)((int)((SP::cPlanetRecord*)t1014)->IsBlownUp()) == (unsigned char)0) {
+            SP::cPlanetRecord* const planet = planets[t1012];
+            int t1014 = (int)planet;
+            if (planet->GetTechLevel() == SP::kTechLevelSpace) {
+                if (!planet->IsBlownUp()) {
                     (v_l28[0]) = t1014;
                     if (t1014 != 0) {
                         ((il2c_vc0_s00c8c420*)t1014)->s0();
@@ -1296,27 +1288,23 @@ struct cBuilding : cBuilding_s00b7_e0a0 {   // GetValue
 };
 template <class T> struct PtrVector { T** mpBegin; T** mpEnd; T** mpCapacity; int mAllocator[2]; int size() const { return (int)(mpEnd - mpBegin); } T* operator[](int i) const { return mpBegin[i]; } };
 struct cDistrict { char pad[0x3c]; PtrVector<cBuilding> mBuildings; };
-struct cCity {
-    char pad[0x28]; int mKind; char pad2c[0x15c - 0x2c]; PtrVector<cDistrict> mDistricts;
-    bool IsRuined() { return ((SP::cPlanetRecord*)this)->IsBlownUp(); }
-    cDistrict* GetDistrict(int index) { return (cDistrict*)((SP::cPlanetRecord*)this)->GetCiv(index); }
-};
+inline cDistrict* GetDistrict(SP::cPlanetRecord* planet, int index) { return (cDistrict*)planet->GetCiv(index); }
 }  // namespace building_share
 
 // The part of a planet's buildings that belongs to their largest owner, and who that is.
 // @ 0x00c8c5d0
-extern "C" float FUN_00c8c5d0(cSim* planet, s32* owner) throw(...)
+extern "C" float FUN_00c8c5d0(cSim* star, s32* owner) throw(...)
 {
     using namespace building_share;
-    PtrVector<building_share::cCity>& cities = *(PtrVector<building_share::cCity>*)planet->GetNouns();
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)star)->GetPlanetRecords();
     ShareMap shares;
     int total = 0;
-    const int cityCount = cities.size();
-    for (int i = 0; i < cityCount; ++i) {
-        building_share::cCity* const city = cities[i];
-        if (city->mKind != 1 && city->mKind != 0 && !city->IsRuined()) {
-            for (int j = 0, districtCount = city->mDistricts.size(); j < districtCount; ++j) {
-                building_share::cDistrict* const district = city->GetDistrict(j);
+    const int planetCount = planets.size();
+    for (int i = 0; i < planetCount; ++i) {
+        SP::cPlanetRecord* const planet = planets[i];
+        if (planet->type != SP::kSPGasGiant && planet->type != SP::kSPAsteroidBelt && !planet->IsBlownUp()) {
+            for (int j = 0, districtCount = planet->civs.size(); j < districtCount; ++j) {
+                building_share::cDistrict* const district = GetDistrict(planet, j);
                 total += district->mBuildings.size();
                 for (int k = 0, buildingCount = district->mBuildings.size(); k < buildingCount; ++k) {
                     building_share::cBuilding* const building = district->mBuildings[k];
@@ -1341,12 +1329,12 @@ extern "C" float FUN_00c8c5d0(cSim* planet, s32* owner) throw(...)
 float FUN_00c8c7f0(cNoun* noun, s32* owner)
 {
     using namespace building_share;
-    building_share::cCity* const city = (building_share::cCity*)noun;
+    SP::cPlanetRecord* const planet = (SP::cPlanetRecord*)noun;
     int total = 0;
     ShareMap shares;
-    if (city->mKind != 1 && city->mKind != 0 && !city->IsRuined()) {
-        for (int j = 0, districtCount = city->mDistricts.size(); j < districtCount; ++j) {
-            building_share::cDistrict* const district = city->GetDistrict(j);
+    if (planet->type != SP::kSPGasGiant && planet->type != SP::kSPAsteroidBelt && !planet->IsBlownUp()) {
+        for (int j = 0, districtCount = planet->civs.size(); j < districtCount; ++j) {
+            building_share::cDistrict* const district = GetDistrict(planet, j);
             total += district->mBuildings.size();
             for (int k = 0, buildingCount = district->mBuildings.size(); k < buildingCount; ++k) {
                 building_share::cBuilding* const building = district->mBuildings[k];
@@ -1368,14 +1356,14 @@ float FUN_00c8c7f0(cNoun* noun, s32* owner)
 // @ 0x00c8c9d0
 extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
 {
-    tPtrVector* pPlanets = pPlanet->GetRelatedPlanets();
-    int32_t nCount = (int32_t)(pPlanets->mpEnd - pPlanets->mpBegin);
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)pPlanet)->GetPlanetRecords();
+    int32_t nCount = planets.size();
     int32_t i = 0;
     if (nCount > 0)
     {
         do
         {
-            cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
+            cPlanet* pCur = (cPlanet*)planets[i].mpObject;
             if (GetUniverseContext() == 0 && ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() == pCur)
             {
                 SP::cGameNounManager* pManager = SP::NounManager();
@@ -1515,11 +1503,11 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
 {
     void* pRef;
     tEntryVector vec;
-    tPtrVector* pPlanets = pPlanet->GetRelatedPlanets();
-    int32_t nPlanets = (int32_t)(pPlanets->mpEnd - pPlanets->mpBegin);
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)pPlanet)->GetPlanetRecords();
+    int32_t nPlanets = planets.size();
     for (int32_t i = 0; i < nPlanets; ++i)
     {
-        cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
+        cPlanet* pCur = (cPlanet*)planets[i].mpObject;
         tPtrVector* pCivs = (tPtrVector*)&pCur->mpCivBegin;
         if (((SP::cPlanetRecord*)pCur)->GetTechLevel() == 5 && pCivs->mpBegin != pCivs->mpEnd)
         {
@@ -1593,15 +1581,15 @@ extern "C" void FUN_00c8d000(cPlanet* pPlanet, int32_t nEmpire) throw(...)
 // @ 0x00c8d060
 extern "C" void FUN_00c8d060(cPlanet* pPlanet) throw(...)
 {
-    tPtrVector* pPlanets = pPlanet->GetRelatedPlanets();
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)pPlanet)->GetPlanetRecords();
     int32_t nEmpire = -1;
-    int32_t nPlanets = (int32_t)(pPlanets->mpEnd - pPlanets->mpBegin);
+    int32_t nPlanets = planets.size();
     int32_t i = 0;
     if (nPlanets > 0)
     {
         do
         {
-            cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
+            cPlanet* pCur = (cPlanet*)planets[i].mpObject;
             if (((SP::cPlanetRecord*)pCur)->GetTechLevel() == 5 && pCur->mn28 != 1 && pCur->mn28 != 0 && !((SP::cPlanetRecord*)pCur)->IsBlownUp())
             {
                 int32_t nCivs = (int32_t)(pCur->mpCivEnd - pCur->mpCivBegin);

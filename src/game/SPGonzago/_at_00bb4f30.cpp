@@ -80,10 +80,6 @@ struct StarSearchCriteria {
 };
 
 struct cStarItem;
-struct cStarItemList {
-    cStarItem** mpBegin;
-    cStarItem** mpEnd;
-};
 
 struct cStarItem {
     uint8_t    pad00[0x13c];
@@ -91,7 +87,6 @@ struct cStarItem {
     uint32_t GetId();                           // 0x00b8d8f0 (thiscall)
     uint32_t GetItemId();                       // 0x00b8dab0 (thiscall)
     uint32_t GetSelectedId();                   // 0x00bb9ae0 (thiscall)
-    cStarItemList* GetItems();                  // 0x00bba790 (thiscall)
 };
 
 struct StarItemMap {
@@ -117,7 +112,6 @@ public:
     void TestIfAllStarsAreReachable(uint32_t startArg, float maxJump, bool flag);       // 0x00bb4f30
 
     void FUN_00bb57b0(void* star, void* arg);                                           // 0x00bb57b0 (ret 8)
-    cStarItem* GetMatchingItem(cStarItem* h);                                           // 0x00bb5ae0 (ret 4)
     void UpdateStarItem(cStarItem* h, void* arg);                                       // 0x00bb5930 (ret 8)
     void UpdateStarItemTarget(cStarItem* h, void* arg);                                 // 0x00bb5990 (ret 8)
     void FindStarItem(int arg);                                                         // 0x00bb5b50 (ret 4)

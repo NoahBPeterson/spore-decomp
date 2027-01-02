@@ -55,6 +55,7 @@ struct cStarManager { void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* rec, cPl
 }
 using SP::cPlanet;
 #include "cSPUIPropertyLayout.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 using SP::cSPMissionBase;
 struct MissionWideStringAlloc;
@@ -968,11 +969,6 @@ inline bool SpIsOwned(const void* p)
         return false;
     return ((const SpAllocHeader*)p)[-1].mCount != 0;
 }
-struct cPlanetVector {
-    struct cPlanet_s00c5_8920** mpBegin;           // 0x00
-    struct cPlanet_s00c5_8920** mpEnd;             // 0x04
-    struct cPlanet_s00c5_8920** mpCap;             // 0x08
-};
 class cStarRecord {
 public:
     virtual int AddRef();               // +0x00
@@ -987,7 +983,6 @@ public:
     const Vec3& GetPosition();           // 0x005c65e0
     cWString*   GetName();               // 0x00bb9de0
     bool        TestFlag(u32 mask);      // 0x00bb9af0
-    cPlanetVector* GetPlanets();         // 0x00bba790
 };
 struct cPlanet_s00c5_8920 {
     u8           mPad000[0x28];
@@ -2634,7 +2629,7 @@ void cSPMissionMultiDelivery_s00c5_8920::Cleanup()
 #include <new>
 namespace n00bb0ca0 { struct EAVec; struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); }; }   // 0x00bb1080
 namespace n00bb4100 { namespace SP { struct cSPGameDataUFO_s00bb4100; struct cStarManager { void ActivatePlanetRecordsForQuery(cSPGameDataUFO_s00bb4100*, int); }; } }   // 0x00bb4af0
-namespace n00bb4f30 { struct cStarItem; struct cStarManager { cStarItem* GetMatchingItem(cStarItem*); }; }   // 0x00bb5ae0
+namespace n00bb4f30 { struct cStarManager { SP::cPlanetRecord* GetMatchingItem(SP::cStarRecord*); }; }   // 0x00bb5ae0
 void* __fastcall FUN_00c31b50(void* self, void* dummy, u8 filter);   // 0x00c31b50, GetRandomAlly
 struct SimCivObject_c7; struct WorldObject_c7; bool SimCivObject_IsHomePlanetOfPlayer(SimCivObject_c7* self, WorldObject_c7* pObj, char flag);   // 0x00c70150, HasColony
 namespace BuyerSearch {
@@ -2823,10 +2818,10 @@ bool cSPMissionMultiDelivery_s00c5_8920::PickItemPlanets(u32 minCount, u32 maxCo
         cStarRecord* const record = (cStarRecord*)records.mpBegin[index];
         if (!((::cStarRecord_s00bb_9af0*)record)->TestFlag(1) && star != record) {
             ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)record, 0);
-            const cPlanetVector& planets = *record->GetPlanets();
-            if (planets.mpBegin != planets.mpEnd) {
-                cPlanet_s00c5_8920* const planet = planets.mpBegin[0];
-                if (planet != home && techLevels[planet->mField28] && ((SP::cPlanetRecord*)planet)->GetAdventureAsset() == 0) {
+            const SP::PlanetRecords& planets = ((SP::cStarRecord*)record)->GetPlanetRecords();
+            if (!planets.empty()) {
+                SP::cPlanetRecord* const planet = planets[0];
+                if (planet != (SP::cPlanetRecord*)home && techLevels[planet->type] && planet->GetAdventureAsset() == 0) {
                     PlanetRef found;
                     ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)planet, (n00bb59b0::cPlanet**)&found.mpObject);
                     if (!((SP::cSPMissionMultiDelivery_s00c5_62b0*)this)->IsInBuyerPlanetList(found.mpObject)) {
@@ -2882,7 +2877,7 @@ u8 cMissionMultiStep::FUN_00c59540(void* a, void* b)
         void* const record = records.mpBegin[index];
         if (!((::cStarRecord_s00bb_9af0*)record)->TestFlag(1)) {
             ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)record, 0);
-            void* const planet = ((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((n00bb4f30::cStarItem*)record);
+            void* const planet = ((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((SP::cStarRecord*)record);
             if (planet && planet != home && ((SP::cPlanetRecord*)planet)->GetAdventureAsset() == 0) {
                 if (ally) {
                     if (SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)planet, (WorldObject_c7*)ally, 0))

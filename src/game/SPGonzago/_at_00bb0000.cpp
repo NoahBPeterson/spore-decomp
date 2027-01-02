@@ -24,6 +24,7 @@
 #include "SP/cStarManager.h"
 #include "SP/cString.h"
 extern char g_0156c61c[];   // 0x0156c61c  global rbtree object (SPGonzago/_at_00baf630.cpp)
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include <intrin.h>
 #include <string.h>
@@ -1600,7 +1601,6 @@ struct StarRec {
     __forceinline void  FUN_00bb9c10(int v);     // 0xbb9c10
     void  SetEmpireID(int id) { ((::PAggC_s00a1_6a90*)this)->SetMethod(id); }   // 0xa16a90
     int   GetAvatar() { return (int)((::SP::cGameNounManager*)this)->GetAvatar(); }          // 0xb1fdb0 GetAvatar
-    __forceinline int*  FUN_00bba790();          // 0xbba790
     __forceinline int   FUN_00bbaa60(int v);     // 0xbbaa60
     int   AddRef() { return ((::C_00801920*)this)->Get(); }          // 0x801920 cSPGameDataUFO::AddRef
 };
@@ -1960,8 +1960,7 @@ bool SM::FUN_00bb2330(void* item, char flag) {
     if (b) {
         if (FUN_00bb21b0(item, g_156c51c) == 0) return false;
         if (*(char*)((char*)item + 0xac) != 0) {
-            int* p = r->FUN_00bba790();
-            if (((p[1] - p[0]) & 0xfffffffc) != 0x14) b = false;
+            if (((::SP::cStarRecord*)r)->GetPlanetRecords().size() != 5) b = false;
             int t = r->FUN_00bbaa60(0);
             if (((::TerraformingManager*)::SP::TerraformingManager())->PlanetTerraformDist((void*)t) != 3) return false;
         }
@@ -1985,8 +1984,7 @@ void SM::FUN_00bb23e0() {
             if ((int)item != *(int*)((char*)this + 0x148) && b &&
                 FUN_00bb21b0(item, g_156c51c) != 0) {
                 if (*(char*)((char*)item + 0xac) != 0) {
-                    int* q = item->FUN_00bba790();
-                    if (((q[1] - q[0]) & 0xfffffffc) != 0x14) b = false;
+                    if (((::SP::cStarRecord*)item)->GetPlanetRecords().size() != 5) b = false;
                     int t = item->FUN_00bbaa60(0);
                     if (((::TerraformingManager*)::SP::TerraformingManager())->PlanetTerraformDist((void*)t) == 3 && b) {
                         p++;
@@ -3431,7 +3429,7 @@ void cStarManager::GeneratePlanets(cStarRecord* pStar, const PlanetSpec* pSpec, 
     }
 
     if (((::cStarRecord_s00bb_9af0*)pStar)->TestFlag(0x1000)) {
-        PlanetRecords planets(*(const PlanetRecords*)((int (__fastcall*)(char*))&::FUN_00bba790)((char*)pStar));
+        PlanetRecords planets((const PlanetRecords&)((::SP::cStarRecord*)pStar)->GetPlanetRecords());
         CompareTag compare;
         FUN_00babaf0(planets.mpBegin, planets.mpEnd, compare);
         for (PlanetRecords::value_type* it = planets.mpBegin; it != planets.mpEnd; ++it) {
@@ -3950,10 +3948,6 @@ extern "C" float g_Epsilon;     // 0x01485720
 
 // A "star item" is the UI/gameplay object that owns a star reference at +0x13c.
 struct cStarItem;
-struct cStarItemList {
-    cStarItem** mpBegin;
-    cStarItem** mpEnd;
-};
 
 struct cStarItem {
     uint8_t    pad00[0x13c];
@@ -3961,7 +3955,6 @@ struct cStarItem {
     uint32_t GetId() { return (unsigned int)((SP::cPlanetRecord*)this)->GetStarKey(); }                           // 0x00b8d8f0 (thiscall)
     uint32_t GetItemId();                       // 0x00b8dab0 (thiscall)
     uint32_t GetSelectedId();                   // 0x00bb9ae0 (thiscall)
-    __forceinline cStarItemList* GetItems();                  // 0x00bba790 (thiscall)
 };
 
 // Helper container sitting at cStarManager+0x16c.
@@ -3988,7 +3981,7 @@ public:
     void TestIfAllStarsAreReachable(uint32_t startArg, float maxJump, bool flag);       // 0x00bb4f30
 
     void FUN_00bb57b0(void* star, void* arg);                                           // 0x00bb57b0 (ret 8)
-    cStarItem* GetMatchingItem(cStarItem* h);                                           // 0x00bb5ae0 (ret 4)
+    ::SP::cPlanetRecord* GetMatchingItem(::SP::cStarRecord* star);                      // 0x00bb5ae0, the planet at the star's own tech level
     void UpdateStarItem(cStarItem* h, void* arg);                                       // 0x00bb5930 (ret 8)
     void UpdateStarItemTarget(cStarItem* h, void* arg);                                 // 0x00bb5990 (ret 8)
     void FindStarItem(int arg);                                                         // 0x00bb5b50 (ret 4)
@@ -4033,15 +4026,15 @@ void cStarManager::FindStarItem(int arg)
 }
 
 // @ 0x00bb5ae0
-cStarItem* cStarManager::GetMatchingItem(cStarItem* h)
+::SP::cPlanetRecord* cStarManager::GetMatchingItem(::SP::cStarRecord* star)
 {
-    FUN_00bb57b0(h, 0);
-    cStarItemList* list = h->GetItems();
-    int n = list->mpEnd - list->mpBegin;
-    for (int i = 0; i < n; i++)
+    FUN_00bb57b0(star, 0);
+    const ::SP::PlanetRecords& planets = star->GetPlanetRecords();
+    int count = planets.size();
+    for (int i = 0; i < count; i++)
     {
-        if (h->GetSelectedId() == list->mpBegin[i]->GetItemId())
-            return list->mpBegin[i];
+        if (((::StarState_00df7f60*)star)->GetState() == planets[i]->GetTechLevel())
+            return planets[i];
     }
     return 0;
 }
@@ -6471,15 +6464,13 @@ int cPlanetRecord_s00bb9950::NeedsBioProtect()
 
 }  // namespace n00bb9950
 
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);    // cStarRecord::GetPlanetRecords, _at_00bba790.cpp
 
 // @ 0x00bba900
 bool SP::cStarRecord::HasRare() const
 {
     if (planetCount == 0)
         return (flags >> 12) & 1;
-    typedef eastl::vector<EA::AutoRefCount<SP::cPlanetRecord>, eastl::sp_vector_allocator> PlanetRecords;
-    const PlanetRecords& planets = *(const PlanetRecords*)((int (__thiscall*)(const SP::cStarRecord*))::FUN_00bba790)(this);
+    const PlanetRecords& planets = GetPlanetRecords();
     const int count = planets.mpEnd - planets.mpBegin;
     int i = 0;
     if (i < count) {
@@ -9130,7 +9121,6 @@ struct CivCounterMap { unsigned int& GetCounter(cCivilization* const& pKey); };
 namespace migrated_bae6f0 { struct cEmpire_s00baf0b0; struct C_00baf0b0 { cEmpire_s00baf0b0* CreateEmpire(unsigned int arg); }; }
 namespace migrated_baf630 { struct C_00baf630 { void FUN_00baf630(int param_2, void* param_3); }; }
 struct MC_s00bb_9b80 { void* f_00bb9b80(); };
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);
 struct RefVec;
 RefObj** __fastcall FUN_00bf3420(RefVec* v, int dummy, RefObj** pos);
 struct cRewardTierOwner;
@@ -9179,8 +9169,6 @@ namespace n00bb2a50 { namespace Simulator { __forceinline void cStarRecord::sub_
 namespace n00bb0ca0 { __forceinline void* Item::FUN_00bba500() { return (void*)((::SP::cStarRecord*)this)->GetCitizenSpecies(); } }
 namespace n00bb1340 { __forceinline int C_00bba500::FUN_00bba500() { return (int)((::SP::cStarRecord*)this)->GetCitizenSpecies(); } }
 namespace n00bb4100 { namespace SP { __forceinline void cSPGameDataUFO_s00bb4100::FUN_00bba500() { ((::SP::cStarRecord*)this)->GetCitizenSpecies(); } } }
-namespace n00bb1bd0 { __forceinline int* StarRec::FUN_00bba790() { return (int*)((int (__fastcall*)(char*))&::FUN_00bba790)((char*)this); } }
-namespace n00bb4f30 { __forceinline cStarItemList* cStarItem::GetItems() { return (cStarItemList*)((int (__fastcall*)(char*))&::FUN_00bba790)((char*)this); } }
 namespace n00bb1bd0 { __forceinline int StarRec::FUN_00bbaa60(int v) { return (int)((::SP::cStarRecord*)this)->GetPlanetRecord(v); } }
 namespace n00bb59b0 { __forceinline cPlanetRecord_s00bb59b0* cPlanetSlot::FUN_00bbaa60(unsigned int kind) { return (cPlanetRecord_s00bb59b0*)((::SP::cStarRecord*)this)->GetPlanetRecord(kind); } }
 namespace n00bb5d80 { __forceinline void* cStarRecord::FUN_00bbaa60(int v) { return ((::SP::cStarRecord*)this)->GetPlanetRecord(v); } }
