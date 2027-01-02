@@ -8875,7 +8875,22 @@ struct SubsetEntry {
 struct SubsetCompare {
     char mUnused;
 };
-SubsetEntry* LowerBound(SubsetEntry* first, SubsetEntry* last, const SubsetKey& key, SubsetCompare compare);   // 0x007330d0
+// 0x007330d0: eastl::lower_bound. Its body is here because the registers it leaves alone decide those of its callers.
+__declspec(noinline) inline SubsetEntry* LowerBound(SubsetEntry* first, SubsetEntry* last, const SubsetKey& key, SubsetCompare compare)
+{
+    int count = last - first;
+    while (count > 0) {
+        const int half = count >> 1;
+        SubsetEntry* const middle = first + half;
+        if (IsLess(middle->first.mMaterial, middle->first.mSubset, key)) {
+            first = middle + 1;
+            count -= half + 1;
+        } else {
+            count = half;
+        }
+    }
+    return first;
+}
 
 struct SubsetRange {
     SubsetEntry* first;

@@ -4347,6 +4347,55 @@ bool TerrainHeightSampler::SampleNormal(const Vec3f* pPoint, Vec3f* outPos, Vec3
     return false;
 }
 
+// The probes as the effects see them: a surface that can push a point out and tell its normal there.
+class cProbeSurface {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual bool GetSurface(const ProbeVector3* pPoint, ProbeVector3* outPoint, ProbeVector3* outNormal,
+                            rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, void* context, int flags);   // +0x10
+    bool TryAlignDirection(int unused, ProbeVector3* pPoint, ProbeVector3* pDirection, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat,
+                           void* context, int flags);  // 0x00f74180
+};
+extern const float kMinAlignLength;          // 0x013f11c8, 1e-6f
+extern const double kMinAlignTurnedLength;   // 0x013f11c0, 1e-6
+extern "C" void* FUN_007dcb00(void* out, const void* a, const void* b);   // 0x007dcb00 the product of two quaternions
+static inline ProbeVector3 AlignCross(ProbeVector3 a, ProbeVector3 b) { ProbeVector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
+static inline float AlignDot(ProbeVector3 a, ProbeVector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline ProbeVector3 AlignScaled(const ProbeVector3& v, float s) { return ProbeVector3(v.x * s, v.y * s, v.z * s); }
+static inline ProbeVector3 AlignSum(const ProbeVector3& a, const ProbeVector3& b) { return ProbeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline float AlignLength(ProbeVector3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// @ 0x00f74180
+// Turns a direction so that it lies in the surface at the point, with its length kept; leaves it alone when there is no surface there.
+// The turn itself comes back in the quaternion for a caller that wants it.
+bool cProbeSurface::TryAlignDirection(int, ProbeVector3* pPoint, ProbeVector3* pDirection, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, void* context, int flags)
+{
+    ProbeVector3 normal;
+    if (GetSurface(pPoint, pPoint, &normal, 0, context, flags)) {
+        const float length = AlignLength(*pDirection);
+        if (length > kMinAlignLength) {
+            const ProbeVector3 side = AlignCross(*pDirection, normal);
+            const ProbeVector3 turned = AlignCross(normal, side);
+            const float turnedLength = AlignLength(turned);
+            if (turnedLength > kMinAlignTurnedLength) {
+                if (outQuat) {
+                    ProbeVector3 half = AlignSum(AlignScaled(*pDirection, turnedLength), AlignScaled(turned, length));
+                    const float inverse = 1.0f / (AlignLength(half) * length);
+                    half = AlignScaled(half, inverse);
+                    rw::math::fpu::QuaternionTemplate<float, 0> turn;
+                    *(ProbeVector3*)&turn = AlignCross(*pDirection, half);
+                    turn.w = AlignDot(*pDirection, half);
+                    rw::math::fpu::QuaternionTemplate<float, 0> product;
+                    *outQuat = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)FUN_007dcb00(&product, &turn, outQuat);
+                }
+                *pDirection = AlignScaled(turned, length / turnedLength);
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
 // @ 0x00f74480
 namespace EA { namespace Swarm {
 void GroundCoverAddCommands(void* unused, cCommandManager* mgr)

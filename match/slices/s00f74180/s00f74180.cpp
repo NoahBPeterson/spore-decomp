@@ -156,7 +156,6 @@ public:
     virtual void v28(u8 visible);                                           // 0xf748c0
     virtual void v2c(cParticlesEffect* chain);                              // 0xf74950
 
-    bool GetFrame(void* unused, void* param, Vector3* dir, Vector4* out, float a, float b);
 
     u32    mRefCountBase[2];                     // +0x04
     bool   mStarted;                             // +0x0c
@@ -363,50 +362,6 @@ void GroundCoverAddCommands(void* unused, cCommandManager* mgr)
     };
     ((cNarrowCommandManager*)mgr)->AddDescription("groundCover", CreateParticlesDescriptionCommand((void*)0x2c));
     ((cNarrowCommandManager*)unused)->AddEffect("groundCover", CreateParticlesEffectCommand(0x2c));}
-
-// @ 0x00f74180
-bool cParticlesEffect::GetFrame(void* unused, void* param, Vector3* dir, Vector4* out,
-                                float a, float b)
-{
-    Vector3 buf;
-    if (!v10(unused, param, &buf, 0, a, b))
-        return false;
-
-    float len = sqrtf(buf.x * buf.x + (buf.z * buf.z + buf.y * buf.y));
-    if (len > 1e-6f) {
-        Vector3 A;
-        A.x = buf.y * b - buf.z * a;
-        A.y = buf.z * 0.0f - b * buf.x;
-        A.z = a * buf.x - buf.y * 0.0f;
-        Vector3 B;
-        B.x = A.z * a - A.y * b;
-        B.y = A.x * 0.0f - a * A.z;
-        B.z = b * A.x - A.y * 0.0f;
-        float lenB = sqrtf(B.z * B.z + (B.y * B.y + B.x * B.x));
-        if (lenB > 1e-6) {
-            if (out) {
-                Vector3 n;
-                n.z = buf.z * lenB + B.z * len;
-                n.x = buf.x * lenB + B.x * len;
-                n.y = buf.y * lenB + B.y * len;
-                float inv = 1.0f / (sqrtf(n.y * n.y + (n.z * n.z + n.x * n.x)) * len);
-                n.y = n.y * inv;
-                n.x = inv * n.x;
-                n.z = n.z * inv;
-                Vector4 q;
-                q.x = buf.y * n.z - buf.z * n.y;
-                q.y = buf.z * n.x - n.z * buf.x;
-                q.z = n.y * buf.x - buf.y * n.x;
-                q.w = (buf.x * n.x + buf.z * n.z) + buf.y * n.y;                *out = SP_QuatMul(q, *out);
-            }
-            float s = len / lenB;
-            dir->x = B.x * s;
-            dir->y = B.y * s;
-            dir->z = B.z * s;
-        }
-    }
-    return true;
-}
 
 // The texture and model streamer interfaces precede the effect subobject, in that order.
 struct ParticleStreamers {
