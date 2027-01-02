@@ -9117,35 +9117,38 @@ struct QueuedModelVector : LoadQueueVectorDtorView {
     }
 };
 
+// The references FinishBackgroundLoad holds. Retail calls the destructor below from the function's exception cleanup, so
+// the class is at file scope: cl gives a member of a class inside a function its own calling convention.
+struct ModelFlags_s0075_1560 {   // eastl::bitset<32>::test
+    static __forceinline bool Test(const void* flags, unsigned int index)
+    {
+        bool result;
+        if (index < 32) {
+            const uint32_t word = ((const uint32_t*)flags)[index / 32];
+            result = (word & (1u << (index % 32))) != 0;
+        } else
+            result = false;
+        return result;
+    }
+};
+struct ModelRef_s0075_1560 {   // EA::AutoRefCount<SP::cMWModel>
+    SP::cMWModel* mpObject;
+    __forceinline ModelRef_s0075_1560(SP::cMWModel* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~ModelRef_s0075_1560() { if (mpObject) Release(mpObject); }
+    static __forceinline int Release(SP::cMWObject* object)
+    {
+        if (object->mRefCount > 1)
+            return --object->mRefCount;
+        object->mWorld->FinalRelease(object, ModelFlags_s0075_1560::Test(object->mFlags, SP::cMWObject::kFlagGroup));
+        return 0;
+    }
+};
+
 // @ 0x00751560
 // Gives the model what the finished background load made for it, then loads the meshes of the queued models that
 // use the same property list and are not being loaded already.
 __declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld::cLoadingModel& loadingModel)
 {
-    struct Flags {   // eastl::bitset<32>::test
-        static __forceinline bool Test(const void* flags, unsigned int index)
-        {
-            bool result;
-            if (index < 32) {
-                const uint32_t word = ((const uint32_t*)flags)[index / 32];
-                result = (word & (1u << (index % 32))) != 0;
-            } else
-                result = false;
-            return result;
-        }
-    };
-    struct ModelRef {   // EA::AutoRefCount<SP::cMWModel>
-        SP::cMWModel* mpObject;
-        __forceinline ModelRef(SP::cMWModel* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
-        __forceinline ~ModelRef() { if (mpObject) Release(mpObject); }
-        static __forceinline int Release(SP::cMWObject* object)
-        {
-            if (object->mRefCount > 1)
-                return --object->mRefCount;
-            object->mWorld->FinalRelease(object, Flags::Test(object->mFlags, SP::cMWObject::kFlagGroup));
-            return 0;
-        }
-    };
     struct WaitingIterator {   // eastl::DequeIterator<QueuedModel>, as QueuedModelIterator, but its constructor reads the block pointer first
         QueuedModel* mpCurrent;
         QueuedModel* mpBegin;
@@ -9194,12 +9197,12 @@ __declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld:
     SP::cModelInstance* const instance =
         (model->mModelInstance[0] ? model->mModelInstance[0] : model->mModelInstance[4]).mpObject;
     if (instance) {
-        if (!Flags::Test(model->mFlags, 16)) {   // no bounding box from the property list
+        if (!ModelFlags_s0075_1560::Test(model->mFlags, 16)) {   // no bounding box from the property list
             CopyBox(model->mBoundingBox, instance->mBoundingBox);
             if (!IsIdentityTransform(model->mInternalTransform))
                 ((::BoundingBox*)&model->mBoundingBox)->TransformBy(*(const ::Transform*)&model->mInternalTransform);
         }
-        if (!Flags::Test(model->mFlags, 17)) {   // nor a radius
+        if (!ModelFlags_s0075_1560::Test(model->mFlags, 17)) {   // nor a radius
             model->mBoundingRadius = instance->mBoundingRadius;
             ApplyTransformToBoundingRadius(model->mInternalTransform, model->mBoundingRadius);
         }
@@ -9223,7 +9226,7 @@ __declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld:
         }
 
         for (QueuedModel* it = queued.begin(); it != queued.end(); ++it) {
-            ModelRef queuedModel(it->mModel);
+            ModelRef_s0075_1560 queuedModel(it->mModel);
             EA::AutoRefCount<SP::cPropertyList> propertyList(it->mPropertyList);
             const unsigned int flags = it->mFlags;
             void (*const onLoadCallback)(SP::cMWModel*, void*) = it->mOnLoadCallback;
