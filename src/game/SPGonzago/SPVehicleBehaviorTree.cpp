@@ -5716,17 +5716,21 @@ struct IAgentObject_s00dc8d10 {
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-    virtual void AddRef();                                         // +0x60
+    virtual void AddRef() throw();                                         // +0x60
     virtual void Release();                                        // +0x64
 };
 struct AgentRef_s00dc8d10 {
     IAgentObject_s00dc8d10* mpObject;
-    AgentRef_s00dc8d10(const AgentRef_s00dc8d10& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    AgentRef_s00dc8d10(const AgentRef_s00dc8d10& o) throw() : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~AgentRef_s00dc8d10() { if (mpObject) mpObject->Release(); }
 };
-struct AgentIter_s00dc8d10 { AgentRef_s00dc8d10* mpCurrent; AgentIter_s00dc8d10() : mpCurrent(0) {} };
+struct AgentIter_s00dc8d10 {
+    AgentRef_s00dc8d10* mpCurrent;
+    AgentIter_s00dc8d10() : mpCurrent(0) {}
+    explicit AgentIter_s00dc8d10(AgentRef_s00dc8d10* p) : mpCurrent(p) {}
+};
 struct AgentTag_s00dc8d10 {};
-AgentIter_s00dc8d10 __cdecl AgentUninitCopy_s00dc8d10(const AgentRef_s00dc8d10* first, const AgentRef_s00dc8d10* last, AgentRef_s00dc8d10* dest, AgentTag_s00dc8d10);   // 0x00dc6730
+AgentIter_s00dc8d10 __cdecl AgentUninitCopy_00dc6730(AgentIter_s00dc8d10 first, AgentIter_s00dc8d10 last, AgentIter_s00dc8d10 dest, AgentTag_s00dc8d10);   // 0x00dc6730
 void __cdecl AgentCopyBackward_s00dc8d10(AgentRef_s00dc8d10* first, AgentRef_s00dc8d10* last, AgentRef_s00dc8d10* destEnd);   // 0x00ae68d0
 void __cdecl AgentFill_s00dc8d10(AgentRef_s00dc8d10* first, AgentRef_s00dc8d10* last, const AgentRef_s00dc8d10* value);   // 0x00dc6780
 void __cdecl AgentFillN_s00dc8d10(AgentRef_s00dc8d10* dest, unsigned n, const AgentRef_s00dc8d10* value, AgentTag_s00dc8d10);   // 0x00b0ce40
@@ -5735,7 +5739,10 @@ __forceinline void __cdecl AgentDeallocate_s00dc8d10(void* p) { operator delete[
 static __forceinline AgentRef_s00dc8d10* AgentCopyTail_s00dc8d10(AgentRef_s00dc8d10* first, AgentRef_s00dc8d10* last, AgentRef_s00dc8d10* dest)
 {
     AgentTag_s00dc8d10 tag;
-    const AgentIter_s00dc8d10 i(AgentUninitCopy_s00dc8d10(first, last, dest, tag));
+    AgentIter_s00dc8d10 output(dest);
+    AgentIter_s00dc8d10 end(last);
+    AgentIter_s00dc8d10 begin(first);
+    const AgentIter_s00dc8d10 i = AgentUninitCopy_00dc6730(begin, end, output, tag);
     return i.mpCurrent;
 }
 static __forceinline void AgentFillTail_s00dc8d10(AgentRef_s00dc8d10* dest, unsigned n, const AgentRef_s00dc8d10* value)
@@ -5791,8 +5798,25 @@ struct AgentVector_s00dc8d10 {
     }
 };
 struct AgentPointerVector_s00dc8d10 : AgentVector_s00dc8d10 {
+    unsigned mAllocator[2];
+
+    AgentPointerVector_s00dc8d10(const AgentPointerVector_s00dc8d10& source);
     void InsertValues(AgentRef_s00dc8d10* position, unsigned n, const AgentRef_s00dc8d10& value);
 };
+
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(size_t n, int a); };   // 0x00b93c60, eastl::VectorBase(n, allocator)
+
+// @ 0x00b0d5c0
+__declspec(noinline) AgentPointerVector_s00dc8d10::AgentPointerVector_s00dc8d10(const AgentPointerVector_s00dc8d10& source)
+{
+    reinterpret_cast<V_00b93c60*>(this)->init(source.mpEnd - source.mpBegin, reinterpret_cast<int>(source.mAllocator));
+    AgentTag_s00dc8d10 tag;
+    AgentIter_s00dc8d10 dest(mpBegin);
+    AgentIter_s00dc8d10 last(source.mpEnd);
+    AgentIter_s00dc8d10 first(source.mpBegin);
+    const AgentIter_s00dc8d10 copied = AgentUninitCopy_00dc6730(first, last, dest, tag);
+    mpEnd = copied.mpCurrent;
+}
 
 // @ 0x00dc8d10
 __declspec(noinline) void AgentPointerVector_s00dc8d10::InsertValues(AgentRef_s00dc8d10* position, unsigned n, const AgentRef_s00dc8d10& value)
@@ -7871,7 +7895,6 @@ struct cCityListBase {
   cCityListAllocator mAllocator;
   int size() const { return (int)(mpEnd - mpBegin); }
 };
-struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(size_t n, int a); };   // 0x00b93c60, eastl::VectorBase(n, allocator)
 struct cCityListStorage : cCityListBase {
   cCityListStorage(uint32_t count, const cCityListAllocator& allocator) { ((V_00b93c60*)this)->init(count, (int)&allocator); }
   ~cCityListStorage() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
