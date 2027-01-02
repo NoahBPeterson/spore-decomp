@@ -241,31 +241,6 @@ void AlignedPairVector<T, A>::DoInsertValue(T* position, const T& value)
 }
 
 // ---------------------------------------------------------------------------
-// AppProps hash-map field initializer (0x0083cdd0)
-// ---------------------------------------------------------------------------
-extern float gAppPropsMin;
-extern float gAppPropsMax;
-extern void* gAppPropsBuckets[];
-extern void* vtbl_AppProps;                                                   // 0x0141b5e4
-
-struct AppPropsFields {
-    void* vtbl;           // +0x00
-    int   mParser;        // +0x04
-    int   mRefCount;      // +0x08
-    int   mKeyState;      // +0x0c
-    int   mReserved;      // +0x10
-    void* mpBucketArray;  // +0x14
-    int   mnBucketCount;  // +0x18
-    int   mnElementCount; // +0x1c
-    float mMin;           // +0x20
-    float mMax;           // +0x24
-    int   mnNextResize;   // +0x28
-
-    AppPropsFields();                                                         // 0x0083cdd0
-    AppPropsFields* VectorDtor(unsigned char flags);                          // 0x0083ce20
-};
-
-// ---------------------------------------------------------------------------
 // RB-tree map lookup/insert helper (0x004544d0)
 // ---------------------------------------------------------------------------
 struct RbNode;
@@ -2528,22 +2503,6 @@ void SortDefault(int* first, int* last)
         }
         ScratchSlots<15>();
     }
-}
-
-// @ 0x0083cdd0
-AppPropsFields::AppPropsFields()
-{
-    float minVal = gAppPropsMin;
-    vtbl = &vtbl_AppProps;
-    mParser = 0;
-    mRefCount = 0;
-    mKeyState = 0;
-    mMin = minVal;
-    mMax = gAppPropsMax;
-    mnBucketCount = 1;
-    mpBucketArray = gAppPropsBuckets;
-    mnElementCount = 0;
-    mnNextResize = 0;
 }
 
 // @ 0x00b26d00

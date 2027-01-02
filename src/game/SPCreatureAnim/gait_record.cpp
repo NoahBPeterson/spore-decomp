@@ -9,6 +9,7 @@ extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 
 #include "assign_vector_range.h"
 #include "game/types.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cCommandStateT.h"
@@ -120,15 +121,6 @@ struct GaitArgParser {
 namespace EA {
 namespace ArgScript {
 
-class cBlockCommandBase : public cIBlockCommand {
- public:
-  cIParser* mParser;      // +0x04
-  int mRefCount;          // +0x08
-  cState* mChildState;    // +0x0c
-  uint32_t mCommands[8];  // +0x10 hash_map<string, cICommand*>
-  void OnRegister(cIParser* parser, cState* state);  // 0x0083c780
-};
-
 template <typename T>
 class cCommandT : public cCommandStateT<T, cCommandBase> {
  public:
@@ -148,13 +140,18 @@ using EA::ArgScript::cArguments;
 using EA::ArgScript::cBlockCommandBase;
 using EA::ArgScript::cIParser;
 using EA::ArgScript::cState;
+struct GaitParserHolder;
 
 namespace {
 
-struct cGaitKeyState;
+// A gait key block starts a new key and adds it to its list at the end.
+struct cNewGaitKeyCommand : EA::ArgScript::cBlockCommandT<GaitParserHolder> {
+  virtual void Execute(cArguments* args);
+};
 
-struct cGaitKeyBlockCommand : EA::ArgScript::cBlockCommandT<cGaitKeyState> {
-  void OnRegister(cIParser* parser, cState* state);
+struct cGaitKeyBlockCommand : cNewGaitKeyCommand {              // vtable 0x01447d24
+  virtual void OnRegister(cIParser* parser, cState* state);     // 0x009de8b0
+  virtual void OnEndBlock(bool failed);                         // 0x009e1cd0
 };
 
 #define GAIT_KEY_COMMAND(Name)                                                   \
@@ -209,8 +206,9 @@ GAIT_KEY_COMMAND(MaxRollAngle)
 
 #undef GAIT_KEY_COMMAND
 
-struct cStepLengthKeyBlockCommand : EA::ArgScript::cBlockCommandT<cGaitKeyState> {
-  void OnRegister(cIParser* parser, cState* state);
+struct cStepLengthKeyBlockCommand : cNewGaitKeyCommand {        // vtable 0x01447cd0
+  virtual void OnRegister(cIParser* parser, cState* state);     // 0x009df360
+  virtual void OnEndBlock(bool failed);                         // 0x009e0ff0
 };
 
 struct cStepLengthCommand : EA::ArgScript::cCommandT<cStepLengthKeyBlockCommand> {
@@ -708,10 +706,7 @@ struct GaitBlockCommand {
 
   void AddGait(cArguments* arg);   // 0x009e0d90
   void AddItem(cArguments* arg);   // 0x009e0f80
-  void PushFlag(bool flag);        // 0x009e0ff0
   void Select(cArguments* arg);    // 0x009e1b40
-  void PushGait(bool flag);        // 0x009e1cd0
-  void Create(int unused);         // 0x009e3740
 };
 
 // Red-black tree for gait name->static-data cache
@@ -2052,7 +2047,7 @@ GaitPath* __cdecl DestroyGaitPathRangeAdvance(GaitPath* src, GaitPath* end, Gait
 // @ 0x009de8b0
 void cGaitKeyBlockCommand::OnRegister(cIParser* parser, cState* state)
 {
-    mState = (cGaitKeyState*)state;
+    mState = (GaitParserHolder*)state;
     cBlockCommandBase::OnRegister(parser, state);
 
 #define REGISTER(Name, keyword) \
@@ -2108,7 +2103,7 @@ void cGaitKeyBlockCommand::OnRegister(cIParser* parser, cState* state)
 // @ 0x009df360
 void cStepLengthKeyBlockCommand::OnRegister(cIParser* parser, cState* state)
 {
-    mState = (cGaitKeyState*)state;
+    mState = (GaitParserHolder*)state;
     cBlockCommandBase::OnRegister(parser, state);
 
     RegisterCommand(GaitKeywords::speedi,
@@ -2418,10 +2413,10 @@ void GaitBlockCommand::AddItem(EA::ArgScript::cArguments* arg)
 }
 
 // @ 0x009e0ff0
-void GaitBlockCommand::PushFlag(bool flag)
+void cStepLengthKeyBlockCommand::OnEndBlock(bool failed)
 {
-    if (!flag)
-        h30->v1.push_back(h30->current);
+    if (!failed)
+        mState->v1.push_back(mState->current);
 }
 
 // @ 0x009e1030
@@ -2663,18 +2658,18 @@ void GaitBlockCommand::Select(EA::ArgScript::cArguments* arg)
 }
 
 // @ 0x009e1cd0
-void GaitBlockCommand::PushGait(bool flag)
+void cGaitKeyBlockCommand::OnEndBlock(bool failed)
 {
-    if (flag)
+    if (failed)
         return;
-    if (h30->current->path.flag != 0) {
-        h30->current->inner.gaits.push_back(h30->current->gait);
-        h30->v2.push_back(h30->current);
-        h30->current->gait.a.clear();
-        h30->current->gait.b.clear();
-        h30->current->gait.c.clear();
+    if (mState->current->path.flag != 0) {
+        mState->current->inner.gaits.push_back(mState->current->gait);
+        mState->v2.push_back(mState->current);
+        mState->current->gait.a.clear();
+        mState->current->gait.b.clear();
+        mState->current->gait.c.clear();
     } else {
-        h30->v2.push_back(h30->current);
+        mState->v2.push_back(mState->current);
     }
 }
 
@@ -2851,11 +2846,9 @@ Anim::gcmdd::gcmdd()
 }
 
 // @ 0x009e3740
-void GaitBlockCommand::Create(int /*unused*/)
+void cNewGaitKeyCommand::Execute(EA::ArgScript::cArguments*)
 {
-    void* mem = operator new[](sizeof(Anim::gcmdd), "Anim/gcmdd", 0, 0, 0, 0);
-    Anim::gcmdd* g = mem ? new (mem) Anim::gcmdd() : 0;
-    h30->current = g;
+    mState->current = new ("Anim/gcmdd", 0, 0, 0, 0) Anim::gcmdd();
     mParser->StartBlock(this);
 }
 
@@ -3494,18 +3487,6 @@ void GaitStaticTable::BuildFromSource(const GaitParserHolder* src)
 }
 
 extern "C" __declspec(dllimport) char* __cdecl StrStr(const char* text, const char* pattern);   // 0x013cc538
-struct AppPropsFields { AppPropsFields(); void* mpVtbl; };                 // 0x0083cdd0, the block commands' base
-extern "C" char g_1447cd0[], g_1447d24[];                                  // the two block commands' vtables
-
-// Block commands of the gait text format, 0x34 bytes each.
-struct StepLengthKeyCommand_009e4e30 : AppPropsFields {
-    int mPad04[(0x34 - 0x04) / 4];
-    StepLengthKeyCommand_009e4e30() { mpVtbl = g_1447cd0; }
-};
-struct GaitGroupKeyCommand_009e4e30 : AppPropsFields {
-    int mPad04[(0x34 - 0x04) / 4];
-    GaitGroupKeyCommand_009e4e30() { mpVtbl = g_1447d24; }
-};
 
 // Parser state that collects the keys and owns them; the block commands see it as a GaitParserHolder.
 struct GaitTextState_009e4e30 {
@@ -3564,8 +3545,8 @@ bool nSPCreatureAnim::gait_record_static_data::ReadFromText(char* pText, int len
         pParser->Init();
         pParser->SetState((cState*)pState);
         pParser->SetMinMaxVersion(11, 11);
-        pParser->RegisterCommand("steplengthkey", (EA::ArgScript::cICommand*)new ("Anim/slkblkcmd", 0, 0, 0, 0) StepLengthKeyCommand_009e4e30());
-        pParser->RegisterCommand("gaitgroupkey", (EA::ArgScript::cICommand*)new ("Anim/ggkblkcmd", 0, 0, 0, 0) GaitGroupKeyCommand_009e4e30());
+        pParser->RegisterCommand("steplengthkey", new ("Anim/slkblkcmd", 0, 0, 0, 0) cStepLengthKeyBlockCommand());
+        pParser->RegisterCommand("gaitgroupkey", new ("Anim/ggkblkcmd", 0, 0, 0, 0) cGaitKeyBlockCommand());
         pParser->ParseBegin();
 
         parsed = true;

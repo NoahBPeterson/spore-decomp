@@ -6,6 +6,10 @@
 #include "game/types.h"
 #include <intrin.h>
 #include "eastl/string.h"
+#include "EA/ArgScript/cArguments.h"
+#include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
+#include "EA/ArgScript/cIParser.h"
 namespace EA { eastl::string16* ConvertToString16(eastl::string16* pOut, const char* src, size_t count); }   // 0x0093c5a0
 struct saKeyVector { saKeyVector& operator=(const saKeyVector& o); };   // 0x00a0b110 (SPCreatureAnimManager.cpp)
 extern wchar_t gEmptyString16[];
@@ -13,12 +17,6 @@ struct Rec_s00a0_bcf0;
 struct ItemVec_s00a0_bcf0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
     void DoInsertValues(Rec_s00a0_bcf0*, unsigned int, Rec_s00a0_bcf0 const&);  // 0x00a0be60
 };
-namespace EA {
-namespace ArgScript {
-struct cArguments {  // defined in UTFSpore_Win32/Arguments.cpp
-    char const* const const* MainArguments(int) const;  // 0x00838320
-    char const* const const* OptionArguments(char const*, int);  // 0x00838330
-}; } }
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     void AllocateSelf(unsigned int);  // 0x00429760
@@ -71,51 +69,6 @@ struct RecVec {                                                      // vector<R
     void resize(uint a);                                             // 0x00a0d660
     void growAt(Rec* end, const Rec& value);                         // 0x00a0bcf0
 };
-struct Parser {
-};
-struct Host2 {
-virtual void v0();
-virtual void v1();
-virtual void v2();
-virtual void v3();
-virtual void v4();
-virtual void v5();
-virtual void v6();
-virtual void v7();
-virtual void v8();
-virtual void v9();
-virtual void v10();
-virtual void v11();
-virtual void v12();
-virtual void v13();
-virtual void v14();
-virtual void v15();
-virtual void v16();
-virtual void v17();
-virtual void v18();
-virtual void v19();
-virtual void v20();
-virtual void v21();
-virtual void v22();
-virtual void v23();
-virtual void v24();
-virtual void v25();
-virtual void v26();
-virtual void v27();
-virtual void v28();
-virtual void v29();
-virtual void v30();
-virtual void v31();
-virtual void v32();
-virtual void v33();
-virtual void v34();
-    virtual void  v35(void* x);                                      // +0x8c
-virtual void  v36();
-virtual void v37();
-    virtual float v38(const char* s);                                // +0x98
-    virtual void  v39();
-    virtual uint  v40(const char* s);                                // +0xa0
-};
 struct S {
     uint32_t id;                                                     // +0x00
     WideStr  s;                                                      // +0x04
@@ -130,16 +83,13 @@ struct S {
     S& operator=(const S& o);                                        // 0x00a0df30
     void reset();                                                    // 0x00a0e250
 };
-struct ObjA {                                                        // this+0xc -> this
-    uint8_t pad00[0x38];                                             // +0x00
-    RecVec* pv;                                                      // +0x38
+// What the animation commands work on; the "choice" command adds the choices.
+struct Obj {
+    uint8_t pad00[0x0c];                                             // +0x00
+    S       s;                                                       // +0x0c
 };
-struct Cheat {
-    uint8_t pad00[0x04];                                             // +0x00
-    Host2*  f04;                                                     // +0x04
-    uint8_t pad08[0x04];                                             // +0x08
-    ObjA*   f0c;                                                     // +0x0c
-    void Execute_880(void* parser);                                  // 0x00a0d880
+struct AnimationCommand : EA::ArgScript::cCommandStateT<Obj, EA::ArgScript::cCommandBase> {  // vtable 0x01448d58
+    virtual void Execute(EA::ArgScript::cArguments* args);           // 0x00a0d880
 };
 // ---- items of slice s00a0d2d0 end
 
@@ -211,25 +161,25 @@ void __cdecl FUN_00a0d850(KF* first, KF* last, const KF* value)
 }
 
 // @ 0x00a0d880
-void Cheat::Execute_880(void* parser)
+void AnimationCommand::Execute(EA::ArgScript::cArguments* args)
 {
-    const char** a = ((const char**)((EA::ArgScript::cArguments*)parser)->MainArguments(1));
+    const char* const* name = args->MainArguments(1);
 
-    RecVec* v = (RecVec*)(*(char**)((char*)f0c + 0x3c) - 0x18);
+    RecVec* v = (RecVec*)&mState->s.vec.end[-1].b;
     v->resize((uint)(v->end - v->begin) + 1);
 
     Rec* last = v->end - 1;
     WStr tmp;
-    WStr* r = (WStr*)EA::ConvertToString16((eastl::string16*)&tmp, a[0], (size_t)-1);
+    WStr* r = (WStr*)EA::ConvertToString16((eastl::string16*)&tmp, name[0], (size_t)-1);
     if (r != &last->s)
         ((eastl::string16*)&last->s)->assign((const wchar_t*)r->begin, (const wchar_t*)r->end);
     if ((int)(((char*)tmp.cap - (char*)tmp.begin) & 0xfffffffe) > 2 && tmp.begin != 0)
         operator delete[](tmp.begin);
 
     uint id;
-    const char** o = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("instanceId", 1));
-    if (o != 0) {
-        id = f04->v40(o[0]);
+    const char* const* instanceId = args->OptionArguments("instanceId", 1);
+    if (instanceId != 0) {
+        id = mParser->ParseUint(instanceId[0]);
     } else {
         uint16_t* str = last->s.begin;
         uint16_t* pw = wcsrchr(str, '/');
@@ -241,11 +191,11 @@ void Cheat::Execute_880(void* parser)
     }
     last->f8 = id;
 
-    const char** ds = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("durationScale", 1));
-    if (ds != 0)
-        last->f0 = f04->v38(ds[0]);
+    const char* const* durationScale = args->OptionArguments("durationScale", 1);
+    if (durationScale != 0)
+        last->f0 = mParser->ParseFloat(durationScale[0]);
 
-    const char** du = ((const char**)((EA::ArgScript::cArguments*)parser)->OptionArguments("duration", 1));
-    if (du != 0)
-        last->f4 = f04->v38(du[0]);
+    const char* const* duration = args->OptionArguments("duration", 1);
+    if (duration != 0)
+        last->f4 = mParser->ParseFloat(duration[0]);
 }

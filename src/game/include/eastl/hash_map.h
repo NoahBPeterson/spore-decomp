@@ -38,10 +38,15 @@ class hashtable {
 
   uint32_t size() const { return mnElementCount; }
   bool empty() const { return mnElementCount == 0; }
+
+  void DoFreeNodes(node_type** pBucketArray, uint32_t nBucketCount);
 };
 
 template <typename K, typename V, typename H = hash<K>, typename P = equal_to<K>, typename A = allocator, bool bCache = false>
-class hash_map : public hashtable<K, pair<const K, V>, A, use_first<pair<const K, V> >, P, H> {};
+class hash_map : public hashtable<K, pair<const K, V>, A, use_first<pair<const K, V> >, P, H> {
+ public:
+  V& operator[](const K& key);
+};
 
 template <typename K, typename V, typename H = hash<K>, typename P = equal_to<K>, typename A = allocator, bool bCache = false>
 class hash_multimap : public hashtable<K, pair<const K, V>, A, use_first<pair<const K, V> >, P, H> {};

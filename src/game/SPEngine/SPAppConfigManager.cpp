@@ -18,8 +18,10 @@
 #include "EA/AutoRefCount.h"
 #include "EA/Variant.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/ArgScript/cCommandStateT.h"
 #include "EA/AppCommandLine.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIFileParser.h"
@@ -143,8 +145,7 @@ void* __cdecl DesktopDisplayMode(void* out);                                    
 extern "C" int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* out) throw(...);        // @ 0x00410370
 extern "C" int __cdecl Output_00841000(void* stream, const char* fmt, ...) throw(...);                         // @ 0x00841000
 extern "C" void __cdecl FUN_006bb1c0(void* a, void* b, void* c, void* d) throw(...);                       // @ 0x006bb1c0
-void __cdecl RegisterConfigScriptCommands(void* parser);                        // @ 0x007c8530
-void __cdecl cBlockCommandBase_OnRegister();                                    // 0x0083c780 EA::ArgScript::cBlockCommandBase::OnRegister
+void __cdecl RegisterConfigScriptCommands(EA::ArgScript::cIParser* parser);                      // @ 0x007c8530
 unsigned int __cdecl IsConfigFlagDisabled();                                    // @ 0x006b8250
 unsigned int __cdecl GetConfigSystemMetric();                                   // @ 0x006b8410
 bool __cdecl IsVistaKB940105Required();                                         // @ 0x007c5f50
@@ -183,7 +184,6 @@ typedef int (__thiscall* VFnI2)(void*, void*, void*);
 typedef bool (__thiscall* VFnB1)(void*, void*);
 typedef bool (__thiscall* VFnIP)(void*, const char*, void*);
 typedef float (__thiscall* VFnF1)(void*, void*);
-typedef void (__thiscall* BlockOnRegisterFn)(void* self, void* a, void* b);
 typedef void (__thiscall* ParseConfigEntryFn)(void*, unsigned int, unsigned int, void*, int);
 
 // -----------------------------------------------------------------------------
@@ -939,50 +939,34 @@ struct ICheat {
 // ArgScript commands (not in src/game/include — PDB/symbol table only)
 // -----------------------------------------------------------------------------
 
-struct CmdBase {
-    CmdBase();
-    virtual void Execute();
-    char mPad[0x0c];
+typedef EA::ArgScript::cCommandStateT<ConfigStateView, EA::ArgScript::cCommandBase> ConfigCommand;
+struct CmdOptionSetting       : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdOptionBoolProperty  : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdOptionIntProperty   : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdOptionFloatProperty : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdOptionKeyProperty   : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdOptionProperties    : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdCard                : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdSetVariables        : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdSetOption           : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdAlert               : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdSetResolution       : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdBoolProperty        : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdIntProperty         : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdFloatProperty       : ConfigCommand { virtual void Execute(cArguments*); };
+struct CmdKeyProperty         : ConfigCommand { virtual void Execute(cArguments*); };
+
+// "option ... end" and "vendor ... end"
+typedef EA::ArgScript::cCommandStateT<ConfigStateView, EA::ArgScript::cBlockCommandBase> ConfigBlockCommand;
+struct cOptionBlockCommand : ConfigBlockCommand {                                        // vtable 0x014115cc
+    virtual void Execute(cArguments*);                                                   // @ 0x007ccb10
+    virtual void OnEndBlock(bool failed);                                                // @ 0x007c7e70
+    virtual void OnRegister(EA::ArgScript::cIParser*, EA::ArgScript::cState*);           // @ 0x007c8270
 };
-
-struct BlockBase {
-    BlockBase();
-    virtual void Execute();
-    char mPad[0x30];
-};
-
-struct CmdOptionSetting       : CmdBase   { virtual void Execute(); };
-struct CmdOptionBoolProperty  : CmdBase   { virtual void Execute(); };
-struct CmdOptionIntProperty   : CmdBase   { virtual void Execute(); };
-struct CmdOptionFloatProperty : CmdBase   { virtual void Execute(); };
-struct CmdOptionKeyProperty   : CmdBase   { virtual void Execute(); };
-struct CmdOptionProperties    : CmdBase   { virtual void Execute(); };
-struct CmdCard                : CmdBase   { virtual void Execute(); };
-struct CmdSetVariables        : CmdBase   { virtual void Execute(); };
-struct CmdSetOption           : CmdBase   { virtual void Execute(); };
-struct CmdAlert               : CmdBase   { virtual void Execute(); };
-struct CmdSetResolution       : CmdBase   { virtual void Execute(); };
-struct CmdBoolProperty        : CmdBase   { virtual void Execute(); };
-struct CmdIntProperty         : CmdBase   { virtual void Execute(); };
-struct CmdFloatProperty       : CmdBase   { virtual void Execute(); };
-struct CmdKeyProperty         : CmdBase   { virtual void Execute(); };
-struct CmdOptionBlock         : BlockBase { virtual void Execute(); };
-struct CmdVendor              : BlockBase { virtual void Execute(); };
-
-struct cOptionBlockCommand {
-    char mPad0[4];
-    IParser* mpParser;                                          // +0x04
-    char mPad8[0x30 - 8];
-    ConfigStateView* mState;                                    // +0x30
-    void Execute(cArguments*);                                  // @ 0x007ccb10 (thiscall, ret 4)
-    void OnEndBlock(int);                                       // @ 0x007c7e70
-    void OnRegister(void*, void*);                              // @ 0x007c8270
-};
-
-struct cVendorCommand {
-    char mPad0[0x30];
-    ConfigStateView* mState;                                    // +0x30
-    void OnRegister(void*, void*);                              // @ 0x007c84a0
+struct cVendorCommand : ConfigBlockCommand {                                             // vtable 0x01411680
+    virtual void Execute(cArguments*);                                                   // 0x007c9040
+    virtual void OnRegister(EA::ArgScript::cIParser*, EA::ArgScript::cState*);           // @ 0x007c84a0
+    virtual void OnEndBlock(bool) {}
 };
 
 struct cCmdArgs {
@@ -1012,11 +996,6 @@ struct cKeyPropertyCommand  : CommandBase { void Execute(cArguments*); };   // 0
 struct cSetResolutionCommand : CommandBase { void Execute(cArguments*); };   // 0x007c7ec0 (thiscall, ret 4)
 struct cAlertCommand        : CommandBase { void Execute(cArguments*); };
 struct cCardCommand         : CommandBase { void Execute(cArguments*); };
-struct cUnknownCmd          : CommandBase {
-    char mPad10[0x20];
-    ConfigStateView* mState;                                    // +0x30
-    void Execute(cArguments*);
-};
 struct cOptionCheatCmd      : CommandBase {
     SP::cIConfigManager* mManager;                                // +0x10
     void Execute(cArguments*);                                  // @ 0x007c9120
@@ -1585,7 +1564,7 @@ typedef void* (__cdecl* CopyRangeFn)(void*, void*, void*);
 static __forceinline void* VecCopyRange(void* first, void* last, void* dest) { return ((CopyRangeFn)CopyAutoRef)(first, last, dest); }
 
 // @ 0x007c7e70
-void cOptionBlockCommand::OnEndBlock(int)
+void cOptionBlockCommand::OnEndBlock(bool)
 {
     mState->mCurrentOptionID = -1;
 }
@@ -1675,23 +1654,16 @@ extern "C" uint32_t* LowerBoundPair_007c8160(uint32_t* first, uint32_t* last, ui
 }
 
 // @ 0x007c8270
-void cOptionBlockCommand::OnRegister(void* a, void* b)
+void cOptionBlockCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = (ConfigStateView*)b;
-    ((BlockOnRegisterFn)cBlockCommandBase_OnRegister)(this, a, b);
-    void* c;
-    c = new ("ArgScript/OptionSetting", 0, 0, 0, 0) CmdOptionSetting();
-    ((VFn2P)VSLOT(this, 0x18))(this, g_CmdKey_setting, c);
-    c = new ("ArgScript/OptionBoolProperty", 0, 0, 0, 0) CmdOptionBoolProperty();
-    ((VFn2P)VSLOT(this, 0x18))(this, g_CmdKey_boolProp, c);
-    c = new ("ArgScript/OptionIntProperty", 0, 0, 0, 0) CmdOptionIntProperty();
-    ((VFn2P)VSLOT(this, 0x18))(this, g_CmdKey_intProp, c);
-    c = new ("ArgScript/OptionFloatProperty", 0, 0, 0, 0) CmdOptionFloatProperty();
-    ((VFn2P)VSLOT(this, 0x18))(this, g_CmdKey_floatProp, c);
-    c = new ("ArgScript/OptionKeyProperty", 0, 0, 0, 0) CmdOptionKeyProperty();
-    ((VFn2P)VSLOT(this, 0x18))(this, g_CmdKey_keyProp, c);
-    c = new ("ArgScript/OptionProperties", 0, 0, 0, 0) CmdOptionProperties();
-    ((VFn2P)VSLOT(this, 0x18))(this, g_CmdKey_props, c);
+    mState = (ConfigStateView*)state;
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
+    RegisterCommand(g_CmdKey_setting, new ("ArgScript/OptionSetting", 0, 0, 0, 0) CmdOptionSetting());
+    RegisterCommand(g_CmdKey_boolProp, new ("ArgScript/OptionBoolProperty", 0, 0, 0, 0) CmdOptionBoolProperty());
+    RegisterCommand(g_CmdKey_intProp, new ("ArgScript/OptionIntProperty", 0, 0, 0, 0) CmdOptionIntProperty());
+    RegisterCommand(g_CmdKey_floatProp, new ("ArgScript/OptionFloatProperty", 0, 0, 0, 0) CmdOptionFloatProperty());
+    RegisterCommand(g_CmdKey_keyProp, new ("ArgScript/OptionKeyProperty", 0, 0, 0, 0) CmdOptionKeyProperty());
+    RegisterCommand(g_CmdKey_props, new ("ArgScript/OptionProperties", 0, 0, 0, 0) CmdOptionProperties());
 }
 
 // ---- AutoRefVec destroy thunk (0x007c8490) ----
@@ -1702,38 +1674,26 @@ void __fastcall FUN_007c8490(AutoRefVec* p, int)
 }
 
 // @ 0x007c84a0
-void cVendorCommand::OnRegister(void* a, void* b)
+void cVendorCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = (ConfigStateView*)b;
-    ((BlockOnRegisterFn)cBlockCommandBase_OnRegister)(this, a, b);
-    void* c = new ("ArgScript/Card", 0, 0, 0, 0) CmdCard();
-    ((VFn2P)VSLOT(this, 0x18))(this, g_CmdKey_card, c);
+    mState = (ConfigStateView*)state;
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
+    RegisterCommand(g_CmdKey_card, new ("ArgScript/Card", 0, 0, 0, 0) CmdCard());
 }
 
 // @ 0x007c8530
-void __cdecl RegisterConfigScriptCommands(void* parser)
+void __cdecl RegisterConfigScriptCommands(EA::ArgScript::cIParser* parser)
 {
-    void* c;
-    c = new ("ArgScript/OptionBlock", 0, 0, 0, 0) CmdOptionBlock();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_option, c);
-    c = new ("ArgScript/Vendor", 0, 0, 0, 0) CmdVendor();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_vendor, c);
-    c = new ("ArgScript/SetVariables", 0, 0, 0, 0) CmdSetVariables();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_setVariables, c);
-    c = new ("ArgScript/SetOption", 0, 0, 0, 0) CmdSetOption();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_setOption, c);
-    c = new ("ArgScript/Alert", 0, 0, 0, 0) CmdAlert();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_alert, c);
-    c = new ("ArgScript/SetResolution", 0, 0, 0, 0) CmdSetResolution();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_setResolution, c);
-    c = new ("ArgScript/BoolProperty", 0, 0, 0, 0) CmdBoolProperty();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_boolProp2, c);
-    c = new ("ArgScript/IntProperty", 0, 0, 0, 0) CmdIntProperty();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_intProp2, c);
-    c = new ("ArgScript/FloatProperty", 0, 0, 0, 0) CmdFloatProperty();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_floatProp2, c);
-    c = new ("ArgScript/KeyProperty", 0, 0, 0, 0) CmdKeyProperty();
-    ((VFn2P)VSLOT(parser, 0x14))(parser, g_CmdKey_keyProp2, c);
+    parser->RegisterCommand(g_CmdKey_option, new ("ArgScript/OptionBlock", 0, 0, 0, 0) cOptionBlockCommand());
+    parser->RegisterCommand(g_CmdKey_vendor, new ("ArgScript/Vendor", 0, 0, 0, 0) cVendorCommand());
+    parser->RegisterCommand(g_CmdKey_setVariables, new ("ArgScript/SetVariables", 0, 0, 0, 0) CmdSetVariables());
+    parser->RegisterCommand(g_CmdKey_setOption, new ("ArgScript/SetOption", 0, 0, 0, 0) CmdSetOption());
+    parser->RegisterCommand(g_CmdKey_alert, new ("ArgScript/Alert", 0, 0, 0, 0) CmdAlert());
+    parser->RegisterCommand(g_CmdKey_setResolution, new ("ArgScript/SetResolution", 0, 0, 0, 0) CmdSetResolution());
+    parser->RegisterCommand(g_CmdKey_boolProp2, new ("ArgScript/BoolProperty", 0, 0, 0, 0) CmdBoolProperty());
+    parser->RegisterCommand(g_CmdKey_intProp2, new ("ArgScript/IntProperty", 0, 0, 0, 0) CmdIntProperty());
+    parser->RegisterCommand(g_CmdKey_floatProp2, new ("ArgScript/FloatProperty", 0, 0, 0, 0) CmdFloatProperty());
+    parser->RegisterCommand(g_CmdKey_keyProp2, new ("ArgScript/KeyProperty", 0, 0, 0, 0) CmdKeyProperty());
 }
 
 struct il2c_vc0_s007c8880 {
@@ -2121,10 +2081,10 @@ struct il2c_m1_007c9040 {
     }
 };
 // @ 0x007c9040
-void cUnknownCmd::Execute(cArguments* args)
+void cVendorCommand::Execute(cArguments* args)
 {
     int v_l4;
-    ((il2c_vc0_s007c9040*)mpParser)->s35((int)this);
+    ((il2c_vc0_s007c9040*)mParser)->s35((int)this);
     int t1011 = (int)((EA::ArgScript::cArguments*)((C_00838020_s007c9040*)args))->MainArguments((int *)(((int)((int)&v_l4))), 2, 2147483647);
     ((il2c_m1_007c9040*)((int)((*(int*)&mState) + 16)))->f_s007c9040();
     if (*(unsigned char*)((char*)mState + 13) == 0) {
@@ -2133,10 +2093,10 @@ void cUnknownCmd::Execute(cArguments* args)
         if (v_l4 > t1021) {
             do {
                 int t1029 = *(int*)&mState;
-                if (((int)((il2c_vc1_s007c9040*)mpParser)->s40((int)(((int)(*(int*)((char*)t1011 + t1021*4)))))) == *(int*)((char*)t1029 + 4)) {
+                if (((int)((il2c_vc1_s007c9040*)mParser)->s40((int)(((int)(*(int*)((char*)t1011 + t1021*4)))))) == *(int*)((char*)t1029 + 4)) {
                     ((BasicString*)((C_00454cb0_s007c9040*)(((int)(t1029 + 16)))))->assign((char const *)t1023, (char const *)((int)strlen((const char*)(t1023)) + t1023));
                     ((BasicString*)((C_00454cb0_s007c9040*)((*(int*)&mState) + 32)))->assign((char const *)t1023, (char const *)((int)strlen((const char*)(t1023)) + t1023));
-                    ((il2c_vc2_s007c9040*)mpParser)->s27((int)(((int)((int)(*(int*)g_0153d1dc)))), t1023);
+                    ((il2c_vc2_s007c9040*)mParser)->s27((int)(((int)((int)(*(int*)g_0153d1dc)))), t1023);
                 }
                 t1021 = t1021 + 1;
             } while (t1021 < v_l4);
@@ -3324,7 +3284,7 @@ void cOptionBlockCommand::Execute(cArguments* args)
     mState->Options().push_back(cOptionRetail());
     mState->Options().back().mID = GetPropID(mainArgs[0]);
     mState->mCurrentOptionSetting = (unsigned int)-1;
-    mpParser->BeginBlock(this);
+    mParser->StartBlock(this);
 }
 
 // @ 0x007ccc30
@@ -4518,7 +4478,7 @@ template cOptionRetail* eastl::uninitialized_copy_ptr<cOptionRetail>(cOptionReta
 // @ 0x007cc6b0
 template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOption*, SP::cOption*, SP::cOption*);
 
-// @ 0x01215530 __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAX@Z$0
+// @ 0x01215530 __unwindfunclet$?RegisterConfigScriptCommands@@YAXPAVcIParser@ArgScript@EA@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007c8530)
 
 // @ 0x01215790 __unwindfunclet$?GatherInformation@cConfigScriptState@SP@@QAEXXZ$0
@@ -4527,7 +4487,7 @@ template SP::cOption* eastl::copy_backward_impl::do_copy<SP::cOption>(SP::cOptio
 // @ 0x01215950 __unwindfunclet$?PopulateScreenResolutionOptions@cConfigManager@@QAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x007cce50)
 
-// @ 0x01215450 __unwindfunclet$?OnRegister@cOptionBlockCommand@@QAEXPAX0@Z$0
+// @ 0x01215450 __unwindfunclet$?OnRegister@cOptionBlockCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007c8270)
 
 // @ 0x01215710 __unwindfunclet$?GetPropListSettings@@YAPAVcPropertyList@SP@@PBXPAU?$EastlVectorMap@_KU?$RefPtr@UPropList@@@@U?$less@_K@eastl@@UEastlAllocator@@U?$EastlVector@U?$EastlPair@_KU?$RefPtr@UPropList@@@@@@UEastlAllocator@@@@@@@Z$0
