@@ -847,7 +847,7 @@ struct ModelTextureBatch {
     uint32_t* mpEnd;    // +0x10
     char mOpaque14[0x64 - 0x14];
     void* mTarget;      // +0x64
-    struct CachedModel_007555d0* mModel;   // +0x68
+    cGameModelResource* mModel;            // +0x68
     bool CollectAndCache(cJob* job);
     bool ProcessSlot(cJob* job);
 };
@@ -6003,30 +6003,26 @@ struct FixedTextureVec {                        // eastl::fixed_vector of 16
         mpEnd -= last - first;
     }
 };
-struct CachedModel_007555d0 {                   // cGameModelResource
-    char   pad000[0xf4];
-    void** mpMeshes;                            // +0xf4
-    void** mpMeshesEnd;                         // +0xf8
-    char   pad0fc[0x13c - 0xfc];
-    void*  mpCollision;                         // +0x13c
-};
 
 // @ 0x007555d0
-// Writes the model's collision tree, then gathers every texture its meshes use so ProcessSlot can cache them.
+// Writes the model's collision tree, then gathers every texture its materials use so ProcessSlot can cache them.
 bool ModelTextureBatch::CollectAndCache(cJob* job)
 {
-    CachedModel_007555d0* const model = mModel;
-    if (model->mpCollision) {
+    int i = 0, n = 0;
+    cGameModelResource* const model = mModel;
+    if (model->mKDTreeSource) {
         void* const target = mTarget;
-        if (!FUN_006b4b60(model->mpCollision, target, 0, 0))
+        if (!FUN_006b4b60(model->mKDTreeSource, target, 0, 0))
             return false;
     }
     FixedTextureVec textures;
-    for (int i = 0, n = (int)(model->mpMeshesEnd - model->mpMeshes); i < n; ++i) {
-        void* const mesh = model->mpMeshes[i];
-        if (mesh) {
+    const eastl::vector<EA::AutoRefCount<SP::cMaterialInfo>, eastl::sp_vector_allocator>& materials =
+        model->mMaterialInfo;
+    for (i = 0, n = (int)materials.size(); i < n; ++i) {
+        SP::cMaterialInfo* const material = materials[i];
+        if (material) {
             textures.clear();
-            CollectTextures(mesh, &textures, 0);
+            CollectTextures(material, &textures, 0);
             for (void** it = textures.mpBegin; it != textures.mpEnd; ++it) {
                 CountedTexture_007555d0* const texture = (CountedTexture_007555d0*)*it;
                 if (((RefPtrVec&)mpBegin).FindBefore((TextureRefPtr*)mpEnd, texture) == (TextureRefPtr*)mpEnd)
