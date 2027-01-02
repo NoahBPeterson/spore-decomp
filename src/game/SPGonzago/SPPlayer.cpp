@@ -485,35 +485,34 @@ struct cInnerVec {
     void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
     void  dtor();                                                        // 0x00ad92d0
 };
-struct cBanModeEntry_s00c7_c0c0 {
+struct cSelectionGroup {
     void*    mpBegin;                        // +0x00  inner vector begin
     void*    mpEnd;                          // +0x04
     void*    mpCap;                          // +0x08
     uint32_t mField0C;                       // +0x0c
     uint32_t mField10;                       // +0x10
-    cBanModeEntry_s00c7_c0c0() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
-    cBanModeEntry_s00c7_c0c0(const cBanModeEntry_s00c7_c0c0& other);                // 0x00c76fd0
-    cBanModeEntry_s00c7_c0c0& operator=(const cBanModeEntry_s00c7_c0c0& other);     // 0x00db5b30
+    cSelectionGroup() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    cSelectionGroup(const cSelectionGroup& other);                // 0x00c76fd0
+    cSelectionGroup& operator=(const cSelectionGroup& other);     // 0x00db5b30
 };
-class cBanModeVec {
+class cSelectionGroups {
 public:
     __forceinline void clear()
     {
-        cBanModeEntry_s00c7_c0c0* first = (cBanModeEntry_s00c7_c0c0*)mpBegin;
-        cBanModeEntry_s00c7_c0c0* last = (cBanModeEntry_s00c7_c0c0*)mpEnd;
+        cSelectionGroup* first = mpBegin;
+        cSelectionGroup* last = mpEnd;
         void* rest = FUN_00c79ae0(last, last, first);
-        FUN_00c77ab0(rest, mpEnd);
-        mpEnd = (cBanModeEntry_s00c7_c0c0*)mpEnd - (last - first);
+        DestroyRange(static_cast<cSelectionGroup*>(rest), mpEnd);
+        mpEnd = mpEnd - (last - first);
     }
-    void* mpBegin;                           // +0x00
-    void* mpEnd;                             // +0x04
-    void* mpCap;                             // +0x08
-    void  DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value);  // 0x00c7c0c0
+    cSelectionGroup* mpBegin;                // +0x00
+    cSelectionGroup* mpEnd;                  // +0x04
+    cSelectionGroup* mpCap;                  // +0x08
+    __declspec(noalias) void DoInsertValue(cSelectionGroup* position, const cSelectionGroup& value);  // 0x00c7c0c0
     void  resize(uint32_t n);                                                  // 0x00c7c4a0
     __declspec(noalias) void DoInsertValues(void* position, uint32_t n, const void* value);   // 0x00c7bea0
     void* erase(void* first, void* last);                                      // 0x00c7be50
-    void  FUN_00c77ab0(void* first, void* last);                               // 0x00c77ab0
-    void  FUN_00c77a00(uint32_t n);                                            // 0x00c77a00
+    void  DestroyRange(cSelectionGroup* first, cSelectionGroup* last);          // 0x00c77ab0
 };
 struct tUintVec_s00c7_c0c0 {
     __forceinline void clear() { erase(mpBegin, mpEnd); }
@@ -550,7 +549,7 @@ public:
     uint8_t  mPad10F0[0x10f8 - 0x10f0];      // +0x10f0
     int      mField10F8;                     // +0x10f8
     uint8_t  mPad10FC[0x113c - 0x10fc];      // +0x10fc
-    cBanModeVec mBanModeTable;               // +0x113c
+    cSelectionGroups mSelectionGroups;               // +0x113c
     uint8_t  mPad1148[0x1184 - 0x1148];      // +0x1148
     tUintVec_s00c7_c0c0 mVec1184;                       // +0x1184
     tUintVec_s00c7_c0c0 mVec1198;                       // +0x1198
@@ -594,7 +593,7 @@ static inline void StreamReadInt32(void* stream, void* dst)
     void* io  = ((cIOObj*)obj)->v18();
     ReadInt32(io, dst, 1, 0);
 }
-static inline void DestroyBanTemp(cBanModeEntry_s00c7_c0c0& temp)
+static inline void DestroyBanTemp(cSelectionGroup& temp)
 {
     for (void** p = (void**)temp.mpBegin; p != (void**)temp.mpEnd; ++p) {
         if (*p != 0) {
@@ -1369,11 +1368,6 @@ struct cEmbassyNode_s00c7_7380 {
     cTreeNode  mNode;                               // +0x00
     void*      mStarRecord;                         // +0x10
     int32_t    mnEmbassyTimer;                      // +0x18 int accumulator
-};
-struct cPtrVecEntry {
-    void** mpBegin;                                 // +0x00
-    void** mpEnd;                                   // +0x04
-    uint8_t mPad08[0x0c];                           // +0x08
 };
 struct cEntry20 {
     uint32_t mKey;                                  // +0x00
@@ -4061,17 +4055,17 @@ template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
 }
 
 // @ 0x00c77ab0
-void __stdcall DestroyVec20Range(cPtrVecEntry* pBegin, cPtrVecEntry* pEnd)
+void cSelectionGroups::DestroyRange(cSelectionGroup* pBegin, cSelectionGroup* pEnd)
 {
-    for (cPtrVecEntry* pEntry = pBegin; pEntry < pEnd; ++pEntry) {
-        void** pLast = pEntry->mpEnd;
-        void** pIt = pEntry->mpBegin;
+    for (cSelectionGroup* pEntry = pBegin; pEntry < pEnd; ++pEntry) {
+        void** pLast = static_cast<void**>(pEntry->mpEnd);
+        void** pIt = static_cast<void**>(pEntry->mpBegin);
         for (; pIt < pLast; ++pIt) {
             void* pObj = *pIt;
             if (pObj != 0)
                 (*(void(__thiscall**)(void*))(*(uint8_t**)pObj + 0xc0))(pObj);
         }
-        void** pBlock = pEntry->mpBegin;
+        void** pBlock = static_cast<void**>(pEntry->mpBegin);
         if (pBlock != 0 && *((int32_t*)pBlock - 1) != 0)
             operator_delete(pBlock);
     }
@@ -4918,6 +4912,7 @@ uint32_t* tUintVec::insert(uint32_t* pPos, uint32_t n, const uint32_t& rValue)
     return pPos;
 }
 
+
 struct IRef;
 namespace eastl { extern void* gpEmptyBucketArray[]; }                                 // 0x0154df28
 struct GameDataFirst_00c7b790 { virtual int AddRef(); };
@@ -4949,7 +4944,7 @@ struct il2c_m1_00c79b60 {
 struct il2c_m2_00c79b60 {
     __forceinline int f() {
         int t1081;
-        ((void (__thiscall*)(void*, int, int))&::DestroyVec20Range)(this, (unsigned int)(((int)(*(int*)((char*)this)))), (unsigned int)(((int)(*(int*)((char*)this + 4)))));
+        reinterpret_cast<cSelectionGroups*>(this)->DestroyRange(*reinterpret_cast<cSelectionGroup**>(this), reinterpret_cast<cSelectionGroup**>(this)[1]);
         t1081 = (int)(*(int*)((char*)((int)this)));
         return t1081;
     }
@@ -6569,7 +6564,10 @@ void cPlayer_s00c7_b120::ResetWarDataWithPlayer(int otherPlayer)
 
 namespace BanModeInsert {
 typedef port_00ba98b0::ItemVector Row;                       // eastl::vector of references, 0x14
-struct RowCopy { uint32_t m[5]; RowCopy(const Row& x); ~RowCopy(); };   // 0x00c76fd0 0x00ad92d0
+struct RowCopy : cSelectionGroup {                                       // 0x00c76fd0 0x00ad92d0
+    RowCopy(const Row& x) : cSelectionGroup(reinterpret_cast<const cSelectionGroup&>(x)) {}
+    ~RowCopy();
+};
 void FillRows(Row* first, Row* last, const Row& value);      // 0x00c7ac70
 extern "C" Row* FUN_00c79b20(Row* first, Row* last, Row* destEnd) throw(...);   // 0x00c79b20
 static __forceinline void FillNew(Row* first, uint32_t n, const Row& value)
@@ -6588,7 +6586,7 @@ static __forceinline Row* UninitCopy(Row* first, Row* last, Row* dest)
 }
 
 // @ 0x00c7bea0
-void cBanModeVec::DoInsertValues(void* where, uint32_t n, const void* pValue)
+void cSelectionGroups::DoInsertValues(void* where, uint32_t n, const void* pValue)
 {
     using namespace BanModeInsert;
     Row* const position = (Row*)where;
@@ -6600,14 +6598,14 @@ void cBanModeVec::DoInsertValues(void* where, uint32_t n, const void* pValue)
             Row* const end = (Row*)mpEnd;
             if (n < extra) {
                 UninitCopy(end - n, end, end);
-                mpEnd = (Row*)mpEnd + n;
+                mpEnd += n;
                 FUN_00c79b20(position, end - n, end);
                 FillRows(position, position + n, (const Row&)temp);
             } else {
                 FillNew(end, n - extra, (const Row&)temp);
-                mpEnd = (Row*)mpEnd + (n - extra);
+                mpEnd += (n - extra);
                 UninitCopy(position, end, (Row*)mpEnd);
-                mpEnd = (Row*)mpEnd + extra;
+                mpEnd += extra;
                 FillRows(position, end, (const Row&)temp);
             }
         }
@@ -6623,18 +6621,14 @@ void cBanModeVec::DoInsertValues(void* where, uint32_t n, const void* pValue)
         newEnd = MoveRows(position, (Row*)mpEnd, newEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator_delete(mpBegin);
-        mpBegin = buffer;
-        mpEnd = newEnd;
-        mpCap = buffer + capacity;
+        mpBegin = reinterpret_cast<cSelectionGroup*>(buffer);
+        mpEnd = reinterpret_cast<cSelectionGroup*>(newEnd);
+        mpCap = reinterpret_cast<cSelectionGroup*>(buffer + capacity);
     }
 }
 
 namespace port_00c7c0c0 {
-struct InsertE20 {
-    u32 m[5];
-    InsertE20(const InsertE20& o);              // 0x00c76fd0
-    InsertE20& operator=(const InsertE20& o);   // 0x00db5b30
-};
+typedef cSelectionGroup InsertE20;
 extern "C" InsertE20* FUN_00c79b20(InsertE20* first, InsertE20* last, InsertE20* destEnd);  // 0x00c79b20
 __forceinline InsertE20* InsertMoveBackward(InsertE20* first, InsertE20* last, InsertE20* destEnd) { return FUN_00c79b20(first, last, destEnd); }
 struct InsertE20Vec { InsertE20* mpBegin; InsertE20* mpEnd; InsertE20* mpCap; };
@@ -6679,7 +6673,7 @@ static __forceinline void InsertOne(InsertE20Vec* vec, InsertE20* position, cons
 }  // namespace port_00c7c0c0
 
 // @ 0x00c7c0c0
-void cBanModeVec::DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value)
+void cSelectionGroups::DoInsertValue(cSelectionGroup* position, const cSelectionGroup& value)
 {
     port_00c7c0c0::InsertOne((port_00c7c0c0::InsertE20Vec*)this,
                              (port_00c7c0c0::InsertE20*)position,
@@ -6706,7 +6700,7 @@ void cPlayer_s00c7_c0c0::RemoveOwner()
 {
     ReleaseRef(mpOwner2C);
     ReleaseRef(mpRef10E8);
-    mBanModeTable.clear();
+    mSelectionGroups.clear();
     mVec1184.clear();
     mVec1198.clear();
     mVec11AC.clear();
@@ -6732,7 +6726,7 @@ struct RowValue : cInnerVec {
 }
 
 // @ 0x00c7c4a0
-void cBanModeVec::resize(uint32_t n)
+void cSelectionGroups::resize(uint32_t n)
 {
     if (n > (uint32_t)((BanModeInsert::Row*)mpEnd - (BanModeInsert::Row*)mpBegin))
         DoInsertValues(mpEnd, n - (uint32_t)((BanModeInsert::Row*)mpEnd - (BanModeInsert::Row*)mpBegin), &(const BanModeInsert::RowValue&)BanModeInsert::RowValue());
@@ -6770,7 +6764,7 @@ extern "C" BanRefIterator __cdecl FUN_00bdaa40(BanRefIterator first, BanRefItera
                                               BanRefIterator dest, BanRefCopyTag) throw(...);
 
 // @ 0x00c76fd0
-__declspec(noinline) cBanModeEntry_s00c7_c0c0::cBanModeEntry_s00c7_c0c0(const cBanModeEntry_s00c7_c0c0& source)
+__declspec(noinline) cSelectionGroup::cSelectionGroup(const cSelectionGroup& source)
 {
     const size_t count = static_cast<BanRef*>(source.mpEnd) - static_cast<BanRef*>(source.mpBegin);
     reinterpret_cast<V_00b93c60*>(this)->init(count, reinterpret_cast<int>(&source.mField0C));
@@ -6782,7 +6776,7 @@ __declspec(noinline) cBanModeEntry_s00c7_c0c0::cBanModeEntry_s00c7_c0c0(const cB
     mpEnd = copied.current;
 }
 
-struct BanInner {
+struct BanInner {                          // a cSelectionGroup being read
     BanRef* mpBegin;
     BanRef* mpEnd;
     BanRef* mpCapacity;
@@ -6794,6 +6788,7 @@ struct BanInner {
         if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     }
 };
+struct IRef;
 struct BanRows {
     BanInner* mpBegin;
     BanInner* mpEnd;
@@ -6803,9 +6798,8 @@ struct BanRows {
     __declspec(noalias) void DoInsertValue(BanInner* position, BanInner* value);   // 0x00c7c0c0
 };
 
-struct IRef;
 // @ 0x00c7c530
-void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
+void __cdecl FUN_00c7c530(void* stream, cSelectionGroups* vec)
 {
     BanRows* rows = (BanRows*)vec;
     BanInner* beg = rows->mpBegin;
@@ -6853,7 +6847,7 @@ void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)
 {
     ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)owner);
     GetUptime((unsigned*)&mField10F8);
-    mBanModeTable.resize(10);
+    mSelectionGroups.resize(10);
     AssignAutoRef(&mpRef10E8, (cRefObj*)AllocCollectableItems());
     if (mpRef10E8 != 0)
         ((cCollectableItems*)mpRef10E8)->Configure(0xad56080c, 0x4a5c4493, g_0150d6dc);
@@ -6912,7 +6906,7 @@ extern "C" void __fastcall FUN_00c7c6d0(char* self, int edx_unused, int a4)
     t1008 = (int)(t1004 + (int)4344);
     FUN_0091ff50((unsigned int)(t1008));
     t1012 = (int)(t1004 + (int)4412);
-    ((cBanModeVec*)(t1012))->resize(10);
+    ((cSelectionGroups*)(t1012))->resize(10);
     t1018 = (int)operator new[]((unsigned int)((int)28076), (const char*)g_01472dac, (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
     if (t1018 != (int)0) {
         t1019 = t1018;
@@ -6976,7 +6970,7 @@ bool cPlayer_s00c7_c0c0::Read(void* stream)
         SP::cVarListSerializer::kSignature);
     ok = ok && serializer.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
 
-    mBanModeTable.resize(10);
+    mSelectionGroups.resize(10);
 
     if (mpRef10E8 == 0)
         AssignAutoRef(&mpRef10E8, (cRefObj*)AllocCollectableItems());
