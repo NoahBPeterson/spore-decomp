@@ -417,3 +417,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  _FUN_00de4f50  00de4f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?PickStarForEditorToGameFlow@cGalaxyGameEntryUIStateMachine_s00de_d5a0@@QAEXIH@Z  00ded920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Update@cGalaxyGameEntryScreen_s00df_8730@@UAEXM@Z  00df8730  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetupForGame@cGalaxyGameEntryUIStateMachine_s00df_47b0@@QAEXPAUcGameInfo_s00df_47b0@@@Z  00df47b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

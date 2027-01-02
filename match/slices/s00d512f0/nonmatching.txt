@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 # difftest verdicts: PASS = equivalence harness verified it; WEAK = no mismatch seen but coverage
 # below threshold; UNSUPPORTED = harness could not run it (unresolved externals / no valid inputs).
-00d51c30 1032 inferred names (no PDB): herd finder/activator; complete, not byte-exact (register allocation and 8 bytes of stack frame differ); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

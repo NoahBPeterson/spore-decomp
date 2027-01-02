@@ -47,6 +47,7 @@ using SP::cVarListSerializer;
 #include "SP/cSPUIEventLog.h"
 #include "EA/AutoRefCount.h"
 #include "eastl/vector_map_search.h"
+#include "SP/GameDataListOf.h"
 using EA::AutoRefCount;
 #include "SP/cGameTimeManager.h"
 #include "SP/cIEditorBaker.h"
@@ -1672,7 +1673,7 @@ virtual void s9();
         char     pad48[0x5c - 0x48];
         RefMap   mSlots;                                    // +0x5c
 
-        int Activate();                                     // 0x00d51c30
+        void Activate();                                    // 0x00d51c30
         void Method1540();                                  // 0x00d51540
     };
 }
@@ -1699,6 +1700,12 @@ extern "C"
     extern "C" void Fn_00d3d420() throw(...); // 0x00d3d420
     extern "C" void FUN_00ace070() throw(...); // 0x00ace070
     extern "C" void FUN_00b1e500() throw(...); // 0x00b1e500
+}
+namespace SP { class cTribe; class cHerd; class cGameplayMarker; }
+// The noun manager's filter on a noun's type. Every noun type has its own copy; the linker merged them (0x00b1e500).
+template <class T> bool IsNounType(T* noun, int type)
+{
+    return (int)((RT::Herd*)noun)->GetTypeId() == type;
 }
 // ---- items of slice s00d512f0 end
 
@@ -5292,188 +5299,165 @@ void Method1b60()
 }  // namespace G7
 
 // @ 0x00d51c30
-int RT::Task::Activate()
+void RT::Task::Activate()
 {
     using namespace RT;
-    cSPVector3 tmpVec;
-    unsigned tmpKey;
-    PairUR* it = mSlots.find(0x5f11333);
-    PairUR* const end = mSlots.mpEnd;
-
-    Species* species;
-    Obj* slotObj;
-    if (it == end || !(slotObj = it->value) || !(species = slotObj->Cast(0x4f396a66)))
-    {
-        tmpKey = 0x5f10ce1;
-        int idx = mCounters[tmpKey];
-        GameDataVec* vec = GetNounManager()->GetGameDataVector((Fn)CreateGameDataVector, Fn_00d3d420, (Fn)FUN_00accbb0, FUN_00b1e500, 0x18c6d19);
-        if ((int)(vec->mpEnd - vec->mpBegin) <= idx)
-            return (int)&vec->mpBegin;
-        species = (Species*)vec->mpBegin[idx];
-        if (!species)
-            return (int)&vec->mpBegin;
-    }
-
-    int id = FUN_00ac8fa0(mpOwner, 0x64aaf64e, 0xd00f20e4);
-    const cSPVector3* pos = HolderOf(species)->GetPosition();
-
-    Herd* best = 0;
-    float bestDist = 90000.0f;
-    int player = ((SP::cGameNounManager*)GetNounManager())->GetPlayerPoliticalID();
-    {
-        GameDataVec* vec = GetNounManager()->GetGameDataVector((Fn)CreateGameDataVector, Fn_00d3d420, (Fn)FUN_00accc30, FUN_00b1e500, 0x1be418e);
-        Herd** p = (Herd**)vec->mpBegin;
-        Herd** pEnd = (Herd**)vec->mpEnd;
-        for (; p != pEnd; ++p)
+    struct NounVector { char** mpBegin; char** mpEnd; };
+    struct CreatureVector { Creature** mpBegin; Creature** mpEnd; __forceinline bool empty() const { return mpBegin == mpEnd; } };
+    struct NounData { int pad0; NounVector mNouns; };
+    struct Event {
+        static __forceinline unsigned& Counter(ValueMap& counters, const unsigned key) { return counters[key]; }
+        static __forceinline Herd* AsHerd(Herd* noun) { return noun->GetTypeId() == 0x1be418e ? noun : 0; }
+        static __forceinline Herd* CheckedHerd(Herd* noun)
         {
-            Herd* h = *p;
-            if (h->IsFlagged() && h->mpCreaturesBegin != h->mpCreaturesEnd && h->GetOwnerEmpire() != player)
-            {
-                char* rec = ((char*)((SP::cSPCreatureBase*)(*h->mpCreaturesBegin))->GetArchetype());
-                if (rec && *(int*)(rec + 0x10) == id)
-                {
-                    const cSPVector3* hp = h->GetPosition();
-                    float dx = pos->x - hp->x;
-                    float dy = pos->y - hp->y;
-                    float dz = pos->z - hp->z;
-                    float d = (dz * dz + dx * dx) + dy * dy;
-                    if (d <= bestDist)
-                    {
-                        best = h;
-                        bestDist = d;
+            if (noun && noun->GetTypeId() == 0x1be418e)
+                return noun;
+            return 0;
+        }
+        static __forceinline void SetGameData(RefMap& data, const unsigned key, Obj* object)
+        {
+            if (object) {
+                Obj*& slot = data[key];
+                Obj* const old = slot;
+                if (object != old) {
+                    object->AddRef();
+                    slot = object;
+                    if (old)
+                        old->Release();
+                }
+            } else {
+                ((SP::cDramaSlotHolder*)&data)->Erase(key);
+            }
+        }
+    };
+
+    Species* species = (Species*)((SP::cDramaEventInstanceData_s00d4_bc60*)this)->GetGameData(0x5f11333, 0x4f396a66);
+    if (!species) {
+        const int index = Event::Counter(mCounters, 0x5f10ce1);
+        NounVector& nouns = ((NounData*)GetNounManager()->GetGameDataVector((Fn)&::SP::GameDataListOf< ::SP::cTribe>::Create, (Fn)&::SP::GameDataListOf< ::SP::cTribe>::Clear, (Fn)FUN_00accbb0, (Fn)&IsNounType< ::SP::cTribe>, 0x18c6d19))->mNouns;
+        if ((int)(nouns.mpEnd - nouns.mpBegin) <= index)
+            return;
+        species = (Species*)nouns.mpBegin[index];
+    }
+    if (!species)
+        return;
+
+    void* const properties = mpOwner;
+    const int archetype = FUN_00ac8fa0(properties, 0x64aaf64e, 0xd00f20e4);
+    const cSPVector3* const position = (const cSPVector3*)((TribeSlots*)species)->GetPos();
+
+    Herd* herd = 0;
+    float nearest = 90000.0f;
+    const int player = ((SP::cGameNounManager*)SP::NounManager())->GetPlayerPoliticalID();
+    {
+        NounVector& herds = ((NounData*)GetNounManager()->GetGameDataVector((Fn)&::SP::GameDataListOf< ::SP::cHerd>::Create, (Fn)&::SP::GameDataListOf< ::SP::cHerd>::Clear, (Fn)FUN_00accc30, (Fn)&IsNounType< ::SP::cHerd>, 0x1be418e))->mNouns;
+        for (Herd **it = (Herd**)herds.mpBegin, **const end = (Herd**)herds.mpEnd; it != end; ++it) {
+            Herd* const candidate = *it;
+            if (candidate->IsFlagged() && !((CreatureVector&)candidate->mpCreaturesBegin).empty() && candidate->GetOwnerEmpire() != player) {
+                char* const record = (char*)((SP::cSPCreatureBase*)*candidate->mpCreaturesBegin)->GetArchetype();
+                if (record && *(int*)(record + 0x10) == archetype) {
+                    const cSPVector3* const where = candidate->GetPosition();
+                    const float dx = position->x - where->x;
+                    const float dy = position->y - where->y;
+                    const float dz = position->z - where->z;
+                    const float distance = (dz * dz + dx * dx) + dy * dy;
+                    if (distance <= nearest) {
+                        herd = candidate;
+                        nearest = distance;
                     }
                 }
             }
         }
     }
 
-    Scenario* scenario = 0;
-    if (!best)
-    {
-        bestDist = 90000.0f;
-        GameDataVec* vec = GetNounManager()->GetGameDataVector((Fn)CreateGameDataVector, Fn_00d3d420, FUN_00ace070, FUN_00b1e500, 0x36be27e);
-        Scenario** p = (Scenario**)vec->mpBegin;
-        Scenario** pEnd = (Scenario**)vec->mpEnd;
-        for (; p != pEnd; ++p)
-        {
-            Scenario* s = *p;
-            if (!s->IsFlagged() && s->mTypeId == 0x1be418e && (int)s->mId == id)
-            {
-                const cSPVector3* sp = HolderOf(s)->GetPosition();
-                float dx = pos->x - sp->x;
-                float dy = pos->y - sp->y;
-                float dz = pos->z - sp->z;
-                float d = (dx * dx + dz * dz) + dy * dy;
-                if (d < bestDist)
-                {
-                    bestDist = d;
-                    scenario = s;
+    Scenario* nest = 0;
+    if (!herd) {
+        float nearest = 90000.0f;
+        NounVector& nests = ((NounData*)GetNounManager()->GetGameDataVector((Fn)&::SP::GameDataListOf< ::SP::cGameplayMarker>::Create, (Fn)&::SP::GameDataListOf< ::SP::cGameplayMarker>::Clear, FUN_00ace070, (Fn)&IsNounType< ::SP::cGameplayMarker>, 0x36be27e))->mNouns;
+        for (Scenario **it = (Scenario**)nests.mpBegin, **const end = (Scenario**)nests.mpEnd; it != end; ++it) {
+            Scenario* const candidate = *it;
+            if (!candidate->IsFlagged() && candidate->mTypeId == 0x1be418e && (int)candidate->mId == archetype) {
+                const cSPVector3* const where = HolderOf(candidate)->GetPosition();
+                const float dx = position->x - where->x;
+                const float dy = position->y - where->y;
+                const float dz = position->z - where->z;
+                float distance = dx * dx;
+                distance += dz * dz;
+                distance += dy * dy;
+                if (distance < nearest) {
+                    nest = candidate;
+                    nearest = distance;
                 }
             }
         }
-    }
 
-    if (scenario)
-    {
-        int ok = FUN_00b931c0(scenario, -1, -1);
-        if ((char)ok == 0)
-            return ok;
-        best = scenario->mpHerd;
-        if (!best)
-            return ok;
-        int type = best->GetTypeId();
-        if (type != 0x1be418e)
-            return type;
-    }
-    else if (!best)
-    {
-        Herd* created = ((Herd*)((::cGameNounManager_s00b2_30b0*)GetNounManager())->FUN_00b23650((void*)(0x1be418e), (void*)(id), 0, (void*)(pos), 0));
-        if (!created)
-            return 0;
-        best = (created->GetTypeId() == 0x1be418e) ? created : 0;
-
-        tmpKey = 0x613614c;
-        mCounters[tmpKey] = 1;
-
-        cSPVector3& spot = tmpVec;
-        spot = *pos;
-        Vec3List* pts = species->GetPoints();
-        if (pts->mpBegin != pts->mpEnd)
-            spot = pts->mpBegin[0];
-        int n = (int)(pts->mpEnd - pts->mpBegin);
-        for (int i = 0; i < n; i++)
-        {
-            const cSPVector3& q = pts->mpBegin[i];
-            float dx = pos->x - q.x;
-            float dy = pos->y - q.y;
-            float dz = pos->z - q.z;
-            if (5625.0f < (dz * dz + dy * dy) + dx * dx)
+        if (nest) {
+            if (!FUN_00b931c0(nest, -1, -1))
+                return;
+            herd = Event::CheckedHerd(nest->mpHerd);
+        } else {
+            Herd* const created = (Herd*)((::cGameNounManager_s00b2_30b0*)SP::NounManager())->FUN_00b23650((void*)0x1be418e, (void*)archetype, 0, (void*)position, 0);
+            if (!created)
+                return;
+            herd = Event::AsHerd(created);
             {
-                spot = pts->mpBegin[i];
-                break;
+                Event::Counter(mCounters, 0x613614c) = 1;
+
+                cSPVector3 spot(*position);
+                eastl::vector<cSPVector3>& forests = ((TribeSlots*)species)->GetClosestForests();
+                if (!forests.empty())
+                    spot = forests[0];
+                for (int i = 0, count = (int)forests.size(); i < count; i++) {
+                    const cSPVector3& point = forests[i];
+                    const float dx = position->x - point.x;
+                    const float dy = position->y - point.y;
+                    const float dz = position->z - point.z;
+                    if ((dz * dz + dy * dy) + dx * dx > 5625.0f) {
+                        spot = forests[i];
+                        break;
+                    }
+                }
+                herd->SetPosition(&spot);
             }
         }
-        int r = best->SetPosition(&spot);
-        if (!best)
-            return r;
+        if (!herd)
+            return;
     }
 
-    tmpKey = 0x5f115ab;
-    if (best)
-    {
-        Obj*& slot = mSlots[tmpKey];
-        Obj* old = slot;
-        if (best != old)
-        {
-            best->AddRef();
-            slot = best;
-            if (old)
-                old->Release();
-        }
-    }
-    else
-        ((SP::cDramaSlotHolder*)&mSlots)->Erase(tmpKey);
+    Event::SetGameData(mSlots, 0x5f115ab, herd);
 
-    if (best->mpCreaturesBegin == best->mpCreaturesEnd)
-    {
-        GetCreatureHost();
-        int info = (int)best->mpInfo;
-        for (unsigned i = 0; i < best->mGeneration; i++)
-        {
-            cSPVector3& out = tmpVec;
-            GetPlanetModel()->MakeRandomWorldPosition(&out, best->GetPosition(), 3.0f, 6.0f);
-            PlaceNewCreature(&out, info, 1, best, 0, 1);
+    if (herd->mpCreaturesBegin == herd->mpCreaturesEnd) {
+        SP::CastingManager();
+        const int profile = (int)herd->mpInfo;
+        for (unsigned i = 0; i < herd->mGeneration; i++) {
+            cSPVector3 spawn;
+            ((RT::PlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(&spawn, herd->GetPosition(), 3.0f, 6.0f);
+            PlaceNewCreature(&spawn, profile, 1, herd, 0, 1);
         }
     }
 
-    best->mActivateBrainLevel = -1;
-    MessageU msg;
-    msg.sub = 0;
-    msg.flags = 4;
-    msg.id = 0x609b763;
-    GetRouter()->Send(best->mpInfo + 0x504, &msg);
+    herd->mActivateBrainLevel = -1;
+    ((TemplateSink*)GetRouter())->Send(herd->mpInfo + 0x504, TemplateMessage(0x609b763, 0, 4));
 
-    Species* linked = species->GetLinked();
+    Species* const linked = species->GetLinked();
     Species* second = 0;
-    PtrList* list = species->GetList();
+    PtrList* const list = species->GetList();
     if ((unsigned)(list->mpEnd - list->mpBegin) > 1)
         second = ((Species**)species->GetList()->mpBegin)[1];
-    CreatureHost* host = GetCreatureHost();
-    for (unsigned i = 0; i < (unsigned)(best->mpCreaturesEnd - best->mpCreaturesBegin); i++)
-    {
-        Creature* c = best->mpCreaturesBegin[i];
-        ((VO*)host)->FUN_00acd2d0(c);
-        Holder* hold = second ? HolderOf(second) : HolderOf(linked);
-        unsigned v = hold->GetValue();
-        ((Stimuli*)(c->mpSub + 8))->Add(0, 0x4000, host->mScale, (StimulusTarget*)v);
+    void* const casting = SP::CastingManager();
+    for (unsigned i = 0; i < (unsigned)(herd->mpCreaturesEnd - herd->mpCreaturesBegin); i++) {
+        Creature* const creature = herd->mpCreaturesBegin[i];
+        ((VO*)casting)->FUN_00acd2d0(creature);
+        Holder* const target = second ? HolderOf(second) : HolderOf(linked);
+        ((Stimuli*)(creature->mpSub + 8))->Add(0, 0x4000, ((SP::cDramaEventInstanceData_s00d4_bc60*)this)->mActivationType2c, (StimulusTarget*)target->GetValue());
     }
 
-    tmpKey = 0x5f11011;
-    float zero = 0.0f;
-    mCounters[tmpKey] = *(unsigned*)&zero;
-    tmpKey = 0x5f0f28d;
-    mCounters[tmpKey] = 0;
-    return GetCreatureHost()->Place(best->GetPosition(), 25.0f, 37.5f);
+    const float elapsed = 0.0f;
+    // __restrict: the store is not ordered against the next key
+    unsigned* __restrict const seconds = &mCounters[0x5f11011];
+    *seconds = *(const unsigned*)&elapsed;
+    mCounters[0x5f0f28d] = 0;
+    ((CreatureHost*)SP::CastingManager())->Place(herd->GetPosition(), 25.0f, 37.5f);
 }
 
 // @ 0x00f21cd0

@@ -427,9 +427,9 @@ struct cTerrainRenderer {
 // ---- items of slice s00e0df70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_1485720, g_13f1160, g_141021c, kColourScale;
 extern float const g_13ec4b8;  // 0x013f2100
-unsigned char g_16a40b8 = 0;
-int g_16a40bc = 0;
-unsigned g_16a40c0 = 0;
+static unsigned char g_16a40b8 = 0;
+static int g_16a40bc = 0;
+static unsigned g_16a40c0 = 0;
 extern unsigned char g_16a40c8[];
 extern unsigned g_16a38b8[];
 extern const char g_147d84e[] = "itorButtonBounceDuration";                       // "...itorButtonBounceDuration"
@@ -2094,7 +2094,7 @@ double __fastcall FUN_00e0a9e0(cPaletteGrid* ecx_this, void* edx, float a, float
 }
 
 // @ 0x00e0aa80
-__declspec(noinline) float cPaletteGrid::RemapX(float x, float y)
+__declspec(noinline) inline float cPaletteGrid::RemapX(float x, float y)
 {
     int i = SseFloorToInt(m218 * y);
     if (i < 0)
@@ -3174,17 +3174,36 @@ cSPVector3 GetHorizonPoint(void* source, const Vector2& range, const cSPVector3&
 
 // Moves a map coordinate that wraps at 1 to the copy of it nearest to `ref`.
 static __forceinline void WrapToward(float& x, float ref) {
+    const float distance = fabs(x - ref);
     float c = x - 1.0f;
-    if (fabs(x - ref) > fabs(c - ref)) {
+    if (distance > fabs(c - ref)) {
         x = c;
     } else {
         c = x + 1.0f;
-        if (fabs(c - ref) < fabs(x - ref)) x = c;
+        if (distance > fabs(c - ref)) x = c;
+    }
+}
+static __forceinline void WrapBehind(float& x, float ref) {
+    const float distance = fabs(ref - x);
+    float c = x - 1.0f;
+    if (distance > fabs(ref - c)) {
+        x = c;
+    } else {
+        c = x + 1.0f;
+        if (distance > fabs(ref - c)) x = c;
     }
 }
 static __forceinline Vec2 ToVec2(const cMapPoint& point) { return *(const Vec2*)&point; }
 static __forceinline float Distance(const Vec2& a, const Vec2& b) {
     return sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
+}
+static __forceinline MapPos_e0bcb0 ToMapPos(const cMapPoint& point) { return *(const MapPos_e0bcb0*)&point; }
+static __forceinline float Distance(const MapPos_e0bcb0& a, const MapPos_e0bcb0& b) {
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    float sum = dx * dx;
+    sum += dy * dy;
+    return sqrt(sum);
 }
 static __forceinline cSPVector3 Scaled(const Vector3& v, float k) { return cSPVector3(v.x * k, v.y * k, v.z * k); }
 static __forceinline cSPVector3 Sum(const Vector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
@@ -3198,6 +3217,8 @@ static __forceinline void SetVertex(Vertex2D& v, float u, float w) {
 // @ 0x00e0d2e0
 bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
 {
+    // declared first, so that pc is numbered after them (order of the sums below)
+    float lowerY = 0.0f, h = 0.0f, s1 = 0.0f, s2 = 0.0f;
     const Vector3* pc = &mCenter;
     if (SquaredLength(*pc) > 0.1f && SquaredLength(mUp) > 0.9f) {
         Target2D* tgt = (Target2D*)((RenderCtx*)ctx)->Begin2D(0);
@@ -3213,45 +3234,124 @@ bool MinimapWin_s00e0_d100::DrawCameraArrow(RenderContext* ctx, int unused)
         Vec2 delta;                     // (uninitialised in the original when there is no terrain)
         PlanetModel_s00e0_d100* pm = (PlanetModel_s00e0_d100*)SP::PlanetModel();
         ITerrain* ter = TerrainOf(pm);
+        _ReadWriteBarrier();
         if (ter) {
-            Vec2 center, ahead, behind;
-            center = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), *(const cSPVector3*)pc, (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
-            ahead = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), Sum(*pc, Scaled(mUp, 0.3f)), (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
-            behind = ToVec2(FUN_00e0b580(ter->GetTerrainMapSet(), Difference(*pc, Scaled(mUp, 0.3f)), (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
+            MapPos_e0bcb0 center, ahead, behind;
+            center = ToMapPos(FUN_00e0b580(ter->GetTerrainMapSet(), *(const cSPVector3*)pc, (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
+            cSPVector3 above;
+            above.x = mUp.x * 0.3f;
+            above.y = mUp.y * 0.3f;
+            above.z = mUp.z * 0.3f;
+            above.x = pc->x + above.x;
+            above.y = pc->y + above.y;
+            above.z = pc->z + above.z;
+            ahead = ToMapPos(FUN_00e0b580(ter->GetTerrainMapSet(), cSPVector3(above), (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
+            above.x = mUp.x * 0.3f;
+            above.y = mUp.y * 0.3f;
+            above.z = mUp.z * 0.3f;
+            above.x = pc->x - above.x;
+            above.y = pc->y - above.y;
+            above.z = pc->z - above.z;
+            behind = ToMapPos(FUN_00e0b580(ter->GetTerrainMapSet(), cSPVector3(above), (const cSPVector3&)mAxisA, (const cSPVector3&)mAxisB, mScale, 0));
 
             unsigned int mode = SP::GetCurrentGameMode();
-            bool mirror = false;
+            bool closer = true;
             if (mode == 0x1654c05 || mode == 0x1654c04) {
                 WrapToward(ahead.x, center.x);
-                WrapToward(behind.x, center.x);
-                if (!(Distance(ahead, center) < Distance(center, behind))) mirror = true;
+                WrapBehind(behind.x, center.x);
+                closer = Distance(ahead, center) < Distance(center, behind);
             }
-            if (!mirror) {
-                ahead.y = (float)mH * ahead.y;
-                ahead.x = RemapX((float)mW * ahead.x, ahead.y);
-                delta.x = ahead.x - p.x;
-                delta.y = ahead.y - p.y;
+            // The equal arms below leave no code of their own: cl merges them after it has given out the registers.
+            float tx, ty;
+            if (closer) {
+                if (mpImage) {
+                    ahead.y = (float)mH * ahead.y;
+                } else {
+                    ahead.y = (float)mH * ahead.y;
+                }
+                ahead.x = ((cPaletteGrid*)this)->RemapX((float)mW * ahead.x, ahead.y);
             } else {
                 Vec2 reflected;
                 reflected.x = center.x * 2.0f - behind.x;
                 reflected.y = center.y * 2.0f - behind.y;
-                float cy = SseClamp(reflected.y, 0.0f, 0.999f);
-                behind.y = reflected.y * (float)mH;
-                behind.x = RemapX((float)mW * reflected.x, (float)mH * cy);
-                delta.x = behind.x - p.x;
-                delta.y = behind.y - p.y;
+                float clipped = (float)mH * SseClamp(reflected.y, 0.0f, 0.999f);
+                if (mpImage) {
+                    h = (float)mH;
+                } else {
+                    h = (float)mH;
+                }
+                behind.y = reflected.y * h;
+                behind.x = ((cPaletteGrid*)this)->RemapX((float)mW * reflected.x, clipped);
+            }
+            if (!closer) {
+                if (mW) {
+                    tx = behind.x;
+                    ty = behind.y;
+                } else {
+                    tx = behind.x;
+                    ty = behind.y;
+                }
+            } else {
+                tx = ahead.x;
+                if (mpImage) {
+                    if (ctx) {
+                        if (unused) {
+                            ty = ahead.y;
+                        } else {
+                            ty = ahead.y;
+                        }
+                    } else {
+                        if (unused) {
+                            ty = ahead.y;
+                        } else {
+                            ty = ahead.y;
+                        }
+                    }
+                } else {
+                    if (ctx) {
+                        if (unused) {
+                            ty = ahead.y;
+                        } else {
+                            ty = ahead.y;
+                        }
+                    } else {
+                        if (unused) {
+                            ty = ahead.y;
+                        } else {
+                            ty = ahead.y;
+                        }
+                    }
+                }
+            }
+            if (mW) {
+                if (mH) {
+                    delta.x = tx;
+                    delta.x -= p.x;
+                    delta.y = ty - p.y;
+                } else {
+                    delta.x = tx - p.x;
+                    delta.y = ty - p.y;
+                }
+            } else {
+                delta.x = tx - p.x;
+                delta.y = ty - p.y;
             }
         }
         Image_s00e0_d100* img = mpImage;
-        float nx = -delta.x;
-        float s1 = ((float)img->mH / sqrt(delta.x * delta.x + delta.y * delta.y)) * 0.4f;
-        float A = delta.x * s1, B = delta.y * s1;
-        float s2 = ((float)img->mW / sqrt(nx * nx + delta.y * delta.y)) * 0.4f;
-        float P = delta.y * s2, Q = nx * s2;
+        Vec2 side;
+        side.x = delta.y;
+        side.y = -delta.x;
+        s1 = ((float)img->mH / sqrt(delta.x * delta.x + delta.y * delta.y)) * 0.4f;
+        delta.x *= s1;
+        delta.y *= s1;
+        s2 = ((float)img->mW / sqrt(side.x * side.x + side.y * side.y)) * 0.4f;
+        side.x *= s2;
+        side.y *= s2;
+        const float A = delta.x, B = delta.y, P = side.x, Q = side.y;
         v[0].x = (p.x + A) - P;  v[0].y = (B + p.y) - Q;
         v[1].x = (P + p.x) + A;  v[1].y = (Q + B) + p.y;
-        v[2].x = ((p.x - A) + P); v[2].y = Q + (p.y - B);
-        v[3].x = ((p.x - A) - P); v[3].y = (p.y - B) - Q;
+        v[2].x = ((p.x - A) + P); lowerY = p.y - B; v[2].y = Q + lowerY;
+        v[3].x = ((p.x - A) - P); v[3].y = lowerY - Q;
         tgt->DrawQuads(v, 1, img);
         ((RenderCtx*)ctx)->End2D();
     }
@@ -3530,6 +3630,18 @@ void __cdecl GetInverseOffset(float* out, IXfObj* o)
     out[2] = xf.pos.z;
 }
 
+namespace SP { __declspec(noalias) Vector3* normalized_safe(Vector3* out, const Vector3* v); }   // 0x00449c20; writes only through out
+
+// Where the active planet's own axis lies on the map.
+typedef Vector3 (__cdecl* NormalizedSafeFn)(const Vector3&);    // SP::normalized_safe with its hidden result pointer
+static __forceinline Vec2 ActivePlanetMapPoint(const MinimapWin& win)
+{
+    Vector3 offset;
+    GetInverseOffset(&offset.x, (IXfObj*)SP::GetActivePlanet());
+    offset = ((NormalizedSafeFn)SP::normalized_safe)(offset);
+    return ToVec2(FUN_00e0b580(0, *(const cSPVector3*)&offset, *(const cSPVector3*)win.m338, *(const cSPVector3*)win.m344, win.m350, 0));
+}
+
 // @ 0x00e0e1a0
 void MinimapWin::Update()
 {
@@ -3538,7 +3650,9 @@ void MinimapWin::Update()
         return;
     if (mGrid == 0)
         return;
+    int row = 0;    // first row of the strip to redraw
     int n = squareRaster ? 0x80 : 0x100;
+    int e = 0;      // blank pixels at each end of a row
     if (mTexture.p == 0) {
         TexObj* tex = ((TexFactory*)SP::TextureManager())->Create(n, 0x80, 1, 0x18, 0x15, 0);
         Image* img = new("UI/MiniMapCivTexture", 0, 0, 0, 0) Image(tex);
@@ -3546,14 +3660,11 @@ void MinimapWin::Update()
         Fn00957c20(img, 1);
         if (!(tex->flags & 1))
             ((TexFactory*)SP::TextureManager())->Register(tex);
-        IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
-        Obj19* o = sub->f19();
-        Obj3Ret* r3 = 0;
-        if (o)
-            r3 = (Obj3Ret*)o->f3(0x5234b49);
+        Tex* t = tex->tex;
+        Obj19* o = f19();
+        Obj3Ret* r3 = o ? (Obj3Ret*)o->f3(0x5234b49) : 0;
         r3->Fn82eb80(1, ((void*)((::C_007f54d0*)mImage)->Get()));
         LockInfo info;
-        Tex* t = tex->tex;
         if (t->Lock(2, 0, &info)) {
             memset(info.data, 0, n << 9);
             t->Unlock(&info);
@@ -3582,12 +3693,10 @@ void MinimapWin::Update()
     if (SP::PlanetModel()->mpISphere == 0)
         return;
     GridSub* gs = ((DistGrid*)SP::ActiveTerrainSphere())->f3();
-    unsigned flags = m35c;
-    enum { kUndecided, kRefresh, kScroll } path = kUndecided;
-    if (flags & 4) {
+    bool noTerrain = false;     // a full redraw was asked for with no terrain to draw
+    if (m35c & 4) {
         if (gs != 0) {
-            int mode = SP::GetCurrentGameMode();
-            if (mode == 0x1654c01 || SP::GetCurrentGameMode() == SP::kTribeMode || SP::GetCurrentGameMode() == 0x1654c10) {
+            if (SP::GetCurrentGameMode() == 0x1654c01 || SP::GetCurrentGameMode() == SP::kTribeMode || SP::GetCurrentGameMode() == 0x1654c10) {
                 m358 = 0x10;
                 UpdateZoomedMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)g_16a40c8, 0, 0x80, *(const cSPVector3*)m338, m350, (m35c & 3) != 0);
             } else {
@@ -3599,62 +3708,41 @@ void MinimapWin::Update()
             g_16a40c0 = 0;
             g_16a40bc = 0;
             g_16a40b8 = 1;
-            path = kRefresh;
-        } else if (g_16a40b8 != 0) {
-            path = kRefresh;
-        } else if (g_16a40bc != 0) {
-            path = kScroll;
-        }
-    } else {
-        if (g_16a40b8 != 0) {
-            path = kRefresh;
-        } else if (g_16a40bc != 0) {
-            path = kScroll;
         } else {
-            g_16a40c0 = flags;
+            noTerrain = true;
+        }
+    } else if (g_16a40b8 == 0) {
+        row = g_16a40bc;
+        if (row == 0) {
+            g_16a40c0 = m35c;
             m35c = 0;
         }
     }
-    if (path == kUndecided)
-        path = ((g_16a40c0 & 2) == 0) ? kRefresh : kScroll;
-    if (path == kScroll) {
-        UpdateSpaceMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)(g_16a40c8 + n * g_16a40bc), g_16a40bc, 8, *(const cSPVector3*)m338);
-        g_16a40c0 &= ~2u;
-        g_16a40bc = (g_16a40bc + 8) & 0x7f;
-        if (g_16a40bc != 0)
-            return;
-        g_16a40b8 = 1;
-        return;
-    }
-    {
-        Vector3 v3;
-        GetInverseOffset(&v3.x, (IXfObj*)SP::GetActivePlanet());
-        Vector3 tmp;
-        const Vector3* nv = SP::normalized_safe(&tmp, &v3);
-        v3 = *nv;
-        char outb[8];
-        const float* rr = ((MapPointFn)FUN_00e0b580)((float*)outb, 0, (float*)&v3, (float*)m338, (float*)m344, m350, 0);
-        int rot = FtoI(rr[0] * g_13f1160) - 0x40;
+    if (noTerrain && g_16a40b8 == 0)
+        row = g_16a40bc;
+    if (g_16a40b8 != 0 || (row == 0 && (g_16a40c0 & 2) == 0)) {
+        const Vec2 uv = ActivePlanetMapPoint(*this);
+        int rot = SseTruncToInt(uv.x * 256.0f) - 0x40;
         if ((rot != m360 && SP::GetCurrentGameMode() != SP::kTribeMode) || g_16a40b8 != 0 || (g_16a40c0 & 1) != 0) {
             m360 = rot;
             float f12 = gs->f3c;
-            int pv = FtoI((f12 + g_1485720) * g_141021c);
+            int pv = SseTruncToInt((f12 + 1.0f) * 127.5f);
             Planet* pl = (Planet*)SP::GetActivePlanet();
-            int idx = FtoI((float)(mGrid->count - 1) * pl->sub->f);
+            int idx = SseTruncToInt((float)(mGrid->count - 1) * pl->sub->f);
             int pcol = mGrid->table[idx];
             const float* fp = ((DistGrid*)SP::ActiveTerrainSphere())->f51();
-            int r = FtoI(fp[0] * kColourScale);
-            int g = FtoI(fp[1] * kColourScale);
-            int b = FtoI(fp[2] * kColourScale);
+            int r = SseTruncToInt(fp[0] * 255.0f);
+            int g = SseTruncToInt(fp[1] * 255.0f);
+            int b = SseTruncToInt(fp[2] * 255.0f);
             unsigned col1 = (((unsigned)r << 8) | g) << 8 | b;
             unsigned col2;
             if (SP::GetCurrentGameMode() == 0x1654c10) {
                 col2 = 0xffffff;
             } else {
                 const float* fp2 = ((DistGrid*)SP::ActiveTerrainSphere())->f52();
-                int r2 = FtoI(fp2[0] * kColourScale);
-                int g2 = FtoI(fp2[1] * kColourScale);
-                int b2 = FtoI(fp2[2] * kColourScale);
+                int r2 = SseTruncToInt(fp2[0] * 255.0f);
+                int g2 = SseTruncToInt(fp2[1] * 255.0f);
+                int b2 = SseTruncToInt(fp2[2] * 255.0f);
                 col2 = (((unsigned)r2 << 8) | g2) << 8 | b2;
             }
             UpdatePallete(g_16a38b8, pv, col1, col2, pcol, m358);
@@ -3664,7 +3752,7 @@ void MinimapWin::Update()
                 unsigned* dst = (unsigned*)info.data;
                 const unsigned char* src = g_16a40c8;
                 for (unsigned j = 0; j < 0x80; j++) {
-                    int e = edge[j];
+                    e = edge[j];
                     unsigned* p = dst;
                     if (e > 0) {
                         for (int k = 0; k < e; k++) *p++ = 0;
@@ -3684,12 +3772,17 @@ void MinimapWin::Update()
             }
             g_16a40c0 &= ~1u;
             g_16a40b8 = 0;
-            IWin_s00e0_df70* sub = (IWin_s00e0_df70*)((char*)this + 4);   // IWindow subobject (no null test)
-            sub->f36();
+            f36();
             Refresh();
         }
-    }
-}
+    } else {
+        _ReadWriteBarrier();    // row stays a variable of its own, not a second read of g_16a40bc
+        UpdateSpaceMiniMapTexture((SP::cTerrainMapSet*)gs, g_16a40c8 + n * row, row, 8, *(const cSPVector3*)m338);
+        g_16a40c0 &= ~2u;
+        g_16a40bc = (g_16a40bc + 8) & 0x7f;
+        if (g_16a40bc == 0)
+            g_16a40b8 = 1;
+    }}
 
 struct IconPtr {                                            // counted pointer to the loaded icon
     IRef0* p;

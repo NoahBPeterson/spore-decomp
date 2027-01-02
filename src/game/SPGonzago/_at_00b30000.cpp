@@ -8106,24 +8106,28 @@ bool cSpatialProxy::FUN_00b3ef30(void* obj, int count, void* vec, int idx, void*
     if (count <= 2)
         return false;
 
+    // The edge from b to a; taking b by value gives retail's operand order in the cross product.
+    struct Helper {
+        static __forceinline cSPVector3 Subtract(const cSPVector3& a, const cSPVector3 b)
+        {
+            return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+        }
+    };
     cSPVector3 normal;
     FUN_00b3d8d0(&normal, polygon[0], polygon[1], polygon[2]);
 
     cSPVector3 clipped[32];
     int size = idx;
-    eastl_vector_insert(clipped, vec, size * sizeof(cSPVector3));
+    memcpy(clipped, vec, size * sizeof(cSPVector3));
     for (int i = 0, previous = count - 1; i < count; previous = i++) {
-        const cSPVector3& from = polygon[previous];
-        const cSPVector3& to = polygon[i];
-        const cSPVector3 edge = Subtract_00b3e980(to, from);
-        cSPVector3 plane;
-        plane.x = edge.y * normal.z - edge.z * normal.y;
-        plane.y = edge.z * normal.x - edge.x * normal.z;
-        plane.z = edge.x * normal.y - edge.y * normal.x;
-        if (!FUN_00b3eb90(clipped, size, b, outCount, (float*)&plane.x, plane.x * from.x + plane.y * from.y + plane.z * from.z))
+        const cSPVector3 from = polygon[previous];
+        const cSPVector3 to = polygon[i];
+        const cSPVector3 edge = Helper::Subtract(to, from);
+        const cSPVector3 plane = Cross_00b3e980(edge, normal);
+        if (!FUN_00b3eb90(clipped, size, b, outCount, (float*)&plane.x, from.z * plane.z + from.x * plane.x + from.y * plane.y))
             return false;
         size = *outCount;
-        eastl_vector_insert(clipped, b, size * sizeof(cSPVector3));
+        memcpy(clipped, b, size * sizeof(cSPVector3));
     }
     return true;
 }

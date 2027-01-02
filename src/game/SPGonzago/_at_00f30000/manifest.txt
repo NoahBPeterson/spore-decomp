@@ -230,3 +230,4 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3ac00@CPanel@s00f3a1e0@@QAEDPAXPAUMsg@2@@Z  00f3ac00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3f110@cX@s00f3de30@@QAE_NPBUPlacedObject_s00f3f110@2@PBUEntityIcon@2@PAUPlacedTrack_s00f3f110@2@PBH_N@Z  00f3f110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f35f70@cEditor_s00f355b0@s00f355b0@@QAEXXZ  00f35f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f355b0@s00f355b0@@YAXPAUcScriptTarget@1@@Z  00f355b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

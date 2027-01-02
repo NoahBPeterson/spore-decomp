@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+slices/s00d29780/s00d29780.cpp  ?UpdateOccluderFade@cCreatureCamera@@QAEXXZ  00d29ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

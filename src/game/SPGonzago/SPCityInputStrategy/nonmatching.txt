@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00cf3bf0 1720 complete: cCityInputStrategy::DoObjectInteraction (stub offsets); not byte-exact: register allocation (pObj/zero reg), stack slots, 72 bytes smaller flags: /O2 /MD /Gy /TP /arch:SSE

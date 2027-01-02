@@ -50,7 +50,7 @@ struct cSPTransform {
   void SetRotation(cSPMatrix3 const & r) { mRotation = r; mFlags |= kHasRotation; mModificationCount++; } // dev only
   void SetTranslation(cSPVector3 const & p) { mTranslation = p; mFlags |= kHasTranslation; mModificationCount++; } // dev only
   void SetScale(float s) { mScale = s; mModificationCount++; }           // dev only
-  void TransformPoint(cSPVector3 &) const;                               // 0x0044d4f0
+  __declspec(noalias) void TransformPoint(cSPVector3 &) const;           // 0x0044d4f0
   void MakeIdentity();                                                   // dev only
   void PreTransformBy(cSPTransform const &);                             // 0x00537f40
   void PreRotateX(float);                                                // dev only

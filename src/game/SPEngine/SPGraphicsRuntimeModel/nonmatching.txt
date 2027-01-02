@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00775760 1925 complete model-instance mesh bake (EH frame, stub-class form); inline RefVec dtor/DestroyRange sites and register schedule differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 007747c0 392 VecM34::insert_n: same semantics with Matrix34 elements; retail funnels through 0x0076F9F0/0x0076FA70/0x0076FEC0 and the same allocator, giving a different call/register layout. equiv FAIL 5/5 (coverage 40.9%) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
