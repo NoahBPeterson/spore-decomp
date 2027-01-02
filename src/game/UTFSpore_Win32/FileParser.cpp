@@ -523,6 +523,23 @@ EA::ArgScript::cIParser* __fastcall FileParser_Parser(int* self)
     return (EA::ArgScript::cIParser*)self[4];
 }
 
+// Stopwatch's inline members as this file uses them.
+__forceinline float ElapsedTimeFloat(const EA::Stopwatch& timer)
+{
+    return (float)timer.GetElapsedTimeCycles() * timer.mfStopwatchCyclesToUnitsCoefficient;
+}
+
+__forceinline void ResetStopwatch(EA::Stopwatch& timer)
+{
+    timer.mnStartTime = 0;
+    timer.mnTotalElapsedTime = 0;
+}
+
+__forceinline const char* PathCStr(const eastl::string8& path)
+{
+    return path.mpBegin;
+}
+
 // @ 0x0083f790
 bool __fastcall FileParser_ParseFiles(cFileParser* self)
 {
@@ -542,22 +559,20 @@ bool __fastcall FileParser_ParseFiles(cFileParser* self)
             }
             FPInputFileSpec* spec = &self->mSpecs.mpBegin[i];
             try {
-                self->mParser.mp->ParseFile(spec->mPath.mpBegin);
+                self->mParser.mp->ParseFile(PathCStr(spec->mPath));
             } catch (...) {
                 if (spec->mFlags & 1)
                     failed = true;
             }
-            EA::Stopwatch* t = &self->mTimer;
-            total += (float)t->GetElapsedTimeCycles() * t->mfStopwatchCyclesToUnitsCoefficient;
-            t->mnStartTime = 0;
-            t->mnTotalElapsedTime = 0;
+            total += ElapsedTimeFloat(self->mTimer);
+            ResetStopwatch(self->mTimer);
         }
         EA::Messaging::Server* server = (EA::Messaging::Server*)EA::Messaging::GetServer();
         if (server) {
             ParseFilesMessage msg;
-            msg.mpParser = self->mParser.mp;
             msg.mpFileParser = self;
             msg.mnFailed = failed != 0;
+            msg.mpParser = self->mParser.mp;
             server->MessageSend(0x4b3bc676, &msg, 0);
         }
     }
