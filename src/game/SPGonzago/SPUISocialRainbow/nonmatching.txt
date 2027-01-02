@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00e32b20 298 scheduling: transform matrix builder; size 342 vs 340. Left: order of the stack array and of the x87/sincos block; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
+00e32b20 298 regalloc: The quad builder (342/340) gives center x and 0.5f equal priority 64, so x takes xmm7 and the two addss instructions lose their stack operands. Reading width before the inner radius and assigning inside.y before inside.x recovers both memory adds and 340 bytes, but leaves different XMM registers and trig order (100 differing with cosine first). Flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
