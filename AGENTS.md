@@ -174,8 +174,9 @@ can run the same check locally (below) before you open the pull request.
    request (`unmatched_check.py --base origin/main` prints every changed function's figure, before and after) and a
    maintainer re-runs it and adds `closer-verified`. Without that, a closer attempt that still differs stays on your
    machine. What you learned is welcome as a **notes-only** pull request:
-   update the function's `nonmatching.txt` line with what you tried, what worked and what still differs, and change
-   nothing else. Close your draft for the function (that releases the claim); its source stays readable in the closed
+   update the function's `nonmatching.txt` line with the C++ you tried, what worked and what still differs, and change
+   nothing else. It has to help the next person write the C++: a note that an assembly copy has the same bytes, or
+   that a function was verified, says nothing new and is not merged. Close your draft for the function (that releases the claim); its source stays readable in the closed
    pull request, and `task.py <address>` points the next person to it.
    **Start the note with one word for why it still differs**, then a colon, so that functions stuck on the same
    cause can be counted and solved together (a cause that many share becomes a lever in `docs/codegen.md`):
@@ -185,6 +186,8 @@ can run the same check locally (below) before you open the pull request.
    the check uses look wrong (open an issue too); `other:` none of these. `task.py --list --category regalloc`
    lists one group. `task.py --list` shows functions
    that are already equivalent as a group of their own (`--category equivalent` lists them all): an exact match still counts.
+   Functions whose original is hand-written assembly are a group too (`--category assembly`). An assembly copy never
+   counts, so leave them for last, also with `--by size`.
 
 Keep experiments (test files, notes, listings) in `work/scratch/`: `work/` is ignored by git, so nothing there ends
 up in your pull request by accident.

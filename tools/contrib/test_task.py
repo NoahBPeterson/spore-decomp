@@ -151,6 +151,25 @@ class ListOrderTests(unittest.TestCase):
         self.assertLess(len(set(a) & set(b)), 8)
         self.assertEqual(a, self.listed('--seed', 'a')[1])
 
+    def test_sorted_list_does_not_start_with_assembly_or_equivalents(self):
+        work = [(10, 1, '9', 'd', 'complete: a hand-written asm probe'), (20, 2, '9', 'd', 'regalloc: x'), (30, 3, '9', 'd', 'frame: y')]
+        out = io.StringIO()
+        with patch.object(sys, 'argv', ['task.py', '--list', '--by', 'size']), patch.object(task, 'open_work', lambda n: work), \
+                patch.object(task, 'never_tried', lambda n: []), patch.object(task, 'blocked', dict), \
+                patch.object(task, 'shape_only', dict), patch.object(task, 'tries', dict), patch.object(task, 'claims', dict), \
+                patch.object(task, 'equivalent', lambda: {2: {}}), patch.object(task, 'equivalent_dirs', dict), \
+                patch.object(task, 'equivalent_kind', lambda b: 'proven'), contextlib.redirect_stdout(out):
+            self.assertEqual(task.main(), 0)
+        self.assertEqual([int(l.split()[0], 16) for l in out.getvalue().splitlines() if l.startswith('  0x')], [3, 2, 1])
+
+    def test_notes_about_assembly(self):
+        for note in ('a hand-written asm wrapper', 'hand-written assembly', 'retail is an inline MMX __asm block',
+                     'an EFLAGS probe and CPUID'):
+            self.assertTrue(task.is_assembly(note), note)
+        for note in ('regalloc: eax and ecx swapped', 'cl\'s custom register ABI (glyph in EBX)',
+                     'cannot be expressed in C++ without inline asm (forbidden)', 'no inline assembly; not tried yet', None):
+            self.assertFalse(task.is_assembly(note), note)
+
 
 if __name__ == '__main__':
     unittest.main()
