@@ -12811,8 +12811,15 @@ struct CandidateSlotLinks {
     char mPad000[0x274];
     uint8_t mLinked[14][14];                                // +0x274
 };
-static inline float InverseLength(const Vector3& v) { return 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190); }
-static inline cSPVector3 Times(float s, const Vector3& v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static inline cSPVector3 Scaled(const Vector3& v, float scale)
+{
+    Vector3 scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return cSPVector3(scaled);
+}
+static inline cSPVector3 UnitVector(const Vector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kSqrtEpsilon_s00bd_a190)); }
 // SP::cPlanetModel::BuildSurfaceOrientation(position, direction), 0x00b7f250, by the name SPPlanetModel.cpp defines it
 typedef cSPQuaternion (cPlanetModel_s00b7_ea80::*SurfaceOrientationFn)(const cSPVector3&, const cSPVector3&) const;
 // @ 0x00bdfb00
@@ -12842,8 +12849,7 @@ bool __fastcall DamageCombatantsInRadius(CStub* self, void* edx, cNoun* entity, 
 
     cSPVector3 position = *entity->mSpatial.GetPosition();
     cNoun* pChosen = (cNoun*)candidates.mpBegin[::SP::sMathRandom.RandomUint32Uniform(candidates.size())];
-    Vector3 offset = Difference_bd94a0(*pChosen->mSpatial.GetPosition(), position);
-    cSPVector3 direction(Times(InverseLength(offset), offset));
+    cSPVector3 direction(UnitVector(Difference_bd94a0(*pChosen->mSpatial.GetPosition(), position)));
     *(rw::math::fpu::QuaternionTemplate<float, 0>*)outTransform = (((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->*(SurfaceOrientationFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation2)(position, direction);
     return true;
 }
