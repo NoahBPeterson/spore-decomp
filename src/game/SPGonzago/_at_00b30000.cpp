@@ -7396,7 +7396,9 @@ struct Contact_s00b3dfa0 {
 };
 
 void FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6);  // 0x00b3e620
-void FUN_00b55680(void* obj, int a, int b);                               // 0x00b55680
+class hkRigidBody;
+namespace SP { class cSpatialObject; }
+void FUN_00b55680(SP::cSpatialObject* spatial, hkRigidBody* body, bool useCenterDistance);   // 0x00b55680
 
 static __forceinline cSPVector3 Add_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline cSPVector3 Subtract_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
@@ -7747,7 +7749,7 @@ void ThisObj::Refresh(void* param)
         if ((u32)(m20 - 1) <= 1 && *(char*)((char*)param + 0xa6) != 0)
             FUN_00b3e620(param, 1, 0, 0, 0, 0);
     } else {
-        FUN_00b55680(param, 0, 0);
+        FUN_00b55680((SP::cSpatialObject*)param, 0, false);
     }
 }
 

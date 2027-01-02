@@ -270,7 +270,7 @@ extern volatile uint32_t gStubSink;                      // keeps stub calls ali
 namespace SP {
 class cSimPlanetLowLOD_s00c8_29e0 {
 public:
-    __declspec(noinline) void FUN_00c829e0(void* record);  // 0x00c829e0 (SP::cSimPlanetLowLOD::FUN_00c829e0)
+    __declspec(noinline) void UpdateSpicePiles(SP::cPlanetRecord* record);  // 0x00c829e0
     __declspec(noinline) void FUN_00c82d50(cPlanet_s00c8_29e0* pPlanet, bool bValue);
     void FUN_00c82ea0();  // 0x00c82ea0 (SP::cSimPlanetLowLOD::FUN_00c82ea0)
     void FUN_00c82f00();
@@ -2994,11 +2994,129 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
   }
 }
 
-// @ 0x00c829e0
-void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0(void* record)
+#include "SP/GameDataListOf.h"
+#include "SP/cCityData.h"
+struct Any;
+struct Any_s00bd_81f0 { Any* Bd81f0(); };                                    // 0x00bd81f0, SP::cCity::GetCityData
+struct NearestObjectTag { bool mUnused; NearestObjectTag() : mUnused(false) {} };
+extern "C" void* FUN_00ac9310(const void* list, const cSPVector3& position, NearestObjectTag tag);   // 0x00ac9310
+struct PlanetData;
+void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);               // 0x00c71160
+void FUN_00c731a0(void*, char, void*, unsigned short, char, int, int, int, char);                    // 0x00c731a0, SP::AddArtifact
+void FUN_00ad4930(Owner*, Src*);                                                                     // 0x00ad4930
+namespace SP {
+class cCity; class cSPPlanetaryArtifact;
+struct cSpiceCity;
+class cSPSpaceTrading {
+ public:
+    void AddCitySpicePile(SP::cPlanetRecord* planet, const ResourceKey& spice, int amount, cSpiceCity* city);   // 0x0103ad50
+};
+// SP::cSPPlanetaryArtifact with its retail offsets
+struct cPlanetaryArtifact_s00c829e0 {
+    virtual int AddRef();
+    virtual int Release();
+    uint8_t              pad004[0x34 - 4];
+    uint8_t              mSpatial[0xab - 0x34];          // +0x034, a SP::cSpatialObject
+    bool                 mbOnSurface;                    // +0x0ab, part of it
+    uint8_t              pad0ac[0x638 - 0xac];
+    uint32_t             mChargeCount;                   // +0x638
+    uint8_t              pad63c[0x64c - 0x63c];
+    EA::ResourceMan::Key mItemID;                        // +0x64c
+    int                  mItemType;                      // +0x658
+    const SP::cSpatialObject* GetSpatial() const { return (const SP::cSpatialObject*)mSpatial; }
+    EA::ResourceMan::Key GetItemID() const { return mItemID; }
+};
+template <class T> struct NounVector_s00c829e0 {
+    bool mbDirty;
+    T**  mpBegin;
+    T**  mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T* operator[](int i) const { return mpBegin[i]; }
+};
+typedef NounVector_s00c829e0<cPlanetaryArtifact_s00c829e0> ArtifactVector_s00c829e0;
+typedef NounVector_s00c829e0<cCity>                        CityVector_s00c829e0;
+}
+static __forceinline bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
 {
-    // Not decompiled yet; the volatile read keeps cl from dropping the call in FUN_00c82d50.
-    (void)*(void* volatile*)&record;
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
+}
+// The create and clear callbacks exist once per noun type (see SP/GameDataListOf.h).
+template <class T> static __forceinline void* GetNouns_s00c829e0(void (*filter)(Owner*, Src*), uint32_t typeID)
+{
+    return ::NounManager()->GetGameDataVector((Simulator::tGameDataVectorT* (*)())&SP::GameDataListOf<T>::Create,
+                                              (void (*)())&SP::GameDataListOf<T>::Clear, (void (*)())filter, FUN_00b1e500, typeID);
+}
+static __forceinline SP::ArtifactVector_s00c829e0& GetArtifacts()
+{
+    return *(SP::ArtifactVector_s00c829e0*)GetNouns_s00c829e0<SP::cSPPlanetaryArtifact>(FUN_00ad4930, 0x2dd8c42);
+}
+static __forceinline SP::CityVector_s00c829e0& GetCities()
+{
+    return *(SP::CityVector_s00c829e0*)GetNouns_s00c829e0<SP::cCity>(FUN_00acdff0, 0x18c43e8);
+}
+static __forceinline uint32_t GetSpiceProduction(SP::cCity* city)
+{
+    return (uint32_t)((SP::cCityData*)((Any_s00bd_81f0*)city)->Bd81f0())->GetSpiceProduction();
+}
+struct Vec3_s00c829e0 {
+    float x, y, z;
+    Vec3_s00c829e0(const Vec3_s00c829e0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+typedef void (*AddArtifactFn)(SP::cPlanetRecord* record, int type, const EA::ResourceMan::Key& key, int chargeCount, int hasMoved, Vec3_s00c829e0 position, int);
+static __forceinline void* FindNearest(const SP::CityVector_s00c829e0& cities, const cSPVector3& position)
+{
+    return FUN_00ac9310(&cities.mpBegin, position, NearestObjectTag());
+}
+
+// @ 0x00c829e0
+// Gives every city the spice pile for what it produces, then writes the piles on the planet to its record.
+void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::UpdateSpicePiles(SP::cPlanetRecord* record)
+{
+    const int kSpicePile = 4;
+    ArtifactVector_s00c829e0& artifacts = GetArtifacts();
+    const int artifactCount = artifacts.size();
+    CityVector_s00c829e0& cities = GetCities();
+    for (int i = 0, cityCount = cities.size(); i < cityCount; ++i) {
+        cCity* const city = cities[i];
+        const uint32_t amount = ::GetSpiceProduction(city);
+        const EA::ResourceMan::Key spice = record->GetSpiceGenerated();
+        EA::AutoRefCount<cPlanetaryArtifact_s00c829e0> pile;
+        for (int j = 0; j < artifactCount; ++j) {
+            cPlanetaryArtifact_s00c829e0* const artifact = artifacts[j];
+            if (artifact->mItemType == kSpicePile && spice == artifact->GetItemID()) {
+                CityVector_s00c829e0& nearby = GetCities();
+                if (FindNearest(nearby, artifact->GetSpatial()->GetPosition()) == city)
+                    pile = artifact;
+            }
+        }
+        if (amount != 0 && !pile) {
+            SP::SpaceTrading()->AddCitySpicePile(record, (const ResourceKey&)record->GetSpiceGenerated(), amount, (cSpiceCity*)city);
+        } else if (pile && pile->mbOnSurface) {
+            if (amount != 0) {
+                pile->mChargeCount = amount;
+            } else {
+                const EA::ResourceMan::Key key = pile->GetItemID();
+                RemoveArtifact_00c71160((PlanetData*)record, &key.mInstance, 0);
+                SP::NounManager()->RemoveNoun((SP::cGameData*)(cPlanetaryArtifact_s00c829e0*)pile);
+            }
+        }
+    }
+
+    for (uint32_t i = 0; i < record->toolObjects.size(); ) {
+        if (record->toolObjects[i].mArtifactType == kSpicePile) {
+            record->toolObjects[i] = *(record->toolObjects.mpEnd - 1);
+            --record->toolObjects.mpEnd;
+        } else {
+            ++i;
+        }
+    }
+
+    for (int i = 0; i < artifactCount; ++i) {
+        cPlanetaryArtifact_s00c829e0* const artifact = artifacts[i];
+        if (artifact->mItemType == kSpicePile)
+            ((AddArtifactFn)FUN_00c731a0)(record, kSpicePile, artifact->GetItemID(), artifact->mChargeCount, true,
+                                          (const Vec3_s00c829e0&)artifact->GetSpatial()->GetPosition(), false);
+    }
 }
 
 struct cPlanetModelView_s00c82d50 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual int v10(); };
@@ -3023,7 +3141,7 @@ __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d
                 SP::cSPTimer& timer = ((PlanetEffects_s00c82d50*)this)->mTimer;
                 if ((float)timer.GetElapsedTime() * 0.001f > 6.0f) {
                     timer.Restart();
-                    FUN_00c829e0(record);
+                    UpdateSpicePiles((SP::cPlanetRecord*)record);
                 }
             }
         }

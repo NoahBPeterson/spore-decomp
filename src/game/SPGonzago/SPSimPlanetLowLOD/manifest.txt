@@ -58,3 +58,4 @@
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7fab0@cSimPlanetLowLOD_s00c8_30f0@SP@@QAEXI@Z  00c7fab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SetSimPlantAt@cSimPlanetLowLOD_s00c80ce0@@QAEXABUKey_s00c80ce0@@ABUcSPVector3@@_N@Z  00c81ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SetSimAnimalAt@cSimPlanetLowLOD_s00c80ce0@@QAEXABUKey_s00c80ce0@@ABUcSPVector3@@_N@Z  00c82400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?UpdateSpicePiles@cSimPlanetLowLOD_s00c8_29e0@SP@@QAEXPAVcPlanetRecord@2@@Z  00c829e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

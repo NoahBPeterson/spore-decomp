@@ -1,0 +1,9 @@
+# 0x00d2ee70: c2's choices that make cl 15.00 build retail's bytes from s00d2ee70.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?GetCameraMoveVectors@@YAXPAUcSPVector3@@0@Z local1546 xmm7
+reg ?GetCameraMoveVectors@@YAXPAUcSPVector3@@0@Z local1564 xmm7
+reg ?GetCameraMoveVectors@@YAXPAUcSPVector3@@0@Z local1575 xmm1
+order ?GetCameraMoveVectors@@YAXPAUcSPVector3@@0@Z 5 57 < 56 < 59 < 58
+swap ?GetCameraMoveVectors@@YAXPAUcSPVector3@@0@Z 225
+swap ?GetCameraMoveVectors@@YAXPAUcSPVector3@@0@Z 241
+swap ?GetCameraMoveVectors@@YAXPAUcSPVector3@@0@Z 242
