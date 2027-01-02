@@ -2317,18 +2317,25 @@ struct E16Vector {
 // ---- items of slice s00b74f80 end
 
 // ---- items of slice s00b78880 begin (TODO(rewrite): local stubs, replace by canonical classes)
+#pragma pack(push, 8)   // natural layout: HullVertex is 0x10 (the packed block above is still open here)
 struct Vector3 {
     float x, y, z;
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3& operator+=(const Vector3& b) { x = b.x + x; y = b.y + y; z = b.z + z; return *this; }
+    Vector3& operator+=(const Vector3& b)
+    {
+        const float nx = x + b.x, ny = y + b.y, nz = z + b.z;
+        x = nx; y = ny; z = nz;
+        return *this;
+    }
     Vector3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
     Vector3& operator*=(const struct Matrix3& r);
 };
 inline Vector3 operator-(const Vector3& a, const Vector3& b)
 {
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
     Vector3 r;
-    r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z;
+    r.z = z; r.y = y; r.x = x;
     return r;
 }
 inline Vector3 operator*(float s, const Vector3& v)
@@ -2356,12 +2363,34 @@ struct cSPTransform_s00b7_8880 {                         // 0x38
     float    mScale;                          // +0x10
     Matrix3  mRotation;                       // +0x14
 
-    cSPTransform_s00b7_8880(const cSPTransform_s00b7_8880& t);                  // 0x0040ce80
+    __declspec(noalias) cSPTransform_s00b7_8880(const cSPTransform_s00b7_8880& t);  // 0x0040ce80; writes only *this
     cSPTransform_s00b7_8880& operator=(const cSPTransform_s00b7_8880& t);       // 0x00537dc0
     __forceinline void SetIdentity() { ((mig5a9d40::cXform*)this)->Init(); }
     void SetScale(float s) { mScale = s; mModificationCount++; }
 };
-struct Property_s00b7_8880 { __forceinline float* GetValueFloat() { return ((EA::Variant*)this)->GetFloat(); } };
+inline void RotateBy(Vector3& v, const cSPTransform_s00b7_8880& t)
+{
+    Vector3 r;
+    r.x = t.mRotation.m[0][0] * v.x + t.mRotation.m[1][0] * v.y + t.mRotation.m[2][0] * v.z;
+    r.y = t.mRotation.m[0][1] * v.x + t.mRotation.m[1][1] * v.y + t.mRotation.m[2][1] * v.z;
+    r.z = t.mRotation.m[0][2] * v.x + t.mRotation.m[1][2] * v.y + t.mRotation.m[2][2] * v.z;
+    v.x = r.x;
+    v.y = r.y;
+    v.z = r.z;
+}
+inline void TranslateBy(Vector3& v, const cSPTransform_s00b7_8880& t)
+{
+    v.x += t.mTranslation.x;
+    v.y += t.mTranslation.y;
+    v.z += t.mTranslation.z;
+}
+struct Property_s00b7_8880 {
+    __forceinline void ApplyScale(float& scale)
+    {
+        const float* const value = ((EA::Variant*)this)->GetFloat();
+        scale *= *value;
+    }
+};
 class cPropertyList_s00b7_8880 {
 public:
 virtual void v00();
@@ -2398,9 +2427,10 @@ struct sp_fixed_vector : eastl::vector_s00b7_8880<T> {
 
     sp_fixed_vector()
     {
-        this->mpBegin = this->mpEnd = mBuffer;
-        this->mpCapacity = mBuffer + N;
+        this->mpBegin = mBuffer;
         mPadding = 0;
+        this->mpEnd = this->mpBegin;
+        this->mpCapacity = mBuffer + N;
     }
     ~sp_fixed_vector()
     {
@@ -2412,13 +2442,14 @@ struct HullVertex {          // 0x10
     Vector3 pos;
     bool    bOutside;        // beyond the planet surface
 };
+struct HullTriangle { uint32_t a, b, c, pad0c; };   // 0x10
 struct cMWTransformedHull {
     int mVertStride;         // +0x00
     int mTriStride;          // +0x04
     int mVertCount;          // +0x08
     int mTriCount;           // +0x0c
     Vector3*  mVertArray;    // +0x10
-    uint32_t* mTriArray;     // +0x14 (4 words per triangle)
+    HullTriangle* mTriArray; // +0x14
 };
 struct cModel {
     uint32_t pad00[2];
@@ -2486,7 +2517,6 @@ virtual void vd8();
     virtual void GetTransformedHull(cModel* model, cMWTransformedHull*& hull);    // 0xdc
     virtual void ReleaseTransformedHull(cMWTransformedHull*& hull);               // 0xe0
 };
-class cPlanetModel_s00b7_8880 { public: float GetRadiusAt(const Vector3& pos); };    // 0x00b7ef70
 struct cFootprint {
     uint32_t pad00[14];
     float   mScale;                       // +0x38
@@ -2494,16 +2524,27 @@ struct cFootprint {
     Vector3 mCenter;                      // +0x40
     eastl::vector_s00b7_8880<Vector3> mHull;         // +0x4c
 };
-void AddPlanetEdgePoint(HullVertex* outside, HullVertex* inside, eastl::vector_s00b7_8880<Vector3>* points,
-                        cSPTransform_s00b7_8880* transform);
-void BuildHull(eastl::vector_s00b7_8880<Vector3>* points, eastl::vector_s00b7_8880<Vector3>* hull);
+#pragma pack(pop)
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690;
+} }
+void __cdecl FUN_00b76b80(const cSPVector3* a, const cSPVector3* b,
+                          s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>* points,
+                          const cSPTransform* transform);   // the point of edge a-b on the planet surface
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> EdgePoints_s00b7_8880;
+inline bool GetVector2Array(cPropertyList_s00b7_8880* list, unsigned int id, int& count, Vector2*& data)
+{
+    count = 0;
+    return SP::GetPropertyAsVector2Array_006a0920(list, id, &count, &data);
+}
 inline void ClipEdge(HullVertex* a, HullVertex* b, eastl::vector_s00b7_8880<Vector3>* points, cSPTransform_s00b7_8880* transform)
 {
     if (a->bOutside != b->bOutside) {
         if (a->bOutside == true && b->bOutside == false)
-            AddPlanetEdgePoint(a, b, points, transform);
+            FUN_00b76b80((const cSPVector3*)a, (const cSPVector3*)b, (EdgePoints_s00b7_8880*)points, (const cSPTransform*)transform);
         else
-            AddPlanetEdgePoint(b, a, points, transform);
+            FUN_00b76b80((const cSPVector3*)b, (const cSPVector3*)a, (EdgePoints_s00b7_8880*)points, (const cSPTransform*)transform);
     }
 }
 
@@ -6577,8 +6618,15 @@ void __fastcall FUN_00b78860(void* param_1)
 }
 
 // @ 0x00b78880
-bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bool bClipToPlanet)
+bool cSPPieMenu::sub_b78880(void* value, void* obj, void* res, int flag)
 {
+    cFootprint* const footprint = (cFootprint*)value;
+    cModel* const model = (cModel*)obj;
+    cModelWorld* const world = (cModelWorld*)res;
+    bool& bClipToPlanet = (bool&)flag;
+    unsigned int pointsID = 0x0637d439;   // footprint outline points (vector2 array)
+    unsigned int scaleID = 0x00fba611;    // extra scale of that outline
+    unsigned int minHullPoints = 3;
     bool result = false;
     if (footprint && model && world) {
         cSPTransform_s00b7_8880* pTransform = &model->mTransform;
@@ -6587,19 +6635,19 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
         pTransform->SetScale(footprint->mScale);
 
         sp_fixed_vector<Vector3, 256> points;
-        int count = 0;
+        int count;
         Vector2* pPoints;
-        if (SP::GetPropertyAsVector2Array_006a0920(model->mpPropList, 0x0637d439, &count, &pPoints) && count > 2) {
+        if (GetVector2Array(model->mpPropList, pointsID, count, pPoints) && count > 2) {
             float scale = footprint->mScale;
             Property_s00b7_8880* prop = 0;
-            if (model->mpPropList->GetProperty(0x00fba611, prop))
-                scale *= *prop->GetValueFloat();
-            points.resize(count);
+            if (model->mpPropList->GetProperty(scaleID, prop))
+                prop->ApplyScale(scale);
+            ((V_00473810*)&points)->FUN_00473810(count);
             for (int i = 0; i < count; i++) {
                 const Vector2& src = pPoints[i];
                 Vector3& p = points[i];
-                p.x = src.x * scale;
-                p.y = src.y * scale;
+                p.x = (src.x * scale);
+                p.y = (src.y * scale);
                 p.z = 0.0f;
             }
         } else {
@@ -6607,38 +6655,40 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
             world->GetTransformedHull(model, hull);
             if (hull) {
                 if (bClipToPlanet) {
-                    cPlanetModel_s00b7_8880* planet = (cPlanetModel_s00b7_8880*)SP::PlanetModel();
+                    cPlanetModel_s00b7_ea80* planet = (cPlanetModel_s00b7_ea80*)SP::PlanetModel();
                     cSPTransform_s00b7_8880 transform(savedTransform);
                     sp_fixed_vector<HullVertex, 128> verts;
-                    verts.resize(hull->mVertCount);
+                    ((QuadVec*)&verts)->resize(hull->mVertCount);
                     int numVerts = hull->mVertCount;
-                    uint16_t hasRotation = transform.mFlags & 2;
+                    const uint16_t flags = transform.mFlags;
                     for (int i = 0; i < numVerts; i++) {
                         HullVertex& v = verts[i];
                         v.pos = hull->mVertArray[i];
-                        if (hasRotation)
-                            v.pos *= transform.mRotation;
-                        v.pos += transform.mTranslation;
-                        float radius = planet->GetRadiusAt(v.pos);
-                        v.bOutside = radius * radius < Dot(v.pos, v.pos);
+                        if (flags & 2)
+                            RotateBy(v.pos, transform);
+                        Vector3& pos = v.pos;
+                        TranslateBy(pos, transform);
+                        const float radius = planet->GetRadiusAt((unsigned int)&pos);
+                        const float radiusSq = (radius * radius);
+                        const float distSq = (Dot(pos, pos));
+                        v.bOutside = radiusSq < distSq;
                     }
                     int numTris = hull->mTriCount;
                     for (int i = 0; i < numTris; i++) {
-                        uint32_t* tri = &hull->mTriArray[i * 4];
-                        HullVertex* a = &verts[tri[0]];
-                        HullVertex* b = &verts[tri[1]];
-                        HullVertex* c = &verts[tri[2]];
+                        HullVertex* a = &verts[hull->mTriArray[i].a];
+                        HullVertex* b = &verts[hull->mTriArray[i].b];
+                        HullVertex* c = &verts[hull->mTriArray[i].c];
                         ClipEdge(a, b, &points, &savedTransform);
                         ClipEdge(b, c, &points, &savedTransform);
                         ClipEdge(a, c, &points, &savedTransform);
                     }
-                    if (points.size() == 0)
+                    const unsigned int numPoints = points.size();
+                    if (numPoints == 0)
                         bClipToPlanet = false;
                 }
                 if (!bClipToPlanet) {
-                    points.resize(hull->mVertCount);
-                    int numVerts = hull->mVertCount;
-                    for (int i = 0; i < numVerts; i++) {
+                    ((V_00473810*)&points)->FUN_00473810(hull->mVertCount);
+                    for (int i = 0, numVerts = hull->mVertCount; i < numVerts; i++) {
                         const Vector3& v = hull->mVertArray[i];
                         // (x, z, y operand order: matches the original's /fp:fast schedule)
                         float d = v.x * (*(const Vector3*)&gProjectionAxis).x + v.z * (*(const Vector3*)&gProjectionAxis).z + v.y * (*(const Vector3*)&gProjectionAxis).y;
@@ -6650,8 +6700,8 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
             }
         }
 
-        BuildHull(&points, &footprint->mHull);
-        result = footprint->mHull.size() >= 3;
+        Sim_s00b7_7db0::FUN_00b780d0((int*)&points, (int*)&footprint->mHull);
+        result = footprint->mHull.size() >= minHullPoints;
         if (result) {
             footprint->mCenter = (*(const Vector3*)&gBoxOrigin);
             int n = footprint->mHull.size();
@@ -6660,8 +6710,12 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
             footprint->mCenter *= 1.0f / n;
             float maxDistSq = 0.0f;
             for (int i = 0; i < n; i++) {
-                Vector3 d = footprint->mHull[i] - footprint->mCenter;
-                float distSq = Dot(d, d);
+                const Vector3& p = footprint->mHull[i];
+                const Vector3& center = footprint->mCenter;
+                const float dx = p.x - center.x;
+                const float dy = p.y - center.y;
+                const float dz = p.z - footprint->mCenter.z;
+                const float distSq = dx * dx + dy * dy + dz * dz;
                 if (distSq > maxDistSq)
                     maxDistSq = distSq;
             }

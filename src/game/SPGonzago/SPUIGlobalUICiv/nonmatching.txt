@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
-00bac830 965 complete reconstruction (ours 1159 B): bucketing loop calls FUN_00b3d420()->FUN_00b90410(key), hashes with FUN_00b8f860, sorts keys into three eastl::vector<Key> buckets (0x29c388a/0x3a8be428/0x6d60a1cc), then per-phase draws Rnd(size) entries from each non-empty bucket into the out vector using the raw shift+decrement erase (0x50f740 is inline; the push_back fast/slow split reproduces the 0x4e3e10 DoInsertValue tail). Not byte-exact: block layout and register allocation of the hash if/else chain and the three unrolled draw phases diverge (988 differing bytes). equiv WEAK (203 valid, 32.5% cov, no mismatch). flags /O2 /MD /Gy /TP /arch:SSE
 00bab620  0  other: restored from match/slices/s00baa930/s00baa930.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e052d0  0  other: restored from match/slices/s00e052d0/s00e052d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

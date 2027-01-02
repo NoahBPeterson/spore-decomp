@@ -2082,8 +2082,21 @@ struct Vector3_s00ad12a0 {
     Vector3_s00ad12a0(const Vector3_s00ad12a0& o) : x(o.x), y(o.y), z(o.z) {}
 };
 inline bool operator!=(const Vector3& a, const Vector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
-struct Quaternion_s00ad12a0 { float x, y, z, w; };
-struct Matrix3 { Vector3 row[3]; };
+struct Quaternion_s00ad12a0 {
+    float x, y, z, w;
+    Quaternion_s00ad12a0() {}
+    Quaternion_s00ad12a0(const Quaternion_s00ad12a0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct Matrix3 {
+    Vector3 xAxis, yAxis, zAxis;
+    Matrix3() {}
+    Matrix3(const Matrix3& o)
+    {
+        xAxis = Vector3(o.xAxis);
+        yAxis = Vector3(o.yAxis);
+        zAxis = Vector3(o.zAxis);
+    }
+};
 
 extern Matrix3 g_IdentityMatrix3;                         // 0x167a464 (Matrix3::IDENTITY)
 
@@ -2188,7 +2201,7 @@ template <class T> struct SpVector {
 
 struct eastl_string {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
-    eastl_string() { mpBegin = mpEnd = g_EmptyString; mpCapacity = g_EmptyString + 1; }
+    eastl_string() { mpBegin = g_EmptyString; mpEnd = g_EmptyString; mpCapacity = g_EmptyString + 1; }
     ~eastl_string() { if ((mpCapacity - mpBegin) > 1 && mpBegin) ::operator delete[](mpBegin); }
     eastl_string& sprintf(const char* fmt, ...);
     static char g_EmptyString[];
@@ -2260,7 +2273,7 @@ struct cCreature {
     virtual void Spawn(int a, cTribe* tribe, int b, const Vector3& pos);
     uint32_t pad04[47];
     cSpatialSetter mSpatial;
-    uint32_t padc4[658];
+    uint32_t padc4[674];
     cCreatureData* mpData;
     bool IsIdle();
     int GetAge();
@@ -2340,7 +2353,11 @@ struct cPlanetModel {
 };
 namespace SP { static __forceinline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); } }
 
-struct DistanceCompare { Vector3 mPos; };
+struct DistanceCompare {
+    Vector3 mPos;
+    DistanceCompare() {}
+    DistanceCompare(const Vector3& pos) : mPos(pos) {}
+};
 void __cdecl partial_sort(AutoRefCount<cTribe>* first, AutoRefCount<cTribe>* middle,
                           AutoRefCount<cTribe>* last, DistanceCompare compare);
 
@@ -2353,7 +2370,7 @@ struct cTribeEntry {
     SpVector<AutoRefCount<IRefCounted> > mMembers;
 };
 template <> SpVector<AutoRefCount<IRefCounted> >& SpVector<AutoRefCount<IRefCounted> >::operator=(const SpVector<AutoRefCount<IRefCounted> >& x);
-template <> void SpVector<cTribeEntry>::DoInsertValue(cTribeEntry* pos, const cTribeEntry& v);
+template <> __declspec(noalias) void SpVector<cTribeEntry>::DoInsertValue(cTribeEntry* pos, const cTribeEntry& v);
 
 struct cCastingManager {
     uint32_t pad00[34];
@@ -2361,7 +2378,7 @@ struct cCastingManager {
     uint32_t pad8c[7];
     SpVector<cTribeEntry> mTribes;
     uint32_t padbc[41];
-    cTransformListener* mpListenerVtbl;
+    cTransformListener mListener;
     void AcquireFromPool(cCreaturePool* pool, int index);
     void Update();
 };
@@ -6610,19 +6627,19 @@ void s00ad_12a0::cCastingManager::Update()
 {
     // ---- citizen idle statistics (tribe stage only) ---------------------------
     if (SP::GetSpaceRelationshipTuning()->mbEnabled && GetGameModeInfo()->GetLocation() == &g_LocationTribe) {
-        cGameDataList<cCreature>* citizens = (cGameDataList<cCreature>*)SP::NounManager()->GetGameDataVector(
-            (void (__cdecl*)())CreateGameDataVector, (void (__cdecl*)())Fn_00d3d420, FUN_00accb30, FUN_00b1e500, kCitizenTypeTag);
+        SpVector<AutoRefCount<cCreature> >& citizens = ((cGameDataList<cCreature>*)SP::NounManager()->GetGameDataVector(
+            (void (__cdecl*)())CreateGameDataVector, (void (__cdecl*)())Fn_00d3d420, FUN_00accb30, FUN_00b1e500, kCitizenTypeTag))->mItems;
         int idle = 0;
-        unsigned count = citizens->mItems.size();
+        unsigned count = citizens.size();
         for (unsigned i = 0; i < count; ++i) {
-            if (citizens->mItems[i]->IsIdle())
+            if (citizens[i]->IsIdle())
                 ++idle;
             else
-                citizens->mItems[i]->SetIdleTime(0.2f);
+                citizens[i]->SetIdleTime(0.2f);
         }
         if (idle) {
             g_VarMap.SetVar("idle_citizens", (float)idle);
-            g_VarMap.SetVar("total_citizens", (float)citizens->mItems.size());
+            g_VarMap.SetVar("total_citizens", (float)citizens.size());
             g_VarMap.PushScope("tribe");
             g_HuntingProbability = g_VarMap.GetVar("hunting_probability");
             g_EatingProbability = g_VarMap.GetVar("eating_probability");
@@ -6643,11 +6660,13 @@ void s00ad_12a0::cCastingManager::Update()
     if (tribes.mpBegin != tribes.mpEnd) {
         Vector3 camPos;
         Vector3 camDir;
-        ((const ::SP::cViewer*)SP::App()->GetGameModeManager()->GetViewer())->GetCameraLocationInfo((::cSPVector3*)&camPos, (::cSPVector3*)&camDir, 0, 0);
+        const ::SP::cViewer* viewer = (const ::SP::cViewer*)SP::App()->GetGameModeManager()->GetViewer();
+        viewer->GetCameraLocationInfo((::cSPVector3*)&camPos, (::cSPVector3*)&camDir, 0, 0);
         cTerrainCameraController* controller = GetTerrainCameraController();
         if (controller) {
-            if (controller->GetAnchorDirection0() != (const Vector3_s00ad12a0&)::g_InvalidPos)
-                camPos = SP::PlanetModel()->SnapToSurface(camPos);
+            const Vector3 anchor = controller->GetAnchorDirection0();
+            if (anchor != (const Vector3_s00ad12a0&)::g_InvalidPos)
+                camPos = ((cPlanetModel*)::SP::PlanetModel())->SnapToSurface(camPos);
         } else {
             Vector3 hit = SP::PlanetModel()->Intersect(camPos, camDir);
             if (hit != (const Vector3_s00ad12a0&)::g_InvalidPos)
@@ -6663,8 +6682,7 @@ void s00ad_12a0::cCastingManager::Update()
         unsigned keep = g_MaxActiveTribes;
         if (keep > sActiveTribes.size())
             keep = sActiveTribes.size();
-        DistanceCompare compare;
-        compare.mPos = camPos;
+        DistanceCompare compare(camPos);
         partial_sort(sActiveTribes.mpBegin, sActiveTribes.mpBegin + keep, sActiveTribes.mpEnd, compare);
         sActiveTribes.EraseInline(sActiveTribes.mpBegin + keep, sActiveTribes.mpEnd);
     }
@@ -6689,7 +6707,7 @@ void s00ad_12a0::cCastingManager::Update()
 
     // ---- populate newly active tribes ----------------------------------------------
     for (unsigned i = 0; i < sActiveTribes.size(); ++i) {
-        cTribe* tribe = sActiveTribes[i].mpObject;
+        cTribe* __restrict tribe = sActiveTribes[i].mpObject;
         SpVector<cTribeTool*>* tools = tribe->GetTools();
         unsigned j;
         for (j = 0; j < mTribes.size(); ++j)
@@ -6700,18 +6718,21 @@ void s00ad_12a0::cCastingManager::Update()
 
         cTransform spawn;
         cTransform placed;
-        Matrix3 rotation;
-        spawn.SetRotation(*(Matrix3*)::SP::Matrix3FromQuaternion((::rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
-            (const ::rw::math::fpu::QuaternionTemplate<float, 0>&)tribe->mSpatial.GetOrientation()));
-
-        Vector3 pos;
-        if (tools->size() != 0) {
-            tribe->mSpatial.GetPosition();
-            pos = (*tools)[((RandomLCG&)::SP::sMathRandom).RandomUint32Uniform(tools->size())]->mSpatial.GetPosition();
-        } else {
-            pos = SP::PlanetModel()->MakeRandomWorldPosition(tribe->mSpatial.GetPosition(), 20.0f, 30.0f);
+        {
+            Matrix3 rotation;
+            spawn.SetRotation(*(Matrix3*)::SP::Matrix3FromQuaternion((::rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                (const ::rw::math::fpu::QuaternionTemplate<float, 0>&)tribe->mSpatial.GetOrientation()));
         }
-        spawn.SetTranslation(pos);
+
+        SpVector<cTribeTool*>* __restrict destinations = tools;
+        if (destinations->size() > 0) {
+            tribe->mSpatial.GetPosition();
+            spawn.SetTranslation((*tools)[((RandomLCG&)::SP::sMathRandom).RandomUint32Uniform(tools->size())]->mSpatial.GetPosition());
+        } else {
+            spawn.SetTranslation(((cPlanetModel*)::SP::PlanetModel())->MakeRandomWorldPosition(tribe->mSpatial.GetPosition(), 20.0f, 30.0f));
+        }
+        Vector3 pos;
+        pos = spawn.mTranslation;
         placed = spawn;
 
         int adults = tribe->GetAdultPopulation();
@@ -6728,18 +6749,18 @@ void s00ad_12a0::cCastingManager::Update()
         SpVector<cCreature*>* creatures = entry.mpTribe->GetCreatures();
         int have = (int)creatures->size();
         if (have < adults) {
-            int toSpawn = adults - have;
             const void* key = kCitizenTypeTag;
-            do {
+            for (int i = have; i < adults; ++i) {
                 cCreaturePool* pool = mPools.GetPool(&key);
-                int nEntries = (int)pool->mEntries.size();
+                SpVector<cPoolEntry>& entries = pool->mEntries;
+                int nEntries = (int)entries.size();
                 for (int k = 0; k < nEntries; ++k) {
-                    if (!pool->mEntries[k].mbInUse) {
+                    if (!entries[k].mbInUse) {
                         AcquireFromPool(pool, k);
-                        cPoolObject* obj = pool->mEntries[k].mpObject;
+                        cPoolObject* obj = entries[k].mpObject;
                         cCreature* creature;
                         if (obj && (creature = obj->Cast(0x4f176642)) != 0) {
-                            mpListenerVtbl->Transform(spawn, placed, spawn);
+                            mListener.Transform(spawn, placed, spawn);
                             creature->Spawn(0, tribe, 1, placed.mTranslation);
                             creature->mSpatial.SetPosition(placed.mTranslation);
                             Quaternion rotated;
@@ -6756,7 +6777,7 @@ void s00ad_12a0::cCastingManager::Update()
                             tribe->AddCreature(creature);
 
                             unsigned nTools = tools->size();
-                            if (nTools != 0) {
+                            if (nTools > 0) {
                                 float dx = pos.x - spawn.mTranslation.x;
                                 float dy = pos.y - spawn.mTranslation.y;
                                 float dz = pos.z - spawn.mTranslation.z;
@@ -6771,7 +6792,7 @@ void s00ad_12a0::cCastingManager::Update()
                         break;
                     }
                 }
-            } while (--toSpawn);
+            }
         }
     }
 

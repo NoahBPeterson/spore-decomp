@@ -3888,14 +3888,13 @@ struct Link {                                               // 0x50 bytes
 };
 struct LinkVec {
     Link* mpBegin; Link* mpEnd; Link* mpCap;
-    void DoInsertValue(Link* pos, Link& v);                 // 0x00bdeb80
     __forceinline void push_back()
     {
         if (mpEnd < mpCap) {
             mpEnd = mpEnd + 1;
         } else {
             Link tmp;
-            DoInsertValue(mpEnd, tmp);
+            ((Vec50*)this)->DoInsertValue((CityBubble*)mpEnd, (CityBubble*)&tmp);  // 0x00bdeb80
         }
     }
 };
@@ -12882,9 +12881,12 @@ void cCommunity_s00bd_fd30::EmitBubbles()
     PushBack(mBubbles, bubble);
 }
 
-__forceinline cSPVector3 Sum_s00be0020(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-__forceinline cSPVector3 Scaled_s00be0020(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
-__forceinline cSPVector3 UnitVector_s00be0020(const cSPVector3& v) { return Scaled_s00be0020(v, 1.0f / sqrtf(v.y * v.y + (v.x * v.x + v.z * v.z) + 1e-8f)); }
+__forceinline void Clear_s00be0020(LinkVec& v) { ((CityVec50*)&v)->CopyBack((CityBubble*)v.mpBegin, (CityBubble*)v.mpEnd); }
+__forceinline ::rw::math::fpu::Vector3Template<float, 0> Sum_s00be0020(const ::rw::math::fpu::Vector3Template<float, 0>& a, const ::rw::math::fpu::Vector3Template<float, 0>& b) { ::rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+__forceinline ::rw::math::fpu::Vector3Template<float, 0> Scaled_s00be0020(const ::rw::math::fpu::Vector3Template<float, 0>& v, const float& f) { ::rw::math::fpu::Vector3Template<float, 0> r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
+__forceinline ::rw::math::fpu::Vector3Template<float, 0> Quotient_s00be0020(const ::rw::math::fpu::Vector3Template<float, 0>& v, float divisor) { return Scaled_s00be0020(v, 1.0f / divisor); }
+__forceinline ::rw::math::fpu::Vector3Template<float, 0> Normalized_s00be0020(const ::rw::math::fpu::Vector3Template<float, 0>& v) { return Quotient_s00be0020(v, sqrtf(v.y * v.y + (v.x * v.x + v.z * v.z) + 1e-8f)); }
+__forceinline cSPVector3 UnitVector_s00be0020(const cSPVector3& v) { return Normalized_s00be0020(v); }
 __forceinline void Assign_s00be0020(cSPVector3& v, const cSPVector3& a) { v.x = a.x; v.y = a.y; v.z = a.z; }
 
 // @ 0x00bdff50
@@ -12906,8 +12908,9 @@ void cCommunity_s00bd_fd30::EmitBubbleAt(const Point3* p, float w, int id)
 // @ 0x00be0020
 void cCombatLinks::BuildLinks()
 {
-    ((CityVec50*)&mLinks)->CopyBack((CityBubble*)mLinks.mpBegin, (CityBubble*)mLinks.mpEnd);
+    Clear_s00be0020(mLinks);
     unsigned total = (unsigned)(mEntriesEnd - mEntriesBegin);
+    Host* ha = 0;
     const unsigned& cnt = (total > 14) ? kMaxEntries : total;
     int n = (int)cnt;
     if (n == 0)
@@ -12916,7 +12919,7 @@ void cCombatLinks::BuildLinks()
         Object* oa = mEntriesBegin[i].Get();
         if (!oa)
             continue;
-        Host* ha = oa->QueryInterface(0xe9cb8ba);
+        ha = oa->QueryInterface(0xe9cb8ba);
         if (!ha)
             continue;
         if (ha->cmb.GetDamageState() == 2)
@@ -12929,7 +12932,7 @@ void cCombatLinks::BuildLinks()
             Object* ob = mEntriesBegin[j].Get();
             if (!ob)
                 continue;
-            Host* hb = ob->QueryInterface(0xe9cb8ba);
+            Host* __restrict hb = ob->QueryInterface(0xe9cb8ba);
             if (!hb)
                 continue;
             if (hb->cmb.GetDamageState() == 2)
@@ -12965,10 +12968,8 @@ void cCombatLinks::BuildLinks()
             l.b = j;
             l.f0 = f0; l.f1 = f1; l.f2 = f2; l.f3 = f3; l.f4 = f4; l.f5 = f5;
 
-            SP::cSpatialObject& spatialA = *(SP::cSpatialObject*)&ha->pos;
-            cSPVector3 pa = spatialA.GetPosition();
-            SP::cSpatialObject& spatialB = *(SP::cSpatialObject*)&hb->pos;
-            cSPVector3 pb = spatialB.GetPosition();
+            cSPVector3 pa = ((SP::cSpatialObject*)&ha->pos)->GetPosition();
+            cSPVector3 pb = ((SP::cSpatialObject*)&hb->pos)->GetPosition();
             cSPVector3 deltaA(pb.x - pa.x, pb.y - pa.y, pb.z - pa.z);
             (*(cSPVector3*)&l.da) = UnitVector_s00be0020(deltaA);
             Assign_s00be0020(*(cSPVector3*)&l.pa, Sum_s00be0020(pa, (*(cSPVector3*)&l.da)));

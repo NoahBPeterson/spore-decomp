@@ -912,9 +912,10 @@ virtual void s7();
     virtual void* GetToken();
 };
 extern "C" AudioSystem*   __cdecl GetSystemAT() throw(...);             // 0x00a206f0
-extern "C" void           __cdecl Start3dSoundByName_00571f80(uint32_t hash, void* state, Vector3 pos) throw(...);  // 0x00571f80
+extern "C" void           __cdecl Start3dSoundByName_00571f80(uint32_t hash, void* state, float x, float y, float z) throw(...);  // 0x00571f80
 struct ObjVec_s00cf_3bf0 {                    // eastl::vector<AutoRefCount<cSpatialObject>, sp_vector_allocator>
     Obj_s00cf_3bf0** mpBegin; Obj_s00cf_3bf0** mpEnd; Obj_s00cf_3bf0** mpCap;
+    int mAllocator[2];                        // +0x0c sp_vector_allocator, never written
 };
 struct VRef_s00cf_3bf0 {                      // EA::AutoRefCount<cVehicle>
     Vehicle_s00cf_3bf0* p;
@@ -923,13 +924,24 @@ struct VRef_s00cf_3bf0 {                      // EA::AutoRefCount<cVehicle>
 };
 struct VRefInline {                // same object, constructed inline (AddRef of a known non-null pointer)
     Vehicle_s00cf_3bf0* p;
-    VRefInline(Vehicle_s00cf_3bf0* v) { p = v; VC0<void>(v, 0); }
+    VRefInline(Vehicle_s00cf_3bf0* v) { p = v; ((Obj_s00cf_3bf0*)v)->s0(); }
+    void Copy(const VRefInline& o) { p = o.p; ((Obj_s00cf_3bf0*)p)->s0(); }  // copy constructor, into raw vector storage
     ~VRefInline() { if (p) VC0<void>(p, 4); }
 };
 struct VehVec_s00cf_3bf0 {                    // eastl::vector<AutoRefCount<cVehicle>, sp_vector_allocator>
     Vehicle_s00cf_3bf0** mpBegin; Vehicle_s00cf_3bf0** mpEnd; Vehicle_s00cf_3bf0** mpCap;
     void erase(Vehicle_s00cf_3bf0** first, Vehicle_s00cf_3bf0** last);          // 0x00e25bd0
-    void DoInsertValue(Vehicle_s00cf_3bf0** pos, Vehicle_s00cf_3bf0** v);       // 0x00aea5d0
+    __declspec(noalias) void DoInsertValue(VRefInline* pos, const VRefInline& v);  // 0x00aea5d0
+    __forceinline void push_back(const VRefInline& v)
+    {
+        if (mpEnd < mpCap) {
+            VRefInline* slot = (VRefInline*)mpEnd++;
+            if (slot)
+                slot->Copy(v);
+        } else {
+            DoInsertValue((VRefInline*)mpEnd, v);
+        }
+    }
 };
 struct cRelationshipRollover {
     __forceinline void Func_E35350() { ((cSPUITCCCursorStrategy*)this)->HideRollovers(); }  // 0x00e35350
@@ -2597,11 +2609,7 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
     ObjVec_s00cf_3bf0 objects;
     objects.mpBegin = 0; objects.mpEnd = 0; objects.mpCap = 0;
     VC1<void, ObjVec_s00cf_3bf0*>(SP_GetGameTerrainCursor(), 0x5c, &objects);   // GetObjectsUnderCursor
-    if (objects.mpBegin == objects.mpEnd) {
-        ((ObjVec_s00ad_92d0*)&objects)->Destroy();
-        return 0;
-    }
-    if (!VC1<void*, uint32_t>(*objects.mpBegin, 0xb8, 0x137e8e0)) {
+    if (objects.mpBegin == objects.mpEnd || !VC1<void*, uint32_t>(*objects.mpBegin, 0xb8, 0x137e8e0)) {
         ((ObjVec_s00ad_92d0*)&objects)->Destroy();
         return 0;
     }
@@ -2615,52 +2623,44 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
         if (pD) {
             bool bFlag = false;
             int id = VC0<int>(pD, 0x4c);
-            Obj_s00cf_3bf0** it = objects.mpBegin;
-            if (it != objects.mpEnd) {
-                do {
-                    Vehicle_s00cf_3bf0* v = (Vehicle_s00cf_3bf0*)FUN_00bd8440((void**)it);
-                    if (bFlag || v->mState == 2)
-                        bFlag = true;
-                    if (id == -1) {
-                        if (v->Func_C9FE40(pD)) {
-                            ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x52da1f2);
-                            v->Func_CAC000(pD, 8, 1);
+            for (Obj_s00cf_3bf0** it = objects.mpBegin; it != objects.mpEnd; ++it) {
+                Vehicle_s00cf_3bf0* v = (Vehicle_s00cf_3bf0*)FUN_00bd8440((void**)it);
+                bFlag = bFlag || v->mState == 2;
+                if (id == -1) {
+                    unsigned char bCanTarget = ((CStub*)v)->CanTargetCity((VehicleFields*)pD);
+                    if (bCanTarget) {
+                        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x52da1f2);
+                        v->Func_CAC000(pD, 8, 1);
+                        bAny = true;
+                        ((EventLog*)SP::EventLog())->RemoveAllEventsOfSameType(0x6889d3f5, 0, 0);
+                    }
+                } else {
+                    int st = v->mState;
+                    if ((st == 0 || st == 1) && VC0<int>(v, 0x4c) != id) {
+                        unsigned char bCanTarget = ((CStub*)v)->CanTargetCity((VehicleFields*)pD);
+                        if (bCanTarget) {
+                            ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x57fbc70);
+                            v->Func_CAC000(pObj, 1, 1);
+                            ((cVehicle*)((cVehicle*)v))->SetTimer(nextId);
                             bAny = true;
-                            ((EventLog*)SP::EventLog())->RemoveAllEventsOfSameType(0x6889d3f5, 0, 0);
-                        }
-                    } else {
-                        int st = v->mState;
-                        if (st == 0 || st == 1) {
-                            if (VC0<int>(v, 0x4c) != id) {
-                                if (v->Func_C9FE40(pD)) {
-                                    ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x57fbc70);
-                                    v->Func_CAC000(pObj, 1, 1);
-                                    ((cVehicle*)((cVehicle*)v))->SetTimer(nextId);
-                                    bAny = true;
-                                }
-                            }
                         }
                     }
-                    ++it;
-                } while (it != objects.mpEnd);
-                if (!bAny) {
-                    if (!bFlag)
-                        KillSetiEffects(0x594303b7, GetRecorderState());
-                } else {
-                    Vector3* p = VC0<Vector3*>((char*)pD + 0x34, 0x2c);
-                    Start3dSoundByName_00571f80(0xc6f2fe9b, (void*)GetRecorderState(), *p);
                 }
+            }
+            if (!bAny) {
+                if (!bFlag)
+                    KillSetiEffects(0x594303b7, GetRecorderState());
             } else {
-                KillSetiEffects(0x594303b7, GetRecorderState());
+                cSPVector3 p = *((PosIface*)((char*)pD + 0x34))->GetPosition();
+                Start3dSoundByName_00571f80(0xc6f2fe9b, (void*)GetRecorderState(), p.x, p.y, p.z);
             }
         } else if (pE) {
-            char* pEpos = (char*)pE + 0x34;
             if (!*((char*)VC0<char*>(pE, 0x58) + 0x557)) {
                 Obj_s00cf_3bf0** it = objects.mpBegin;
                 if (it != objects.mpEnd) {
                     do {
                         Vehicle_s00cf_3bf0* v = (Vehicle_s00cf_3bf0*)FUN_00bd8440((void**)it);
-                        if (((::cVehicle*)v)->CanOccupyTerrain((int)(VC0<Vector3*>(pEpos, 0x2c)))) {
+                        if (((::cVehicle*)v)->CanOccupyTerrain((int)((PosIface*)((char*)pE + 0x34))->GetPosition())) {
                             ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x57fbc6b);
                             v->Func_CAC000(pObj, 8, 1);
                             ((cVehicle*)((cVehicle*)v))->SetTimer(nextId);
@@ -2671,8 +2671,8 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                     if (!bAny) {
                         KillSetiEffects(0x594303b7, GetRecorderState());
                     } else {
-                        Vector3* p = VC0<Vector3*>(pEpos, 0x2c);
-                        Start3dSoundByName_00571f80(0x5580e0f9, (void*)GetRecorderState(), *p);
+                        cSPVector3 p = *((PosIface*)((char*)pE + 0x34))->GetPosition();
+                        Start3dSoundByName_00571f80(0x5580e0f9, (void*)GetRecorderState(), p.x, p.y, p.z);
                     }
                 } else {
                     KillSetiEffects(0x594303b7, GetRecorderState());
@@ -2680,7 +2680,8 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
             }
         }
     } else {
-        mSelected.erase(mSelected.mpBegin, mSelected.mpEnd);
+        VehVec_s00cf_3bf0& selected = mSelected;
+        selected.erase(selected.mpBegin, selected.mpEnd);
         for (Obj_s00cf_3bf0** it = objects.mpBegin; it != objects.mpEnd; ++it) {
             Obj_s00cf_3bf0* o = *it;
             if (!o) continue;
@@ -2694,38 +2695,33 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
                     x = ((cCreatureLike_s00bc_e5c0*)pC)->GetCommunity();
                 if (v->mbFlagB1C != 0 || ((Simulator::cVehicle_s00ca_75e0*)v)->FUN_00ca8340((cCity_s00ca_75e0*)x)) {
                     VRefInline ref(v);
-                    ((::W00e1c7f0*)&mSelected)->FUN_00e1c7f0((*(P const*)((VRef_s00cf_3bf0*)&ref)));
+                    ((::W00e1c7f0*)&selected)->FUN_00e1c7f0((*(P const*)((VRef_s00cf_3bf0*)&ref)));
                 }
             } else if (pAnimal) {
                 int st = v->mState;
                 if (st == 0 || st == 1) {
                     if (v->mbFlagB1C != 0 || ((::cVehicle*)v)->CanOccupyTerrain((int)(VC0<Vector3*>((char*)pAnimal + 0xc0, 0x2c)))) {
                         VRef_s00cf_3bf0 ref(v);
-                        ((::W00e1c7f0*)&mSelected)->FUN_00e1c7f0((*(P const*)(&ref)));
+                        ((::W00e1c7f0*)&selected)->FUN_00e1c7f0((*(P const*)(&ref)));
                     }
                 }
             }
         }
-        if (mSelected.mpBegin != mSelected.mpEnd) {
+        if (selected.mpBegin != selected.mpEnd) {
             Obj_s00cf_3bf0* q = (Obj_s00cf_3bf0*)pObj->Cast(0x1186577);
             if (q) {
                 if (pB || pC || pAnimal) {
-                    Vector3* pp = VC0<Vector3*>(q, 0x2c);
-                    ((CityInputStrategy_s00cf_2fd0*)this)->Func_CF30B0(pObj, *(const cSPVector3*)pp, 1);
+                    ((CityInputStrategy_s00cf_2fd0*)this)->Func_CF30B0(pObj, *((PosIface*)q)->GetPosition(), 1);
                     if (pAnimal)
                         ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x57fbc60);
                     else
                         ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x52da1f6);
                     bAny = true;
-                    char* src;
-                    if (pB) src = (char*)pB + 0x34;
-                    else if (pC) src = (char*)pC + 0x34;
-                    else src = 0;
-                    if (src) {
-                        Vector3 p2 = *VC0<Vector3*>(src, 0x2c);
+                    if (pB || pC) {
+                        cSPVector3 p2 = *VC0<cSPVector3*>(pB ? (char*)pB + 0x34 : (char*)pC + 0x34, 0x2c);
                         AudioSystem* at = GetSystemAT();
                         void* tok = at ? at->GetToken() : 0;
-                        Start3dSoundByName_00571f80(0x8216c026, tok, p2);
+                        Start3dSoundByName_00571f80(0x8216c026, tok, p2.x, p2.y, p2.z);
                         if (pB)
                             ((cBuilding*)pB)->PushCoord(2);
                     }
@@ -2736,55 +2732,44 @@ int CityInputStrategy_s00cf_3bf0::DoObjectInteraction(Obj_s00cf_3bf0* pObj, int 
 
     // Step 2: pick up vehicles when the clicked object itself is a vehicle.
     Vehicle_s00cf_3bf0* pV = (Vehicle_s00cf_3bf0*)pObj->Cast(0x137e8e0);
-    bool bTutorial = bAny;
+
     if (pV) {
-        mSelected.erase(mSelected.mpBegin, mSelected.mpEnd);
+        VehVec_s00cf_3bf0& selected = mSelected;
+        selected.erase(selected.mpBegin, selected.mpEnd);
         for (Obj_s00cf_3bf0** it = objects.mpBegin; it != objects.mpEnd; ++it) {
             Obj_s00cf_3bf0* o = *it;
             if (!o) continue;
             Vehicle_s00cf_3bf0* v = (Vehicle_s00cf_3bf0*)VC1<void*, uint32_t>(o, 0xb8, 0x137e8e0);
-            if (!v) continue;
-            if (v->mState == 2) continue;
-            if (v->mbFlagB1C == 0 && pV->mbFlagB1C == 0) {
-                PlanetModel* pm = (PlanetModel*)SP::PlanetModel();
-                if (pm) {
-                    int c1 = pm->GetContinent(VC0<Vector3*>((char*)pV + 0x34, 0x2c));
-                    int c2 = pm->GetContinent(VC0<Vector3*>((char*)v + 0x34, 0x2c));
-                    if (c2 != c1) continue;
-                }
+            if (!v || v->mState == 2) continue;
+            // a vehicle joins the selection unless it is known to stand on another continent
+            PlanetModel* pm;
+            if (v->mbFlagB1C != 0 || pV->mbFlagB1C != 0 || (pm = (PlanetModel*)SP::PlanetModel()) == 0 ||
+                pm->GetContinent((const Vector3*)((PosIface*)((char*)v + 0x34))->GetPosition()) ==
+                    pm->GetContinent((const Vector3*)((PosIface*)((char*)pV + 0x34))->GetPosition())) {
+                VRefInline ref(v);
+                selected.push_back(ref);
             }
-            Vehicle_s00cf_3bf0* ref = v;
-            VC0<void>(ref, 0);                         // AddRef
-            if (mSelected.mpEnd < mSelected.mpCap) {
-                Vehicle_s00cf_3bf0** slot = mSelected.mpEnd++;
-                if (slot) {
-                    *slot = v;
-                    VC0<void>(v, 0);
-                }
-            } else {
-                mSelected.DoInsertValue(mSelected.mpEnd, &ref);
-            }
-            if (ref) VC0<void>(ref, 4);                // Release
         }
-        if (mSelected.mpBegin != mSelected.mpEnd) {
-            Vector3 p = *VC0<Vector3*>((char*)pV + 0x34, 0x2c);
-            ((CityInputStrategy_s00cf_2fd0*)this)->Func_CF30B0(pObj, *(const cSPVector3*)&p, 1);
+        if (selected.mpBegin != selected.mpEnd) {
+            cSPVector3 p = *((PosIface*)((char*)pV + 0x34))->GetPosition();
+            ((CityInputStrategy_s00cf_2fd0*)this)->Func_CF30B0(pObj, p, 1);
             ((Simulator::cVehicle_s00ca_75e0*)pV)->FUN_00ca80e0(0xb);
             AudioSystem* at = GetSystemAT();
             void* tok = at ? at->GetToken() : 0;
-            Start3dSoundByName_00571f80(0x8541328e, tok, p);
-            bTutorial = true;
+            Start3dSoundByName_00571f80(0x8541328e, tok, p.x, p.y, p.z);
+            bAny = true;
         }
     }
 
-    if (bTutorial) {
+    if (bAny) {
         CivModeStrategy_s00cf_3bf0* cs = (CivModeStrategy_s00cf_3bf0*)CivModeStrategy();
         if (cs->HasCivTutorialOccurred(0x64e667b))
             ((Strat*)cs)->DoNext(0x64e667d, 1);
     }
 
     // inlined ~vector: release every element, then free the block
-    for (Obj_s00cf_3bf0** p = objects.mpBegin; p < objects.mpEnd; ++p) {
+    Obj_s00cf_3bf0** const end = objects.mpEnd;
+    for (Obj_s00cf_3bf0** p = objects.mpBegin; p < end; ++p) {
         if (*p) VC0<void>(*p, 0xc0);
     }
     if (objects.mpBegin && ((int*)objects.mpBegin)[-1])

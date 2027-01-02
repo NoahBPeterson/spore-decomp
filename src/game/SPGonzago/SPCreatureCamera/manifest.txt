@@ -52,3 +52,4 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d20e70@@YA_NPAUcGameObject_d20e70@@@Z  00d20e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?ApplyPlayerDeltas@cCreatureCamera_s00d2_7a70@SP@@QAEX_N@Z  00d27a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?Update@cFreeCamera@@QAEXM@Z  00d28300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?UpdateCamera_StandardControl@cCreatureCamera@@QAEXM@Z  00d2a630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

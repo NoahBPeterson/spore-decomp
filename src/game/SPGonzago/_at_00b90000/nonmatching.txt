@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00b9d820  6911  frame: complete (calls 219/219); 98% closeness, 2225 vs 2219 instructions; frame 0x5b4 vs 0x5c4 (slotwant wants the CityInfo temporary and tribeKey in separate slots; no source edit found that does it), registers and block order differ; float->int already matches via sse_helpers.h; value types need copy ctors, first transform is declared after q, so retail drops its defaults; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

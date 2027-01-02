@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCinematicManagerHandleMessage.cpp  ?HandleMessage@cCinematicManager@SP@@UAE_NIPAX@Z  00ae0e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -6,7 +6,7 @@
 
 namespace EA { namespace Swarm {
 struct cTransform_s005a2600 {             // SPGonzago/SPCinematicManager.cpp
-    void PreRotateX(float angle);         // 0x005a2d90
+    __declspec(noalias) void PreRotateX(float angle);         // 0x005a2d90
 };
 } }
 

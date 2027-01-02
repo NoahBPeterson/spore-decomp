@@ -89,3 +89,5 @@
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?Tick@Effects_s00ebdc20@@QAEXM@Z  00ebe3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?advance_to_surface@@YAXPAUTracked@@@Z  00ebacb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?CreateToolEffect@Effects_s00ebc2f0@@QAEXPAUICombatant_s00ebc2f0@@M@Z  00ebc2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Activate@View@@QAEDHPAUEvent@@HHH@Z  00eb9760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?sCalculateOrientation@SP@@YA?AUcSPQuaternion_s00eb5480@@ABUcSPVector3_s00eb5480@@0ABU2@0@Z  00eb5c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

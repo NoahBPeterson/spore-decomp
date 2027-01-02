@@ -1918,25 +1918,207 @@ static __forceinline void setChildShape(hkCdBody_s010e0000& body, const hkShape_
 void hkBvTreeAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
                                      const hkProcessCollisionInput_s010e0000& input, hkProcessCollisionOutput& output)
 {
-	HK_TIMER_BEGIN_LIST("LtBvTree", "QueryTree");
+	// Vector steps written out per component, as the retail code has them inlined.
+	struct V
 	{
-		hkShapeKeyHitList hitList;
-		do
+		static __forceinline float& at(hkVector4& v, int i) { return (&v.x)[i]; }
+		static __forceinline const float& at(const hkVector4& v, int i) { return (&v.x)[i]; }
+		static __forceinline void sub(hkVector4& r, const hkVector4& a, const hkVector4& b) { at(r, 0) = at(a, 0) - at(b, 0); at(r, 1) = at(a, 1) - at(b, 1); at(r, 2) = at(a, 2) - at(b, 2); at(r, 3) = at(a, 3) - at(b, 3); }
+		static __forceinline void csub(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; r.w = a.w - b.w; }
+		static __forceinline void lsub(hkVector4& r, const hkVector4& a, const hkVector4& b) { at(r, 0) = at(a, 0) - at(b, 0); at(r, 1) = at(a, 1) - at(b, 1); at(r, 2) = at(a, 2) - at(b, 2); at(r, 3) = at(a, 3) - at(b, 3); }
+		static __forceinline void cmulI(hkVector4& r, float s, const hkVector4& a) { r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; }
+		static __forceinline void cmul(hkVector4& r, const float& s, const hkVector4& a) { cmulI(r, s, a); }
+		static __forceinline void mulI(hkVector4& r, float s, const hkVector4& a) { at(r, 0) = at(a, 0) * s; at(r, 1) = at(a, 1) * s; at(r, 2) = at(a, 2) * s; at(r, 3) = at(a, 3) * s; }
+		static __forceinline void mul(hkVector4& r, const float& s, const hkVector4& a) { mulI(r, s, a); }
+		static __forceinline void caddmulI(hkVector4& r, float s, const hkVector4& a) { r.x = r.x + s * a.x; r.y = r.y + s * a.y; r.z = r.z + s * a.z; r.w = r.w + s * a.w; }
+		static __forceinline void caddmul(hkVector4& r, const float& s, const hkVector4& a) { caddmulI(r, s, a); }
+		static __forceinline void addmulI(hkVector4& r, float s, const hkVector4& a) { r.x = r.x + s * a.x; r.y = r.y + s * a.y; r.z = r.z + s * a.z; r.w = r.w + s * a.w; }
+		static __forceinline void addmul(hkVector4& r, const float& s, const hkVector4& a) { addmulI(r, s, a); }
+		static __forceinline void all(hkVector4& r, float a) { r.x = a; r.y = a; r.z = a; r.w = a; }
+		static __forceinline void zero(hkVector4& r) { r.x = 0.0f; r.y = 0.0f; r.z = 0.0f; r.w = 0.0f; }
+		static __forceinline void add4(hkVector4& r, const hkVector4& a) { at(r, 0) += at(a, 0); at(r, 1) += at(a, 1); at(r, 2) += at(a, 2); at(r, 3) += at(a, 3); }
+		static __forceinline void sub4(hkVector4& r, const hkVector4& a) { r.x -= a.x; r.y -= a.y; r.z -= a.z; r.w -= a.w; }
+		static __forceinline void setadd(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; r.w = a.w + b.w; }
+		static __forceinline void neg(hkVector4& r, const hkVector4& a) { r.x = -a.x; r.y = -a.y; r.z = -a.z; r.w = -a.w; }
+		static __forceinline void mn(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x < b.x ? a.x : b.x; r.y = a.y < b.y ? a.y : b.y; r.z = a.z < b.z ? a.z : b.z; r.w = a.w < b.w ? a.w : b.w; }
+		static __forceinline void mx(hkVector4& r, const hkVector4& a, const hkVector4& b) { r.x = a.x > b.x ? a.x : b.x; r.y = a.y > b.y ? a.y : b.y; r.z = a.z > b.z ? a.z : b.z; r.w = a.w > b.w ? a.w : b.w; }
+		static __forceinline void cross(hkVector4& r, const hkVector4& a, const hkVector4& b) { at(r, 0) = at(a, 1) * at(b, 2) - at(a, 2) * at(b, 1); at(r, 1) = at(a, 2) * at(b, 0) - at(a, 0) * at(b, 2); at(r, 2) = at(a, 0) * at(b, 1) - at(a, 1) * at(b, 0); at(r, 3) = 0.0f; }
+		static __forceinline void rot(hkVector4& r, const hkTransform_s010e0000& t, const hkVector4& v) { at(r, 0) = at(v, 0) * at(t.m_rot[0], 0) + at(v, 1) * at(t.m_rot[0], 1) + at(v, 2) * at(t.m_rot[0], 2); at(r, 1) = at(v, 0) * at(t.m_rot[1], 0) + at(v, 1) * at(t.m_rot[1], 1) + at(v, 2) * at(t.m_rot[1], 2); at(r, 2) = at(v, 0) * at(t.m_rot[2], 0) + at(v, 1) * at(t.m_rot[2], 1) + at(v, 2) * at(t.m_rot[2], 2); at(r, 3) = 0.0f; }
+		static __forceinline void lrot(hkVector4& r, const hkTransform_s010e0000& t, const hkVector4& v) { at(r, 0) = at(v, 0) * at(t.m_rot[0], 0) + at(v, 1) * at(t.m_rot[0], 1) + at(v, 2) * at(t.m_rot[0], 2); at(r, 1) = at(v, 0) * at(t.m_rot[1], 0) + at(v, 1) * at(t.m_rot[1], 1) + at(v, 2) * at(t.m_rot[1], 2); at(r, 2) = at(v, 0) * at(t.m_rot[2], 0) + at(v, 1) * at(t.m_rot[2], 1) + at(v, 2) * at(t.m_rot[2], 2); at(r, 3) = 0.0f; }
+		static __forceinline void trInvPos(hkVector4& r, const hkTransform_s010e0000& t, const hkVector4& p) { hkVector4 local; lsub(local, p, t.m_trans); lrot(r, t, local); }
+		static __forceinline void timInfoOf(const hkMotionState& msA, const hkMotionState& msB, float deltaTime, hkVector4& timInfo)
 		{
-			hkTransform_s010e0000 bTa;
-			bTa.setMulInverseMul(bodyB.m_motion->m_transform, bodyA.m_motion->m_transform);
+			const hkMotionState::hkSweptTransform& a = msA.m_sweptTransform;
+			const hkMotionState::hkSweptTransform& b = msB.m_sweptTransform;
+			hkVector4 moveA; csub(moveA, a.m_centerOfMass0, a.m_centerOfMass1);
+			hkVector4 moveB; csub(moveB, b.m_centerOfMass1, b.m_centerOfMass0);
+			cmul(timInfo, deltaTime * a.m_centerOfMass1.w, moveA);
+			caddmul(timInfo, deltaTime * b.m_centerOfMass1.w, moveB);
+		}
+	};
+	// Is box b inside box a (x, y and z only)?
+	struct M
+	{
+		static __forceinline bool contains(const hkAabb_s010e0000& a, const hkAabb_s010e0000& b)
+		{
+			bool x = a.m_min.x <= b.m_min.x;
+			bool y = a.m_min.y <= b.m_min.y;
+			bool z = a.m_min.z <= b.m_min.z;
+			bool w = a.m_min.w <= b.m_min.w;
+			const int minMask = (x * 8) | (y * 4) | (z * 2) | (int)w;
+			bool x1 = b.m_max.x <= a.m_max.x;
+			y = b.m_max.y <= a.m_max.y;
+			z = b.m_max.z <= a.m_max.z;
+			bool w1 = b.m_max.w <= a.m_max.w;
+			const int maxMask = (x1 * 8) | (y * 4) | (z * 2) | (int)w1;
+			return (minMask & maxMask & 0xe) == 0xe;
+		}
+	};
+	// Codeless locals: they only move the symbol numbers that decide the operand order of later sums.
+	struct N
+	{
+		static __forceinline void one() { int number = 0; }
+		static __forceinline void sixteen() { int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0, n8 = 0, n9 = 0, n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0; }
+	};
+	struct P
+	{
+		// Steps hit past partner's key: at hit itself, or found by searching the list from its start. Both ways into the
+		// search reset hit and test for an empty list themselves (equal arms).
+		static __forceinline bool findHit(const hkBvAgentEntryInfo* partner, const hkShapeKeyHitList& hitList, hkShapeKey* hitEnd, hkShapeKey*& hit)
+		{
+			if (hit != hitEnd)
+			{
+				if (partner->m_key == *hit)
+				{
+					hit++;
+					return true;
+				}
+				hit = hitList.m_data;
+				if (hit == hitEnd)
+					return false;
+			}
+			else
+			{
+				hit = hitList.m_data;
+				if (hit == hitEnd)
+					return false;
+			}
+			do
+			{
+				if (partner->m_key == *hit)
+				{
+					hit++;
+					return true;
+				}
+				hit++;
+			}
+			while (hit != hitEnd);
+			return false;
+		}
+		// Brings the agent's partners in line with the keys the query found (the same steps as updatePartners).
+		static __forceinline void update(hkBvTreeAgent* self, const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input, hkBvTreeChildBody& child, hkShapeKeyHitList& hitList)
+		{
+			if (*(const bool*)g_hkBvTreeAgentUpdateKeysInPlace)
+			{
+				hkContactMgr* mgr = self->m_contactMgr;
+				int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0;
+				hkArray<hkBvAgentEntryInfo>& partners = self->m_collisionPartners;
+				{
+					hkBvAgentEntryInfo* partner = partners.m_data;
+					hkBvAgentEntryInfo* partnerEnd = partners.m_data + partners.m_size;
+					hkShapeKey* hit = hitList.m_data;
+					hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
+					for (; partner != partnerEnd; partner++)
+					{
+						if (findHit(partner, hitList, hitEnd, hit))
+							continue;
+						partner->m_collisionAgent->cleanup();
+						arrayRemoveAtAndCopy(partners, int(partner - partners.m_data));
+						partner--;
+						partnerEnd--;
+					}
+				}
+				if (hitList.m_size != partners.m_size)
+				{
+					hkBvAgentEntryInfo* partner = partners.m_data;
+					hkBvAgentEntryInfo* partnerEnd = partners.m_data + partners.m_size;
+					hkShapeKey* hit = hitList.m_data;
+					hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
+					for (; hit != hitEnd; hit++, partner++)
+					{
+						if (partner != partnerEnd && partner->m_key == *hit)
+							continue;
+						const int index = int(hit - hitList.m_data);
+						partner = arrayExpandAt(partners, index, 1);
+						createPartner(bodyA, bodyB, input, child, *hit, mgr, partner);
+						partner->m_key = *hit;
+						partnerEnd = partners.m_data + partners.m_size;
+					}
+				}
+			}
+			else
+			{
+				sortKeys(hitList.m_data, hitList.m_size);
+				hkContactMgr* mgr = self->m_contactMgr;
+				hkBvAgentEntryInfo* partner = self->m_collisionPartners.m_data;
+				hkBvAgentEntryInfo* partnerEnd = partner + self->m_collisionPartners.m_size;
+				hkShapeKey* hit = hitList.m_data;
+				hkShapeKey* hitEnd = hitList.m_data + hitList.m_size;
 
-			const float deltaTime = ((const hkStepInfoView*)input.m_stepInfo)->m_deltaTime;
+				hkPartnerStackArray newPartners(hitList.m_size);
+				arraySetSize(newPartners, hitList.m_size);
+				hkBvAgentEntryInfo* out = newPartners.m_data;
+				while (partner != partnerEnd && hit != hitEnd)
+				{
+					if (*hit == partner->m_key)
+					{
+						*out = *partner;
+						out++;
+						partner++;
+						hit++;
+						continue;
+					}
+					if (*hit < partner->m_key)
+					{
+						createPartner(bodyA, bodyB, input, child, *hit, mgr, out);
+						out->m_key = *hit;
+						out++;
+						hit++;
+						continue;
+					}
+					if (partner->m_collisionAgent)
+						partner->m_collisionAgent->cleanup();
+					partner++;
+				}
+				while (partner != partnerEnd)
+				{
+					if (partner->m_collisionAgent)
+						partner->m_collisionAgent->cleanup();
+					partner++;
+				}
+				while (hit != hitEnd)
+				{
+					N::sixteen();
+					N::sixteen();
+					createPartner(bodyA, bodyB, input, child, *hit, mgr, out);
+					out->m_key = *hit;
+					out++;
+					hit++;
+				}
+				arrayAssign(self->m_collisionPartners, newPartners);
+			}
+		}
+	};
+
+	// The query against the tree, and the partner update that follows it.
+	struct Q
+	{
+		static __forceinline bool query(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkTransform_s010e0000& bTa, const hkVector4& timInfo, const hkProcessCollisionInput_s010e0000& input, hkAabb_s010e0000* cachedAabb, hkShapeKeyHitList& hitList)
+		{
 			const hkMotionState& msA = *bodyA.m_motion;
 			const hkMotionState& msB = *bodyB.m_motion;
 			hkVector4 linearMotion;
-			hkAabb_s010e0000* cachedAabb;
-			{
-				hkVector4 timInfo;
-				calcLinearTimInfo(msA, msB, deltaTime, timInfo);
-				cachedAabb = *(const bool*)g_hkBvTreeAgentUseAabbCaching ? &m_cachedAabb : 0;
-				hkSetRotatedInverseDir(linearMotion, msB.m_transform, timInfo);
-			}
+			V::rot(linearMotion, msB.m_transform, timInfo);
 
 			hkAabb_s010e0000 aabb;
 			hkVector4 extents;
@@ -1950,77 +2132,88 @@ void hkBvTreeAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCd
 				hkVector4 center;
 				{
 					hkVector4 radius;
-					hkSetAll4(radius, input.m_tolerance * 0.5f + msA.m_objectRadius + angularMoveB);
-					hkSetTransformedInversePos(center, bodyB.m_motion->m_transform, msA.m_sweptTransform.m_centerOfMass1);
+					V::all(radius, input.m_tolerance * 0.5f + msA.m_objectRadius + angularMoveB);
+					V::trInvPos(center, bodyB.m_motion->m_transform, msA.m_sweptTransform.m_centerOfMass1);
 					hkVector4 sphereMax;
-					hkSetAdd4(sphereMax, center, radius);
+					V::setadd(sphereMax, center, radius);
 					hkVector4 sphereMin;
-					hkSetSub4(sphereMin, center, radius);
-					hkSetMax4(aabb.m_min, aabb.m_min, sphereMin);
-					hkSetMin4(aabb.m_max, aabb.m_max, sphereMax);
+					V::sub(sphereMin, center, radius);
+					V::mx(aabb.m_min, aabb.m_min, sphereMin);
+					V::mn(aabb.m_max, aabb.m_max, sphereMax);
 				}
-				hkSetSub4(extents, aabb.m_max, aabb.m_min);
+				V::sub(extents, aabb.m_max, aabb.m_min);
 
 				// A moves relative to B's surface when B turns.
 				if (msB.m_deltaAngle.w > 0.0f)
 				{
 					hkVector4 arm;
-					hkSetSub4(arm, center, msB.m_sweptTransform.m_centerOfMassLocal);
+					V::sub(arm, center, msB.m_sweptTransform.m_centerOfMassLocal);
 					hkVector4 move;
-					hkSetCross(move, arm, msB.m_deltaAngle);
-					hkAddMul4(linearMotion, msB.m_sweptTransform.m_centerOfMass1.w * ((const hkStepInfoView*)input.m_stepInfo)->m_deltaTime, move);
+					V::cross(move, arm, msB.m_deltaAngle);
+					V::addmul(linearMotion, msB.m_sweptTransform.m_centerOfMass1.w * ((const hkStepInfoView*)input.m_stepInfo)->m_deltaTime, move);
 				}
 
-				hkVector4 zero; hkSetZero4(zero);
-				hkVector4 minPath; hkSetMin4(minPath, zero, linearMotion);
-				hkVector4 maxPath; hkSetMax4(maxPath, zero, linearMotion);
-				hkAdd4(aabb.m_min, minPath);
-				hkAdd4(aabb.m_max, maxPath);
+				hkVector4 zero; V::zero(zero);
+				hkVector4 minPath; V::mn(minPath, zero, linearMotion);
+				hkVector4 maxPath; V::mx(maxPath, zero, linearMotion);
+				V::add4(aabb.m_min, minPath);
+				V::add4(aabb.m_max, maxPath);
 			}
 			else
 			{
 				bodyA.m_shape->getAabb(bTa, input.m_tolerance * 0.5f, aabb);
-				hkSetSub4(extents, aabb.m_max, aabb.m_min);
+				V::sub(extents, aabb.m_max, aabb.m_min);
 			}
 
 			if (cachedAabb)
 			{
-				if (aabbContains(*cachedAabb, aabb))
-					break;
+				if (M::contains(*cachedAabb, aabb))
+					return true;
 
 				// Cache a larger box: the tolerance, and twice the movement up to 0.4 of the box's extents.
-				hkVector4 zero; hkSetZero4(zero);
-				hkVector4 minPath; hkSetMin4(minPath, zero, linearMotion);
-				hkVector4 maxPath; hkSetMax4(maxPath, zero, linearMotion);
-				aabb.m_min.x -= input.m_tolerance * 0.5f;
-				aabb.m_min.y -= input.m_tolerance * 0.5f;
-				aabb.m_min.z -= input.m_tolerance * 0.5f;
-				aabb.m_min.w -= input.m_tolerance * 0.5f;
-				aabb.m_max.x += input.m_tolerance * 0.5f;
-				aabb.m_max.y += input.m_tolerance * 0.5f;
-				aabb.m_max.z += input.m_tolerance * 0.5f;
-				aabb.m_max.w += input.m_tolerance * 0.5f;
+				hkVector4 zero; V::zero(zero);
+				hkVector4 minPath; V::mn(minPath, zero, linearMotion);
+				hkVector4 maxPath; V::mx(maxPath, zero, linearMotion);
+				hkVector4 tolerance; V::all(tolerance, input.m_tolerance * 0.5f);
+				V::sub4(aabb.m_min, tolerance);
+				V::add4(aabb.m_max, tolerance);
 
-				hkVector4 growMin; hkSetMul4(growMin, -2.0f, maxPath);
-				hkVector4 growMax; hkSetMul4(growMax, -2.0f, minPath);
-				hkVector4 limit; hkSetMul4(limit, 0.4f, extents);
-				hkSetMin4(growMax, growMax, limit);
-				hkVector4 minusLimit; hkSetNeg4(minusLimit, limit);
-				hkSetMax4(growMin, growMin, minusLimit);
-				hkAdd4(aabb.m_min, growMin);
-				hkAdd4(aabb.m_max, growMax);
+				hkVector4 growMin; V::mul(growMin, -2.0f, maxPath);
+				hkVector4 growMax; V::mul(growMax, -2.0f, minPath);
+				hkVector4 limit; V::mul(limit, 0.4f, extents);
+				V::mn(growMax, growMax, limit);
+				hkVector4 minusLimit; V::neg(minusLimit, limit);
+				V::mx(growMin, growMin, minusLimit);
+				V::add4(aabb.m_min, growMin);
+				V::add4(aabb.m_max, growMax);
 				copyAabb(*cachedAabb, aabb);
 			}
 
 			((const hkBvTreeShapeQuery*)bodyB.m_shape)->queryAabb(aabb, hitList);
+			return false;
+		}
+		static __forceinline void prepare(hkBvTreeAgent* self, const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkProcessCollisionInput_s010e0000& input)
+		{
+			hkShapeKeyHitList hitList;
+			hkTransform_s010e0000 bTa;
+			bTa.setMulInverseMul(bodyB.m_motion->m_transform, bodyA.m_motion->m_transform);
+
+			hkVector4 timInfo;
+			V::timInfoOf(*bodyA.m_motion, *bodyB.m_motion, ((const hkStepInfoView*)input.m_stepInfo)->m_deltaTime, timInfo);
+			if (query(bodyA, bodyB, bTa, timInfo, input, *(const bool*)g_hkBvTreeAgentUseAabbCaching ? &self->m_cachedAabb : 0, hitList))
+				return;
+
 			const hkShapeCollection* const collection = ((const hkBvTreeShapeQuery*)bodyB.m_shape)->m_shapeCollection;
 			hkBvTreeChildBody child;
 			child.m_body.m_parent = &bodyB;
 			child.m_body.m_motion = bodyB.m_motion;
 			child.m_collection = collection;
-			updatePartners(bodyA, bodyB, input, child, hitList);
-		} while (0);
-	}
+			P::update(self, bodyA, bodyB, input, child, hitList);
+		}
+	};
+
+	HK_TIMER_BEGIN_LIST("LtBvTree", "QueryTree");
+	Q::prepare(this, bodyA, bodyB, input);
 
 	const hkBvAgentEntryInfo* partner = m_collisionPartners.m_data;
 	const hkBvAgentEntryInfo* const partnerEnd = BvEnd_10e2110(m_collisionPartners);

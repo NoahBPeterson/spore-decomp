@@ -1548,6 +1548,18 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
     CStub* vehicle = mpObject ? (CStub*)mpObject->Cast(0x137e8e0) : 0;
     uint32_t gameMode = SP::GetCurrentGameMode();
 
+    struct Wobble {
+        static __forceinline void PreTranslate(cViewTransform& t, float x, const cSPVector3& a, const cSPVector3& b)
+        {
+            const float (&m)[3][3] = t.mRotation.m;
+            const cSPVector3 r(m[0][0] * x + m[1][0] * a.y + m[2][0] * b.z,
+                               m[0][1] * x + m[1][1] * a.y + m[2][1] * b.z,
+                               m[0][2] * x + m[1][2] * a.y + m[2][2] * b.z);
+            t.mOffset.x += r.x; t.mOffset.y += r.y; t.mOffset.z += r.z;
+            t.mFlags |= 4;
+            t.mModificationCount++;
+        }
+    };
     if (mpObject->HasModelChanged() && mpObject->GetModel()) {
         Vector3 pos = vehicle->GetSelectionPosition();
         mPosition = pos;
@@ -1579,10 +1591,14 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
 
     if (SP::GetCurrentGameMode() != 0x1654c10 && model) {
         bool highlight = false;
-        if (tutorialActive ? (vehicle->mLocomotive.IsPlayerOwned() && (rolledOver || IsUsed(EditedCommunity()->mpTutorial, vehicle)))
-                           : ((rolledOver || underAttack) && !(GameTimeManager()->mCachedPauseState & 1) && !isSpace)) {
-            model->mHighlight = 2;
+        if (tutorialActive) {
+            if (vehicle->mLocomotive.IsPlayerOwned() && (rolledOver || IsUsed(EditedCommunity()->mpTutorial, vehicle))) {
+                highlight = true;
+                model->mHighlight = 2;
+            }
+        } else if ((rolledOver || underAttack) && !(GameTimeManager()->mCachedPauseState & 1) && !isSpace) {
             highlight = true;
+            model->mHighlight = 2;
         }
         SetFlag(model->mFlags, 8, highlight);
     }
@@ -1649,8 +1665,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
             roll = gWobbleAmplitude * kLargeWobbleRoll;
             amplitude = kLargeWobbleOffset;
         }
-        uint64_t t = ((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset;
-        uint64_t half = t / 2;
+        uint64_t half = (((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset) / 2;
         float angle = WobbleAngle(half + half / 4);
         float s = sin(angle);
         ((cNoAliasTransform&)transform).Rz_006b9050((float)(cos(angle) * roll));
@@ -1664,16 +1679,21 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
         float s = (float)sin(angle);
         ((cNoAliasTransform&)transform).Rz_006b9050((float)(cos(angle) * kHoverRoll));
         ((cNoAliasTransform&)transform).Rx_005a2d90(s * kHoverPitch);
-        transform.PreTranslate(ScaledBy(ScaledByValue(kWobbleAxisSin, s), 0.05f));
+        const cSPVector3 offset = ScaledBy(ScaledBy(ScaledByValue(kWobbleAxisSin, s), 0.05f), transform.mScale);
+        Wobble::PreTranslate(transform, offset.x, offset, offset);
     } else if (locomotion == kVehicleAir) {
-        uint64_t t = ((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset;
-        uint64_t half = t / 2;
+        uint64_t half = (((SP::cSPTimer*)&mWobbleTimer)->GetElapsedTime() + mWobbleOffset) / 2;
         float angle = WobbleAngle(half + half / 4);
         float s = sin(angle);
         float c = cos(angle);
         float k = SP::GetCurrentGameMode() == 0x1654c10 ? kBobScale : 1.0f;
-        transform.PreTranslate(ScaledBy(ScaledBy(kWobbleAxisSin, s), k));
-        transform.PreTranslate(ScaledBy(ScaledBy(kWobbleAxisCos, c), k));
+        const cSPVector3 sine = ScaledBy(ScaledBy(kWobbleAxisSin, s), k);
+        const cSPVector3 first = ScaledBy(sine, transform.mScale);
+        const cSPVector3 again = sine;
+        Wobble::PreTranslate(transform, first.x, first, ScaledBy(again, transform.mScale));
+        const cSPVector3 cosine = ScaledBy(ScaledBy(kWobbleAxisCos, c), k);
+        const cSPVector3 second = ScaledBy(cosine, transform.mScale);
+        Wobble::PreTranslate(transform, second.x, second, second);
     }
     if (model)
         ((cNoAliasTransform&)model->mTransform).Assign_00537dc0((const cNoAliasTransform&)transform);
@@ -1693,7 +1713,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
             (((Simulator::cSpatialObject*)mpObject)->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(0x24b83dde, 0x1a2c90a);
             break;
         case 3:
-            (((Simulator::cSpatialObject*)mpObject)->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(0x525a3ae7, 0x1a2c90a);
+            (((Simulator::cSpatialObject*)SpatialObject(mpObject))->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(0x525a3ae7, 0x1a2c90a);
             break;
         case 5:
             (((Simulator::cSpatialObject*)mpObject)->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(0x2b09618, 0x1a2c90a);
@@ -1843,10 +1863,10 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
 
     // cargo effect
     if (vehicle->mCargoFlags & 8) {
-        if (!SpatialObject(mpObject)->HasEffect(0x3572487))
+        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x3572487))
             (((Simulator::cSpatialObject*)mpObject)->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(0xe489024c, 0x3572487);
     } else {
-        SpatialObject(mpObject)->DestroyEffect(0x3572487, 1);
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x3572487, 1);
     }
 
     // animator
@@ -1915,7 +1935,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
     }
     if (mSoundHandle) {
         const float speedStat = vehicle->mSpeedStat > kOneThird ? vehicle->mSpeedStat : kOneThird;
-        float volume = SseClamp01(speed / vehicle->mLocomotive.GetStandardSpeed() * speedStat);
+        float volume = SseClamp01(speedStat * (speed / vehicle->mLocomotive.GetStandardSpeed()));
         AudioSetListener3(mSoundHandle, position.x, position.y, position.z);
         RecordEvent4(mSoundHandle, gVehicleSpeedSoundParam, volume, 0);
         RecordEvent4(mSoundHandle, 0x70e47545, ((::cVehicle*)vehicle)->GetFraction(), 0);
@@ -1923,7 +1943,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
 
     // path effect (ground dust / boat wake / air contrails)
     if (speed > kOneTenth) {
-        if (!SpatialObject(mpObject)->HasEffect(0x2b216c7)) {
+        if (!((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2b216c7)) {
             ((SP::cSPTimer*)&mPathTimer)->Stop();
             float speedStat = vehicle->mSpeedStat;
             const char* name = 0;
@@ -1948,7 +1968,7 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
             const uint64_t effectID = EA::Hash::FNV1_String8(name, 0x811c9dc5, 1);
             (((Simulator::cSpatialObject*)mpObject)->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(effectID, 0x2b216c7);
 
-            SpatialObject(mpObject)->F00(0x2b216c7, 3.402823466e+38f);
+            ((Simulator::cSpatialObject*)mpObject)->F00(0x2b216c7, 3.402823466e+38f);
             ((Effects*)mpObject)->F30(0x2b216c7, (int*)&mPosition);
         } else if (((SP::cSPTimer*)&mPathTimer)->IsRunning()) {
             ((SP::cSPTimer*)&mPathTimer)->Stop();
@@ -1957,11 +1977,11 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
             effect->SetParams(4, &intensity, 1);
         }
     } else {
-        if (SpatialObject(mpObject)->HasEffect(0x2b216c7)) {
+        if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2b216c7)) {
             if (!((SP::cSPTimer*)&mPathTimer)->IsRunning())
                 ((SP::cSPTimer*)&mPathTimer)->Restart();
             if (((SP::cSPTimer*)&mPathTimer)->GetElapsedTime() > 1000) {
-                SpatialObject(mpObject)->DestroyEffect(0x2b216c7, 1);
+                ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2b216c7, 1);
             } else {
                 IVisualEffect* effect = ((IVisualEffect*)SpatialObject(mpObject)->FindEntry(0x2b216c7));
                 if (effect) {
@@ -1970,8 +1990,8 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
                 }
             }
         }
-        if (SpatialObject(mpObject)->HasEffect(0x2def079))
-            SpatialObject(mpObject)->DestroyEffect(0x2def079, 1);
+        if (((Simulator::cSpatialObject*)mpObject)->HasEffect(0x2def079))
+            ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x2def079, 1);
     }
 
     // damage smoke by health
@@ -1988,13 +2008,13 @@ void cVehicleView_s00e9_56f0::HandleSimulationUpdate(unsigned int realTimeMS, un
         stopSmoke = true;
         startFire = true;
     }
-    if (stopSmoke && SpatialObject(mpObject)->HasEffect(0x49b925c))
-        SpatialObject(mpObject)->DestroyEffect(0x49b925c, 0);
-    if (stopFire && SpatialObject(mpObject)->HasEffect(0x49b925d))
-        SpatialObject(mpObject)->DestroyEffect(0x49b925d, 0);
-    if (startSmoke && !SpatialObject(mpObject)->HasEffect(0x49b925c))
+    if (stopSmoke && ((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925c))
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x49b925c, 0);
+    if (stopFire && ((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925d))
+        ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x49b925d, 0);
+    if (startSmoke && !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925c))
         (((Simulator::cSpatialObject*)mpObject)->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(0xfb03011e, 0x49b925c);
-    if (startFire && !SpatialObject(mpObject)->HasEffect(0x49b925d))
+    if (startFire && !((Simulator::cSpatialObject*)mpObject)->HasEffect(0x49b925d))
         (((Simulator::cSpatialObject*)mpObject)->*(StartEffectFunction)&Simulator::cSpatialObject::CreateAndStartEffect)(0xb44e37a2, 0x49b925d);
 
     ToggleEffect(mpObject, 0x55ca6d6, 0x591d09c, combatant->IsStunned(), 0);

@@ -89,3 +89,4 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?addRareCommodity@Trading34@@QAEXPAX@Z  0103aa00  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ConsiderSellingTool@cSPSpaceTrading_s0103_e8e0@SP@@QAEH_NPAUcPlanetRef@@UResourceKey@@@Z  0103dee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?PerformTrade@cSPSpaceTrading_s0103_eff0@SP@@QAEXXZ  0103eff0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?CreateNPCInventory@cSPSpaceTrading_s0103_e8e0@SP@@QAEXPAUcPlanetRef@@H@Z  0103e8e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
