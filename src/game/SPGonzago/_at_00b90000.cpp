@@ -2220,7 +2220,7 @@ struct SelArg {
     __forceinline IntVec* FUN_00c71000() { return (IntVec*)((cPlanet_s00c7_1000*)this)->GetItems(); }   // 0x00c71000
     SList*   FUN_00c71030(int index);              // 0x00c71030
 };
-void FUN_00b6e050();                                                      // 0x00b6e050
+int FUN_00b6e050();                                                       // 0x00b6e050
 int FUN_00b93550(void *data, char *arg); // 0x00b93550
 struct CleanupRef {
     int m_ref;                                    // +0x04
@@ -7074,7 +7074,7 @@ __declspec(noinline) void FUN_00b9a4d0(SelArg* arg)
             if (t1009 < ((int)(((int)(((int)(*(int*)((char*)t1005 + 4))) - *(int*)t1005)) >> 2))) {
                 int t1024 = *(int*)t28;
                 if (*(int*)((char*)t1024 + 264) == (-779278899)) {
-                    int t1025 = ((int (__cdecl*)())&::FUN_00b6e050)();
+                    int t1025 = ::FUN_00b6e050();
                     ((C_00fcc200_s00b9a4d0*)((int)((C_00c71030_s00b9a4d0*)arg)->FUN_00c71030(t1009)))->FUN_00fcc200(t1025);
                     int t1041 = *(int*)((char*)(((int)(*(int*)((char*)((int)((C_00c71030_s00b9a4d0*)arg)->FUN_00c71030(t1009)) + 60)))));
                     ((SP::cCityData_s00fe_ff80*)t1041)->SetKey((SP::cInt3 const *)(((il2c_vc0_s00b9a4d0*)((t1024 + 52)))->s11()));
