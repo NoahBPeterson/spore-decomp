@@ -196,32 +196,12 @@ struct cChaseVector : Vec3 {
     cChaseVector(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
     cChaseVector(const cChaseVector& v) { x = v.x; y = v.y; z = v.z; }
 };
-static __forceinline Vec3 Subtract(const Vec3& a, const Vec3& b)
-{
-    Vec3 difference;
-    difference.x = a.x - b.x;
-    difference.y = a.y - b.y;
-    difference.z = a.z - b.z;
-    return difference;
-}
+static __forceinline cChaseVector Subtract(const Vec3& a, const Vec3& b) { return cChaseVector(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline cChaseVector Delta(const Vec3& from, const Vec3& to) { return cChaseVector(to.x - from.x, to.y - from.y, to.z - from.z); }
 static __forceinline float SquaredLength(const Vec3& v) { return v.y * v.y + (v.x * v.x + v.z * v.z); }
 static __forceinline float SquaredDistance(const Vec3& from, const Vec3& to) { return SquaredLength(Delta(from, to)); }
-static __forceinline cChaseVector UnitVector(cChaseVector v)
-{
-    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
-    v.x *= inverse;
-    v.y *= inverse;
-    v.z *= inverse;
-    return v;
-}
-static __forceinline cChaseVector Multiply(cChaseVector v, float scale)
-{
-    v.x *= scale;
-    v.y *= scale;
-    v.z *= scale;
-    return v;
-}
+static __forceinline cChaseVector Multiply(const Vec3& v, float scale) { return cChaseVector(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline Vec3 UnitVector(const Vec3& v) { return Multiply(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
 static __forceinline void AddTo(Vec3& to, const Vec3& v) { to.x += v.x; to.y += v.y; to.z += v.z; }
 
 // @ 0x00e5ba90
