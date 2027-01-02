@@ -19,9 +19,6 @@
 #include "EA/Swarm/cEffectsParser.h"
 #include "nSPSkinner/PaintVarCommands.h"
 #include "rw/math/fpu/VectorTemplates.h"
-extern float const g_13ec4b8;                         // 0x013ec4b8  1e-8
-extern const float g_zero;
-extern float const kOne;
 namespace EA { namespace IO { struct IStream; } }
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 extern "C" bool NotEqual(void const*, void const*) throw(...);  // 0x0041dd90
@@ -149,8 +146,6 @@ template<class T> class cCommandT : public cCommandStateT<T, cCommandBase> { pub
 template<class T> class cBlockCommandT : public cCommandStateT<T, cBlockCommandBase> { public: cBlockCommandT() {} };
 struct cSPSkinPaintFloodEffectCommand : public cCommandT<cEffectsParser> { virtual void Execute(cArguments* args); };
 
-extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, size_t);
-extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" __declspec(dllimport) int __cdecl isdigit(int);
 extern "C" __declspec(dllimport) long __cdecl atol(const char*);
 extern "C" size_t __cdecl strlen(const char*);
@@ -202,7 +197,7 @@ struct cSPSkinPaintFloodEffectBlockCommand : public cBlockCommandT<cEffectsParse
     enum { kStateID = 0x2c1642d };
     EAAutoRefCount<nSPSkinner::cSPSkinPaintFloodDescription_s0053_4cf0> mpDesc; // +0x38
     eastl_basic_string mName;                                               // +0x3c
-    nSPSkinner::cPaintVarEvalList_s0053_4cf0* mpEvalList;                   // +0x4c
+    nSPSkinner::cPaintVarEvalList* mpEvalList;                   // +0x4c
     int mCurrentModifier;                                                   // +0x50
     cSPSkinPaintFloodEffectBlockCommand() : cState(kStateID) { uint32_t unused; }
     virtual void Execute(cArguments* args);
@@ -265,12 +260,6 @@ cSPTransform_s0053_6d40& cSPTransform_s0053_6d40::operator=(const cSPTransform_s
     }
     return *this;
 }
-struct T16 {
-    float a, b, c;
-    uint8_t d, e;
-    uint16_t f;
-    T16& operator=(const T16& x);   // @ 0x00537330
-};
 struct Elem20 {
     uint32_t d[5];
 };
@@ -411,542 +400,65 @@ Vec16::Vec16(const Vec16& x)
 // @ 0x00535e40
 template void nSPSkinner::RegisterPaintEvalCommands<cSPSkinPaintFloodEffectBlockCommand>(cSPSkinPaintFloodEffectBlockCommand* commands);
 
-// ---- declarations of functions that belong to this object (moved from _at_00530000.cpp) ----
-namespace ns536d40 {
-struct cSPVector3_s53x {
-    float x, y, z;
-    cSPVector3_s53x() {}
-    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s53x& operator=(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    float& operator[](uint32_t i) { return (&x)[i]; }
-};
-namespace EA { namespace ArgScript {
-class cIParser_s53x { public:
-#define PV(n) virtual void pv##n();
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
-    virtual float GetFloat(const char*);
-    PV(39) PV(40) PV(41)
-    virtual cSPVector3_s53x GetVector(const char*);
-#undef PV
-};
-class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
-class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
-} }
-struct Entry16 {
-    float x, y, z;
-    uint8_t mByteC;
-    uint8_t mByteD;
-    uint16_t mWord;
-    float& operator[](int i) { return (&x)[i]; }
-};
-struct Entry20 {
-    float m[4];
-    uint8_t mA, mB, mC, mD;
-};
-struct Allocator { void* mpPool; void* mpReserved; };
-template <typename T>
-struct SimpleVector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    Allocator mAllocator;
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    T& operator[](uint32_t i) { return mpBegin[i]; }
-    void resize(uint32_t n, const T& value);
-    void push_back(const T& value);
-    void insert(T* position, uint32_t n, const T& value);
-};
-struct EntryVec {
-    SimpleVector<Entry16> mEntries;
-    SimpleVector<Entry20> mMods;
-    SimpleVector<float> mFloats;
-};
-class cPaintVarCommand : public EA::ArgScript::cCommandBase_s53x {
-public:
-    void* mpState;
-    uint8_t mSlot;
-};
-class cPaintVariableCommand : public cPaintVarCommand {
-public:
-    void FUN_00536d40(::EA::ArgScript::cArguments& args, const char* const* argv, int count);
-};
-} // namespace ns536d40
-
-struct Vec3_s00cb2770;
-namespace ns535d00 {
-extern float gPaintVec[3];
-extern float gPaintAxis[3];
-extern const char* const kPaintVarNames[14];
-extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
-extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, size_t);
-struct Vector3T {
-    float x, y, z;
-    Vector3T() {}
-    Vector3T(const Vector3T& v);
-    float& operator[](int i) { return (&x)[i]; }
-};
-struct cSPVector3_s53x : Vector3T {
-    cSPVector3_s53x() {}
-    void Assign(const Vector3T& v) { x = v.x; y = v.y; z = v.z; }
-    float Dot(const Vector3T& v) const { return x * v.x + y * v.y + z * v.z; }
-    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s53x(const Vector3T& v) { x = v.x; y = v.y; z = v.z; }
-};
-struct cIParser_s53x {
-    virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4();
-    virtual void p5(); virtual void p6(); virtual void p7(); virtual void p8(); virtual void p9();
-    virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void p14();
-    virtual void p15(); virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
-    virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23(); virtual void p24();
-    virtual void p25(); virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29();
-    virtual void p30(); virtual void p31(); virtual void p32(); virtual void p33(); virtual void p34();
-    virtual void Notify(void* cmd);
-    virtual void p36(); virtual void p37();
-    virtual float GetFloat(const char* s);
-    virtual void p39(); virtual void p40(); virtual void p41();
-    virtual Vector3T GetVector(const char* s);
-};
-class cArguments_s53x : public EA::ArgScript::cArguments { public:
-    bool HasArgument(const char* name);                                  // 0x00837ee0
-};
-struct sp_vec_alloc { uint32_t mData[2]; };
-static inline void ResizeStackSlots() { uint32_t unused[6]; }
-template<class T> struct sp_vector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    sp_vec_alloc mAllocator;
-    T& operator[](int i) { return mpBegin[i]; }
-    size_t size() const { return (size_t)(mpEnd - mpBegin); }
-    void push_back(const T& v);
-    void resize(size_t n, const T& v);
-    void FUN_00548690(T* first, T* last);
-    void insert(T* position, size_t count, const T& value) {
-        ((Vec16*)this)->DoInsert((Elem16*)position, count, (const Elem16&)value);
-    }
-};
-struct cPaintVarEvalList_s53x {
-    struct Modifier {
-        cSPVector3_s53x mVec;
-        uint8_t mModType;
-        uint8_t mVarModIdx;
-        uint16_t mCurveOffset;
-        Modifier() {}
-        Modifier(const Modifier& x);   // the linker folded it with T16::operator= (0x00537330)
-    };
-    struct Entry {
-        float mRangeMin, mRangeMax, mValueMin, mValueMax;
-        uint8_t mVariable, mVarModIdx, mApplyMode, mEdgeMode;
-    };
-    sp_vector<Modifier> mModifiers;
-    sp_vector<Entry> mEntries;
-    sp_vector<float> mCurveData;
-};
-template<> void sp_vector<cPaintVarEvalList_s53x::Entry>::push_back(const cPaintVarEvalList_s53x::Entry& v) { (void)v; }
-struct cSPSkinPaintFloodEffectBlockCommand {
-    uint8_t pad0[0x38];
-    void* mpDesc;
-    uint8_t mName[0x10];
-    cPaintVarEvalList_s53x* mpEvalList;
-    int mCurrentModifier;
-};
-struct cCommandBase_s53x {
-    virtual void v0();
-    cIParser_s53x* mParser;
-    int mRefCount;
-};
-struct cPaintVariableCommand : cCommandBase_s53x {
-    cSPSkinPaintFloodEffectBlockCommand* mState;
-    int mVarNum;
-    void Execute(cArguments_s53x& args);
-};
-struct cBlockCommandBase {
-    virtual void v0();
-    cIParser_s53x* mParser;
-    int mRefCount;
-    uint8_t pad[0x30 - 0x0c];
-};
-struct cPaintAddVariableCommand : cBlockCommandBase {
-    cSPSkinPaintFloodEffectBlockCommand* mState;
-    void Execute(cArguments_s53x& args);
-};
-struct cPaintComparePositionCommand : cCommandBase_s53x {
-    cSPSkinPaintFloodEffectBlockCommand* mState;
-    void Execute(cArguments_s53x& args);
-};
-struct cPaintCompareNormalCommand : cCommandBase_s53x {
-    cSPSkinPaintFloodEffectBlockCommand* mState;
-    void Execute(cArguments_s53x& args);
-};
-extern "C" ::Vec3_s00cb2770* ScaleInPlace(Vec3_s00cb2770* v, const float* s);   // 0x0041dba0
-static inline void PadSlots22_5361a0() { uint32_t unused[22]; }
-static inline void ResizeStackSlots2_5365b0() { uint32_t unused[2]; }
-struct cIParser_s53xOut_5365b0 {
-    virtual void p0(); virtual void p1(); virtual void p2(); virtual void p3(); virtual void p4();
-    virtual void p5(); virtual void p6(); virtual void p7(); virtual void p8(); virtual void p9();
-    virtual void p10(); virtual void p11(); virtual void p12(); virtual void p13(); virtual void p14();
-    virtual void p15(); virtual void p16(); virtual void p17(); virtual void p18(); virtual void p19();
-    virtual void p20(); virtual void p21(); virtual void p22(); virtual void p23(); virtual void p24();
-    virtual void p25(); virtual void p26(); virtual void p27(); virtual void p28(); virtual void p29();
-    virtual void p30(); virtual void p31(); virtual void p32(); virtual void p33(); virtual void p34();
-    virtual void p35(); virtual void p36(); virtual void p37(); virtual void p38();
-    virtual void p39(); virtual void p40(); virtual void p41();
-    virtual cSPVector3_s53x* GetVector(cSPVector3_s53x* out, const char* s);
-};
-static inline void PadSlots4_536910() { uint32_t unused[4]; }
-static inline void PadSlots2_536b00() { uint32_t unused[2]; }
-
 // @ 0x005361a0
-void cPaintVariableCommand::Execute(cArguments_s53x& args)
-{
-    size_t count;
-    const char* const* argv = args.MainArguments((int*)&count, 0, 100);
-    cPaintVarEvalList_s53x* list;
-    int modifier = mState->mCurrentModifier;
-    if (modifier == 0xff) {
-        if (_strnicmp(args[0], "vary", 4) == 0 || (int)count > 1 ||
-            args.HasArgument("offset") || args.HasArgument("vary") ||
-            args.HasArgument("scaleNorm") || args.HasArgument("scalePos")) {
-            ((ns536d40::cPaintVariableCommand*)this)->FUN_00536d40(args, argv, (int)count);
-            return;
-        }
-    }
-    list = mState->mpEvalList;
-    cPaintVarEvalList_s53x::Entry e;
-    e.mRangeMin = g_zero;
-    e.mRangeMax = kOne;
-    e.mValueMin = g_zero;
-    e.mValueMax = kOne;
-    e.mVariable = (uint8_t)mVarNum;
-    e.mVarModIdx = (uint8_t)modifier;
-    e.mApplyMode = 0;
-    e.mEdgeMode = 0;
-    if (args.HasArgument("add"))
-        e.mApplyMode = 1;
-    else if (args.HasArgument("mult"))
-        e.mApplyMode = 2;
-    else if (args.HasArgument("div"))
-        e.mApplyMode = 3;
-    if (modifier == 0xff) {
-        if (count == 1 ||
-            (argv = args.OptionArguments("set", 1)) != 0 ||
-            (argv = args.OptionArguments("add", 1)) != 0 ||
-            (argv = args.OptionArguments("mult", 1)) != 0 ||
-            (argv = args.OptionArguments("div", 1)) != 0)
-            e.mValueMin = mParser->GetFloat(argv[0]);
-        else
-            do { } while (0);
-        args.HasFlag("set");
-        args.HasFlag("add");
-        args.HasFlag("mult");
-        args.HasFlag("div");
-    } else {
-        if ((argv = args.OptionArguments("range", 2)) != 0) {
-            e.mRangeMin = mParser->GetFloat(argv[0]);
-            e.mRangeMax = mParser->GetFloat(argv[1]);
-        } else
-            do { } while (0);
-        if ((argv = args.OptionArguments("set", 2)) != 0 ||
-            (argv = args.OptionArguments("mult", 2)) != 0 ||
-            (argv = args.OptionArguments("add", 2)) != 0 ||
-            (argv = args.OptionArguments("div", 2)) != 0) {
-            e.mValueMin = mParser->GetFloat(argv[0]);
-            e.mValueMax = mParser->GetFloat(argv[1]);
-        } else
-            do { } while (0);
-        if (args.HasFlag("open"))
-            e.mEdgeMode = 1;
-        else if (args.HasFlag("clamp"))
-            e.mEdgeMode = 2;
-        else if (args.HasFlag("wrap"))
-            e.mEdgeMode = 3;
-        else if (args.HasFlag("mirror"))
-            e.mEdgeMode = 4;
-        else if (args.HasFlag("clamp2"))
-            e.mEdgeMode = 5;
-        else if (args.HasFlag("wrap2"))
-            e.mEdgeMode = 6;
-        else if (args.HasFlag("mirror2"))
-            e.mEdgeMode = 7;
-    }
-    list->mEntries.push_back(e);
-    PadSlots22_5361a0();
-}
+template void nSPSkinner::cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>::Execute(EA::ArgScript::cArguments* args);
 
 // @ 0x005365b0
-void cPaintAddVariableCommand::Execute(cArguments_s53x& args)
-{
-    cPaintVarEvalList_s53x* y = mState->mpEvalList;
-    cPaintVarEvalList_s53x::Modifier a;
-    a.mVec.x = gPaintVec[0];
-    a.mVec.y = gPaintVec[1];
-    a.mVec.z = gPaintVec[2];
-    a.mModType = 0xe;
-    a.mVarModIdx = 0x13;
-    a.mCurveOffset = 0;
-    int w = 0;
-    const char* const* h = args.MainArguments(&w, 1, 4);
-    if (mState->mCurrentModifier != 0xff) {
-        do { } while (0);
-    }
-    for (int i = 0; i < (int)(uint32_t)a.mModType; ++i) {
-        if (i != 0xd) {
-            if (_stricmp(h[0], kPaintVarNames[i]) == 0)
-                a.mModType = (uint8_t)i;
-        } else {
-            for (int j = 0; j < (int)(uint32_t)a.mVarModIdx; ++j) {
-                if (_stricmp(h[0], nSPSkinner::kPaintVariableNames[j]) == 0) {
-                    a.mModType = (uint8_t)i;
-                    a.mVarModIdx = (uint8_t)j;
-                }
-            }
-        }
-    }
-    switch (a.mModType) {
-    case 1: case 6: case 7: case 8: case 9: case 10: case 11: case 12: {
-        if (w > 1) {
-            do { } while (0);
-        }
-        break;
-    }
-    case 0:
-    case 0xd: {
-        if (w > 1) {
-            do { } while (0);
-        }
-        a.mVec[0] = g_zero;
-        if ((h = args.OptionArguments("scale", 1)) != 0)
-            a.mVec[1] = mParser->GetFloat(h[0]);
-        else
-            a.mVec[1] = kOne;
-        break;
-    }
-    case 2:
-    case 3:
-    case 4:
-    case 5: {
-        if (w < 2) {
-            do { } while (0);
-        } else if (w > 2) {
-            do { } while (0);
-        }
-        cSPVector3_s53x vec;
-        float s;
-        float t;
-        a.mVec.Assign(*((cIParser_s53xOut_5365b0*)mParser)->GetVector(&vec, h[1]));
-        ResizeStackSlots2_5365b0();
-        if (a.mModType != 4) {
-            s = kOne / (a.mVec.Dot(a.mVec) + g_13ec4b8);
-            ScaleInPlace((::Vec3_s00cb2770*)&a.mVec.x, &s);
-        }
-        if (a.mModType == 3) {
-            t = kOne / (a.mVec.Dot(*(const Vector3T*)gPaintAxis) + g_13ec4b8);
-            ScaleInPlace((::Vec3_s00cb2770*)&a.mVec.x, &t);
-        }
-        break;
-    }
-    default: {
-        do { } while (0);
-        break;
-    }
-    }
-    y->mModifiers.push_back(a);
-    mState->mCurrentModifier = (int)y->mModifiers.size() - 1;
-    mParser->Notify(this);
-}
-
-// A paint-variable command's reset: puts 0xff in the field at +0x50 of the object it keeps at +0x30.
-struct Target_s005368f0 { char mUnknown00[0x50]; int mVarNum; };
-struct Host_s005368f0 {
-    char mUnknown00[0x30];
-    Target_s005368f0* mpTarget;
-    void Set(void* a);
-};
+template void nSPSkinner::cPaintVarModifierBlockCommand<cSPSkinPaintFloodEffectBlockCommand>::Execute(EA::ArgScript::cArguments* args);
 
 // @ 0x005368f0
-void Host_s005368f0::Set(void*)
-{
-    mpTarget->mVarNum = 0xff;
-}
+template void nSPSkinner::cPaintVarModifierBlockCommand<cSPSkinPaintFloodEffectBlockCommand>::OnEndBlock(bool failed);
 
 // @ 0x00536910
-void cPaintComparePositionCommand::Execute(cArguments_s53x& args)
-{
-    const char* const* h = args.MainArguments(3);
-    cSPVector3_s53x p = mParser->GetVector(h[0]);
-    float w = mParser->GetFloat(h[1]);
-    float x = mParser->GetFloat(h[2]);
-    cPaintVarEvalList_s53x* n = mState->mpEvalList;
-    if ((n->mModifiers.size() > 0 && n->mModifiers[0].mModType < 0xfd) ||
-        (n->mModifiers.size() > 1 && n->mModifiers[1].mModType < 0xfe))
-        do { return; } while (0);
-    if (n->mModifiers.size() < 2) {
-        cPaintVarEvalList_s53x::Modifier tmp;
-        tmp.mVec.x = gPaintVec[0];
-        tmp.mVec.y = gPaintVec[1];
-        tmp.mVec.z = gPaintVec[2];
-        tmp.mModType = 0xff;
-        tmp.mVarModIdx = 0;
-        tmp.mCurveOffset = 0;
-        n->mModifiers.resize(2, tmp);
-    }
-    cPaintVarEvalList_s53x::Modifier s;
-    s.mVec.x = p.x;
-    s.mVec.y = p.y;
-    s.mVec.z = p.z;
-    s.mModType = 0xfd;
-    s.mVarModIdx = 2;
-    ResizeStackSlots();
-    s.mCurveOffset = (uint16_t)n->mCurveData.size();
-    n->mModifiers[0] = s;
-    n->mCurveData.push_back(w);
-    n->mCurveData.push_back(x);
-    PadSlots4_536910();
-}
+template void nSPSkinner::cPaintOldCompareNormCommand<cSPSkinPaintFloodEffectBlockCommand>::Execute(EA::ArgScript::cArguments* args);
 
 // @ 0x00536b00
-void cPaintCompareNormalCommand::Execute(cArguments_s53x& args)
-{
-    const char* const* a = args.MainArguments(2);
-    cSPVector3_s53x q = mParser->GetVector(a[0]);
-    cSPVector3_s53x p = mParser->GetVector(a[1]);
-    cPaintVarEvalList_s53x* n = mState->mpEvalList;
-    if ((n->mModifiers.size() > 0 && n->mModifiers[0].mModType < 0xfd) ||
-        (n->mModifiers.size() > 1 && n->mModifiers[1].mModType < 0xfe))
-        do { return; } while (0);
-    if (n->mModifiers.size() < 2) {
-        cPaintVarEvalList_s53x::Modifier tmp;
-        tmp.mVec.x = gPaintVec[0];
-        tmp.mVec.y = gPaintVec[1];
-        tmp.mVec.z = gPaintVec[2];
-        tmp.mModType = 0xff;
-        tmp.mVarModIdx = 0;
-        tmp.mCurveOffset = 0;
-        n->mModifiers.resize(2, tmp);
-    }
-    cPaintVarEvalList_s53x::Modifier s;
-    s.mVec.x = q.x;
-    s.mVec.y = q.y;
-    s.mVec.z = q.z;
-    s.mModType = 0xfe;
-    s.mVarModIdx = 3;
-    PadSlots2_536b00();
-    s.mCurveOffset = (uint16_t)n->mCurveData.size();
-    n->mModifiers[1] = s;
-    n->mCurveData.push_back(p[0]);
-    n->mCurveData.push_back(p[1]);
-    n->mCurveData.push_back(p[2]);
-    ResizeStackSlots();
-}
-
-} // namespace ns535d00
-
-namespace ns536d40 {
-
-
-inline EntryVec* PaintState(cPaintVarCommand* self)
-{
-    return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x4c);
-}
-static inline void PadSlots2_536d40() { uint32_t unused[2]; }
-static inline void PadSlots6_536d40() { uint32_t unused[6]; }
+template void nSPSkinner::cPaintOldComparePosCommand<cSPSkinPaintFloodEffectBlockCommand>::Execute(EA::ArgScript::cArguments* args);
 
 // @ 0x00536d40
-void cPaintVariableCommand::FUN_00536d40(::EA::ArgScript::cArguments& args, const char* const* argv, int count)
-{
-    EntryVec* p = PaintState(this);
-    if ((p->mEntries.size() > 0 && p->mEntries[0].mByteC < 0xfd) ||
-        (p->mEntries.size() > 1 && p->mEntries[1].mByteC < 0xfe))
-        do { return; } while (0);
-    if (p->mEntries.size() < 2) {
-        Entry16 def = { ns535d00::gPaintVec[0], ns535d00::gPaintVec[1], ns535d00::gPaintVec[2], 0xff, 0, 0 };
-        ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>&)p->mEntries).resize(2, (const ns535d00::cPaintVarEvalList_s53x::Modifier&)def);
-    }
-    Entry16 a;
-    a.x = ns535d00::gPaintVec[0];
-    a.y = ns535d00::gPaintVec[1];
-    a.z = ns535d00::gPaintVec[2];
-    a.mByteC = 0xff;
-    a.mByteD = (uint8_t)count;
-    PadSlots2_536d40();
-    a.mWord = (uint16_t)p->mFloats.size();
-    PadSlots6_536d40();
-    for (int i = 0; i < count; ++i) {
-        float f = mParser->GetFloat(argv[i]);
-        p->mFloats.push_back(f);
-    }
-    argv = args.OptionArguments("vary", 1);
-    if (argv)
-        a[0] = mParser->GetFloat(argv[0]);
-    argv = args.OptionArguments("offset", &count, 1, 2);
-    if (argv) {
-        a[1] = mParser->GetFloat(argv[0]);
-        a[2] = (count == 2) ? mParser->GetFloat(argv[1]) : a[1];
-    }
-    int w = (int)p->mEntries.size();
-    ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>&)p->mEntries).push_back((const ns535d00::cPaintVarEvalList_s53x::Modifier&)a);
-    Entry20 h;
-    h.m[0] = g_zero;
-    h.m[1] = g_zero;
-    h.m[2] = g_zero;
-    h.m[3] = g_zero;
-    h.mA = mSlot;
-    h.mB = (uint8_t)w;
-    h.mC = 2;
-    h.mD = 0;
-    if (args.HasFlag("add"))
-        h.mC = 1;
-    if (args.HasFlag("scaleNorm")) {
-        if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
-            do { } while (0);
-        h.m[0] = kOne;
-    }
-    if (args.HasFlag("scalePos")) {
-        if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
-            do { } while (0);
-        h.m[1] = kOne;
-    }
-    p->mMods.push_back(h);
-}
-} // namespace ns536d40
+template void nSPSkinner::cPaintVariableCommand<cSPSkinPaintFloodEffectBlockCommand>::ExecuteOldStyle(EA::ArgScript::cArguments* args, const char* const* argv, int count);
 
-struct ElemVec16_s00537390 { void DoInsertValue(Elem16* pos, const Elem16* value); };   // 0x00537390
-
-namespace ns535d00 {
-// Retail keeps one copy of this code: the linker folded it with T16::operator= (0x00537330).
-cPaintVarEvalList_s53x::Modifier::Modifier(const Modifier& x)
+inline void nSPSkinner::cPaintModifierVector::insert(iterator position, uint32_t n, const cPaintVarEvalList::Modifier& value)
 {
-    mVec.x = x.mVec.x;
-    mVec.y = x.mVec.y;
-    mVec.z = x.mVec.z;
-    mModType = x.mModType;
-    mVarModIdx = x.mVarModIdx;
-    mCurveOffset = x.mCurveOffset;
+    reinterpret_cast<Vec16*>(this)->DoInsert(reinterpret_cast<Elem16*>(position), n, reinterpret_cast<const Elem16&>(value));
 }
 
 // @ 0x005370b0
-template<> void sp_vector<cPaintVarEvalList_s53x::Modifier>::resize(size_t n, const cPaintVarEvalList_s53x::Modifier& v)
+void nSPSkinner::cPaintModifierVector::resize(uint32_t n, const cPaintVarEvalList::Modifier& value)
 {
     if (n > size()) {
-        insert(mpEnd, n - size(), v);
-        ResizeStackSlots();
+        insert(mpEnd, n - size(), value);
+        ScratchSlots<6>();
     } else {
-        FUN_00548690(mpBegin + n, mpEnd);
+        erase(mpBegin + n, mpEnd);
     }
 }
 
 // @ 0x00537130
-template<> void sp_vector<cPaintVarEvalList_s53x::Modifier>::push_back(const cPaintVarEvalList_s53x::Modifier& v)
+void nSPSkinner::cPaintModifierVector::push_back(const cPaintVarEvalList::Modifier& value)
 {
     if (mpEnd < mpCapacity)
-        ::new (mpEnd++) cPaintVarEvalList_s53x::Modifier(v);
+        ::new (mpEnd++) cPaintVarEvalList::Modifier(value);
     else
-        ((ElemVec16_s00537390*)this)->DoInsertValue((Elem16*)mpEnd, (const Elem16*)&v);
+        DoInsertValue(mpEnd, value);
 }
-template<> void sp_vector<float>::push_back(const float& v) { (void)v; }
-} // namespace ns535d00
+
+// Retail has one copy of this (0x0041dba0, in SPGonzago/SPBlobShadow.cpp).
+cSPVector3& operator*=(cSPVector3& v, const float& s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+
+// Retail has one copy of this for every 20-byte element (0x004227f0, in SPGonzago/_at_00420000.cpp).
+struct cPrimRange;
+struct Item20Vec { void PushByte(const cPrimRange& value); };
+void nSPSkinner::cPaintEntryVector::push_back(const cPaintVarEvalList::Entry& value)
+{
+    reinterpret_cast<Item20Vec*>(this)->PushByte(reinterpret_cast<const cPrimRange&>(value));
+}
 
 // 0x00537240: not byte-exact; the byte-exact version is the lifted one in match/slices/s00537240/s00537240.cpp
 Elem20* uninitialized_copy20(Elem20* first, Elem20* last, Elem20* dest)
@@ -1004,26 +516,17 @@ extern "C" int __cdecl FUN_00537240(int a4, int a8, int a12)
 }
 
 // @ 0x00537330
-T16& T16::operator=(const T16& x)
+nSPSkinner::cPaintVarEvalList::Modifier::Modifier(const Modifier& x)
 {
-    a = x.a;
-    b = x.b;
-    c = x.c;
-    d = x.d;
-    e = x.e;
-    f = x.f;
-    return *this;
+    mVec.x = x.mVec.x;
+    mVec.y = x.mVec.y;
+    mVec.z = x.mVec.z;
+    mModType = x.mModType;
+    mVariable = x.mVariable;
+    mCurveBegin = x.mCurveBegin;
 }
 void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
 
-// ---- helpers of slice s00536d40 used by Vec16::DoInsert
-struct Elem16Raw { uint32_t w[4]; };
-Elem16* UninitCopy16(Elem16* first, Elem16* last, Elem16* dest);              // 0x00537ac0
-Elem16* UninitFill16(Elem16* dst, uint32_t n, const Elem16* v, uint8_t tag);   // 0x00537b60
-Elem16* UninitCopyRev16(Elem16* first, Elem16* last, Elem16* dest);            // 0x00537bc0
-void UninitCopyFwd16(void** out, Elem16* first, Elem16* last, Elem16* dest, uint8_t tag); // 0x00537a40
-Elem16* MoveByCopy16(Elem16* dst, Elem16* src, Elem16* fill);                 // 0x005371a0
-void Elem16Vec3Copy(Elem16* dst, const Elem16* src);                          // 0x004098a0
 
 #pragma optimize("y", off)
 struct C_004098a0_s005375d0 { void FUN_004098a0(unsigned int); };
@@ -1185,10 +688,8 @@ void Vec16::DoInsert(Elem16* position, uint32_t n, const Elem16& v)
 #pragma optimize("", on)
 
 // Globals this file owns
-namespace ns535d00 {
-float gPaintAxis[3];   // 0x015e18f4
-float gPaintVec[3];   // 0x015e1bf0
-}
+// kSPZero3 is 0x015e1bf0, kSPOne3 is 0x015e18f4
+template struct nSPSkinner::cPaintVarConstants<cSPSkinPaintFloodEffectBlockCommand>;
 
 // The shared empty 16-bit string (one terminator and a spare).
 wchar_t gEmptyString16[2] = {0};  // 0x01667bac
