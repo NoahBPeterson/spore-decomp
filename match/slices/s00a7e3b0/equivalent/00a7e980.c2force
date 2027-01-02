@@ -1,0 +1,4 @@
+# 0x00a7e980: c2's choices that make cl 15.00 build retail's bytes from s00a7e3b0.cpp (tools/c2force/c2force.py)
+# c2force-format 1
+reg ?FUN_00a7e980@@YG_NPAM00PAIHH@Z local512 xmm3
+reg ?FUN_00a7e980@@YG_NPAM00PAIHH@Z local519 xmm0

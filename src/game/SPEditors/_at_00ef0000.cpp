@@ -190,10 +190,7 @@ struct cCivData {  // defined in SPGonzago/SPPlanetSim.cpp
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
 };
-namespace SP {
-struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
-}; }
+#include "SPGonzago/PlayerInventory.h"
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
 };
@@ -5214,7 +5211,7 @@ void cSim::FUN_00ef1ca0(void)
     HashTable* h = &ht;
     h->vecRelease(h->mpBuckets, h->mnElements);
     h->mAlloc = 0;
-    int* v = (int*)(*(SP::cAppModeEditorBase**)((char*)this + 0x14))->GetPhysicsWorld();
+    int* v = (int*)(*(::cSPPlayerInventory**)((char*)this + 0x14))->GetActiveTool();
     if (v) {
         void* k = f_00eec0d0(v);
         FUN_00ef1b70((u32)k);
@@ -11547,7 +11544,7 @@ void __cdecl FUN_00efdee0()
         S4_00efdee0* obj8 = obj1;
         fr0.v_l16[3] = n5;
         obj8->FUN_00b12dd0(n7, n6, 1);
-        int r1 = (int)(*(SP::cAppModeEditorBase**)((char*)R_s00efdee0::g_016c7aa4 + 0x74))->GetPhysicsWorld();
+        int r1 = (int)(*(::cSPPlayerInventory**)((char*)R_s00efdee0::g_016c7aa4 + 0x74))->GetActiveTool();
         if (r1 == 0) {
             return;
         }
@@ -12080,7 +12077,7 @@ void Scene::FUN_00efebb0(void* arg)
 {
     void* ebx = (*(cTerrainCameraController_b137d0**)((char*)this + 8))->FUN_00f3e8a0(*(void**)arg);
 
-    if (arg == (*(SP::cAppModeEditorBase**)((char*)this + 8))->GetPhysicsWorld()) {
+    if (arg == (*(::cSPPlayerInventory**)((char*)this + 8))->GetActiveTool()) {
         ((cChecklist*)(*(CEditor**)&gpGlobalUI)->mpFieldD4)->f_efbbe0(4, 5);
         return;
     }

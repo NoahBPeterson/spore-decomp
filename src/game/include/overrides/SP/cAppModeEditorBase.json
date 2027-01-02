@@ -1,0 +1,269 @@
+{
+  "SP::cAppModeEditorBase": {
+    "evidence": "retail object of 0x5fc bytes: the constructor 0x0057ce80 and destructor 0x00579e20 (byte-exact in SPEditors/SPAppModeEditorBase.cpp) initialise and release every member in the dev PDB's order, with the same default values (bounds 2, 2, -2, 2 at 0x2b8; wheel scaling 0.3 and 10 at 0x478; 30 at 0x488); Init 0x00584300 and Activate 0x0058e6d0 set members from named properties; SetEconomyValue 0x00575270 reads the limits at 0x2dc-0x2ec and the economy at 0x434. An inserted member is one the constructor or those functions use and the dev build lacks: mRetail* names carry the offset because its purpose is not known, the others are our names.",
+    "remove": [
+      "mDevUI",
+      "mOriginalLightDirection",
+      "mOriginalDarkness",
+      "mbFadeEffectFromCRG"
+    ],
+    "retype": [
+      {
+        "name": "mPartsModeRenderInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mPartsModeShadowInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mPaintModeRenderInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mPaintModeShadowInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mAnimCreatureRenderInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mAnimCreatureShadowInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mPartsModeEnvironmentInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mPaintModeEnvironmentInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mCurrentRenderInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mCurrentShadowInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      },
+      {
+        "name": "mCurrentEnvironmentInclude",
+        "type": "blob:8:eastl::bitset<64>",
+        "size": 8
+      }
+    ],
+    "insert": [
+      {
+        "after": null,
+        "name": "mInterface1cVftable",
+        "size": 4,
+        "desc": "ptr:prim:void"
+      },
+      {
+        "after": "mSwapToModelTime",
+        "name": "mRetailBool74",
+        "size": 4,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mCloningMode",
+        "name": "mShowAsymmetryRollover",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mShowAsymmetryRollover",
+        "name": "mRetailBool144",
+        "size": 3,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mParentModelKey",
+        "name": "mRetailString1dc",
+        "size": 16,
+        "desc": "struct:eastl::basic_string<wchar_t,eastl::allocator>"
+      },
+      {
+        "after": "mPlayModeExitEffectID",
+        "name": "mSkyBoxEffectID",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "after": "mMinimumLeglessCreatureHeight",
+        "name": "mViewableComplexityFlags",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "after": "mMaxBakedBlocks",
+        "name": "mMaxBlocks",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "after": "mMaxBlocks",
+        "name": "mMaxGeomScore",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "after": "mIsSymmetryAllowed",
+        "name": "mIsAsymmetryAllowed",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mConfigPreloadList",
+        "name": "mPreserveLineage",
+        "size": 4,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mPreserveLineage",
+        "name": "mRetailFloat314",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "after": "mNaming",
+        "name": "mStatsPanel",
+        "size": 4,
+        "desc": "ptr:prim:void"
+      },
+      {
+        "after": "mRegionOutlineViewer",
+        "name": "mPictureViewer",
+        "size": 4,
+        "desc": "ptr:struct:SP::cViewer"
+      },
+      {
+        "after": "mSkipFramesCounter",
+        "name": "mRetailCaptureState",
+        "size": 24,
+        "desc": "arr:6:4:prim:uint"
+      },
+      {
+        "after": "mRetailCaptureState",
+        "name": "mRetailVector408",
+        "size": 20,
+        "type": "eastl::vector<unsigned int,eastl::sp_vector_allocator>"
+      },
+      {
+        "after": "mRetailVector408",
+        "name": "mRetailVector41c",
+        "size": 20,
+        "type": "eastl::vector<unsigned int,eastl::sp_vector_allocator>"
+      },
+      {
+        "after": "mRetailVector41c",
+        "name": "mRetailBool430",
+        "size": 4,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mnTotalTime",
+        "name": "mRetailInt450",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "after": "mCloningRollover",
+        "name": "mAsymmetryRollover",
+        "size": 4,
+        "desc": "ptr:prim:void"
+      },
+      {
+        "after": "mPublishOnExit",
+        "name": "mShowAbilityIcons",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mShowAbilityIcons",
+        "name": "mModelForceSaveOver",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mModelForceSaveOver",
+        "name": "mModelCopyConsequence",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mModelCopyConsequence",
+        "name": "mModelSaveLastChild",
+        "size": 1,
+        "desc": "prim:bool"
+      },
+      {
+        "after": "mNumEditorEntries",
+        "name": "mNumEntriesByEditor",
+        "size": 24,
+        "desc": "arr:6:4:prim:int"
+      },
+      {
+        "after": "mNumEntriesByEditor",
+        "name": "mActionStatusByEditor",
+        "size": 120,
+        "type": "eastl::vector<bool,eastl::sp_vector_allocator>[6]"
+      },
+      {
+        "after": "mActionStatusByEditor",
+        "name": "mRetailBytes580",
+        "size": 8,
+        "desc": "arr:8:1:prim:uchar"
+      },
+      {
+        "after": "mRetailBytes580",
+        "name": "mRetailVector588",
+        "size": 20,
+        "type": "eastl::vector<unsigned int,eastl::sp_vector_allocator>"
+      },
+      {
+        "after": "mRetailVector588",
+        "name": "mDaisType",
+        "size": 4,
+        "desc": "prim:uint"
+      },
+      {
+        "after": "mDaisType",
+        "name": "mDaisRadius",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "after": "mDaisRadius",
+        "name": "mRetailInt5a4",
+        "size": 4,
+        "desc": "prim:int"
+      },
+      {
+        "after": "mRetailInt5a4",
+        "name": "mStopwatch",
+        "size": 24,
+        "type": "EA::Stopwatch"
+      }
+    ],
+    "append": [
+      {
+        "name": "mRetailAutoMsgHandler5e8",
+        "size": 20,
+        "type": "EA::Messaging::AutoHandler"
+      }
+    ]
+  }
+}

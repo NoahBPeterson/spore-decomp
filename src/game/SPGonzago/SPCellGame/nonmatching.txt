@@ -1,6 +1,4 @@
 # va  diff-bytes  reason
-00e558c0 631 fluid-sample + reflect force: complete; x87 sqrt/SSE shuffle schedule differs
-00e55c40 569 fluid-sample force (wide): complete; operand/eval order and helper-arg slots differ
 00e55f60 268 fluid-sample push-out force: complete; x87 sqrt/pick schedule differs flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e66e50 2 regalloc: PairKey, map find, volatile index loads and a separate end reload still merge the two erase paths. Barriers changed the frame. No proof at 65 seconds. Earlier: schedule: KeyMap::find shrinks the lookup to 197 of 205 bytes. Inlining the pair comparison yields 189 and splitting out the key gives 191. Earlier: schedule: 2026-12-17 unmerged attempt: same size as retail (205). The lookup is an inline FindKey helper over KeyMap. Left: the key load comes before the gCellGame load, and ebx/ebp are swapped. prove.py UNKNOWN.
 00e6db70 2740 complete; original is a static fn of the Cell TU with custom register conventions (centre in eax) for it and its static callees
