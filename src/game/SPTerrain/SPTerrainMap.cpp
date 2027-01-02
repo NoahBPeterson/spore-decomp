@@ -4211,11 +4211,11 @@ bool TerrainHeightSampler::SampleHeight(const Vec3f* pos, Vec3f* outPos, Vec3f* 
             if (t->mFlags & 2) {
                 const rw::math::fpu::Vector3Template<float, 0>& xAxis = t->mRotation.xAxis;
                 const rw::math::fpu::Vector3Template<float, 0>& yAxis = t->mRotation.yAxis;
-                const rw::math::fpu::Vector3Template<float, 0>& zAxis = t->mRotation.zAxis;
                 const ProbeVector3& u = q;
                 float x = u.x;
                 ProbeVector3 r;
                 r.x = xAxis.z * u.z + xAxis.y * u.y + xAxis.x * x;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = t->mRotation.zAxis;
                 r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
                 r.z = zAxis.z * u.z + zAxis.y * u.y + zAxis.x * x;
                 q = r;
@@ -4223,11 +4223,11 @@ bool TerrainHeightSampler::SampleHeight(const Vec3f* pos, Vec3f* outPos, Vec3f* 
             *(ProbeVector3*)outN = q;
         }
         if (outQ) {
-            rw::math::fpu::Matrix33Template<float, 0> basis;
-            BuildBasisMode4((const cSPVector3*)&q, (Matrix3*)&basis);
-            rw::math::fpu::Matrix33Template<float, 0> m = basis;
+            rw::math::fpu::Matrix33Template<float, 0> basis[2];
+            BuildBasisMode4((const cSPVector3*)&q, (Matrix3*)&basis[0]);
+            basis[1] = basis[0];
             rw::math::fpu::QuaternionTemplate<float, 0> quat;
-            *(rw::math::fpu::QuaternionTemplate<float, 0>*)outQ = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
+            *(rw::math::fpu::QuaternionTemplate<float, 0>*)outQ = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &basis[1], 0.0f));
         }
         return true;
     }
