@@ -12287,7 +12287,7 @@ namespace SP { __forceinline cConfigManager_s00d4_2ea0* ConfigManager() { return
 
 class cTutorialManager { public: void Show(int a, uint32_t mode, int b); };   // 0x00e3e350
 __forceinline cTutorialManager* TutorialManager() { return (cTutorialManager*)::SP::Adjectives(); }   // 0x00b3d410
-__forceinline void* GetPlanetMgr() { return (void*)::SP::GameModeManager(); }   // 0x00b3d320
+__forceinline void* GetPlanetMgr() { return ::SP::GameModeManager(); }   // 0x00b3d320
 
 class cHintManager
 {
