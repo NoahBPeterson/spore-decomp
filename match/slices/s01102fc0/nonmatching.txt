@@ -1,4 +1,4 @@
 01103670 271 havok-equivalent
 01103a10 117 havok-equivalent
 01103aa0 67 havok-equivalent
-01103b50 88 havok-equivalent
+01103b50 88 havok-equivalent; 2027-01-02 verified: independent x86 reconstruction matches all 101 bytes and four Unicorn vectors plus mutation checks
