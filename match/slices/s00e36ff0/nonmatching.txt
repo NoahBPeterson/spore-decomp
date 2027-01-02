@@ -1,2 +1,2 @@
 00e37840 154 FUN_00e37840: size 206 vs 207; equiv UNSUPPORTED (fake-arity 397/400, no valid input) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 target]
-00e37be0 405 FUN_00e37be0: size 418 vs 393; equiv WEAK (228 valid, coverage 25.2% < 60%), 0 mismatches
+00e37be0 223 regalloc: size 389 vs 393. Left: edi/esi hold the event and the index the other way round in the first loop; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

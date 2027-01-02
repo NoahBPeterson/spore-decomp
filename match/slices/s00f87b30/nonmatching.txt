@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00f88090  -1  FaceTangentBasis: complete; face>5 is UB (original reads uninitialised locals) matched with a volatile xyz[3]; size/regs differ (equiv PASS, 100% coverage)
+00f88090 263 regalloc: FaceTangentBasis returns its vector by value (the caller constructs it in place), helper TangentUnit inlined per face; size 716 vs 720. Left: registers and scheduling inside the faces; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

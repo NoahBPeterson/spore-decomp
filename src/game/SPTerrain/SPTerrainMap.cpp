@@ -2212,7 +2212,7 @@ static const float kEffectThreshold = 0.05f;                    // 0x013ec478 (0
 Vec3f gDefaultNormal;                      // 0x016c99e0
 extern "C" Vec4f kVector4One;                         // 0x015b0f90 = {1,1,1,1}
 
-extern void __cdecl FaceTangentBasis(float* out, int face, float r, float g, float b, float a); // 0x00f88090
+extern cSPVector3 __cdecl FaceTangentBasis(int face, float t, float b, float u, float v); // 0x00f88090
 
 extern "C" void  operator_new__(void* dst, const void* src, int len);               // 0x011e073e
 extern "C" void* eastl_fill(void* dst, const void* src, int nbytes);                // 0x011e0744
@@ -8061,37 +8061,44 @@ template <> void cTerrainMap<float>::DownSampleMap(const cTerrainMap<float>& src
     }
 }
 
-// @ 0x00f88090
-__declspec(noinline) inline void __cdecl FaceTangentBasis(float* out, int face, float t, float b, float u, float v)
+static __forceinline cSPVector3 TangentUnit(const cSPVector3& v)
 {
-    volatile float xyz[3];
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(s * v.x, s * v.y, s * v.z);
+}
+static __forceinline cSPVector3 TangentCross(const cSPVector3& l, const cSPVector3& r)
+{
+    return cSPVector3(l.y * r.z - l.z * r.y, l.z * r.x - l.x * r.z, l.x * r.y - l.y * r.x);
+}
+
+// @ 0x00f88090
+// Adds the two components of a tangent vector at a point of a cube face: t up the face, b along the parallel.
+static __forceinline cSPVector3 TangentUnitV(cSPVector3 v) { const float x = v.x, y = v.y, z = v.z; const float s = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f); v.x = s * x; v.y = s * y; v.z = z * s; return v; }
+static __forceinline cSPVector3 TangentSum(const cSPVector3& l, const cSPVector3& r) { return cSPVector3(l.x + r.x, l.y + r.y, l.z + r.z); }
+static __forceinline cSPVector3 TangentScaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+__declspec(noinline) inline cSPVector3 __cdecl FaceTangentBasis(int face, float t, float b, float u, float v)
+{
+    cSPVector3 point;   // left as it is for a face above 5, as in retail
     switch (face)
     {
-    case 0: xyz[0] = -u; xyz[1] = -v; xyz[2] =  1.0f; break;
-    case 1: xyz[0] = -u; xyz[1] =  v; xyz[2] = -1.0f; break;
-    case 2: xyz[0] =  1.0f; xyz[1] = -u; xyz[2] = -v; break;
-    case 3: xyz[0] = -1.0f; xyz[1] =  u; xyz[2] = -v; break;
-    case 4: xyz[0] =  u; xyz[1] =  1.0f; xyz[2] = -v; break;
-    case 5: xyz[0] = -u; xyz[1] = -1.0f; xyz[2] = -v; break;
+    case 0: point.x = -u; point.y = -v; point.z =  1.0f; break;
+    case 1: point.x = -u; point.y =  v; point.z = -1.0f; break;
+    case 2: point.x =  1.0f; point.y = -u; point.z = -v; break;
+    case 3: point.x = -1.0f; point.y =  u; point.z = -v; break;
+    case 4: point.x =  u; point.y =  1.0f; point.z = -v; break;
+    case 5: point.x = -u; point.y = -1.0f; point.z = -v; break;
     }
-    float x = xyz[0], y = xyz[1], z = xyz[2];
-    float inv = static_cast<float>(1.0 / sqrt(static_cast<double>(z) * z + static_cast<double>(y) * y + static_cast<double>(x) * x + 1.0e-8));
-    float nx = inv * x;
-    float ny = inv * y;
-    float nz = inv * z;
-    float f6 = ny * 0.0f - -x * nz;
-    float f2 = -x * nx - ny * y;
-    float f7 = nz * y - nx * 0.0f;
-    float f1 = static_cast<float>(1.0 / sqrt(static_cast<double>(f6) * f6 + (static_cast<double>(f7) * f7 + static_cast<double>(f2) * f2) + 1.0e-8));
-    f6 = f1 * f6;
-    f7 = f7 * f1;
-    f2 = f2 * f1;
-    out[0] = f7 * nz - f2 * ny;
-    out[1] = f2 * nx - f6 * nz;
-    out[2] = f6 * ny - f7 * nx;
-    out[0] = out[0] * t + f6 * b;
-    out[1] = out[1] * t + f7 * b;
-    out[2] = out[2] * t + f2 * b;
+    const cSPVector3 axis(point.y, -point.x, 0.0f);
+    const cSPVector3 normal = TangentUnitV(point);
+    point = TangentCross(normal, axis);
+    const cSPVector3 along = TangentUnitV(point);
+    cSPVector3 result;
+    result = TangentCross(along, normal);
+    const float x = result.x * t + along.x * b, y = result.y * t + along.y * b, z = result.z * t + along.z * b;
+    result.x = x;
+    result.y = y;
+    result.z = z;
+    return result;
 }
 
 // @ 0x00f88360
@@ -9181,11 +9188,11 @@ bool __cdecl CubeMapBuild(CubeMapBuildTarget_s00f922b0* pBuf, const uint8_t* pTe
                 int row = g015b0ef0[face].mValues[1] * n + y - 1;
                 float* out = reinterpret_cast<float*>(pFace + ((b - 1) * n + a - 1) * 12);
                 const uint8_t* texel = pTexels + (row * stride + col) * 4;
-                FaceTangentBasis(out, face,
+                new (out) cSPVector3(FaceTangentBasis(face,
                                  static_cast<float>(texel[2]) * (2.0f / 255.0f) - 1.0f,
                                  static_cast<float>(texel[1]) * (2.0f / 255.0f) - 1.0f,
                                  static_cast<float>(col % n) * (2.0f / static_cast<float>(n - 1)) - 1.0f,
-                                 static_cast<float>(row % n) * (2.0f / static_cast<float>(n - 1)) - 1.0f);
+                                 static_cast<float>(row % n) * (2.0f / static_cast<float>(n - 1)) - 1.0f));
                 float alpha = static_cast<float>(texel[3]) * (2.0f / 255.0f);
                 out[0] *= alpha;
                 out[1] *= alpha;

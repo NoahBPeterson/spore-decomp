@@ -1,2 +1,2 @@
 # <va>  <diff-bytes>  <reason>
-005400a0  363  complete; /Od refcount/init schedule differs
+005400a0 138 complete; /Od, size 350 vs 363. Left: one more temporary with its reference count in the original; flags: /Od /Ob1 /MD /Gy /TP
