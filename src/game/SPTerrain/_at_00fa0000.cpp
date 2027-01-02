@@ -335,7 +335,7 @@ struct RibbonPoint
     float x;
     float y;
     RibbonPoint() {}
-    RibbonPoint& operator=(const RibbonPoint& o) { x = o.x; y = o.y; return *this; }
+    void Set(const RibbonPoint& o) { x = o.x; y = o.y; }
 };
 inline RibbonPoint operator*(const RibbonPoint& v, float s) { RibbonPoint r; r.x = v.x * s; r.y = v.y * s; return r; }
 inline RibbonPoint operator+(const RibbonPoint& a, const RibbonPoint& b) { RibbonPoint r; r.x = a.x + b.x; r.y = a.y + b.y; return r; }
@@ -349,8 +349,8 @@ struct cRibbonFaceVertex           // 0x14
     // the vertex between a (t = 0) and b (t = 1)
     cRibbonFaceVertex(const cRibbonFaceVertex& a, const cRibbonFaceVertex& b, float t)
     {
-        mPos = b.mPos * t + a.mPos * (1.0f - t);
-        mTC = b.mTC * t + a.mTC * (1.0f - t);
+        mPos.Set(b.mPos * t + a.mPos * (1.0f - t));
+        mTC.Set(b.mTC * t + a.mTC * (1.0f - t));
         mAlpha = b.mAlpha * t + a.mAlpha * (1.0f - t);
     }
 };
@@ -417,8 +417,8 @@ unsigned int* Memset32(unsigned int* dst, unsigned int value, int count);
 extern "C" int* CubemapState() throw(...);                                                    // 0x00f48a60
 cRibbonFaceVertex InterpolateRibbonPoly(const cRibbonFacePoly& poly,
                                         const Vector2& facePos);      // 0x00fafb50
-char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2,
-                  float v);                                             // 0x00faf920
+char FUN_00faf920(cRibbonFacePoly* poly, cRibbonFaceVertex* left,
+                  cRibbonFaceVertex* right, float v);                   // 0x00faf920
 // ---- items of slice s00faf4e0 end
 
 // @ 0x00fad000
@@ -861,80 +861,48 @@ void cTerrainSphereQuad::FUN_00faf890()
         Memset32((unsigned int*)mAboveBelowMap, 0, mAboveBelowCount);
 }
 
-// @ 0x00faf920
-char FUN_00faf920(cRibbonFacePoly* poly, float* pOut1, float* pOut2, float v)
+static inline bool IsNotANumber(const float& f)
 {
-    cRibbonFaceVertex* begin = poly->mpBegin;
-    cRibbonFaceVertex* end = poly->mpEnd;
-    unsigned int count = (unsigned int)(end - begin);
-    if (count < 3)
+    unsigned int bits;
+    memcpy(&bits, &f, sizeof(bits));
+    return (bits & 0x7fffffff) > 0x7f800000;
+}
+
+// @ 0x00faf920
+// Where the outline of a ribbon polygon crosses the line y = v: the leftmost crossing goes to `left`, the rightmost one
+// to `right`. Returns whether there was a crossing.
+char FUN_00faf920(cRibbonFacePoly* poly, cRibbonFaceVertex* left, cRibbonFaceVertex* right, float v)
+{
+    if ((unsigned int)(poly->mpEnd - poly->mpBegin) < 3)
         return 0;
 
-    bool keepSecond = true;
-    bool useFirst = true;
-    for (cRibbonFaceVertex* p = begin; p != end; p++)
+    // the side of the last vertex that is clearly off the line
+    char endsBelow = 1;
+    for (cRibbonFaceVertex* p = poly->mpBegin; p != poly->mpEnd; ++p)
     {
-        float y = p->mPos.y;
-        if (v - 1.52587890625e-05f <= y)
-        {
-            if (v + 1.52587890625e-05f < y)
-            {
-                keepSecond = false;
-                useFirst = false;
-            }
-        }
-        else
-        {
-            keepSecond = true;
-            useFirst = true;
-        }
+        if (p->mPos.y < v - 1.52587890625e-05f)
+            endsBelow = 1;
+        else if (p->mPos.y > v + 1.52587890625e-05f)
+            endsBelow = 0;
     }
 
     char found = 0;
-    char foundValue = 0;
-    cRibbonFaceVertex* prev = end - 1;
-    for (cRibbonFaceVertex* cur = begin; cur != end; cur++)
+    cRibbonFaceVertex* prev = poly->mpEnd - 1;
+    char below = endsBelow;
+    for (cRibbonFaceVertex* cur = poly->mpBegin; cur != poly->mpEnd; ++cur)
     {
-        float y = cur->mPos.y;
-        bool hit;
-        if (useFirst)
-            hit = (v + 1.0e-08f < y);
-        else
-            hit = (y < v - 1.0e-08f);
-        if (hit)
+        if (below ? v + 1.0e-08f < cur->mPos.y : v - 1.0e-08f > cur->mPos.y)
         {
-            float f9 = (v - prev->mPos.y) / (y - prev->mPos.y);
-            union { float f; unsigned int u; } fb;
-            fb.f = f9;
-            if ((fb.u & 0x7fffffffu) > 0x7f800000u)
-                f9 = 0.5f;
-            float f10 = 1.0f - f9;
-            float f14 = y * f9 + prev->mPos.y * f10;
-            float f11 = cur->mPos.x * f9 + f10 * prev->mPos.x;
-            float f12 = cur->mTC.x * f9 + prev->mTC.x * f10;
-            float f13 = cur->mTC.y * f9 + prev->mTC.y * f10;
-            float f9b = prev->mAlpha * f10 + cur->mAlpha * f9;
-            if (found == 0 || f11 < pOut1[0])
-            {
-                pOut1[0] = f11;
-                pOut1[1] = f14;
-                pOut1[2] = f12;
-                pOut1[3] = f13;
-                pOut1[4] = f9b;
-                found = foundValue;
-            }
-            if (found == 0 || (pOut2[0] <= f11 && f11 != pOut2[0]))
-            {
-                pOut2[0] = f11;
-                pOut2[1] = f14;
-                pOut2[2] = f12;
-                pOut2[3] = f13;
-                pOut2[4] = f9b;
-            }
-            useFirst = !keepSecond;
+            float t = (v - prev->mPos.y) / (cur->mPos.y - prev->mPos.y);
+            if (IsNotANumber(t))
+                t = 0.5f;
+            const cRibbonFaceVertex crossing(*prev, *cur, t);
+            if (!found || left->mPos.x > crossing.mPos.x)
+                *left = crossing;
+            if (!found || right->mPos.x < crossing.mPos.x)
+                *right = crossing;
             found = 1;
-            foundValue = 1;
-            keepSecond = useFirst;
+            below = !below;
         }
         prev = cur;
     }
@@ -994,8 +962,8 @@ void SP::cRibbonFacePoly::BuildPatch()
     }
 
     float range = highest - lowest;
-    FUN_00faf920(this, &mPatch[0].mPos.x, &mPatch[1].mPos.x, range * 0.3f + lowest);
-    FUN_00faf920(this, &mPatch[2].mPos.x, &mPatch[3].mPos.x, range * 0.6f + lowest);
+    FUN_00faf920(this, &mPatch[0], &mPatch[1], range * 0.3f + lowest);
+    FUN_00faf920(this, &mPatch[2], &mPatch[3], range * 0.6f + lowest);
 }
 
 // globals this file uses, with the values the game starts with
