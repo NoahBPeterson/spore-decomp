@@ -123,3 +123,4 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?Planet_PlaceDistance@@YAMPAXPAUPlacementModel@?A0xc9d61fb6@@PBMPAUcSPVector3@@H_N@Z  00b36820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3ef30@cSpatialProxy@@QAE_NPAXH0H0PAH@Z  00b3ef30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?GetPosition@cSpatialProxy@@QAEXPAM@Z  00b3d9c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?IntegrateCollide@cSpatialProxy@@QAEXPAM0@Z  00b3faa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
