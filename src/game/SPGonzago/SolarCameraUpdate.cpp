@@ -95,7 +95,7 @@ cSPSimulatorSpaceGame* GetUFOSimulator();                                   // 0
 extern "C" void* SpaceGameGet();                                            // 0x01002bd0
 void* TribeRelationshipManager();                                           // 0x00b3d4d0
 void* GetActivePlanet();                                                    // 0x01021260
-void* GetActiveStarID();                                                    // 0x01021230
+unsigned int GetActiveStarID();                                             // 0x01021230
 void UpdateFocus(Vector3* focus, Vector3* velocity, const Vector3* target, float speed, float speedPerMs, float ms);
                                                                             // 0x010426a0
 void UpdateZoom(float* zoom, float* velocity, float target, float speed, float damping, float ms);  // 0x01042570
