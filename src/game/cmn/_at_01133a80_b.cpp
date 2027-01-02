@@ -346,11 +346,16 @@ void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core:
 
 // @ 0x011341c0  
 
+static __forceinline __m128 broadcast_scale(float scale)
+{
+    return _mm_set_ps(scale, scale, scale, scale);
+}
+
 // @ 0x01134200  dst[i] = src[i] * scale
 extern "C" void __cdecl FUN_01134200(float* dst, float* src, float scale, int count)
 {
     float* end = dst + count;
-    __m128 vscale = _mm_set1_ps(scale);
+    __m128 vscale = broadcast_scale(scale);
     do
     {
         __m128 a0 = _mm_load_ps(src);
