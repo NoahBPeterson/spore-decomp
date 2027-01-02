@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-009b9ac0  IntegrateOrientation: complete in intent (compose the frame quaternion with the instance quaternion, normalise, then seed-or-accumulate the body quaternion with the sign select and the `2<<((idx*2)&7)` bit-set). 999 vs 1400 bytes; the qmul helper leaks as an out-of-line symbol and the two normalise paths differ in scheduling. equiv FAIL (5 valid, 49.5% coverage): execution — ours faults writing the QuatFromAxisAngle out pointer where the original returns.

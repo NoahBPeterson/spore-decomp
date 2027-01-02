@@ -2489,7 +2489,7 @@ using nSPCreatureAnim::SpatialObject;
 
 // ---- items of slice s009b95d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float g_1485720;  // 1.0f               0x01485720
-float FUN_009b39e0(float angle);                                          // 0x009b39e0
+static __declspec(noinline) float FUN_009b39e0(float angle);               // 0x009b39e0
 void  __cdecl FUN_0099cae0(void* out, void* in, int mode);               // 0x0099cae0 quat normalize
 int   __cdecl GetPoliticalID(void* g);                                   // 0x0097e850
 __forceinline float GetFootprintRadius(void* o) { return ((C_00c37030*)o)->Get(); }                               // 0x00c37030
@@ -3640,7 +3640,7 @@ extern float gFalloffPower;     // 0x01550d4c  2.3f
 extern float gFalloffRange;     // 0x01550d50  10.0f
 extern float gAngleLimitPower;  // 0x01550d54
 
-static inline float DegreesToRadians(float degrees) { return degrees * 0.01745329252f; }
+static inline float DegreesToRadians(float degrees) { return degrees * 3.14159265f / 180.0f; }
 static inline float ClampUnit(float v)
 {
     float low = v > 0.0f ? v : 0.0f;
@@ -3656,7 +3656,7 @@ __declspec(noinline) float FUN_009b3970(float distance)
 }
 
 // @ 0x009b39e0
-float FUN_009b39e0(float angle)
+static __declspec(noinline) float FUN_009b39e0(float angle)
 {
     float t = fabsf(angle);
     static float range = DegreesToRadians(180.0f);
@@ -5858,82 +5858,70 @@ struct Axis_9b9a {
 };
 
 // @ 0x009b9a00
-float* QuatFromAxisAngle(float angle, float* __restrict out, float unused)
+static __declspec(noinline) checkerlib::vector_4_s009b_b910 QuatFromAxisAngle(float angle)
 {
-    out[0] = gAniDynIdentityQuat[0];
-    out[1] = gAniDynIdentityQuat[1];
-    out[2] = gAniDynIdentityQuat[2];
-    out[3] = gAniDynIdentityQuat[3];
+    checkerlib::vector_4_s009b_b910 out(gAniDynIdentityQuat[0], gAniDynIdentityQuat[1], gAniDynIdentityQuat[2], gAniDynIdentityQuat[3]);
     if (fabsf(angle) > 1e-06f) {
         float half = FUN_009b39e0(angle) * 0.5f;
         Axis_9b9a axis = Axis_9b9a(gAniDynAxes[1]) * (float)sin(half);
-        out[0] = axis.x;
-        out[1] = axis.y;
-        out[2] = axis.z;
-        out[3] = (float)cos(half);
+        out = checkerlib::vector_4_s009b_b910(axis.x, axis.y, axis.z, (float)cos(half));
     }
     return out;
+}
+
+// A rotation times a scalar, and the normalization of an accumulated rotation in place (a zero rotation stays as it is).
+// UpdateRootRotation needs these spellings: with Scaled and NormalizeInPlace from above the operand orders differ.
+namespace checkerlib {
+static __forceinline vector_4_s009b_b910 ScaledRotation(const vector_4_s009b_b910& q, float s)
+{
+    return vector_4_s009b_b910(q.x * s, q.y * s, q.z * s, q.w * s);
+}
+static __forceinline void NormalizeRotation(vector_4_s009b_b910& q)
+{
+    const float length = sqrtf(DotProduct(q, q));
+    if (length != 0.0f)
+    {
+        const float inv = 1.0f / length;
+        q.x = q.x * inv;
+        q.y = q.y * inv;
+        q.z = q.z * inv;
+        q.w = q.w * inv;
+    }
+}
 }
 
 // @ 0x009b9ac0
 void nSPCreatureAnim::creature_instance_data::UpdateRootRotation(nSPCreatureAnim::dynamics_root* pRoot,
                                                                  nSPCreatureAnim::dynamics_phasegroup* pGroup, float dt)
 {
+    using namespace checkerlib;
     BoneInst* body = (BoneInst*)pRoot->mBody;
-    const checkerlib::vector_4& delta = CalcRootGoalRotDelta(pRoot, pGroup);
-    ::Vector4 leanBuffer;
-    const ::Vector4& lean = *(const ::Vector4*)QuatFromAxisAngle(
-        ((dynamics_walking*)mWalk)->mFilteredAngVel, (float*)&leanBuffer, 0.0f);
-    const ::Vector4 turn = QuatMul(lean, (const ::Vector4&)delta);
+    const vector_4_s009b_b910& delta = (const vector_4_s009b_b910&)CalcRootGoalRotDelta(pRoot, pGroup);
+    const vector_4_s009b_b910 turn = QuaternionProduct_s009b_b910(QuatFromAxisAngle(((dynamics_walking*)mWalk)->mFilteredAngVel), delta);
 
     goal_pos_rot& goal = body->goal_extra;
-    ::Vector4& rot = *(::Vector4*)&goal.rot;
-    if (goal.rot_weight > 1e-06f) {
-        {
-            const float x = rot.x, y = rot.y, z = rot.z, w = rot.w;
-            const float len = sqrtf(x * x + y * y + z * z + w * w);
-            if (len != 0.0f) {
-                const float inv = 1.0f / len;
-                rot.x = x * inv;
-                rot.y = y * inv;
-                rot.z = z * inv;
-                rot.w = w * inv;
-            }
-        }
-        ::Vector4 current = QuatMul(turn, rot);
-        ::Vector4 buffer;
-        const ::Vector4* unit = checkerlib::Normalize(&buffer, &current, 0);
-        ::Vector4 step;
-        step.x = unit->x * dt;
-        step.y = unit->y * dt;
-        step.z = unit->z * dt;
-        step.w = unit->w * dt;
-        if (0.0f > rot.x * step.x + rot.y * step.y + rot.z * step.z + rot.w * step.w) {
-            rot.x -= step.x;
-            rot.y -= step.y;
-            rot.z -= step.z;
-            rot.w -= step.w;
-        } else {
-            rot.x += step.x;
-            rot.y += step.y;
-            rot.z += step.z;
-            rot.w += step.w;
-        }
+    vector_4_s009b_b910& rot = *(vector_4_s009b_b910*)&goal.rot;
+    if (goal.rot_weight > 1e-06f)
+    {
+        NormalizeRotation(rot);
+        const vector_4_s009b_b910 current = rot;
+        const vector_4_s009b_b910 turned = Normalize(QuaternionProduct_s009b_b910(turn, current), 0);
+        const vector_4_s009b_b910 step = Scaled(turned, dt);
+        rot = QuaternionAddAligned(rot, step);
         goal.rot_weight += dt;
-    } else {
-        ::Vector4 seed = QuatMul(turn, ((const creature_body_static_data_s009b_a4c0*)body->static_data)->rest_orientation_q);
-        ::Vector4 buffer;
-        const ::Vector4* unit = checkerlib::Normalize(&buffer, &seed, 0);
-        rot.x = unit->x * dt;
-        rot.y = unit->y * dt;
-        rot.z = unit->z * dt;
-        rot.w = unit->w * dt;
+    }
+    else
+    {
+        const vector_4_s009b_b910 rest = (const vector_4_s009b_b910&)((const creature_body_static_data_s009b_a4c0*)body->static_data)->rest_orientation_q;
+        const vector_4_s009b_b910 turned = Normalize(QuaternionProduct_s009b_b910(turn, rest), 0);
+        rot = ScaledRotation(turned, dt);
         goal.rot_weight = dt;
     }
 
-    if (dt > 0.0f) {
-        const unsigned int bit = body->static_data->bidx * 2;
-        body->creature->body_goal_bits[bit >> 3] |= 2 << (bit & 7);
+    if (dt > 0.0f)
+    {
+        const uint32_t goal_byte = body->static_data->bidx * 2 >> 3;
+        body->creature->body_goal_bits[goal_byte] |= 2 << (body->static_data->bidx * 2 & 7);
     }
 }
 
