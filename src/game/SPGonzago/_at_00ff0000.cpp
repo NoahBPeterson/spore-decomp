@@ -13,7 +13,9 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "EA/Allocator/GlobalOperators.h"
 #include "cSPVector3.h"
 #include "SP/cBuildingData.h"
+#include <new>
 #include "SP/cCityData.h"
+#include "SPGonzago/CityDataCallees.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
 #include "EA/ResourceMan/Key.h"
@@ -202,7 +204,6 @@ struct VecU32
 struct cCityData
 {
     void Destroy();                 // 0x00ff13c0 (thiscall dtor)
-    void Init();                    // 0x00ff1cb0 (thiscall ctor helper)
 
     Float3 mPos;                    // 0x00
     Vector4 mOri;                    // 0x0c
@@ -512,13 +513,8 @@ void __fastcall FUN_00ff2e80(cCitySummary* summary, void*, void* stream)
         EA::IO::IStream* const input = ((SerHostV_ff3090*)stream)->Stream()->GetStream();
         EA::IO::ReadInt32(input, &count, 1, 0);
         for (u32 i = 0; i < (u32)count; ++i) {
-            typedef cCityData* (cCityData::*Construct)();  // the constructor returns the record
-            cCityData* city;
-            cCityData* const cityMemory = (cCityData*)operator new[](sizeof(cCityData), "Simulator/cCityData", 0, 0, 0, 0);
-            if (cityMemory)
-                city = (cityMemory->*(Construct)&cCityData::Init)();
-            else
-                city = 0;
+            void* const cityMemory = operator new[](sizeof(cCityData), "Simulator/cCityData", 0, 0, 0, 0);
+            cCityData* const city = (cCityData*)new (cityMemory) cCityData_s00ff_21d0;
             ((SP::cCityData_s00fe_ff80*)city)->WriteRaw((SP::cOutStream*)stream);
             PushBack_s00ff2e80(summary->mBuildingList, city);
         }
