@@ -105,6 +105,10 @@ struct wstring {
 // ---------------------------------------------------------------------------------------
 // Engine objects (only the members and virtual slots this function touches)
 // ---------------------------------------------------------------------------------------
+struct SimOrnament {  // defined in SPGonzago/_at_00c60000.cpp
+    void SetStyleModel(int, void*, int);  // 0x00c6f770
+};
+
 namespace SP {
 
 class cCity;
@@ -261,7 +265,7 @@ public:
 class cCivilization {
 public:
     VS16(v) VS1(w0) VS1(w1) VS1(w2)
-    virtual uint32_t GetModelTypeForItem(uint32_t itemID); // +0x4c
+    virtual uint32_t GetPoliticalID() const; // +0x4c
     uint32_t pad04[14];
     struct tGameData {
         cLocaleTable mNames;      // +0x3c (string table lookup at +8)
@@ -372,14 +376,13 @@ public:
     void SetRadius(void* p); // 0x00c3f160
 };
 
-class cDecoration {
+class cDecoration : public SimOrnament {
 public:
     uint32_t pad[0x70 / 4];
     cSpatialObject mSpatial;            // +0x70
     uint32_t padc4[(0xde - 0xc4) / 4];
     bool padDC[2];
     bool mbIsBeingPlaced;               // +0xde
-    void SetModelProperty(uint32_t propertyID, uint32_t value); // 0x00c6f770
 };
 
 class cVehicle {
@@ -982,8 +985,8 @@ bool cCommunityEditor::HandleMessage(uint32_t messageID, void* pMessage)
                 break;
             pObject = &pDecor->mSpatial;
             cCivilization* pCiv = pCity->GetCivilization();
-            uint32_t decorItemId = pItem->mInstanceID;
-            pDecor->SetModelProperty(0x2ae5ba7, pCiv->GetModelTypeForItem(decorItemId));
+            pDecor->SetStyleModel(0x2ae5ba7, (void*)pCiv->GetPoliticalID(),
+                                                  pItem->mInstanceID);
             pDecor->mbIsBeingPlaced = true;
             pCity->AddDecoration(pDecor);
             SetManipulatedObject(pObject);
