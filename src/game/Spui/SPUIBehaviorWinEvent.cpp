@@ -70,8 +70,8 @@ struct IBehaviorWindow {
 };
 
 struct IBehaviorMsg {
-  virtual void AddRef();                 // +0x00
-  virtual void Slot01();
+  virtual void Slot00();                 // +0x00
+  virtual void AddRef();                 // +0x04
   virtual void Release();                // +0x08
   virtual void* AsInterface(int id);     // +0x0c
   virtual void Slot04();
@@ -147,9 +147,16 @@ struct IBehaviorTargetObj {
 
 void** __fastcall ReleaseRefMember(void** ref);  // 0x00c463d0
 
+struct BehaviorMsg;
+struct BehaviorMsgData;
+// Holds one reference to a behavior message while it is being filled in.
 struct BehaviorMsgRef {
   IBehaviorMsg* mpPtr;
-  void* Reset() { return ReleaseRefMember(reinterpret_cast<void**>(&mpPtr)); }
+  BehaviorMsgRef() : mpPtr(0) {}
+  ~BehaviorMsgRef() { if (mpPtr) mpPtr->Release(); }
+  BehaviorMsg** AsOutParam() { return reinterpret_cast<BehaviorMsg**>(ReleaseRefMember(reinterpret_cast<void**>(&mpPtr))); }
+  BehaviorMsg* Msg() const { return reinterpret_cast<BehaviorMsg*>(mpPtr); }
+  BehaviorMsgData* Data() const { return reinterpret_cast<BehaviorMsgData*>(mpPtr); }
 };
 
 namespace EA { namespace Messaging { class Server; Server* GetServer(); }} using ::EA::Messaging::GetServer;  // 0x00883860
@@ -241,48 +248,6 @@ struct BoolStateBehavior : IBehaviorMsg {
   }
   void Activate(bool on);                // 0x007fe8c0
 };
-
-static int CreateStateFlagMsg(WinEvent* ev, void** out, unsigned kind, BehaviorEventArgs* args) {
-  IBehaviorWindow* win = ev->mpWindow;
-  if (args != 0 && (args->mType != 0xe || args->mSubType != 1)) return 0;
-  unsigned mask = 0;
-  if (kind == 0x25a5f84) mask = 1;
-  else if (kind == 0x25c8cb3) mask = 2;
-  if (args != 0 && (mask & (args->mNewFlags ^ args->mOldFlags)) == 0) return 0;
-  IBehaviorMsg* local = 0;
-  void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
-  CreateBehaviorMsg(reinterpret_cast<BehaviorMsg**>(slot), kind);
-  unsigned flags = win->GetFlags();
-  ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe950(&ev->mpWindow)));
-  reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = flags & mask;
-  reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
-  *out = local;
-  local->Slot01();
-  if (local) local->Release();
-  return 1;
-}
-
-static int CreateChildStateMsg(WinEvent* ev, void** out, unsigned kind, BehaviorEventArgs* args) {
-  IBehaviorWindow* win = ev->mpWindow;
-  IBehaviorWindow* parent = win ? win->AsInterface(0x8ed27e7au) : 0;
-  if (args != 0 && (args->mType != 0x13 || parent == 0)) return 0;
-  unsigned mask;
-  if (kind == 0x25a5f8e) mask = 8;
-  else if (kind == 0x25a5f95) mask = 2;
-  else mask = 4;
-  if (args != 0 && (mask & (args->mOldFlags ^ args->mSubType)) == 0) return 0;
-  IBehaviorMsg* local = 0;
-  CreateBehaviorMsg(reinterpret_cast<BehaviorMsg**>(&local), kind);
-  unsigned state = win->GetState();
-  void* parentId = parent ? parent->AsInterface(0xee3f516eu) : 0;
-  ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)parentId);
-  reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = state & mask;
-  reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
-  *out = local;
-  local->Slot01();
-  if (local) local->Release();
-  return 1;
-}
 
 // @ 0x007fe7a0
 bool WinEvent::IsThisType() {
@@ -464,62 +429,114 @@ void WinEvent::SetMessageWinId(unsigned id) {
   }
 }
 
+// The event kinds a window event can be set to, by the message each one is announced with.
+enum BehaviorEventKind {
+  kEventAltFocus = 0x249f699,       // the manager's second focus slot moved
+  kEventFocus = 0x25a5f5a,          // the manager's first focus slot moved
+  kEventWindowFlag1 = 0x25a5f84,    // window flag bit 1 changed
+  kEventWindowFlag2 = 0x25c8cb3,    // window flag bit 2 changed
+  kEventButtonFlag8 = 0x25a5f8e,    // button state bit 8 changed
+  kEventButtonFlag2 = 0x25a5f95,    // button state bit 2 changed
+  kEventButtonFlag4 = 0x25a5f9a,    // button state bit 4 changed
+  kEventButtonPressed = 0x25a61c5
+};
+enum {
+  kButtonPressedMessage = 0x287259f6,
+  kIWinButtonIID = 0x8ed27e7a,
+  kIUnknownIID = 0xee3f516e
+};
+
+// Builds the behavior message for a window event of the given kind. With args it first checks that the event
+// is one this kind reacts to; without args (at start-up) it reports the window's present state. Returns whether
+// a message was made; *out holds a reference to it.
 // @ 0x007fed20
 bool WinEvent::CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArgs* args) {
   *out = 0;
-  if (kind < 0x25a5f96) {
-    if (kind == 0x249f699 || kind == 0x25a5f5a) {
-      int expectedSubType = (kind == 0x249f699) ? 1 : 0;
-      if (!(args == 0 || (args->mType == 10 && args->mSubType == expectedSubType))) return false;
-      IBehaviorMsg* local = 0;
-      void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
-      CreateBehaviorMsg(reinterpret_cast<BehaviorMsg**>(slot), kind);
-      IBehaviorWindow* win = mpWindow;
-      void* target = (args == 0) ? win->GetManager()->GetActiveFocus(expectedSubType) : args->mpNested;
-      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(FUN_007fe950(&mpWindow)));
-      reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = (target == win);
-      reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
-      *out = local;
-      local->Slot01();
-      if (local) {
-        local->Release();
-        return *out != 0;
-      }
-      return false;
-    }
-    if (kind == 0x25a5f84) {
-      return CreateStateFlagMsg(this, out, kind, args) ? (*out != 0) : false;
-    }
-    if (kind == 0x25a5f8e || kind == 0x25a5f95) {
-      return CreateChildStateMsg(this, out, kind, args) ? (*out != 0) : false;
-    }
-    return false;
+  switch (kind) {
+  // focus gained or lost: the state is whether this window is the focused one
+  case kEventAltFocus:
+  case kEventFocus: {
+    int which = 0;
+    if (kind == kEventAltFocus) which = 1;
+    if (args && (args->mType != 10 || args->mSubType != which)) return false;
+    BehaviorMsgRef msg;
+    CreateBehaviorMsg(msg.AsOutParam(), kind);
+    void* focus;
+    if (!args)
+      focus = mpWindow->GetManager()->GetActiveFocus(which);
+    else
+      focus = args->mpNested;
+    msg.Msg()->SetUnknown(0, (EA::COM::IRefCount*)FUN_007fe950(&mpWindow));
+    msg.Data()->mStateValue = (focus == mpWindow);
+    IBehaviorWindow* const owner = mpWindow;
+    msg.Data()->mSourceWinId = owner->GetId();
+    *out = msg.mpPtr;
+    msg.mpPtr->AddRef();
+    break;
   }
-  if (kind == 0x25a5f9a) {
-    return CreateChildStateMsg(this, out, kind, args) ? (*out != 0) : false;
-  }
-  if (kind == 0x25a61c5) {
-    if (args != 0 && args->mType == 0x287259f6) {
-      IBehaviorMsg* local = 0;
-      void* slot = reinterpret_cast<BehaviorMsgRef*>(&local)->Reset();
-      CreateBehaviorMsg(reinterpret_cast<BehaviorMsg**>(slot), kind);
-      IBehaviorWindow* win = mpWindow;
-      ((BehaviorMsg*)local)->SetUnknown(0, (EA::COM::IRefCount*)(CastPlantUnk_s0105_aa50((VObj*)(FUN_005c2570(&mpWindow)))));
-      reinterpret_cast<BehaviorMsgData*>(local)->mStateValue = 1;
-      reinterpret_cast<BehaviorMsgData*>(local)->mSourceWinId = win->GetId();
-      *out = local;
-      local->Slot01();
-      if (local) {
-        local->Release();
-        return *out != 0;
-      }
+  // one of the window's flag bits changed: the state is that bit
+  case kEventWindowFlag1:
+  case kEventWindowFlag2: {
+    if (args && (args->mType != 0xe || args->mSubType != 1)) return false;
+    unsigned flag = 0;
+    switch (kind) {
+    case kEventWindowFlag1: flag = 1; break;
+    case kEventWindowFlag2: flag = 2; break;
     }
-    return false;
+    if (args && !(flag & (args->mNewFlags ^ args->mOldFlags))) return false;
+    BehaviorMsgRef msg;
+    CreateBehaviorMsg(msg.AsOutParam(), kind);
+    unsigned state = mpWindow->GetFlags() & flag;
+    msg.Msg()->SetUnknown(0, (EA::COM::IRefCount*)FUN_007fe950(&mpWindow));
+    msg.Data()->mStateValue = state;
+    IBehaviorWindow* const owner = mpWindow;
+    msg.Data()->mSourceWinId = owner->GetId();
+    *out = msg.mpPtr;
+    msg.mpPtr->AddRef();
+    break;
   }
-  if (kind == 0x25c8cb3) {
-    return CreateStateFlagMsg(this, out, kind, args) ? (*out != 0) : false;
+  // a state bit of the window's inner control changed: the state is that bit, the sender is the control
+  case kEventButtonFlag8:
+  case kEventButtonFlag2:
+  case kEventButtonFlag4: {
+    IBehaviorWindow* child = 0;
+    IBehaviorWindow* const window = mpWindow;
+    if (window) child = window->AsInterface(kIWinButtonIID);
+    if (args && (args->mType != 0x13 || !child)) return false;
+    unsigned flag = 0;
+    switch (kind) {
+    case kEventButtonFlag8: flag = 8; break;
+    case kEventButtonFlag2: flag = 2; break;
+    case kEventButtonFlag4: flag = 4; break;
+    }
+    if (args && !(flag & (args->mOldFlags ^ args->mSubType))) return false;
+    BehaviorMsgRef msg;
+    CreateBehaviorMsg(reinterpret_cast<BehaviorMsg**>(&msg.mpPtr), kind);
+    unsigned state = mpWindow->GetState() & flag;
+    msg.Msg()->SetUnknown(0, (EA::COM::IRefCount*)(child ? child->AsInterface(kIUnknownIID) : 0));
+    msg.Data()->mStateValue = state;
+    msg.Data()->mSourceWinId = mpWindow->GetId();
+    *out = msg.mpPtr;
+    msg.mpPtr->AddRef();
+    break;
   }
-  return false;
+  // fired only by its own event: the state is always on
+  case kEventButtonPressed: {
+    if (args && args->mType == kButtonPressedMessage) {
+      BehaviorMsgRef msg;
+      CreateBehaviorMsg(msg.AsOutParam(), kEventButtonPressed);
+      VObj* window = (VObj*)FUN_005c2570(&mpWindow);
+      msg.Msg()->SetUnknown(0, (EA::COM::IRefCount*)CastPlantUnk_s0105_aa50(window));
+      msg.Data()->mStateValue = 1;
+      IBehaviorWindow* const owner = mpWindow;
+      msg.Data()->mSourceWinId = owner->GetId();
+      *out = msg.mpPtr;
+      msg.mpPtr->AddRef();
+    }
+    break;
+  }
+  }
+  return *out != 0;
 }
 
 // @ 0x007ff0d0
