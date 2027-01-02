@@ -3433,7 +3433,7 @@ struct cGameNounManager_s00d3_c970 {
 __forceinline cGameNounManager_s00d3_c970* NounManager_s00d3_c970() { return (cGameNounManager_s00d3_c970*)::SP::NounManager(); }  // 0x00b3d300
 struct Msg { uint32_t a, b, c; };
 struct MessageServer { void Send(uint32_t id, Msg* m, void* cin); };   // 0x00adde90
-MessageServer* GetMessageServer();                              // 0x00b3d4d0
+__forceinline MessageServer* GetMessageServer() { return (MessageServer*)::SP::TribeRelationshipManager(); }   // 0x00b3d4d0
 struct InsRes { void* it; bool ok; };
 struct Tree64 {
     char pad[0xc];
@@ -9913,7 +9913,7 @@ __forceinline cSimulator* TribeSimulator() { return (cSimulator*)::DramaManagerI
 cAnimalSimulator* AnimalSimulator();          // 0x00bd83e0
 __forceinline cUniverse* CurrentUniverse() { return (cUniverse*)::SP::GetActiveStarID(); }  // 0x01021230
 __forceinline cPlanetRecordHolder* GetActivePlanet() { return (cPlanetRecordHolder*)::SP::GetActivePlanet(); }  // 0x01021260
-void  SetupHatchAtNest();                                                    // 0x00d40ff0
+__forceinline void SetupHatchAtNest() { ::SP::SetupHatchAtNest(); }   // 0x00d40ff0
 
 // free helpers
 __forceinline uint32_t FNV1_String8(const char* s, uint32_t seed, int lower) { return ::EA::Hash::FNV1_String8(s, seed, lower); }  // 0x00932e80
@@ -12080,6 +12080,8 @@ void __cdecl sUpdateMinimap(float dt)
 // The slice's stand-ins live in their own namespace so they cannot collide with the canonical
 // declarations used by the rest of this file.  Classes that generated headers define are given
 // stand-in names ending in _s00d4_2ea0.  The function body is the slice's verbatim.
+namespace SP { class cHintManager; cHintManager* HintManager(); }   // 0x0067cac0
+
 namespace s00d42ea0 {
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
@@ -12266,10 +12268,10 @@ class cGameTimeManager
 public:
     bool IsPaused();                           // 0x00ad7150
     void TogglePauseGate(uint32_t id);         // 0x00b32280
-    void IncPauseGate(uint32_t id);            // 0x00b32220
+    __forceinline void IncPauseGate(uint32_t id) { ((::SP::cGameTimeManager*)this)->IncPauseGate(id); }   // 0x00b32220
 };
-namespace SP { cGameTimeManager* GameTimeManager(); }   // 0x00b3d380
-namespace SP { uint32_t GetCurrentGameMode(); }         // 0x00b5b800
+namespace SP { __forceinline cGameTimeManager* GameTimeManager() { return (cGameTimeManager*)::SP::GameTimeManager(); } }   // 0x00b3d380
+namespace SP { __forceinline uint32_t GetCurrentGameMode() { return (uint32_t)::SP::GetCurrentGameMode(); } }         // 0x00b5b800
 
 class cConfigManager_s00d4_2ea0
 {
@@ -12283,8 +12285,8 @@ namespace SP { __forceinline cConfigManager_s00d4_2ea0* ConfigManager() { return
 
 
 class cTutorialManager { public: void Show(int a, uint32_t mode, int b); };   // 0x00e3e350
-cTutorialManager* TutorialManager();   // 0x00b3d410
-void* GetPlanetMgr();                  // 0x00b3d320
+__forceinline cTutorialManager* TutorialManager() { return (cTutorialManager*)::SP::Adjectives(); }   // 0x00b3d410
+__forceinline void* GetPlanetMgr() { return (void*)::SP::GameModeManager(); }   // 0x00b3d320
 
 class cHintManager
 {
@@ -12294,7 +12296,7 @@ public:
 cHintManager* HintManager();   // 0x0067caf0
 
 class cUIHints_s00d4_2ea0 { public: __forceinline void Activate(uint32_t id) { ((::cUIHints*)this)->TriggerHint(id); } };
-cUIHints_s00d4_2ea0* UIHints();   // 0x0067cac0
+__forceinline cUIHints_s00d4_2ea0* UIHints() { return (cUIHints_s00d4_2ea0*)::SP::HintManager(); }   // 0x0067cac0
 
 class cCursorManager
 {
@@ -12351,7 +12353,7 @@ public:
 __forceinline cSPDramaManager* CreatureSimulator() { return (cSPDramaManager*)::DramaManagerInstance(); }  // 0x00d51660
 
 
-namespace SP { void SetupHatchAtNest(); }               // 0x00d40ff0
+namespace SP { __forceinline void SetupHatchAtNest() { ::SP::SetupHatchAtNest(); } }   // 0x00d40ff0
 
 extern const ResourceKey kHintTargeted;        // 0x01583248
 extern const ResourceKey kHintTargeted2;       // 0x01583254
@@ -12409,7 +12411,7 @@ struct ActionData { uint32_t a; uint32_t b; uint32_t id; uint32_t pad[3]; };
 struct Stopwatch_s00d4_2ea0
 {
     uint32_t pad[6];
-    void SetUnits(int units);      // 0x0093a1a0
+    __forceinline void SetUnits(int units) { ((::EA::Stopwatch*)this)->SetUnits(units); }   // 0x0093a1a0
     __forceinline void Restart() { ((::EA::Stopwatch*)this)->Restart(); }
 };
 
