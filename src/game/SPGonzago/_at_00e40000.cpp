@@ -49,6 +49,7 @@ using SP::cCameraManager;
 #include "SP/cIPropertyManager.h"
 #include "SP/EditorAccessors.h"
 #include "SPEditors/VerbIconTrayCallees.h"
+#include "SPGonzago/UpgradeConstraints.h"
 struct KeyVector_s00e4_3270;
 void CollectSpeciesModelKeys(KeyVector_s00e4_3270 *);
 namespace SPUIHelpers { float GetElapsedSeconds(); }   // 0x00805080
@@ -275,42 +276,41 @@ extern const float gkSettleTime;                             // 0x01486374  (0.8
 extern const float gkHoldTime;                               // 0x01481ca8  (0.2f)
 typedef unsigned char uchar;
 extern uchar gPendingUpgrade;                                       // 0x015a5a84
-const int kEqualConstraint = 0;
-struct Constraint {
-    int mKey;                                                // +0x00
-    int mType;                                               // +0x04
-    int mValue;                                              // +0x08
-
-    Constraint(int key, int type, int value);                // 0x00558960
-    ~Constraint();                                           // 0x006066f0
-};
-struct ConstraintNode {
-    Constraint mConstraint;                                  // +0x00
-    char mPad00c[0x24 - 0x0c];
-
-    ConstraintNode(const Constraint& value);                 // 0x00606880
-};
-struct ConstraintVector {
-    Constraint* mpBegin;                                     // +0x00
-    Constraint* mpEnd;                                       // +0x04
-    Constraint* mpCap;                                       // +0x08
-
-    int  Count() const { return (int)(mpEnd - mpBegin); }
-    void PushBack(const Constraint& value);                  // 0x004e18e0
-};
-struct ConstraintNodeVector {
-    ConstraintNode* mpBegin;                                 // +0x00
-    ConstraintNode* mpEnd;                                   // +0x04
-    ConstraintNode* mpCap;                                   // +0x08
-
-    void PushBack(const Constraint& value);                  // 0x004e38d0 / 0x004e39d0
-};
-typedef Constraint TemplateKey;
+typedef EA::ResourceMan::Key TemplateKey;
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10
 struct TemplateKeyVector {
     TemplateKey* mpBegin;                                    // +0x00
     TemplateKey* mpEnd;                                      // +0x04
-    TemplateKey* mpCap;                                      // +0x08
+    TemplateKey* mpCapacity;                                 // +0x08
+    int mAllocator[2];                                       // +0x0c
+
+    TemplateKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~TemplateKeyVector()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
+    void DoDestroyValues(TemplateKey* first, TemplateKey* last)
+    {
+        for (; first < last; ++first)
+            first->~TemplateKey();
+    }
+    TemplateKey* begin() { return mpBegin; }
+    TemplateKey* end() { return mpEnd; }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    int  Count() const { return (int)(mpEnd - mpBegin); }
+    void push_back(const TemplateKey& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TemplateKey(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    __forceinline void DoInsertValue(TemplateKey* position, const TemplateKey& value) { ((KeyVector*)this)->DoInsertValue(position, value); }
+    __forceinline TemplateKey* erase(TemplateKey* first, TemplateKey* last) { return (TemplateKey*)((Vec12*)this)->erase((T12*)first, (T12*)last); }
 };
+void sort(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);                     // 0x004f6b70 (eastl::sort)
+EA::ResourceMan::Key* unique(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);  // 0x004f6830 (eastl::unique)
 struct ObjectTemplateDB {
 virtual void v00();
 virtual void v01();
@@ -322,10 +322,10 @@ virtual void v06();
 virtual void v07();
     virtual void v08();
     // vtable +0x24: collect the templates matching one constraint round
-    virtual void QueryMatchingParts(TemplateKeyVector* pOut, int round, ConstraintNodeVector* pPending);
+    virtual void QueryMatchingParts(TemplateKeyVector* pOut, int count, ConstraintVector* pConstraints);
 };
-extern void* gObjectTemplateDB;                              // 0x015fcc74
-extern "C" void __cdecl CollectUpgradeLimb(ConstraintVector* pSlots);      // 0x00e3ede0
+namespace SP { extern "C" ObjectTemplateDB* ObjectTemplateDB_0067cb40(); }   // 0x0067cb40
+extern "C" void __cdecl CollectUpgradeLimb(TemplateKeyVector* pSlots);     // 0x00e3ede0
 struct cUITimedTooltip { bool UpdateA(); bool UpdateB(); bool UpdateC(); };   // 0x00e36cd0, 0x00e36d30, 0x00e36d80
 struct Timeline_s00e3_7f90 { bool Step(); };                                  // 0x00e38c90
 struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); void HandleMessage(int arg1, int arg2, int arg3); };  // 0x00e3b0b0, 0x00e3afb0, 0x00e3b390
@@ -339,11 +339,9 @@ struct EditorValidity {
     uchar mDone;                                             // +0x454
     char mPad455[0x45c - 0x455];
     int  mCell;                                              // +0x45c
-    ConstraintVector mUpgradeSlots;                          // +0x460
-    char mPad46c[0x474 - 0x46c];
-    TemplateKey* mpOutBegin;                                 // +0x474
-    TemplateKey* mpOutEnd;                                   // +0x478
-    char mPad47c[0x494 - 0x47c];
+    TemplateKeyVector mUpgradeSlots;                         // +0x460
+    TemplateKeyVector mShownSlots;                           // +0x474
+    char mPad488[0x494 - 0x488];
     float mField494;                                         // +0x494
     float mField498;                                         // +0x498
     uchar mCancelled;                                        // +0x49c
@@ -362,11 +360,11 @@ struct EditorValidity {
     void ShowValidity();                                     // 0x00e39200
     void RefreshLayout();                                    // 0x00e40420
 
-    void CommitUpgradeSlots();                               // 0x004f6b70.. (slot range commit)
     void AddCellUpgradeParts(int cell);                      // 0x00e44d20
     void Tick();                                             // 0x00e45460
 };
 const int kMaxUpgradeParts = 15;
+enum UpgradeRound { kFirstRound, kSecondRound };
 const int kCellUpgradeHead     = 0x1654c00;
 const int kCellUpgradeHeadAlt  = 0x1654c01;
 const int kCellUpgradeBody     = 0x1654c02;
@@ -1893,42 +1891,44 @@ void cSPUITimelineShutdown::Destroy()
 // @ 0x00e44d20
 void EditorValidity::AddCellUpgradeParts(int cell)
 {
-    ConstraintNodeVector pending = { 0, 0, 0 };
-    int rounds = 0;
+    TemplateKeyVector spareKeys;      // never filled: only its destructor's loop heads are left, as the two pads at the exit
+    ConstraintVector constraints;
+    int rounds;
 
+    constraints.clear();
     switch (cell) {
     case kCellUpgradeHead:
         CollectSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0xdfad9f51));
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0xdfad9f51));
         rounds = 1;
         break;
 
     case kCellUpgradeHeadAlt:
         CollectSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x9ea3031a));
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x9ea3031a));
         rounds = 1;
         break;
 
     case kCellUpgradeBody:
         CollectAllSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
         rounds = 2;
         break;
 
     case kCellUpgradeLimb:
         CollectUpgradeLimb(&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dd90af, kEqualConstraint, 0x24682294));
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x24682294));
         rounds = 3;
         break;
 
     case kCellUpgradeCreature:
         CollectCivilizationModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dd90af, kEqualConstraint, 0x476a98c7));
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x476a98c7));
         rounds = 3;
         break;
 
@@ -1936,33 +1936,52 @@ void EditorValidity::AddCellUpgradeParts(int cell)
         return;
     }
 
-    int missing = kMaxUpgradeParts - mUpgradeSlots.Count();
-    for (int round = 0; round < rounds && round < missing; ++round) {
-        pending.PushBack(Constraint(0x3cc89b1, kEqualConstraint, 0x913b23be));
+    const int missing = kMaxUpgradeParts - mUpgradeSlots.size();
+    if (missing > 0) {
+        for (int round = 0; round < rounds; ++round) {
+            constraints.push_back(Constraint(0x3cc89b1, kEqualConstraint, 0x913b23be));
 
-        TemplateKeyVector keys = { 0, 0, 0 };
-        ((ObjectTemplateDB*)gObjectTemplateDB)->QueryMatchingParts(&keys, round, &pending);
-        for (TemplateKey* pKey = keys.mpBegin; pKey != keys.mpEnd; ++pKey)
-            mUpgradeSlots.PushBack(*pKey);
+            TemplateKeyVector keys;
+            SP::ObjectTemplateDB_0067cb40()->QueryMatchingParts(&keys, missing, &constraints);
+            for (TemplateKey* it = keys.begin(), * last = keys.end(); it != last; ++it) {
+                TemplateKey key = *it;
+                mUpgradeSlots.push_back(key);
+            }
 
-        // the cell's own fallback constraint is repeated on the first two rounds
-        if (cell == kCellUpgradeBody) {
-            if (round == 0)
-                pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
-        } else if (cell == kCellUpgradeLimb) {
-            if (round == 0)
-                pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0xccc35c46));
-            else if (round == 1)
-                pending.PushBack(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
-        } else if (cell == kCellUpgradeCreature) {
-            if (round == 0)
-                pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x65672ade));
-            else if (round == 1)
-                pending.PushBack(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
+            // each later round asks with the cell's next wider constraint; the body cell's test stands alone
+            if (cell == kCellUpgradeBody) {
+                constraints.clear();
+                if (round == 0)
+                    constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
+            }
+            if (cell == kCellUpgradeLimb) {
+                constraints.clear();
+                switch (round) {
+                case kFirstRound:
+                    constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0xccc35c46));
+                    break;
+                case kSecondRound:
+                    constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
+                    break;
+                }
+            } else if (cell == kCellUpgradeCreature) {
+                constraints.clear();
+                switch (round) {
+                case kFirstRound:
+                    constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x65672ade));
+                    break;
+                case kSecondRound:
+                    constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
+                    break;
+                }
+            }
         }
     }
 
-    CommitUpgradeSlots();
+    sort(mUpgradeSlots.begin(), mUpgradeSlots.end());
+    TemplateKey* const newEnd = unique(mUpgradeSlots.begin(), mUpgradeSlots.end());
+    mUpgradeSlots.erase(newEnd, mUpgradeSlots.end());
+    mShownSlots.erase(mShownSlots.begin(), mShownSlots.end());
 }
 
 // @ 0x00e45460
