@@ -99,10 +99,6 @@ extern const float g_BiasScale;     // 0x01633bc4
 extern const bool  g_UseViewWindow; // 0x0153a2ec
 
 
-static __forceinline Vector3 Vec3Mul(const Vector3& v, float s) {
-    Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r;
-}
-struct InvDistBox { float v; };
 static __forceinline void SetVec3(Vector3& out, float px, float py, float pz) {
     _ReadWriteBarrier();
     out.x = px; out.y = py; out.z = pz;
@@ -408,6 +404,7 @@ ShadowMat44* Transpose(ShadowMat44* out, const ShadowMat44* in); // 0x006ffdc0
 ShadowM44Plain* TransposePlain(ShadowM44Plain* out, const ShadowM44Plain* in); // 0x006ffdc0
 struct __declspec(align(16)) ShadowM44A : ShadowM44Plain {};
 struct ShadowFocusShift { float a, b, x, y; };
+typedef rw::math::fpu::Vector4Template<float, 0> ShadowRow;
 struct ShadowViewMat34 {
     rw::math::fpu::Vector4Template<float, 0> xAxis, yAxis, zAxis;
 };
@@ -420,17 +417,6 @@ struct ShadowVec3 {
     __forceinline ShadowVec3(const Vector3& o) { x = o.x; y = o.y; z = o.z; }
 };
 
-struct ShadowVec2 {
-    float y, z;
-    ShadowVec2() {}
-    __forceinline ShadowVec2(const ShadowVec2& o) { y = o.y; z = o.z; }
-};
-static __forceinline ShadowVec2 SVec2Mul(const Vector3& v, float s) {
-    ShadowVec2 r; r.y = v.y * s; r.z = v.z * s; return r;
-}
-static __forceinline ShadowVec2 SVec2Add(const ShadowVec2& a, const Vector3& b) {
-    ShadowVec2 r; r.y = a.y + b.y; r.z = a.z + b.z; return r;
-}
 struct ShadowNegated : Vector3 {
     __forceinline ShadowNegated(const Vector3& v, int sel) {
         float nx, ny, nz;
@@ -482,10 +468,7 @@ struct cShadowUpdater {
     uint8_t m0e[2];
     int mUserParam;                                           // +0x10
     uint32_t m14[0x2c / 4];
-    float mDepthBase;                                         // +0x40
-    float mDepthScale;                                        // +0x44
-    float mStrength;                                          // +0x48
-    float mOne;                                               // +0x4c
+    ShadowRow mDepthParams;                                   // +0x40: near depth, scale to the far depth, strength, 1
     Vector3 mLightDir;                                           // +0x50
     float mLightBias;                                         // +0x5c
     ShadowFocusShift mFocusShift;                             // +0x60..+0x6c
@@ -1527,9 +1510,76 @@ void SP::cShadowWorld::Update()
     }
 }
 
+namespace ShadowMath {
+// Vector arithmetic as the shadow updater inlines it: every result is built component by component.
+static __forceinline Vector3 Scaled(const Vector3& v, const float& s)
+{
+    const float x = v.x * s;
+    const float y = v.y * s;
+    const float z = v.z * s;
+    Vector3 r;
+    r.x = x;
+    r.y = y;
+    r.z = z;
+    return r;
+}
+
+static __forceinline Vector3 Sum(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+
+static __forceinline Vector3 Negated(const Vector3& v)
+{
+    Vector3 r;
+    r.x = -v.x;
+    r.y = -v.y;
+    r.z = -v.z;
+    return r;
+}
+
+static __forceinline void Subtract(Vector3& from, const Vector3& v)
+{
+    from.x -= v.x;
+    from.y -= v.y;
+    from.z -= v.z;
+}
+
+static __forceinline void Assign(Vector3& to, const Vector3& v)
+{
+    to.x = v.x;
+    to.y = v.y;
+    to.z = v.z;
+}
+
+static __forceinline void AssignRow(ShadowRow& to, const ShadowRow& row)
+{
+    to = row;
+}
+
+static __forceinline float SquaredLength(const Vector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+}
+
 // @ 0x00780b70
 void cShadowUpdater::UpdateShadows()
 {
+    using namespace ShadowMath;
     ShadowPropertyList* props = (ShadowPropertyList*)g_AppProperties;
     bool enabled = props->GetDescription(0x276abef) && props->GetDescription(0x276abf0);
     if (enabled != mEnabled) {
@@ -1580,34 +1630,42 @@ void cShadowUpdater::UpdateShadows()
     if (fabs((double)(mShadowScale - scaleTarget)) > mScaleSnap)
         mShadowScale = scaleTarget;
 
-    const Vector3& sd21 = mShadowDirection;
-    const float* __restrict lp = &mShadowDirLerp;
-    float ax = sd21.x * (1.0f - *lp);
-    float ay = sd21.y * (1.0f - *lp);
-    float az = sd21.z * (1.0f - *lp);
-    float bx = mTargetShadowDirection.x * mShadowDirLerp;
-    float by = mTargetShadowDirection.y * mShadowDirLerp;
-    float bz = mTargetShadowDirection.z * mShadowDirLerp;
-    mShadowDirection.x = bx + ax;
-    mShadowDirection.y = by + ay;
-    mShadowDirection.z = bz + az;
-    float dz = bz + az;
-    float dx = bx + ax;
-    float dy = by + ay;
-    float invLen = 1.0f / (float)sqrt((double)(((dx * dx) + dy * dy) + dz * dz));
-    _ReadWriteBarrier();
-    float nx = invLen * dx;
-    float ny = invLen * dy;
-    float nz = invLen * dz;
-    float ox, oy, oz;
-    if (mConvolution) {
-        ox = nx; oy = ny; oz = nz;
+    Vector3& dir = mShadowDirection;
+    const Vector3& moved = mShadowDirection;
+    Vector3& result = mShadowDirection;
+    const float& lerp = mShadowDirLerp;
+    const float ax = mShadowDirection.x * (1.0f - lerp);
+    const float ay = mShadowDirection.y * (1.0f - lerp);
+    const float az = mShadowDirection.z * (1.0f - lerp);
+    const float bx = mTargetShadowDirection.x * mShadowDirLerp;
+    const float by = mTargetShadowDirection.y * mShadowDirLerp;
+    const float bz = mTargetShadowDirection.z * mShadowDirLerp;
+    dir.y = by + ay;
+    dir.z = bz + az;
+    dir.x = bx + ax;
+    const float dz = moved.z;
+    const float dx = moved.x;
+    const float dy = by + ay;
+    const float inverse = 1.0f / (float)sqrt((double)(((dx * dx) + dy * dy) + dz * dz));
+    const float nx = inverse * dx;
+    const float ny = inverse * dy;
+    const float nz = inverse * dz;
+    // both arms are equal and leave no branch, but the merge fixes the order of the stores
+    float ux, uy, uz;
+    if (inverse > 0.0f) {
+        ux = nx;
+        uy = ny;
+        uz = nz;
     } else {
-        ox = nx; oy = ny; oz = nz;
+        ux = nx;
+        uy = ny;
+        uz = nz;
     }
-    Vector3 nd;
-    nd.x = ox; nd.y = oy; nd.z = oz;
-    mShadowDirection = nd;
+    Vector3 unit;
+    unit.x = ux;
+    unit.y = uy;
+    unit.z = uz;
+    result = unit;
 
     const Vector3& up = mTargetUp;
     const Vector3& up22 = mTargetUp;
@@ -1639,37 +1697,14 @@ void cShadowUpdater::UpdateShadows()
     const Vector3& upY23 = mTargetUp;
     float along = (upY23.y * toViewer.y + up.z * toViewer.z) + up.x * toViewer.x;
     float perpSq = SseMaxZero(dist * dist - along * along);
-    Vector3 uVec = Vec3Mul(up, along);
-    toViewer.x -= uVec.x;
-    toViewer.y -= uVec.y;
-    toViewer.z -= uVec.z;
-    float room = (float)(window * mCasterRadiusScale - sqrt((double)perpSq));
-    float roomClamped = SseMaxZero(room);
-    Vector3 aim;
-    InvDistBox invDist = { 0.0f };
-    Vector3 away;
-    away.y = (-toViewer.y) * roomClamped;
-    away.z = (-toViewer.z) * roomClamped;
-    if ((int)this & 1)
-        away.x = (-toViewer.x) * roomClamped;
-    else
-        away.x = (-toViewer.x) * roomClamped;
-    _ReadWriteBarrier();
-    if ((int)this & 2)
-        aim.x = away.x;
-    else
-        aim.x = away.x;
-    aim.y = away.y;
-    aim.z = away.z;
-    invDist.v = 1.0f / (dist + 1e-06f);
-    aim.x *= invDist.v;
-    aim.y *= invDist.v;
-    aim.z *= invDist.v;
-    float aimDx = aim.x - mCameraOffset.x;
-    float aimDy = aim.y - mCameraOffset.y;
-    float aimDz = aim.z - mCameraOffset.z;
-    if ((aimDz * aimDz + aimDy * aimDy) + aimDx * aimDx > mTargetSnap * mTargetSnap)
-        mCameraOffset = aim;
+    // the part across the up axis, limited to the room around the casters, moves the camera
+    Subtract(toViewer, Scaled(up, along));
+    const float room = SseMaxZero((float)(window * mCasterRadiusScale - sqrt((double)perpSq)));
+    Assign(toViewer, Negated(toViewer));
+    Assign(toViewer, Scaled(toViewer, room));
+    const cSPVector3 offset(Scaled(toViewer, 1.0f / (dist + 1e-06f)));
+    if (SquaredLength(Difference(offset, mCameraOffset)) > mTargetSnap * mTargetSnap)
+        mCameraOffset = offset;
 
     const Vector3& sd24 = mShadowDirection;
     const Vector3& off24 = mCameraOffset;
@@ -1699,23 +1734,13 @@ void cShadowUpdater::UpdateShadows()
         ((cShadowXform*)&xform)->LookAlong(g_AxisUp, ShadowNegated(mShadowDirection, (int)mRenderShadow));
         xform.mFlags |= 4;
         xform.mModCount++;
-        xform.mTranslation.x = xform.mTranslation.x;
-        const Vector3& tl27 = mTargetLocation;
-        float sdX = mShadowDirection.x * camDist;
-        ShadowVec2 v1yz = SVec2Add(SVec2Mul(mShadowDirection, camDist), tl27);
-        float sumX, ny27, nz27;
-        if ((int)this & 4) {
-            sumX = (sdX + tl27.x) + mCameraOffset.x;
-            ny27 = (mCameraOffset.y + v1yz.y) + xform.mTranslation.y;
-            nz27 = (mCameraOffset.z + v1yz.z) + xform.mTranslation.z;
-        } else {
-            sumX = (sdX + tl27.x) + mCameraOffset.x;
-            ny27 = (mCameraOffset.y + v1yz.y) + xform.mTranslation.y;
-            nz27 = (mCameraOffset.z + v1yz.z) + xform.mTranslation.z;
-        }
-        xform.mTranslation.x = sumX + xform.mTranslation.x;
-        xform.mTranslation.y = ny27;
-        xform.mTranslation.z = nz27;
+        const Vector3 eye = Sum(Sum(Scaled(mShadowDirection, camDist), mTargetLocation), mCameraOffset);
+        const float eyeX = eye.x + xform.mTranslation.x;
+        const float eyeY = eye.y + xform.mTranslation.y;
+        const float eyeZ = eye.z + xform.mTranslation.z;
+        xform.mTranslation.x = eyeX;
+        xform.mTranslation.y = eyeY;
+        xform.mTranslation.z = eyeZ;
 
         for (int i = 0; i < mRenderShadow->mNumShadowMaps; i++) {
             ((ShadowViewerWrapper*)&mRenderShadow->mViewers[i])->SetTransform((cShadowXform*)&xform);
@@ -1739,8 +1764,10 @@ void cShadowUpdater::UpdateShadows()
                     const Vector3& tl2 = mTargetLocation;
                     SetVec3(probe, tl2.x + off2.x, tl2.y + off2.y, tl2.z + off2.z);
                     ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->ProjectPoint(&p1, &probe);
-                    shiftY = p0.y - p1.y;
-                    shiftX = p0.x - p1.x;
+                    const float deltaX = p0.x - p1.x;
+                    const float deltaY = p0.y - p1.y;
+                    shiftX = deltaX;
+                    shiftY = deltaY;
                     ((ShadowViewerWrapper*)&mRenderShadow->mViewers[0])->SetViewShift(-(w * shiftX), -(h * shiftY));
                 } else {
                     v0->SetViewShift(0.0f, 0.0f);
@@ -1754,10 +1781,10 @@ void cShadowUpdater::UpdateShadows()
         ShadowM44A tmp;
         ShadowM44Plain m = *(ShadowM44Plain*)&mRenderShadow->mViewers[0].mWorldToClipTransform;
         m = *TransposePlain(&tmp, &m);
-        mLightMatrix.xAxis = m.xAxis;
-        mLightMatrix.yAxis = m.yAxis;
-        mLightMatrix.zAxis = m.zAxis;
-        mLightMatrix.wAxis = m.wAxis;
+        AssignRow(mLightMatrix.xAxis, m.xAxis);
+        AssignRow(mLightMatrix.yAxis, m.yAxis);
+        AssignRow(mLightMatrix.zAxis, m.zAxis);
+        AssignRow(mLightMatrix.wAxis, m.wAxis);
         RenderConvolutionShadow* rs2 = mRenderShadow;
         m = *(ShadowM44Plain*)&rs2->mViewers[0].mWorldToCameraTransform;
         m = *TransposePlain(&tmp, &m);
@@ -1765,10 +1792,11 @@ void cShadowUpdater::UpdateShadows()
         mViewMatrix.yAxis = m.yAxis;
         mViewMatrix.zAxis = m.zAxis;
 
-        mDepthBase = bias + nearB;
-        mOne = 1.0f;
-        mDepthScale = 1.0f / (farB - nearB);
-        mStrength = strength;
+        ShadowRow& depth = mDepthParams;
+        depth.x = bias + nearB;
+        depth.w = 1.0f;
+        depth.y = 1.0f / (farB - nearB);
+        depth.z = strength;
         ShadowFocusShift fs;
         fs.a = 1.0f / mFocus;
         fs.b = 1.0f / mFocus;
