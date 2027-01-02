@@ -3533,33 +3533,33 @@ struct StressResultList : public eastl::VectorBase_s0055_aac0<ResourceKey_s0055_
 }
 namespace SP {
 extern const IntPair kStressIntegerPairs[] = {  // 0x013F4358, ends at a = -1
-    {0x3d97a8e4, (int)0xdfad9f51},
-    {0x2b978c46, (int)0x9ea3031a},
+    {0x3d97a8e4, -542269615},
+    {0x2b978c46, -1633484006},
     {0x2b978c46, 0x372e2c04},
-    {0x2b978c46, (int)0xccc35c46},
+    {0x2b978c46, -859612090},
     {0x2b978c46, 0x65672ade},
     {0x2b978c46, 0x4178b8e8},
-    {0x2399be55, (int)0x99e92f05},
+    {0x2399be55, -1712771323},
     {0x2399be55, 0x4e3f7777},
-    {0x2399be55, (int)0xbdd15f3d},
+    {0x2399be55, -1110352067},
     {0x2399be55, 0x47c10953},
     {0x2399be55, 0x72c49181},
     {0x24682294, 0x7d433fad},
-    {0x24682294, (int)0x8f963dcb},
+    {0x24682294, -1885979189},
     {0x24682294, 0x441cd3e6},
-    {0x24682294, (int)0xf670aa43},
+    {0x24682294, -160388541},
     {0x24682294, 0x2a5147a9},
     {0x24682294, 0x1a4e0708},
-    {0x24682294, (int)0x9ad7d4aa},
+    {0x24682294, -1697131350},
     {0x24682294, 0x1f2a25b6},
     {0x24682294, 0x449c040f},
-    {0x24682294, (int)0xc0b74287},
-    {0x24682294, (int)0xbc1041e6},
-    {0x24682294, (int)0xc15695da},
+    {0x24682294, -1061731705},
+    {0x24682294, -1139785242},
+    {0x24682294, -1051290150},
     {0x24682294, 0x2090a11b},
-    {0x476a98c7, (int)0x98e03c0d},
-    {0x438f6347, (int)0xbcd73e89},
-    {0x438f6347, (int)0xb8669ec9},
+    {0x476a98c7, -1730135027},
+    {0x438f6347, -1126744439},
+    {0x438f6347, -1201234231},
     {0x438f6347, 0x37148141},
     {-1, -1},
 };
@@ -7215,7 +7215,6 @@ struct IMgr {
                              int a, int b, int c, int d, int e);   // +0x10
 };
 struct Job {
-    void AddWeakDependency(int type);                   // 0x006913c0
     bool RestoreContinuation(void* p);                  // 0x00564f90
 };
 struct NodeT { int Type(); };                            // 0x00fc7e50
@@ -7224,7 +7223,7 @@ inline void AddDependency(Job* job, ResObj_55f7a0* p)
 {
     void* node = FUN_00564ea0(p);
     if (node)
-        job->AddWeakDependency(((NodeT*)node)->Type());
+        ((SP::cJob*)job)->AddWeakDependency(reinterpret_cast<SP::cJob*>(((NodeT*)node)->Type()));
 }
 struct LookupDB_55f7a0 { __forceinline void OnIndexComplete(); };      // 0x00563e10
 }
