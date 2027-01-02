@@ -8,6 +8,7 @@
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cRectAllocator.h"
+#include "SP/cMeshData.h"
 #include <xmmintrin.h>
 #include <math.h>
 #include "sse_helpers.h"
@@ -1601,165 +1602,107 @@ bool ChartSet::RectPackCharts(int flag)
 }
 #pragma warning(pop)
 
-// 0x7b00d0 is the constructor and 0x7b0fa0 (C20Obj::AddNode) / 0x7b1e70 are methods of the C20 node pool the original
-// keeps on the stack; the pool is the cRectAllocator at the same frame slot (its two vectors at +0 and +0x14).
-struct C20Obj {
-    void* mBegin;                    // +0x00
-    void* mEnd;                      // +0x04
-    void* mCapacity;                 // +0x08
-    int   mPad0c;
-    int   mPad10;
-    void* mBegin2;                   // +0x14
-    void* mEnd2;                     // +0x18
-    void* mCapacity2;                // +0x1c
-    void FUN_007b00d0();             // 0x007b00d0 (ctor)
-    void AddNode(int a, int b);      // 0x007b0fa0
-    int  FUN_007b1e70(int a, int b); // 0x007b1e70
-};
-
-// @ 0x006e09d0
-void SP_RectPackCharts(int* meshes, SP::cClusterRect_s006d_eee0** rectRange, float totalArea, int texSize)
+// The array ref's copy constructor is inline in the original; the header only declares it.
+inline SP::cEltArrayRef::cEltArrayRef(const SP::cEltArrayRef& other)
+    : mNumElts(other.mNumElts), mData(other.mData), mEltSize(other.mEltSize), mEltStride(other.mEltStride), mDataRC(other.mDataRC)
 {
-    int* param_1 = meshes;
-    int* param_2 = (int*)rectRange;
-    float param_3 = totalArea;
-    int param_4 = texSize;
-    uint local_74 = 0;
-    C20Obj pool;
-    pool.FUN_007b00d0();
-    float fVar17 = (float)param_4;
-    pool.AddNode(param_4, param_4);
+}
 
-    int first = *param_2;
-    param_3 = 1.0f / param_3;
-    float fVar18 = 0.0f, fVar20 = 0.0f, fVar19 = 0.0f;
-    uint local_70 = (param_2[1] - first) / 0x34;
-    uint uVar13 = 0;
-    int local_7c = 0;
-    bool bVar6 = false;
-    if (1 < (int)local_70) {
-        int m = ((int)(local_70 - 2) >> 1) + 1;
-        char* p = (char*)(first + 0x58);
-        uVar13 = m * 2;
-        do {
-            fVar19 = ((*(float*)(p - 0x50) * param_3) * *(float*)(p - 0x38)) * *(float*)(p - 0x34) + fVar19;
-            float* pf1 = (float*)(p - 0x1c);
-            float* pf2 = (float*)(p - 4);
-            float f16 = *(float*)p;
-            p += 0x68;
-            m = m - 1;
-            fVar20 = ((*pf1 * param_3) * *pf2) * f16 + fVar20;
-        } while (m != 0);
+// The rectangle allocator the packer keeps on its stack: SP::cRectAllocator's layout.  Its out-of-line members are
+// defined in SPGraphicsTextureUtilities.cpp; its destructor and Rect() are inline here.
+template <typename T>
+struct RectAllocVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    ~RectAllocVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+struct C20Obj {
+    RectAllocVector<SP::cRectAllocator::cNode> mNodes;   // +0x00
+    RectAllocVector<int> mFreeNodes;                     // +0x14
+    C20Obj();                                            // 0x007b00d0
+    void AddNode(int width, int height);                 // 0x007b0fa0: empties the allocator and gives it one free area
+    int AddRect(int width, int height);                  // 0x007b1e70: the id of the node that holds the rectangle, negative if it does not fit
+    EA::RectT<int> Rect(int id) const
+    {
+        const SP::cRectAllocator::cNode& node = mNodes.mpBegin[id];
+        EA::RectT<int> rect;
+        rect.mLeft = node.mRect.mLeft;
+        rect.mTop = node.mRect.mTop;
+        rect.mRight = node.mRect.mRight;
+        rect.mBottom = node.mRect.mBottom;
+        return rect;
     }
-    if (uVar13 < local_70) {
-        int o = (int)(uVar13 * 0x34) + first;
-        fVar18 = ((*(float*)((int)(uVar13 * 0x34) + 8 + first) * param_3) *
-                  *(float*)(o + 0x24)) * *(float*)(o + 0x20);
+};
+typedef eastl::vector<SP::cClusterRect_s006d_eee0, eastl::sp_vector_allocator> ClusterRectVector;
+typedef eastl::vector<SP::cMeshData*, eastl::sp_vector_allocator> MeshDataVector;
+
+// Packs the charts' rectangles into one square texture of texSize texels and moves each chart's texture
+// coordinates into its rectangle.  Every chart gets a share of the texture in proportion to its area; when the
+// rectangles do not fit, the share is lowered by one percent of the texture and the packing starts again.
+// @ 0x006e09d0
+void SP_RectPackCharts(MeshDataVector& meshes, ClusterRectVector& rects, float totalArea, int texSize)
+{
+    C20Obj allocator;
+    float size = (float)texSize;
+    float invSize = 1.0f / size;
+    allocator.AddNode(texSize, texSize);
+
+    float invArea = 1.0f / totalArea;
+    uint count = rects.size();
+    float weightSum = 0.0f;
+    int attempt = 0;
+    bool packed = false;
+    for (uint i = 0; i < count; ++i) {
+        SP::cClusterRect_s006d_eee0& r = rects[i];
+        float weight = r.mArea * invArea;
+        weightSum += weight * r.mTexBound.x * r.mTexBound.y;
     }
-    if (3 < (int)local_70) {
-        int off = 0;
-        uint m = (((int)local_70 - 4) >> 2) + 1;
-        local_74 = m * 4;
-        do {
-            *(float*)(*param_2 + off + 0x28) = *(float*)(*param_2 + 8 + off) * param_3;
-            *(float*)(*param_2 + off + 0x5c) = *(float*)(*param_2 + 0x3c + off) * param_3;
-            int o = off + 0x9c;
-            *(float*)(off + *param_2 + 0x90) = *(float*)(off + 0x70 + *param_2) * param_3;
-            off = off + 0xd0;
-            m = m - 1;
-            *(float*)(*param_2 + o + 0x28) = *(float*)(*param_2 + 8 + o) * param_3;
-        } while (m != 0);
-    }
-    if (local_74 < local_70) {
-        uint off = local_74 * 0x34;
-        uint m = local_70 - local_74;
-        do {
-            int o = *param_2 + off;
-            off = off + 0x34;
-            m = m - 1;
-            *(float*)(o + 0x28) = *(float*)(o + 8) * param_3;
-        } while (m != 0);
+    for (uint i = 0; i < count; ++i) {
+        SP::cClusterRect_s006d_eee0& r = rects[i];
+        r.mAreaWeight = r.mArea * invArea;
     }
 
-    local_74 &= 0xffffff00;
-    ((void(*)(void*, void*, int))QuickSortCR)((void*)*param_2, (void*)param_2[1], (int)local_74);
+    QuickSortCR(rects.begin(), rects.end(), cRectAreaSort());
 
-    bool exhausted = false;
-    float f16 = (float)local_7c;
-    for (;;) {
-        if (0.9f <= f16 * 0.01f) {
-            exhausted = true;
-            break;
-        }
-        local_7c = local_7c + 1;
-        local_74 = 0;
-        bool retry = false;
-        if (local_70 != 0) {
-            uint off = 0;
-            do {
-                int o = *param_2 + off;
-                float sc = *(float*)(o + 0x28) *
-                           ((0.9f - f16 * 0.01f) / ((fVar19 + fVar20) + fVar18));
-                *(float*)(o + 0x30) = sc;
-                int r = pool.FUN_007b1e70(
-                    (int)(((*(float*)(o + 0x18) - *(float*)(o + 0x10)) * sc) * fVar17 + 0.5f),
-                    (int)(((*(float*)(o + 0x1c) - *(float*)(o + 0x14)) * fVar17) * sc + 0.5f));
-                *(int*)(o + 0x2c) = r;
-                if (r < 0) {
-                    bVar6 = false;
-                    retry = true;
-                    break;
-                }
-                if (local_74 == local_70 - 1)
-                    bVar6 = true;
-                off = off + 0x34;
-                local_74 = local_74 + 1;
-            } while (local_74 < local_70);
-        }
-        if (retry)
-            continue;
-        if (bVar6)
-            break;
-        f16 = (float)local_7c;
-    }
-
-    if (!exhausted) {
-        uint n = local_70;
-        for (uint off = 0; n != 0; off = off + 0x34, n = n - 1) {
-            uint* pu = (uint*)(*param_2 + off);
-            int* pi = (int*)(pu[0xb] * 0x20 + (int)pool.mBegin);
-            int i12 = *pi;
-            int i11 = pi[1];
-            int i9 = SP::FindEltArrayIndex((const SP::cMeshData*)*(int*)(*param_1 + pu[3] * 4),
-                (SP::tMDSemantic)8, 1, (SP::tMDDataType)2, (SP::tMDElementClass)0xe);
-            int i7 = *(int*)(*(int*)(*param_1 + pu[3] * 4) + 8);
-            i9 = i9 * 0x20;
-            int* pi8 = *(int**)(i7 + 0x1c + i9);
-            int i4 = *(int*)(i7 + 0x14 + i9);
-            ushort u3 = *(ushort*)(i7 + i9 + 0x1a);
-            if (pi8 != 0)
-                (**(void(***)())pi8)();
-            uint u13 = *pu;
-            if (u13 < pu[1]) {
-                uint u14 = u3;
-                float* pf = (float*)(u14 * u13 + i4);
-                do {
-                    float w = (float)pu[0xc];
-                    *pf = 1.0f - (w * *pf + (float)i12 * (1.0f / fVar17));
-                    pf[1] = -(w * pf[1] + (float)i11 * (1.0f / fVar17));
-                    u13 = u13 + 1;
-                    pf = (float*)((int)pf + u14);
-                } while (u13 < pu[1]);
+    do {
+        float margin = (float)attempt * 0.01f;
+        if (margin >= 0.9f)
+            return;
+        ++attempt;
+        float fill = (0.9f - margin) / weightSum;
+        for (uint i = 0; i < count; ++i) {
+            SP::cClusterRect_s006d_eee0& r = rects[i];
+            r.mLinearScale = sqrtf(r.mAreaWeight * fill);
+            int width = SseRoundToInt((r.mMaxUV.x - r.mMinUV.x) * r.mLinearScale * size);
+            int height = SseRoundToInt(r.mLinearScale * ((r.mMaxUV.y - r.mMinUV.y) * size));
+            r.mRectID = allocator.AddRect(width, height);
+            if (r.mRectID < 0) {
+                packed = false;
+                break;
             }
-            if (pi8 != 0)
-                (*(void(**)(int))((int*)pi8)[1])(0);
+            if (i == count - 1)
+                packed = true;
+        }
+    } while (!packed);
+
+    for (uint i = 0; i < count; ++i) {
+        SP::cClusterRect_s006d_eee0& r = rects[i];
+        const EA::RectT<int>& rect = allocator.Rect(r.mRectID);
+        float offsetV = (float)rect.mTop * invSize;
+        float offsetU = (float)rect.mLeft * invSize;
+        SP::cMeshData* mesh = meshes[r.mMeshIndex];
+        int index = SP::FindEltArrayIndex(mesh, SP::kMDTexCoord, 1, SP::kMDVector2f, SP::kMDElementClassNA);
+        const SP::cEltArrayRef texCoords(meshes[r.mMeshIndex]->EltArrayElts(index));
+        for (uint v = r.mStartIndices; v < r.mEndIndices; ++v) {
+            float* uv = (float*)texCoords[v];
+            float u = r.mLinearScale * uv[0];
+            float w = r.mLinearScale * uv[1];
+            uv[0] = 1.0f - (u + offsetU);
+            uv[1] = -(w + offsetV);
         }
     }
-
-    if (pool.mBegin2 != 0 && *(int*)((char*)pool.mBegin2 - 4) != 0)
-        operator delete[](pool.mBegin2);
-    if (pool.mBegin != 0 && *(int*)((char*)pool.mBegin - 4) != 0)
-        operator delete[](pool.mBegin);
 }
 
 struct IntrusiveRef_006e0e00 {
