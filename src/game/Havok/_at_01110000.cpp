@@ -1076,10 +1076,11 @@ public:
 struct __declspec(align(16)) hkVector4_s0111_8f50
 {
 	float x, y, z, w;
+	__forceinline hkVector4_s0111_8f50() {}
 	__forceinline float& operator()(int i) { return (&x)[i]; }
 	__forceinline const float& operator()(int i) const { return (&x)[i]; }
 
-	__forceinline void copyA(const hkVector4_s0111_8f50& a) { (*this)(0) = a(0); (*this)(1) = a(1); (*this)(2) = a(2); (*this)(3) = a(3); }
+	__forceinline void copyA(const hkVector4_s0111_8f50& a) { const float xx = a(0); const float yy = a(1); const float zz = a(2); const float ww = a(3); (*this)(0) = xx; (*this)(1) = yy; (*this)(2) = zz; (*this)(3) = ww; }
 	__forceinline void copy4(const hkVector4_s0111_8f50& a) { x = a(0); y = a(1); z = a(2); w = a(3); }
 	__forceinline void setSub4(const hkVector4_s0111_8f50& a, const hkVector4_s0111_8f50& b) { x = a(0) - b(0); y = a(1) - b(1); z = a(2) - b(2); w = a(3) - b(3); }
 	__forceinline void setAdd4(const hkVector4_s0111_8f50& a, const hkVector4_s0111_8f50& b) { (*this)(0) = a(0) + b(0); (*this)(1) = a(1) + b(1); (*this)(2) = a(2) + b(2); (*this)(3) = a(3) + b(3); }
@@ -1088,20 +1089,22 @@ struct __declspec(align(16)) hkVector4_s0111_8f50
 		const float nx = a(1) * b(2) - a(2) * b(1);
 		const float ny = a(2) * b(0) - a(0) * b(2);
 		const float nz = a(0) * b(1) - a(1) * b(0);
-		set(nx, ny, nz, 0.0f);
+		const float nw = 0.0f;
+		set(nx, ny, nz, nw);
 	}
 	__forceinline void mul4(float s) { x *= s; y *= s; z *= s; w *= s; }
 	__forceinline float lengthSquared3() const
 	{ return ((x * x) + (y * y) + (z * z)); }
-	static __forceinline float invSqrtOrZero(float len2) { return len2 != kZero ? DAT_01485720 / (float)sqrt(len2) : kZero; }
-	__forceinline void setNeg4(const hkVector4_s0111_8f50& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
+	static __forceinline float invSqrtOrZero(float len2) { return len2 != 0.0f ? hkMath_sqrtInverse(len2) : 0.0f; }
+	__forceinline void setNeg4(const hkVector4_s0111_8f50& a) { (*this)(0) = -a.x; (*this)(1) = -a.y; (*this)(2) = -a.z; (*this)(3) = -a.w; }
 	__forceinline void setNeg3(const hkVector4_s0111_8f50& a) { x = -a(0); y = -a(1); z = -a(2); }
-	__forceinline float dot3(const hkVector4_s0111_8f50& a) const { return (x * a(0)) + (y * a(1)) + (z * a(2)); }
-	__forceinline float lengthSquared4() const { float s = w * w; s += z * z; s += y * y; s += x * x; return s; }
+	__forceinline float dot3(const hkVector4_s0111_8f50& a) const { return (x * a.x) + (y * a.y) + (z * a.z); }
+	__forceinline void copyB(const hkVector4_s0111_8f50& a) { (*this)(0) = a(0); (*this)(1) = a(1); (*this)(2) = a(2); (*this)(3) = a(3); }
+	__forceinline float lengthSquared4() const { float s = ((*this)(3) * (*this)(3)); s += ((*this)(2) * (*this)(2)); s += ((*this)(1) * (*this)(1)); s += (x * x); return s; }
 	// Plane through p with this (unit) normal: w = -n.p
 	__forceinline void setPlaneDistance(const hkVector4_s0111_8f50& p) { (*this)(3) = -dot3(p); }
 	__forceinline void normalize3() { mul4(lengthInverse3()); }
-	__forceinline float lengthInverse3() const { return invSqrtOrZero(lengthSquared3()); }
+	__forceinline float lengthInverse3() const { const float len2 = (x * x) + (y * y) + (z * z); return len2 != 0.0f ? hkMath_sqrtInverse(len2) : 0.0f; }
 	__forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
 };
 struct hkGeomEdge_s0111_8f50
@@ -1160,6 +1163,13 @@ struct hkAlgorithm
 	template <class T, class L>
 	static void quickSortRecursive(T* data, int lo, int hi, L less);
 };
+// Cross product of the two unit edge directions at p1.
+static __forceinline void setFaceNormal(hkVector4_s0111_8f50& plane, const hkVector4_s0111_8f50& p0, const hkVector4_s0111_8f50& p1, const hkVector4_s0111_8f50& p2)
+{
+	hkVector4_s0111_8f50 d1; d1.setSub4(p0, p1); d1.normalize3();
+	hkVector4_s0111_8f50 d2; d2.setSub4(p2, p1); d2.normalize3();
+	plane.setCross(d1, d2);
+}
 static inline void sortAndWeld(const hkGeomConvexHullTolerances_s0111_8f50& tolerances, hkArray_s0111_8f50<hkVector4_s0111_8f50>& planeEquations, int& numWelded)
 {
 	if (planeEquations.getSize() > 1)
@@ -3774,9 +3784,7 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations(const 
 			const hkGeomEdge_s0111_8f50* e2 = &edges[next2];
 			const hkVector4_s0111_8f50 p2 = hull.m_vertices[e2->m_vertex];
 
-			hkVector4_s0111_8f50 d1; d1.setSub4(p0, p1); d1.normalize3();
-			hkVector4_s0111_8f50 d2; d2.setSub4(p2, p1); d2.normalize3();
-			plane.setCross(d1, d2);
+			setFaceNormal(plane, p0, p1, p2);
 			if (plane.lengthSquared3() < tolerances.m_minNormalLengthSq)
 			{
 				planeEquations.setSize(planeEquations.getSize() - 1);
@@ -3784,9 +3792,9 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations(const 
 			else
 			{
 				plane.normalize3();
-				plane.setPlaneDistance(p0);
+				plane(3) = -plane.dot3(p0);
 				PlaneAndPoints& pp = planesAndPoints.expandOne();
-				pp.m_plane.copy4(plane);
+				pp.m_plane.copyB(plane);
 				pp.m_edge0 = &hull.m_edges[i];
 				pp.m_edge1 = e1;
 				pp.m_edge2 = e2;
@@ -3833,16 +3841,18 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations(const 
 	if (planarHullFound)
 	{
 		// Normal of the plane through the first three used vertices.
-		const hkVector4_s0111_8f50* v = usedVertices.m_data;
-		hkVector4_s0111_8f50 a; a.setSub4(v[0], v[1]);
-		hkVector4_s0111_8f50 b; b.setSub4(v[0], v[2]);
+		hkVector4_s0111_8f50 a; a.setSub4(usedVertices[0], usedVertices[1]);
+		hkVector4_s0111_8f50 b; b.setSub4(usedVertices[0], usedVertices[2]);
 		planarNormal.setCross(a, b);
 		planarNormal.normalize3();
-		planarNormal.setPlaneDistance(usedVertices.m_data[0]);
+		planarNormal(3) = -planarNormal.dot3(usedVertices[0]);
 	}
 
 	int numWelded;
-	sortAndWeld(tolerances, planeEquations, numWelded);
+	if (planeEquations.getSize() > 1)
+		quickSortVector4((hkVector4_s0111_5400*)planeEquations.begin(), 0, planeEquations.getSize() - 1,
+			hkGeomConvexHullBuilder::vectorLessAndMergeCoordinates);
+	weldXsortedVertices(tolerances.m_weldTolerance, planeEquations, numWelded);
 
 	// 3. Fewer than two planes: the hull is a point or a segment. Bound it with 6 planes.
 	const int numPlanes = planeEquations.getSize();
@@ -3851,7 +3861,8 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations(const 
 		hkVector4_s0111_8f50 p0, p1;
 		if (hull.m_edges.getSize() == 1)
 		{
-			p0.copyA(hull.m_vertices[hull.m_edges[0].m_vertex]);
+			const hkGeomEdge_s0111_8f50& edge0 = hull.m_edges[0];
+			p0.copyA(hull.m_vertices[edge0.m_vertex]);
 			hkVector4_s0111_8f50 one; one.set(1.0f, 0.0f, 0.0f, 0.0f);
 			p1.setAdd4(p0, one);
 		}
@@ -3870,7 +3881,7 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations(const 
 			hkVector4_s0111_8f50 axis;
 			axis.set(0.0f, 0.0f, 0.0f, 0.0f);
 			(&axis.x)[k] = 1.0f;
-			const float d = fabsf(dir.dot3(axis));
+			const float d = (float)fabs(dir.dot3(axis));
 			if (d < bestDot)
 			{
 				bestDot = d;
@@ -3882,25 +3893,25 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations(const 
 		hkVector4_s0111_8f50& e0 = planeEquations[numPlanes];
 		e0.setCross(dir, bestAxis);
 		e0.normalize3();
-		e0.setPlaneDistance(p0);
+		e0(3) = -e0.dot3(p0);
 
 		hkVector4_s0111_8f50& e1 = planeEquations[numPlanes + 1];
 		e1.setCross(dir, e0);
 		e1.normalize3();
-		e1.setPlaneDistance(p0);
+		e1(3) = -e1.dot3(p0);
 
 		hkVector4_s0111_8f50& e2 = planeEquations[numPlanes + 2];
 		e2.setNeg4(e0);
-		e2.setPlaneDistance(p0);
+		e2(3) = -e2.dot3(p0);
 
 		hkVector4_s0111_8f50& e3 = planeEquations[numPlanes + 3];
 		e3.setNeg4(e1);
-		e3.setPlaneDistance(p0);
+		e3(3) = -e3.dot3(p0);
 
 		hkVector4_s0111_8f50& e4 = planeEquations[numPlanes + 4];
 		e4.copy4(dir);
 		e4.normalize3();
-		e4.setPlaneDistance(p0);
+		e4(3) = -e4.dot3(p0);
 
 		hkVector4_s0111_8f50& e5 = planeEquations[numPlanes + 5];
 		e5.setNeg4(e4);
@@ -3910,7 +3921,7 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations(const 
 			d = e5.dot3(p0);
 		else
 			d = e5.dot3(p1);
-		e5.w = -d;
+		e5(3) = -d;
 	}
 
 	// 4. Flat hull: rebuild the planes from the planar points.
@@ -3921,7 +3932,10 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations(const 
 		generateHullFromPlanarPoints(planarNormal, usedVertices.m_data, usedVertices.getSize(), usedPoints, planeEquations);
 	}
 
-	sortAndWeld(tolerances, planeEquations, numWelded);
+	if (planeEquations.getSize() > 1)
+		quickSortVector4((hkVector4_s0111_5400*)planeEquations.begin(), 0, planeEquations.getSize() - 1,
+			hkGeomConvexHullBuilder::vectorLessAndMergeCoordinates);
+	weldXsortedVertices(tolerances.m_weldTolerance, planeEquations, numWelded);
 	return true;
 }
 
@@ -5941,18 +5955,23 @@ int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
 // @ 0x0111d7f0
 __declspec(noinline) void MoppCompiler::FUN_0111d7f0(MoppCell* src, MoppCell* above)
 {
-    int* out = src->out;   // src->lo is the three ints before it
-    for (int i = 0; i < 3; ++i, ++out)
+    struct Walk
     {
-        float width = src->span[i].floatHi - src->span[i].floatLo;
+        static __forceinline const MoppCell::Span* at(const MoppCell* cell, int offset) { return (const MoppCell::Span*)((const char*)cell->span + offset); }
+    };
+    int* out = src->out;   // src->lo is the three ints before it
+    int axis = 0;          // byte offset of this axis's span, the same in both cells
+    for (int i = 0; i < 3; ++i, ++out, axis += sizeof(MoppCell::Span))
+    {
+        float width = Walk::at(src, axis)->floatHi - Walk::at(src, axis)->floatLo;
         float limit = (float)(1 << above->cellShift) / this->sat;
         limit = max2_s0111(limit, this->minCell);
         float value = this->scan[i];
         if (width < value)
             limit = min2_s0111(limit, value);
         int amount = scaleToInt2_s0111(this->sat, limit);
-        const int hi = above->span[i].hi;
-        const int lo = above->span[i].lo - amount;
+        const int hi = Walk::at(above, axis)->hi;
+        const int lo = Walk::at(above, axis)->lo - amount;
         out[-3] = lo;
         out[0] = hi + amount + 1;
     }

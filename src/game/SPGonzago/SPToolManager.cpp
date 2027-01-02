@@ -1187,7 +1187,7 @@ struct cVec14 {
 // ---- items of slice s01050bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" int   __cdecl FUN_0102aec0(void* pTool, float* pA, float* pB);            // 0x0102aec0  IsNearbyObject
 namespace SP { void* GetActivePlanet(); }  // 0x01021260
-extern "C" int   __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
+extern "C" bool  __cdecl FUN_004eb930(const void* a, const void* b);                 // 0x004eb930
 extern "C" int   __cdecl FUN_010527f0(void* pTool, uint32_t id, int flag);           // 0x010527f0  SetErrorEvent
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
@@ -1264,7 +1264,7 @@ union cAccessor {
 };
 class cSPToolManager_s0105_0bb0 {
 public:
-    uint32_t __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3);  // 0x01050bb0 (cSPToolManager::PlayerUseToolStart)
+    bool     __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3);  // 0x01050bb0 (cSPToolManager::PlayerUseToolStart)
     uint8_t  __thiscall PlayerUseToolUpdate(cSPToolManager_s0105_0070* pTool, const cSPVector3* pPosition, int nParam);  // 0x01051090 (cSPToolManager::PlayerUseToolUpdate)
     Key3*    __thiscall GetRandomDiscoverableTool(Key3* pOut);  // 0x010513a0 (cSPToolManager::GetRandomDiscoverableTool)
 };
@@ -4116,136 +4116,6 @@ float __fastcall FUN_01050a60(cSPToolManager_s0105_0070* self)
   return r;
 }
 
-// @ 0x01050bb0
-uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3)
-{
-    void* pEmpire = SP::GetPlayerEmpire();
-    if (pEmpire == 0) return 0;
-    cSpaceGame* pInv = (cSpaceGame*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
-
-    uint32_t toolType = pTool->m178;
-    void* pr;
-    if (toolType == 0) {
-        pr = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9u);
-    } else {
-        pr = ((CStrategyMap*)SP::ToolManager())->Find(toolType);
-        if (pr == 0) pr = ((CStrategyMap*)SP::ToolManager())->Find(0xb0da49d9u);
-    }
-
-    uint32_t cost = ((uint32_t(__thiscall*)(void*, uint32_t))VFN(pr, 0x44))(pr, pTool->m1a4);
-    uint32_t have = ((tHost*)pEmpire)->FUN_00c30cb0();
-    if (have >= cost && pInv->m7f4 >= pTool->m1a8) {
-    RwVector3 pos;
-    pos.x = pPos[0];
-    pos.y = pPos[1];
-    pos.z = pPos[2];
-
-  {
-    uint32_t u9, u12, u14;
-    void* pObj;
-    if ((pTool->m174 >> 0x10) & 1) {
-        pObj = (void*)((tHost*)GetUFOSimulator())->FUN_00ffc2d0();
-    } else {
-        pObj = (void*)((tHost*)GetUFOSimulator())->FUN_00c30cb0();
-    }
-
-    if (pObj == 0) {
-        u14 = 0; u12 = 0; u9 = 0xffffffff;
-    } else {
-        if (GetUniverseContext() == 0) {
-            void* v = ((void*(__thiscall*)(void*))VFN(pObj, 8))(pObj);
-            float* pf = (float*)((void*(__thiscall*)(void*, RwVector3*))VFN(v, 0x6c))(v, &pos);
-            float x = (pf[0] + pf[3]) * 0.5f;
-            float y = (pf[4] + pf[1]) * 0.5f;
-            float z = (pf[5] + pf[2]) * 0.5f;
-            pos.x = x; pos.y = y; pos.z = z;
-        } else {
-            void* v = ((void*(__thiscall*)(void*))VFN(pObj, 8))(pObj);
-            float* pf = (float*)((void*(__thiscall*)(void*))VFN(v, 0x2c))(v);
-            pos.x = pf[0]; pos.y = pf[1]; pos.z = pf[2];
-        }
-
-        if ((pTool->m174 >> 2) & 1) {
-            void* r = ((void*(__thiscall*)(void*, uint32_t))VFN(pObj, 8))(pObj, p3);
-            u14 = ((uint32_t(__thiscall*)(void*, uint32_t))VFN(pObj, 0x24))(pObj, 0);
-            u12 = 0;
-            u9  = (uint32_t)r;
-        } else {
-            u14 = 0; u12 = 0; u9 = 0xffffffff;
-        }
-    }
-
-    ((tHost*)this)->FUN_01050070(pTool, pInv->mSub34, &pos, u9, u12, u14, p3);
-  }
-
-    {
-        Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        bool isSpecial = (k->a == gToolKeyPlanetBusterBomb.a && k->b == gToolKeyPlanetBusterBomb.b && k->c == gToolKeyPlanetBusterBomb.c);
-        if (!isSpecial) {
-            k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-            isSpecial = (k->a == gToolKeyPortal.a && k->b == gToolKeyPortal.b && k->c == gToolKeyPortal.c)
-                || FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &gToolKeyZoo)
-                || FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &gToolKeyPlaceColony)
-                || FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &gToolKeyCreatureEdit);
-        }
-        if (isSpecial)
-            ((cSpaceGame*)GetUFOSimulator())->m18 = 1;
-    }
-
-    {
-        Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (k->a == gToolKeyPortal.a && k->b == gToolKeyPortal.b && k->c == gToolKeyPortal.c) {
-            ((cSpaceGame*)GetUFOSimulator())->m20 = 1;
-        }
-    }
-
-    {
-        bool bump = true;
-        Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (!(k->a == gToolKeyPlanetBusterBomb.a && k->b == gToolKeyPlanetBusterBomb.b && k->c == gToolKeyPlanetBusterBomb.c)) {
-            k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-            if (!(k->a == gToolKeyCreatureEdit.a && k->b == gToolKeyCreatureEdit.b && k->c == gToolKeyCreatureEdit.c)) {
-                if (!FUN_004eb930(((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool), &gToolKeyPortal))
-                    bump = false;
-            }
-        }
-        if (bump)
-            ((tHost_s00ff_c0a0*)GetUFOSimulator())->FUN_00ffc0a0();
-    }
-
-    {
-        Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (k->a == gToolKeyPlanetBusterBomb.a && k->b == gToolKeyPlanetBusterBomb.b && k->c == gToolKeyPlanetBusterBomb.c) {
-            ((tHost*)GetUFOSimulator())->FUN_0083f660();
-        }
-    }
-
-    if (pTool->m17c == 0xe810d505u) {
-        void* pTerrain = ((tHost*)SP::NounManager())->FUN_00f67d90();
-        ((::tHost_s00c7_5640*)pTerrain)->FUN_00c75640();
-    }
-
-    if (pTool->m17c == 0x293e3f3du) {
-        Key3* k = ((Key3*(__thiscall*)(void*))VFN(pTool, 0x18))(pTool);
-        if (!(k->a == gToolKeyPlaceColony.a && k->b == gToolKeyPlaceColony.b && k->c == gToolKeyPlaceColony.c)) {
-            void* pPlanet = SP::GetActivePlanet();
-            if (pPlanet != 0) {
-                void* p154 = ((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
-                if (p154 != 0) ((tHost*)p154)->FUN_00c7e2f0(1);
-            }
-        }
-    }
-
-    return 1;
-    }
-
-    have = ((tHost*)pEmpire)->FUN_00c30cb0();
-    cost = ((tHost*)pTool)->GetUseCost();
-    if (have < cost) FUN_010527f0(pTool, 0x1999ea5fu, 1);
-    if (pTool->m1a8 > pInv->m7f4) FUN_010527f0(pTool, 0xf04aa52au, 1);
-    return 0;
-}
-
 struct DistObj;
 bool FUN_0102aec0(DistObj* pTool, Vec3* pFrom, Vec3* pTo);             // 0x0102aec0
 static inline float EnergyOf_01051090(void* p) { return ((cSpaceGame*)p)->m7f4; }
@@ -4265,11 +4135,93 @@ static inline cSPVector3 CenterOf_01051090(const cSPBoundingBox& box)
 }
 
 // What the simulator holds for a tool: a ship or the object under the cursor.
-static inline SP::cCombatant* GetTargetOf_01051090(bool bShip)
+static __forceinline SP::cCombatant* GetTargetOf_01051090(bool bShip)
 {
     if (bShip)
         return (SP::cCombatant*)((tHost_s00ff_c2d0*)GetUFOSimulator())->FUN_00ffc2d0();
     return (SP::cCombatant*)((cEmpire_s00c3_0cb0*)GetUFOSimulator())->FUN_00c30cb0();
+}
+
+// @ 0x01050bb0
+bool __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3)
+{
+    struct Inline {
+        // the tool's key, and the comparison that retail has inline at some of the places below and calls at others
+        static __forceinline const Key3& KeyOf(cSPToolData* p) { return (const Key3&)((SP::cSPSpaceInventoryItem*)p)->GetItemKey(); }
+        static __forceinline bool Same(const Key3& a, const Key3& b) { return a.a == b.a && a.b == b.b && a.c == b.c; }
+        // the ship as a spatial object, its base class at +0x34
+        static __forceinline SP::cSpatialObject* SpatialOf(cSpaceGame* p) { return p ? &((cShip_01051090*)p)->mSpatial : 0; }
+    };
+    cSPToolManager_s0105_0070* pManager = (cSPToolManager_s0105_0070*)this;
+    cSPToolManager_s0105_0070* pToolData = (cSPToolManager_s0105_0070*)pTool;
+
+    SP::cEmpire* pEmpire = SP::GetPlayerEmpire();
+    if (!pEmpire)
+        return false;
+    cSpaceGame* pInv = (cSpaceGame*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+
+    int cost = GetToolStrategy(pToolData)->GetUseCost(pTool->m1a4);
+    if (((cEmpire_s00c3_0cb0*)pEmpire)->FUN_00c30cb0() >= cost && EnergyOf_01051090(pInv) >= RangeOf_01051090(pToolData)) {
+        cSPVector3 position(*(const cSPVector3*)pPos);
+        char bStarted;
+
+        SP::cCombatant* pTarget = GetTargetOf_01051090(IsAimedAtShip_01051090(pToolData));
+        if (pTarget) {
+            if (GetUniverseContext() == 0)
+                position = CenterOf_01051090(pTarget->AsSpatialObject()->GetWorldExtents());
+            else
+                position = pTarget->AsSpatialObject()->GetPosition();
+
+            if (IsFlagSet(pTool->m174, 2)) {
+                SP::cSpatialObject* pShip = Inline::SpatialOf(pInv);
+                bStarted = pManager->UseToolStart(pToolData, (int)pShip, (int)&position,
+                    ((int (__thiscall*)(void*))VFN(pTarget, 0x24))(pTarget), 0, (int)pTarget->AsSpatialObject(), p3);
+            } else {
+                SP::cSpatialObject* pShip = Inline::SpatialOf(pInv);
+                bStarted = pManager->UseToolStart(pToolData, (int)pShip, (int)&position, -1, 0, 0, p3);
+            }
+        } else {
+            // no target: aim at the cursor, or as far towards it as the tool reaches from the ship
+            SP::cSpatialObject* pShip = Inline::SpatialOf(pInv);
+            if (FUN_0102aec0((DistObj*)pTool, (Vec3*)&pShip->GetPosition(), (Vec3*)&position)
+                && ((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104bff0())
+                position = ComputeToolEffectPosition(pShip->GetPosition(), pTool->m1cc * pTool->m148);
+            bStarted = pManager->UseToolStart(pToolData, (int)pShip, (int)&position, -1, 0, 0, p3);
+        }
+
+        if (bStarted) {
+            if (Inline::Same(Inline::KeyOf(pTool), gToolKeyPlanetBusterBomb) || Inline::Same(Inline::KeyOf(pTool), gToolKeyPortal)
+                || FUN_004eb930(&((SP::cSPSpaceInventoryItem*)pTool)->GetItemKey(), &gToolKeyZoo)
+                || FUN_004eb930(&((SP::cSPSpaceInventoryItem*)pTool)->GetItemKey(), &gToolKeyPlaceColony)
+                || FUN_004eb930(&((SP::cSPSpaceInventoryItem*)pTool)->GetItemKey(), &gToolKeyCreatureEdit))
+                ((cSpaceGame*)GetUFOSimulator())->m18 = 1;
+            if (Inline::Same(Inline::KeyOf(pTool), gToolKeyPortal))
+                ((cSpaceGame*)GetUFOSimulator())->m20 = 1;
+            if (Inline::Same(Inline::KeyOf(pTool), gToolKeyPlanetBusterBomb) || Inline::Same(Inline::KeyOf(pTool), gToolKeyCreatureEdit)
+                || FUN_004eb930(&((SP::cSPSpaceInventoryItem*)pTool)->GetItemKey(), &gToolKeyPortal))
+                ((tHost_s00ff_c0a0*)GetUFOSimulator())->FUN_00ffc0a0();
+            if (Inline::Same(Inline::KeyOf(pTool), gToolKeyPlanetBusterBomb))
+                ((tHost*)GetUFOSimulator())->FUN_0083f660();
+
+            if (pTool->m17c == 0xe810d505u)
+                ((::tHost_s00c7_5640*)((tHost*)SP::NounManager())->FUN_00f67d90())->FUN_00c75640();
+            if (pTool->m17c == 0x293e3f3du && !Inline::Same(Inline::KeyOf(pTool), gToolKeyPlaceColony)) {
+                void* pPlanet = SP::GetActivePlanet();
+                if (pPlanet) {
+                    void* pItem = ((SP::cSPOLDPaletteItemUIDragAndBuy*)pPlanet)->GetPaletteItem();
+                    if (pItem)
+                        ((tHost*)pItem)->FUN_00c7e2f0(1);
+                }
+            }
+            return true;
+        }
+    }
+
+    if (((cEmpire_s00c3_0cb0*)pEmpire)->FUN_00c30cb0() < ((int (__fastcall*)(void*))&GetUseCost)(pTool))
+        FUN_010527f0(pTool, 0x1999ea5fu, 1);
+    if (pTool->m1a8 > pInv->m7f4)
+        FUN_010527f0(pTool, 0xf04aa52au, 1);
+    return false;
 }
 
 // @ 0x01051090

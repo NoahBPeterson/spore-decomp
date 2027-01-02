@@ -808,159 +808,88 @@ static __forceinline float DotXZY(const Vector3& a, const Vector3& b)
 }
 static inline const float& MinOf(const float& a, const float& b) { return a > b ? b : a; }
 
-// Scalar velocity approach with max speed / max acceleration and arrival damping.
-// @ 0x01042570
-void FUN_01042570(float* pPosition, float* pVelocity, float target, float maxSpeed, float maxAccel, float dt)
-{
-    if (dt != 0.0f) {
-        const float fOld = *pPosition;
-        const float fDist = fabsf(target - fOld);
-        if (fDist < 1.5258789e-05f) {
-            *pPosition = target;
-            *pVelocity = 0.0f;
-            return;
-        }
-        const float inv = 1.0f / dt;
-        const float fSpeed = MinOf(maxSpeed, MinOf(fDist * inv, sqrtf(fDist * maxAccel)));
-        float fDesired;
-        if (fOld < target)
-            fDesired = fSpeed;
-        else
-            fDesired = -fSpeed;
-        const float fAccel = SseClamp((fDesired - *pVelocity) * inv, -maxAccel, maxAccel);
-        *pVelocity = SseClamp(fAccel * dt + *pVelocity, -maxSpeed, maxSpeed);
-        *pPosition += *pVelocity * dt;
-    }
-}
-
 // Vector (3D) velocity approach with arrival damping and steering.
 // @ 0x010426a0
 void FUN_010426a0(float* pPosition, float* pVelocity, const float* pTarget,
                   float maxSpeed, float maxAccel, float dt)
 {
     if (dt != 0.0f) {
+        struct Local {
+            static __forceinline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+            static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+            static __forceinline cSPVector3 Normalized(const Vector3& v, float lengthSquared, float& scale)
+            {
+                cSPVector3 result;
+                scale = InverseLength(lengthSquared);
+                Assign(result, ScaledBy(v, scale));
+                return result;
+            }
+            static __forceinline float DotOfUnits(const Vector3& a, const Vector3& b)
+            {
+                Vector3 unitA, unitB;
+                const Vector3& ub = *SP::normalized_safe(&unitB, &b);
+                const Vector3& ua = *SP::normalized_safe(&unitA, &a);
+                return ua.x * ub.x + ua.y * ub.y + ua.z * ub.z;
+            }
+        };
+        const float kNear = 1.5258789e-05f;
         Vector3& position = *(Vector3*)pPosition;
         Vector3& velocity = *(Vector3*)pVelocity;
         const Vector3& target = *(const Vector3*)pTarget;
 
         const cSPVector3 toTarget = Difference(target, position);
-        const float distSq = LengthSquaredZYX(toTarget);
+        float scaleX = toTarget.x * toTarget.x;
+        float scaleY = toTarget.y * toTarget.y;
+        float scaleZ = toTarget.z * toTarget.z;
+        const float distSq = scaleX + scaleY + scaleZ;
         const float dist = sqrtf(distSq);
         cSPVector3 direction(toTarget);
         const float vz = velocity.z;
-        const float vx = velocity.x;
         const float vy = velocity.y;
+        const float vx = velocity.x;
         float speedSq = vx * vx;
         speedSq += vy * vy;
         speedSq += vz * vz;
         const float speed = sqrtf(speedSq);
-        if (dist <= 1.5258789e-05f && speed <= 1.5258789e-05f) {
-            position = target;
-            velocity = *(const Vector3*)g_fStationaryVelocity;
+        if (dist <= kNear && speed <= kNear) {
+            int* to = (int*)pPosition;
+            const int* const from = (const int*)pTarget;
+            *to++ = from[0];
+            *to++ = from[1];
+            *to = from[2];
+            const Vector3& resting = *(const Vector3*)g_fStationaryVelocity;
+            velocity = resting;
             return;
         }
 
-        const float invDt = 1.0f / dt;
-        const float fDesired = MinOf(maxSpeed, MinOf(dist * invDt, sqrtf(2.0f * (dist * maxAccel))));
-        Vector3 unitVelocity, unitDirection;
+        const float closing = dist * (1.0f / dt);
+        const float braking = sqrtf(2.0f * dist * maxAccel);
+        const float& fDesired = MinOf(maxSpeed, MinOf(closing, braking));
         const bool bAligned = fDesired < maxSpeed && speed > fDesired
-            && DotReversed(*SP::normalized_safe(&unitDirection, &direction),
-                           *SP::normalized_safe(&unitVelocity, &velocity)) > 0.9f;
+            && Local::DotOfUnits(direction, velocity) > 0.9f;
 
-        const Vector3& heading = (dist > 1.5258789e-05f)
-            ? Normalized(toTarget, distSq)
-            : Normalized(cSPVector3(vx, vy, vz), speedSq);
+        const Vector3& heading = (dist > kNear)
+            ? Local::Normalized(toTarget, distSq, scaleZ)
+            : Local::Normalized(cSPVector3(vx, vy, vz), speedSq, scaleY);
 
-        cSPVector3 acceleration = ScaledBy(Difference(ScaledBy(heading, fDesired), cSPVector3(vx, vy, vz)), invDt);
-        const float accel = sqrtf(LengthSquaredXZY(acceleration));
+        cSPVector3 acceleration = ScaledBy(Difference(ScaledBy(heading, fDesired), cSPVector3(vx, vy, vz)), 1.0f / dt);
+        const float accel = sqrtf(Local::LengthSquared(acceleration));
         if (!bAligned && accel > maxAccel) {
             ScaleInPlace(acceleration, maxAccel / accel);
         }
 
-        const cSPVector3 change = Scaled(acceleration, dt);
-        const float newX = velocity.x + change.x;
-        const float newY = velocity.y + change.y;
-        const float newZ = velocity.z + change.z;
-        velocity.x = newX;
-        velocity.y = newY;
-        velocity.z = newZ;
-        const float newSpeed = sqrtf(newZ * newZ + newY * newY + newX * newX);
+        const cSPVector3 change = ScaledBy(acceleration, dt);
+        velocity.x += change.x;
+        velocity.y += change.y;
+        velocity.z += change.z;
+        const float newSpeed = sqrtf(Local::LengthSquared(velocity));
         if (newSpeed > maxSpeed) {
-            Assign(velocity, ScaledBy(cSPVector3(newX, newY, newZ), maxSpeed / newSpeed));
+            scaleX = maxSpeed / newSpeed;
+            velocity.x *= scaleX;
+            velocity.y *= scaleX;
+            velocity.z *= scaleX;
         }
         Assign(position, Sum(position, ScaledBy(velocity, dt)));
-    }
-}
-
-// Arc step: steer along the circle around `centre` toward `target`, damping on arrival.
-// ApproachScalar is FUN_01042570; ApproachVector is FUN_010426a0; g_DefaultVec is the
-// zeroed 0x016dfaf8 velocity already declared as g_fStationaryVelocity.
-// @ 0x01042aa0
-void ArcStep(float* pos, float* dir, float* target, float* centre, float* params,
-             float p6, float p7, float dt)
-{
-    if (dt != 0.0f) {
-        Vector3& position = *(Vector3*)pos;
-        Vector3& heading = *(Vector3*)dir;
-        const Vector3& goal = *(const Vector3*)target;
-        const Vector3& middle = *(const Vector3*)centre;
-
-        {
-            const cSPVector3 gap = Difference(goal, position);
-            if (LengthSquaredYXZ(gap) < 1.5258789e-05f) {
-                position = goal;
-                heading = *(const Vector3*)g_fStationaryVelocity;
-                return;
-            }
-        }
-        const cSPVector3 toTarget = Difference(goal, middle);
-        const cSPVector3 toPosition = Difference(position, middle);
-        const float radiusSq = LengthSquaredXZY(toPosition);
-        const float radius = sqrtf(radiusSq);
-        const float targetRadiusSq = LengthSquaredXZY(toTarget);
-        const float targetRadius = sqrtf(targetRadiusSq);
-        const cSPVector3 normal = ScaledBy(toPosition, 1.0f / radius);
-        float radialSpeed = DotYZX(heading, normal);
-        const cSPVector3 tangent = Difference(heading, ScaledBy(normal, radialSpeed));
-        cSPVector3 velocity(tangent);
-
-        float rise = 0.0f;
-        FUN_01042570(&rise, &radialSpeed, targetRadius - radius, p6, params[0] * p7, dt);
-        const float newZ = normal.z * rise + position.z;
-        const float newY = normal.y * rise + position.y;
-        const float newX = normal.x * rise + position.x;
-        position.x = newX;
-        position.z = newZ;
-        position.y = newY;
-        const float newRadius = sqrtf(newX * newX + (newY * newY + newZ * newZ));
-
-        float angle;
-        {
-            const cSPVector3 fromDirection = Normalized(toPosition, radiusSq);
-            const cSPVector3 toDirection = Normalized(toTarget, targetRadiusSq);
-            angle = acosf(SseClamp(DotXZY(toDirection, fromDirection), -1.0f, 1.0f));
-        }
-        const float arc = MinOf(radius, targetRadius) * angle;
-
-        const cSPVector3 delta = Difference(toTarget, toPosition);
-        const cSPVector3 across = Difference(delta, ScaledBy(normal, DotXZY(delta, normal)));
-        const float acrossLength = sqrtf(LengthSquaredXZY(across));
-        const float tangentLength = sqrtf(LengthSquaredXZY(tangent));
-        cSPVector3 offset;
-        if (acrossLength > 1.5258789e-05f) {
-            Assign(offset, ScaledBy(across, arc / acrossLength));
-        } else if (tangentLength > 1.5258789e-05f) {
-            Assign(offset, ScaledBy(tangent, arc / tangentLength));
-        } else {
-            cSPVector3 ortho;
-            Assign(offset, ScaledBy(*SP::FindOrthoVector(&ortho, normal), arc));
-        }
-
-        cSPVector3 step(*(const Vector3*)g_fStationaryVelocity);
-        FUN_010426a0(&step.x, &velocity.x, &offset.x, p6, params[1] * p7, dt);
-        const cSPVector3 moved = Sum(step, position);
-        Assign(position, ScaledBy(Normalized(moved, LengthSquaredZYX(moved)), newRadius));
-        Assign(heading, Sum(ScaledBy(normal, radialSpeed), velocity));
     }
 }
 

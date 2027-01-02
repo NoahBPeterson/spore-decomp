@@ -3199,7 +3199,7 @@ struct ToolData {
 struct ToolSurface { __declspec(noalias) cVec3 FUN_00b81630(const cVec3& position); };  // 0x00b81630
 class cSPSpaceToolData_s0104_e060;
 class cSPToolData;
-class cSPToolManager_s0105_0bb0 { public: unsigned int __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, unsigned int p3); };   // 0x01050bb0
+class cSPToolManager_s0105_0bb0 { public: bool __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, unsigned int p3); };   // 0x01050bb0
 class cSPToolManager { public: void TryDeselectAfterUse(cSPSpaceToolData_s0104_e060* pTool);     // 0x0104e260
     bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut); };           // 0x0104e340
 struct ToolManagerView {

@@ -1677,22 +1677,27 @@ struct V3_s00bc_6360 {
     V3_s00bc_6360(const V3_s00bc_6360& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct Mat3 {
-    float m[9];
+    V3_s00bc_6360 xAxis, yAxis, zAxis;
     Mat3() {}
-    Mat3(const Mat3& o) { for (int i = 0; i < 9; ++i) m[i] = o.m[i]; }
-    Mat3& operator=(const Mat3& o) { memcpy(m, o.m, sizeof(m)); return *this; }
+    Mat3(const Mat3& o)
+    {
+        xAxis = V3_s00bc_6360(o.xAxis);
+        yAxis = V3_s00bc_6360(o.yAxis);
+        zAxis = V3_s00bc_6360(o.zAxis);
+    }
+    Mat3& operator=(const Mat3& o) { memcpy(this, &o, sizeof(*this)); return *this; }
 };
 struct V2 { float x, y; };
 struct A12_s00bc_6360 { uint32_t id, b, c; };                 // 12-byte effect description element (id first)
-Mat3 gIdentity3;                            // 0x0168ab3c
+Mat3 gIdentity3_s00bc_6360;                            // 0x0168ab3c
 struct Transform {
     int16_t flags;
     int16_t count;
     V3_s00bc_6360 offset;
     float scale;
     Mat3 rot;
-    Transform() { count = 1; flags = 0; scale = gOne; rot = gIdentity3; }
-    void SetOffset(const V3_s00bc_6360& v) { offset = v; flags |= 4; }
+    Transform() : flags(0), count(0), scale(gOne), rot(gIdentity3_s00bc_6360) {}
+    void SetOffset(const V3_s00bc_6360& v) { offset = v; flags |= 4; ++count; }
     void SetRotation(const Mat3& r) { rot = r; flags |= 2; ++count; }
 };
 struct CountedRef_s00a72db0 {
@@ -1769,14 +1774,41 @@ virtual void v6();
     void* __thiscall e370();                               // 0x00c0e370
     bool __thiscall AnimationFinished(int a);                   // 0x00c123f0
 };
-struct Elem98_s00bc_6360 {                                    // fixed_vector<Elem16, 8>
-    Elem16* mpBegin; Elem16* mpEnd; uint32_t rest[0x26 - 2];
+template <class T> struct Vector_s00bc_6360 {                  // the eastl::vector members Update reads
+    T* mpBegin; T* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    T& operator[](unsigned i) { return mpBegin[i]; }
+    T& front() { return *mpBegin; }
+};
+struct Elem98_s00bc_6360 : Vector_s00bc_6360<Elem16> {        // fixed_vector<Elem16, 8>
+    uint32_t rest[0x26 - 2];
 };
 struct CountedPointerVector {                                     // vector<AutoRefCount<CountedRef_s00a72db0>>
     CountedRef_s00a72db0** mpBegin; CountedRef_s00a72db0** mpEnd; CountedRef_s00a72db0** mpCap;
     void __thiscall InsertValues(CountedRef_s00a72db0 *pos, unsigned int n, CountedRef_s00a72db0 const &val);   // 0x00a72db0
     void __thiscall erase(CountedRef_s00a72db0** first, CountedRef_s00a72db0** last);                       // 0x00533500
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    CountedRef_s00a72db0*& operator[](unsigned i) { return mpBegin[i]; }
+    void resize(unsigned n)
+    {
+        if (n > size()) {
+            CountedRef_s00a72db0* nul = 0;
+            InsertValues((CountedRef_s00a72db0*)mpEnd, n - size(), *(const CountedRef_s00a72db0*)&nul);
+        } else {
+            erase(mpBegin + n, mpEnd);
+        }
+    }
 };
+__forceinline CountedRef_s00a72db0** Reset_s00bc_6360(CountedRef_s00a72db0*& ref)   // the out-parameter form of an AutoRefCount
+{
+    CountedRef_s00a72db0* const old = ref;
+    if (old) {
+        ref = 0;
+        old->Release();
+    }
+    return &ref;
+}
 struct Vec3;
 class cPlanetModel_s00b7_ea80 { public: rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation2(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* pos, const Vec3* up); };
 struct Planet {
@@ -1790,15 +1822,15 @@ struct Entry_s00bc_6360 {                                     // list node paylo
     V3_s00bc_6360 a;                                          // +0x04
     V3_s00bc_6360 b;                                          // +0x10
     uint32_t pad1c[3];
-    int* indices;                                  // +0x28 (rec.mIndices.mpBegin)
-    uint32_t pad2c[(0x248 - 0x2c) / 4];
-    A12_s00bc_6360* fxBegin; A12_s00bc_6360* fxEnd;                      // +0x248 effect descriptions
+    Vector_s00bc_6360<int> indices;                // +0x28 (rec.mIndices)
+    uint32_t pad30[(0x248 - 0x30) / 4];
+    Vector_s00bc_6360<A12_s00bc_6360> fxDescs;         // +0x248 effect descriptions
     uint32_t pad250[(0x278 - 0x250) / 4];
-    V2* fxPos;                                     // +0x278
-    uint32_t pad27c[(0x2a0 - 0x27c) / 4];
-    Elem98_s00bc_6360* lists;                                 // +0x2a0
-    uint32_t pad2a4[(0x778 - 0x2a4) / 4];
-    char* nameBegin; char* nameEnd;                // +0x778
+    Vector_s00bc_6360<V2> fxPos;                   // +0x278
+    uint32_t pad280[(0x2a0 - 0x280) / 4];
+    Vector_s00bc_6360<Elem98_s00bc_6360> lists;    // +0x2a0
+    uint32_t pad2a8[(0x778 - 0x2a8) / 4];
+    Vector_s00bc_6360<char> name;                  // +0x778
     uint8_t pad780[0x7bd - 0x780];
     uint8_t b7bd;
     uint8_t pad7be[0x7d0 - 0x7be];
@@ -1808,10 +1840,10 @@ struct Entry_s00bc_6360 {                                     // list node paylo
     uint8_t pad7d6[2];
     int state;                                     // +0x7d8
     int busy;                                      // +0x7dc
-    CCM** crBegin; CCM** crEnd;          // +0x7e0
+    Vector_s00bc_6360<CCM*> creatures;             // +0x7e0
     uint32_t pad7e8[(0x878 - 0x7e8) / 4];
-    int* animIdx;                                  // +0x878
-    uint32_t pad87c[(0x8d4 - 0x87c) / 4];
+    Vector_s00bc_6360<int> animIdx;                // +0x878
+    uint32_t pad880[(0x8d4 - 0x880) / 4];
     void* soundIds;                                // +0x8d4 (vector, passed by address)
     uint32_t pad8d8[(0x92c - 0x8d8) / 4];
     CountedPointerVector fx;                                      // +0x92c
@@ -1822,7 +1854,9 @@ struct Reg_s00bc_6360 {
     Node_s00bc_6360* head;                                    // +0x1c (sentinel anchor)
     uint32_t pad20[5];
     Node_s00bc_6360* freeList;                                // +0x34
-    void __thiscall Update(int a, int b);
+    Node_s00bc_6360* begin() { return head; }
+    Node_s00bc_6360* end() { return (Node_s00bc_6360*)&head; }
+    void Update(int a, int b);
 };
 struct Rec { };            // 0x00bc4730
 #define LIST_END_s00bc_6360(self) ((Node_s00bc_6360*)((char*)(self) + 0x1c))
@@ -5023,6 +5057,7 @@ static __forceinline rw::math::fpu::Vector3Template<float, 0> Between_00bc4900(c
     r.z = a.z - b.z;
     return r;
 }
+typedef const V3_s00bc_6360* (__thiscall *BuildOffsetFn_s00bc_6360)(void* self, V3_s00bc_6360* out, Entry_s00bc_6360* entry, const V2* place, float scale);
 typedef const MovePoint_00bc4900* (__thiscall *BuildOffsetFn_00bc4900)(void* self, MovePoint_00bc4900* out, Entry_s00bc_4730* entry, const float* place, float scale);
 
 struct MoveTurn_00bc4900 : MoveQuat_00bc4900 {  // a turn of `angle` about a unit axis
@@ -5988,144 +6023,160 @@ int SimClass::CreateEntryCopy(const Sub* src, const V3_s00bc_6360* pa, const V3_
 // @ 0x00bc6690
 void __thiscall Reg_s00bc_6360::Update(int, int)
 {
-    for (Node_s00bc_6360* node = head; node != LIST_END_s00bc_6360(this); node = node->next) {
-        Entry_s00bc_6360* e = &node->e;
-        if (e->busy != 0 || e->disabled != 0) continue;
-        int n = e->crEnd - e->crBegin;
+    for (Node_s00bc_6360* node = begin(); node != end(); node = node->next) {
+        Entry_s00bc_6360* const e = &node->e;
+        if (e->busy != 0 || e->disabled != 0)
+            continue;
+        const int n = e->creatures.size();
         if (e->state != 2) {
             if (!e->b7d4) {
                 e->b7d4 = 1;
                 for (int i = 0; i < n; ++i) {
-                    if (!e->crBegin[i]->loco.IsNearGoal()) { e->b7d4 = 0; break; }
-                }
-            }
-            if (!e->b7d4) continue;
-            switch (e->state) {
-            case 1: {
-                bool pending = false;
-                for (int i = 0; i < n; ++i) {
-                    Elem98_s00bc_6360* l = &e->lists[e->indices[i]];
-                    CCM* c = e->crBegin[i];
-                    if (c && c->GetTypeId() == 0x18eb4b7) {
-                        Elem16* f = l->mpBegin;
-                        if (f->c != -1 && f->d == 0xb)
-                            pending |= (c->f00c25480(f->c, 0) == 0);
+                    CCM* const c = e->creatures[i];
+                    if (!c->loco.IsNearGoal()) {
+                        e->b7d4 = 0;
+                        break;
                     }
                 }
-                if (!pending) e->state = 2;
-                break;
             }
-            case 0: {
-                e->state = 2;
-                for (int i = 0; i < n; ++i) {
-                    Elem98_s00bc_6360* l = &e->lists[e->indices[i]];
-                    CCM* c = e->crBegin[i];
-                    if (c && c->GetTypeId() == 0x18eb4b7) {
-                        Elem16* f = l->mpBegin;
-                        if (f->c != -1) {
-                            if (f->d == 0xb) {
-                                e->state = 1;
-                                c->f00c25480(f->c, 0);
-                            } else {
-                                c->SetCurrentToolEffect(f->c, ((cSPCreatureBase_s00c1_7350*)c)->GetBodyPartIndex(f->d, 0));
+            if (!e->b7d4)
+                continue;
+            do {
+                switch (e->state) {
+                case 1: {
+                    bool pending = false;
+                    for (int i = 0; i < n; ++i) {
+                        Elem98_s00bc_6360& list = e->lists[e->indices[i]];
+                        CCM* const c = e->creatures[i];
+                        if (c && c->GetTypeId() == 0x18eb4b7) {
+                            if (list.front().c != -1 && list.front().d == 0xb)
+                                pending |= !c->f00c25480(list.front().c, 0);
+                        }
+                    }
+                    if (!pending)
+                        e->state = 2;
+                    continue;
+                }
+                case 0: {
+                    e->state = 2;
+                    for (int i = 0; i < n; ++i) {
+                        Elem98_s00bc_6360& list = e->lists[e->indices[i]];
+                        CCM* const c = e->creatures[i];
+                        if (c && c->GetTypeId() == 0x18eb4b7) {
+                            if (list.front().c != -1) {
+                                if (list.front().d == 0xb) {
+                                    e->state = 1;
+                                    c->f00c25480(list.front().c, 0);
+                                } else {
+                                    const int part = ((cSPCreatureBase_s00c1_7350*)c)->GetBodyPartIndex(list.front().d, 0);
+                                    c->SetCurrentToolEffect(list.front().c, part);
+                                }
                             }
                         }
                     }
+                    break;
                 }
-                break;
-            }
-            }
-            if (e->state != 2) continue;
-            // sequence just started: interrupt, play sound, spawn effects
+                default:
+                    break;
+                }
+                _ReadWriteBarrier();
+            } while (0);
+            if (e->state != 2)
+                continue;
+            // the sequence just started: interrupt, play the sound, spawn the effects
             for (int i = 0; i < n; ++i) {
-                CCM* c = e->crBegin[i];
-                ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(e->lists[e->indices[i]].mpBegin->a, -1, 0);
+                Elem98_s00bc_6360& list = e->lists[e->indices[i]];
+                CCM* const c = e->creatures[i];
+                ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(list.front().a, -1, 0);
                 ((CCM_s00c0_ddb0*)c)->e640(e->f7d0);
             }
-            if (e->nameBegin != e->nameEnd)
-                ((cSPCreatureBase_s00c1_d640*)e->crBegin[0])->StartIndependentSound(e->nameBegin, (Vec3f const*)&e->a, (UIntVec*)&e->soundIds);
-            if (e->fxBegin != e->fxEnd) {
-                CountedPointerVector* v = &e->fx;
-                unsigned cnt = e->fxEnd - e->fxBegin;
-                if (cnt > (unsigned)(v->mpEnd - v->mpBegin)) {
-                    CountedRef_s00a72db0* nul = 0;
-                    v->InsertValues((CountedRef_s00a72db0 *)v->mpEnd, cnt - (v->mpEnd - v->mpBegin), *(const CountedRef_s00a72db0*)&nul);
-                } else {
-                    v->erase(v->mpBegin + cnt, v->mpEnd);
-                }
-                for (int i = 0; i < (int)cnt; ++i) {
-                    EffectsMgr* fm = GetEffectsManager();
-                    CountedRef_s00a72db0** slot = &v->mpBegin[i];
-                    if (*slot) { CountedRef_s00a72db0* o = *slot; *slot = 0; o->Release(); }
-                    if (fm->CreateEffect(e->fxBegin[i].id, 0, slot)) {
-                        float s = e->crBegin[0]->loco.GetScale();
-                        V3_s00bc_6360 pos3;
-                        FUN_00bc3c20(&pos3, (char*)e, (const float*)&e->fxPos[i], s);
-                        Transform t;
-                        t.SetOffset(pos3);
-                        uint32_t quatBuf[4];
-                        void* q = ((Planet*)SP::PlanetModel())->BuildSurfaceOrientation2(quatBuf, &pos3, &e->b);
-                        Mat3 m;
-                        Matrix3FromQuaternion(&m, q);
-                        t.SetRotation(m);
-                        v->mpBegin[i]->SetTransform(&t);
-                        v->mpBegin[i]->Start(0);
+            if (!e->name.empty())
+                ((cSPCreatureBase_s00c1_d640*)e->creatures.front())->StartIndependentSound(e->name.mpBegin, (Vec3f const*)&e->a, (UIntVec*)&e->soundIds);
+            if (!e->fxDescs.empty()) {
+                const int count = (int)(e->fxDescs.mpEnd - e->fxDescs.mpBegin);
+                e->fx.resize(count);
+                for (int i = 0; i < count; ++i) {
+                    if (GetEffectsManager()->CreateEffect(e->fxDescs[i].id, 0, Reset_s00bc_6360(e->fx[i]))) {
+                        V3_s00bc_6360 position;
+                        ((BuildOffsetFn_s00bc_6360)&FUN_00bc3c20)(this, &position, e, &e->fxPos[i], e->creatures[0]->loco.GetScale());
+                        Transform transform;
+                        Transform& t1 = transform;
+                        V3_s00bc_6360& t2 = position;
+                        t1.SetOffset(t2);
+                        rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+                        Mat3 rotation;
+                        SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                            *((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const Vec3*)&position, (const Vec3*)&e->b));
+                        Mat3& t3 = rotation;
+                        transform.SetRotation(t3);
+                        e->fx[i]->SetTransform(&transform);
+                        e->fx[i]->Start(0);
                     }
                 }
             }
         } else {
-            bool allDone = true;
+            bool finished = true;
             for (int i = 0; i < n; ++i) {
-                Elem98_s00bc_6360* l = &e->lists[e->indices[i]];
-                CCM* c = e->crBegin[i];
-                int cur = e->animIdx[i];
-                if (cur < (l->mpEnd - l->mpBegin)) {
-                    int dur = l->mpBegin[cur].b;
-                    allDone = false;
-                    bool fin;
-                    if (dur > 0) fin = (int)c->e370() >= dur;
-                    else fin = c->AnimationFinished(0);
-                    if (fin) {
-                        e->animIdx[i] = ++cur;
-                        if (cur < (l->mpEnd - l->mpBegin)) {
-                            ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(l->mpBegin[cur].a, -1, 0);
+                CCM* const c = e->creatures[i];
+                Elem98_s00bc_6360& list = e->lists[e->indices[i]];
+                int current = e->animIdx[i];
+                if (current < (int)(list.mpEnd - list.mpBegin)) {
+                    finished = false;
+                    const int duration = list[current].b;
+                    const bool done = duration > 0 ? (int)c->e370() >= duration : c->AnimationFinished(0);
+                    if (done) {
+                        e->animIdx[i] = ++current;
+                        if (current < (int)(list.mpEnd - list.mpBegin)) {
+                            ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(list[current].a, -1, 0);
                             if (c && c->GetTypeId() == 0x18eb4b7) {
-                                if (l->mpBegin[0].c != -1) {
-                                    int bp;
-                                    if (l->mpBegin[cur].d == 0xb) bp = -1;
-                                    else bp = ((cSPCreatureBase_s00c1_7350*)c)->GetBodyPartIndex(l->mpBegin[cur].d, 0);
-                                    c->SetCurrentToolEffect(l->mpBegin[cur].c, bp);
+                                if (list.front().c != -1) {
+                                    const int part = list[current].d == 0xb ? -1 : ((cSPCreatureBase_s00c1_7350*)c)->GetBodyPartIndex(list[current].d, 0);
+                                    c->SetCurrentToolEffect(list[current].c, part);
                                 }
                             }
                         }
                     }
                 }
             }
-            if (allDone) {
-                int key = e->key;
-                for (Node_s00bc_6360* m = head; m != LIST_END_s00bc_6360(this); m = m->next) {
-                    if (m->e.key == key) { ((Reg_s00bc_4730*)this)->resetEntry((Entry_s00bc_4730*)&m->e); break; }
+            if (finished) {
+                const int key = e->key;
+                for (Node_s00bc_6360* other = begin(); other != end(); other = other->next) {
+                    Entry_s00bc_6360* const entry = &other->e;
+                    if (entry->key == key) {
+                        ((Reg_s00bc_4730*)this)->resetEntry((Entry_s00bc_4730*)entry);
+                        break;
+                    }
                 }
             }
         }
     }
-    // reap disabled entries
-    for (Node_s00bc_6360* node = head; node != LIST_END_s00bc_6360(this); node = node->next) {
+    // reap the disabled entries
+    for (Node_s00bc_6360* node = begin(); node != end(); node = node->next) {
         if (node->e.disabled) {
-            Node_s00bc_6360* nxt = node->next;
-            Node_s00bc_6360* s = nxt->prev;
-            s->prev->next = s->next;
-            s->next->prev = s->prev;
-            for (CountedRef_s00a72db0** p = s->e.fx.mpBegin; p < s->e.fx.mpEnd; ++p) if (*p) (*p)->Release();
-            freeBuf(s->e.fx.mpBegin);
-            freeBuf(s->e.soundIds);
-            freeBuf(s->e.animIdx);
-            for (CCM** p = s->e.crBegin; p < s->e.crEnd; ++p) if (*p) (*p)->Release();
-            freeBuf(s->e.crBegin);
-            ((PropRecord*)((char*)s + 0x28))->destroy();
-            s->next = freeList;
-            freeList = s;
-            node = nxt;
+            Node_s00bc_6360* const following = node->next;
+            Node_s00bc_6360* const dead = following->prev;
+            dead->prev->next = dead->next;
+            dead->next->prev = dead->prev;
+            {
+                CountedRef_s00a72db0** const last = dead->e.fx.mpEnd;
+                for (CountedRef_s00a72db0** p = dead->e.fx.mpBegin; p < last; ++p)
+                    if (*p)
+                        (*p)->Release();
+            }
+            freeBuf(dead->e.fx.mpBegin);
+            freeBuf(dead->e.soundIds);
+            freeBuf(dead->e.animIdx.mpBegin);
+            {
+                CCM** const last = dead->e.creatures.mpEnd;
+                for (CCM** p = dead->e.creatures.mpBegin; p < last; ++p)
+                    if (*p)
+                        (*p)->Release();
+            }
+            freeBuf(dead->e.creatures.mpBegin);
+            ((PropRecord*)((char*)dead + 0x28))->destroy();
+            dead->next = freeList;
+            freeList = dead;
+            node = following;
         }
     }
 }

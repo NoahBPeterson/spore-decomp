@@ -25,3 +25,4 @@
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  __unwindfunclet$_BuildRuntimeModelFromKey$0  012137f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  __unwindfunclet$?CompareModelBuilders@@YA_NPAURuntimeModelBuilder@@0@Z$0  012136b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  __unwindfunclet$?BuildCellArray@RuntimeModelBuilder@@QAEXPAPAUCellArray@@@Z$0  012136d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRuntimeModel.cpp  ?FUN_00775760@@YAHPAUInst@@PAURefVec@@PAPAX2UResKey3@@H@Z  00775760  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviorally-equivalent source, not byte-exact)
 
 00dfc500  0  other: restored from match/slices/s00dfb5b0/s00dfb5b0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00df47b0 2313 regalloc: closer version than this file reaches 901/911 instructions (not committed). Left: (1) push_back's `value` (priority 46) must be coloured before `begin` of mNewGameFlow.clear() (60), as with one more use that leaves no code; (2) panels.end() loads count and array in the other order. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

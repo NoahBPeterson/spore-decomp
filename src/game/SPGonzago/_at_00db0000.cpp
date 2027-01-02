@@ -63,9 +63,9 @@ struct cSPSpaceCombatTuning_s0102_97e0 {  // defined in SPGonzago/SPSpaceCombatU
 };
 struct Planet;
 bool FUN_0102aa50(Planet*, Planet*, bool);  // 0x0102aa50
-namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
+namespace SP { __declspec(noalias) rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*); }  // 0x00449c20
 struct cSPVector3;
-cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+__declspec(noalias) cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 
@@ -1150,7 +1150,8 @@ bool f_00dbfad0(Behaviour* self, int a2, int a3, uint32 flags, int a5, Behaviour
             float cosTerm = cosf(phase) * radius;
             float sinTerm = sinf(phase) * radius;
             orth = orth * cosTerm + side * sinTerm;
-            UfoVectorValue p; { UfoVectorValue h = *(const UfoVectorValue*)planet->Slot2c(); p = h + orth; }
+            UfoVectorValue p;
+            p = *(const UfoVectorValue*)planet->Slot2c() + orth;
             UfoData(self)->SetHeading((const cSPVector3*)&p);
 
             self->flag624 = 1;
