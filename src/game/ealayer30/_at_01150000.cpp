@@ -4456,7 +4456,7 @@ void DelayBuffer_0113cbf0::FUN_0115dc10(float* param_2, short* param_3, float* p
 __declspec(noinline) void SwapWords(short* data, int param_2)
 {
     __m64* param_1 = (__m64*)data;
-    __m64* end = (__m64*)((int)param_1 + param_2 * 2);
+    volatile __m64* end = (__m64*)((int)param_1 + param_2 * 2);
     do {
         __m64 uVar2 = param_1[0];
         __m64 uVar3 = param_1[1];
