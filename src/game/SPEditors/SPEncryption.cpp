@@ -7,12 +7,12 @@
 #include "bio_st.h"
 #include "evp_cipher_ctx_st.h"
 struct evp_cipher_ctx_st;
-int EVP_DecryptFinal_ex(evp_cipher_ctx_st *, unsigned char *, int *);
+extern "C" int EVP_DecryptFinal_ex(evp_cipher_ctx_st *, unsigned char *, int *);
 struct evp_cipher_ctx_st;
-int EVP_EncryptFinal_ex(evp_cipher_ctx_st *, unsigned char *, int *);
+extern "C" int EVP_EncryptFinal_ex(evp_cipher_ctx_st *, unsigned char *, int *);
 struct bio_method_st;
 struct bio_st;
-bio_st* BIO_new(bio_method_st*);  // 0x01177470
+extern "C" bio_st* BIO_new(bio_method_st*);  // 0x01177470
 unsigned int* Memset32(unsigned int*, unsigned int, int);  // 0x0092cb00
 
 #pragma intrinsic(strlen)
@@ -29,7 +29,7 @@ extern "C" int RAND_pseudo_bytes(unsigned char* buf, int num);                  
 // OpenSSL entry points (addresses in the comments).
 extern "C" void EVP_CIPHER_CTX_init(evp_cipher_ctx_st* ctx);                            // 0x011765f0
 extern "C" int EVP_CIPHER_CTX_cleanup(evp_cipher_ctx_st* ctx);                          // 0x01176a20
-extern "C" const evp_cipher_st* EVP_aes_256_cbc();                                      // 0x01178390 (exact cipher unverified)
+extern "C" const evp_cipher_st* EVP_aes_256_cbc();                                      // 0x01178390
 extern "C" int EVP_EncryptInit_ex(evp_cipher_ctx_st* ctx, const evp_cipher_st* type, void* impl, const unsigned char* key,
                                   const unsigned char* iv);                             // 0x01176d50
 extern "C" int EVP_EncryptUpdate(evp_cipher_ctx_st* ctx, unsigned char* out, int* outl, const unsigned char* in, int inl);  // 0x01176610

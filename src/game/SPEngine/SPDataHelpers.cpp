@@ -141,15 +141,10 @@ struct VecBuf {
     ~VecBuf() { if (b && b[-1]) EASTL_dealloc(b); }
 };
 void __cdecl SHA1(const void* data, int len, void* md);                            // 0x0117b180
-void* __cdecl FUN_01179f50();                                                      // 0x01179f50 (RSA_new)
-int* BN_bin2bn_s0117ac80(unsigned char* s, int len, int* ret);                      // 0x0117ac80, UTFSpore_Win32/SSLManager.cpp
-__forceinline void* BN_bin2bn(const void* s, int len, void* ret) { return BN_bin2bn_s0117ac80((unsigned char*)s, len, (int*)ret); }
+extern "C" void* __cdecl RSA_new();                                                // 0x01179f50
+extern "C" void* __cdecl BN_bin2bn(const void* s, int len, void* ret);              // 0x0117ac80
 int  __cdecl BN_dec2bn(void** a, const char* str);                                 // 0x0117a720
-int __cdecl FUN_0117a150(int type, int m, int mlen, int sig, int* siglen, int rsa);  // 0x0117a150, UTFSpore_Win32/SSLManager.cpp
-__forceinline int RSA_verify(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa)
-{
-    return FUN_0117a150(type, (int)m, (int)mlen, (int)sig, (int*)siglen, (int)rsa);
-}
+extern "C" int __cdecl RSA_verify(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa);  // 0x0117a150
 struct RSAKey { uint32_t pad[4]; void* n; void* e; };                              // +0x10 n, +0x14 e
 void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
 struct ResKey { uint32_t instance, type, group; };
@@ -634,7 +629,7 @@ __declspec(noinline) unsigned char DecodeRecord(void* rd, uint32_t key, uint32_t
                     stream->Read(sig.b, m);
                     unsigned char digest[20];
                     SHA1(sig.b, m, digest);
-                    RSAKey* rsa = (RSAKey*)FUN_01179f50();
+                    RSAKey* rsa = (RSAKey*)RSA_new();
                     rsa->n = BN_bin2bn((const void*)key, (int)size, 0);
                     BN_dec2bn(&rsa->e, "65537");
                     if (RSA_verify(0x40, digest, 0x14, data.b, sz, rsa) != 0)

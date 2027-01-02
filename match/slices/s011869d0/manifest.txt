@@ -1,9 +1,4 @@
 # source  symbol  original VA  [flags override]
-slices/s011869d0/s011869d0.cpp  ?lib_cblock_BN_mod_mul_wrap@@YAHHHPAHH@Z  01187540  /O2 /MD /Gy /TP
-slices/s011869d0/s011869d0.cpp  ?lib_cblock_BN_mod_mul_wrap2@@YAHPAHH@Z  011877a0  /O2 /MD /Gy /TP
-slices/s011869d0/s011869d0.cpp  ?lib_cblock_BN_CTX_new@@YAPAHXZ  01187a80  /O2 /MD /Gy /TP
-slices/s011869d0/s011869d0.cpp  ?lib_cblock_BN_POOL_get@@YAHH@Z  01187b90  /O2 /MD /Gy /TP
-slices/s011869d0/s011869d0.cpp  ?lib_cblock_BN_STACK_push@@YAXH@Z  01187b00  /O2 /MD /Gy /TP
 # Upstream OpenSSL 0.9.8g byte-exact matches
 slices/s011869d0/oss_bn_blind.cpp  _BN_BLINDING_free  011874e0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011869d0/oss_bn_blind.cpp  _BN_BLINDING_set_thread_id  011875b0  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
