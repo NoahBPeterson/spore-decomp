@@ -2055,6 +2055,7 @@
 0119ed00 lib_openssl::nconf_get_section  # built from the published source (match/slices/s0119ecf0)
 0119ed10 lib_openssl::conf_lhash_get_string  # built from the published source (match/slices/s0119ecf0)
 0119ed20 lib_openssl::conf_lhash_get_section  # built from the published source (match/slices/s0119ecf0)
+008502a0 lib_jpeg::jpeg_CreateCompress  # lib jcapimin.obj byte-exact from upstream jpeg
 00850370 lib_jpeg::jpeg_destroy_compress  # lib jcapimin.obj byte-exact from upstream jpeg
 00850380 lib_jpeg::jpeg_suppress_tables  # lib jcapimin.obj byte-exact from upstream jpeg
 008503f0 lib_jpeg::jpeg_finish_compress  # lib jcapimin.obj byte-exact from upstream jpeg
@@ -2079,9 +2080,11 @@
 00852260 lib_jpeg::jinit_forward_dct  # lib jcdctmgr.obj byte-exact from upstream jpeg
 00852300 lib_jpeg::jpeg_make_c_derived_tbl  # lib jchuff.obj byte-exact from upstream jpeg
 00852400 lib_jpeg::emit_bits  # lib jchuff.obj byte-exact from upstream jpeg
+008524f0 lib_jpeg::encode_one_block  # lib jchuff.obj byte-exact from upstream jpeg
 00852640 lib_jpeg::emit_restart  # lib jchuff.obj byte-exact from upstream jpeg
 00852700 lib_jpeg::encode_mcu_huff  # lib jchuff.obj byte-exact from upstream jpeg
 00852860 lib_jpeg::finish_pass_huff  # lib jchuff.obj byte-exact from upstream jpeg
+00852930 lib_jpeg::htest_one_block  # lib jchuff.obj byte-exact from upstream jpeg
 008529d0 lib_jpeg::encode_mcu_gather  # lib jchuff.obj byte-exact from upstream jpeg
 00852aa0 lib_jpeg::jpeg_gen_optimal_table  # lib jchuff.obj byte-exact from upstream jpeg
 00852cf0 lib_jpeg::finish_pass_gather  # lib jchuff.obj byte-exact from upstream jpeg
@@ -2095,6 +2098,7 @@
 008532b0 lib_jpeg::emit_2bytes  # lib jcmarker.obj byte-exact from upstream jpeg
 00853320 lib_jpeg::emit_4bytes  # lib jcmarker.obj byte-exact from upstream jpeg
 008533f0 lib_jpeg::emit_dqt  # lib jcmarker.obj byte-exact from upstream jpeg
+008535d0 lib_jpeg::emit_dht  # lib jcmarker.obj byte-exact from upstream jpeg
 00853750 lib_jpeg::emit_sof  # lib jcmarker.obj byte-exact from upstream jpeg
 008538c0 lib_jpeg::emit_sos  # lib jcmarker.obj byte-exact from upstream jpeg
 00853a80 lib_jpeg::emit_jfif_app0  # lib jcmarker.obj byte-exact from upstream jpeg
@@ -2121,6 +2125,8 @@
 00854f00 lib_jpeg::jpeg_alloc_huff_table  # lib jcomapi.obj byte-exact from upstream jpeg
 00854f30 lib_jpeg::jpeg_add_quant_table  # lib jcparam.obj byte-exact from upstream jpeg
 008550e0 lib_jpeg::jpeg_set_quality  # lib jcparam.obj byte-exact from upstream jpeg
+00855150 lib_jpeg::std_huff_tables  # lib jcparam.obj byte-exact from upstream jpeg
+008552d0 lib_jpeg::std_huff_tables_decompress  # lib jcparam.obj byte-exact from upstream jpeg
 00855490 lib_jpeg::jpeg_set_colorspace  # lib jcparam.obj byte-exact from upstream jpeg
 00855770 lib_jpeg::jpeg_default_colorspace  # lib jcparam.obj byte-exact from upstream jpeg
 00855a30 lib_jpeg::jpeg_set_defaults  # lib jcparam.obj byte-exact from upstream jpeg
@@ -2130,7 +2136,9 @@
 00855cf0 lib_jpeg::emit_eobrun  # lib jcphuff.obj byte-exact from upstream jpeg
 00855d70 lib_jpeg::emit_restart  # lib jcphuff.obj byte-exact from upstream jpeg
 00855e00 lib_jpeg::encode_mcu_DC_first  # lib jcphuff.obj byte-exact from upstream jpeg
+00855f50 lib_jpeg::encode_mcu_AC_first  # lib jcphuff.obj byte-exact from upstream jpeg
 00856120 lib_jpeg::encode_mcu_DC_refine  # lib jcphuff.obj byte-exact from upstream jpeg
+008561e0 lib_jpeg::encode_mcu_AC_refine  # lib jcphuff.obj byte-exact from upstream jpeg
 00856450 lib_jpeg::finish_pass_phuff  # lib jcphuff.obj byte-exact from upstream jpeg
 008564a0 lib_jpeg::finish_pass_gather_phuff  # lib jcphuff.obj byte-exact from upstream jpeg
 00856580 lib_jpeg::start_pass_phuff  # lib jcphuff.obj byte-exact from upstream jpeg
@@ -2159,6 +2167,8 @@
 00857d70 lib_jpeg::jpeg_read_scanlines  # lib jdapistd.obj byte-exact from upstream jpeg
 00857e10 lib_jpeg::jpeg_start_decompress  # lib jdapistd.obj byte-exact from upstream jpeg
 00857ef0 lib_jpeg::init_destination  # lib jdatadst.obj byte-exact from upstream jpeg
+00857f20 lib_jpeg::empty_output_buffer  # lib jdatadst.obj byte-exact from upstream jpeg
+00857f70 lib_jpeg::term_destination  # lib jdatadst.obj byte-exact from upstream jpeg
 00857fb0 lib_jpeg::jpeg_stdio_dest  # lib jdatadst.obj byte-exact from upstream jpeg
 00857ff0 lib_jpeg::init_source  # lib jdatasrc.obj byte-exact from upstream jpeg
 00858000 lib_jpeg::fill_input_buffer  # lib jdatasrc.obj byte-exact from upstream jpeg
@@ -2258,6 +2268,7 @@
 0085ed20 lib_jpeg::h2v2_fancy_upsample  # lib jdsample.obj byte-exact from upstream jpeg
 0085ee50 lib_jpeg::jinit_upsampler  # lib jdsample.obj byte-exact from upstream jpeg
 0085f040 lib_jpeg::error_exit  # lib jerror.obj byte-exact from upstream jpeg
+0085f060 lib_jpeg::output_message  # lib jerror.obj byte-exact from upstream jpeg
 0085f080 lib_jpeg::emit_message  # lib jerror.obj byte-exact from upstream jpeg
 0085f0c0 lib_jpeg::format_message  # lib jerror.obj byte-exact from upstream jpeg
 0085f170 lib_jpeg::reset_error_mgr  # lib jerror.obj byte-exact from upstream jpeg
