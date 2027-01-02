@@ -16,4 +16,4 @@
 00fd0f10 1777 flags /O2 /MD /Gy /TP; complete (8x8 MMX IDCT written with MMX intrinsics: dequant multiply, column pass with 4x4 transposes, row pass with rounding and shift; 1542 vs 1777 B, 0 calls). 
 00fd1610  1034  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; complete 4-tap MMX filter (dequant 4 sparse rows, sparse column pass, two sparse row passes using the 0x016d91a0 IDCT table). 2882 diff, 
 00fd1a20  55  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; regalloc: logic reads as fixed (quick check: emulator PASS on random inputs, same stores and same xor mask; `_mm_packs_pi16(src[0], src[1])`
-00fd1a60  75  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; complete MMX residual+prediction add (punpcklbw/hbw, paddsw, packuswb, 8 rows). 83 diff, 83 vs 75 B. difftest PASS (306 valid, 100% cov); h
+00fd1a60  75  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; complete MMX residual+prediction add (punpcklbw/hbw, paddsw, packuswb, 8 rows). 83 diff, 83 vs 75 B. difftest PASS (306 valid, 100% cov); h; 2027-01-02 verified: independent x86 reconstruction matches all 75 bytes and four original/candidate vectors plus negative control
