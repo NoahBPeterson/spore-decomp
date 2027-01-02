@@ -7610,15 +7610,15 @@ u32 audio_cmd_releaseVoices(void* cmd)
         v->Release(0);
     }
     u8* q = *(u8**)(n + 0x10);
-    if (q != 0)
+    do
     {
-        do
+        if (q != 0)
         {
             Voice_s0112be40* v = (Voice_s0112be40*)(q - 0x1c);
             q = *(u8**)q;
             v->Release(0);
-        } while (q != 0);
-    }
+        }
+    } while (q != 0);
     return 8;
 }
 
