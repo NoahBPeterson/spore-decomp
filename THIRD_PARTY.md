@@ -20,7 +20,7 @@ matched addresses are recorded in `symbols/lib_names.txt` and `work/oss/*_matche
 | zlib 1.2.3 | zlib.net | zlib | yes |
 | libpng 1.2.25 | libpng.org | libpng | yes |
 | libjpeg 6a (IJG) | ijg.org | IJG | yes |
-| expat | libexpat | MIT | yes |
+| expat 1.95.8 | libexpat | MIT | yes |
 | Microsoft C runtime | MSVC 15.00 (VS2008 SP1) | Microsoft EULA | no (never in the repository; compiled by the toolchain) |
 | EA EAText / EAIO | EAWebKit 1.21.00 | EA WebKit license (3-clause BSD-style) | yes |
 | EA EAThread | github.com/BurnoutDecomp/EAThread (fork of electronicarts/EAThread) | EA BSD 3-clause | yes |
@@ -35,10 +35,11 @@ matched addresses are recorded in `symbols/lib_names.txt` and `work/oss/*_matche
 - **Never decompile a published library** (decision 2027-01-02). `symbols/lib_names.txt` names the functions that come
   from one. Our own version of such a function, decompiled or retyped, is not accepted even when it is byte-exact: the
   function is not Spore's, and the library's license applies to it. The Byte-match check fails a pull request that adds
-  one for OpenSSL, libpng, zlib or libjpeg (`tools/ci/license_check.py --handwritten`), and no label overrides that;
+  one for OpenSSL, libpng, zlib, libjpeg or expat (`tools/ci/license_check.py --handwritten`), and no label overrides that;
   deleting one is always allowed. The link builds these functions from the published source: every one the list names
   for libpng, zlib and libjpeg compiles from it to retail's bytes with `/O2 /arch:SSE /fp:fast /MD /Gy /GS-` (libjpeg with
-  the changes EA made to it, `tools/ci/oss/jpeg-6a-retail.patch`). EAText and EAIO are not included: the published
+  the changes EA made to it, `tools/ci/oss/jpeg-6a-retail.patch`), and expat with the same flags and `/DNDEBUG
+  /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP` (`tools/link/libs.py`). EAText and EAIO are not included: the published
   version builds only a part of the game's.
 - **Maintainer review.** A pull request that adds manifest rows for functions in the "Open-source libraries" module
   (`tools/site/modules.json`) fails the check until a maintainer adds the `oss-reviewed` label, after checking that each
@@ -46,9 +47,8 @@ matched addresses are recorded in `symbols/lib_names.txt` and `work/oss/*_matche
 - **Counted apart.** These functions are not in the headline numbers, history, size bands or contributor function
   counts on the progress site and in `PROGRESS.md`: compiling a published library recovers none of Spore's own code.
   They have their own line, their module row and an "open-source" column in the credits.
-- Files copied in before this rule (libjpeg and zlib headers and sources in a few `match/slices/s008*` slices, expat
-  under `src/game/UTFSpore_Win32/expat` and `match/slices/s00906*/expat`, two EAText headers in
-  `match/slices/s0088e210/inc/EAText`) are all under licenses that allow it and keep their notices; no OpenSSL source
+- Files copied in before this rule (libjpeg and zlib headers and sources in a few `match/slices/s008*` slices, two EAText
+  headers in `match/slices/s0088e210/inc/EAText`) are all under licenses that allow it and keep their notices; no OpenSSL source
   is in the repository. Moving them to `work/` is a cleanup for later.
 
 The EA EAText/EAIO sources used for the `lib_eatext` matches are obtained from the

@@ -337,9 +337,9 @@ struct cSPMemPool_s00927be0 {  // defined in UTFSpore_Win32/_at_00920000.cpp
 }
 struct MemPool;
 extern MemPool* g_memPool;
-void XML_ParserFree(void* parser);                                       // 0x009055d0
-int  XML_Parse(void* parser, const char* buf, int len, int isFinal);     // 0x00905740
-extern "C" int  FUN_00903b40(void* parser) throw(...);
+extern "C" void XML_ParserFree(void* parser);                                       // 0x009055d0
+extern "C" int  XML_Parse(void* parser, const char* buf, int len, int isFinal);     // 0x00905740
+extern "C" int  XML_GetErrorCode(void* parser) throw(...);
 void* FUN_00900900(short* s, EA::Allocator::StackAllocator* a); // 0x00900900
 extern "C" void g_use_ptr(uint32*);
 static Token* AllocToken(XmlTextReader* t, uint32 size)
@@ -647,11 +647,11 @@ namespace EA { namespace Trace { void FUN_00925c20(unsigned int, int); } }  // 0
 extern "C" void XML_SetUserData(void* parser, void* ctx) throw(...);                  // 0x009032e0
 extern "C" void XML_SetElementHandler(void* parser, void* start, void* end) throw(...);  // 0x00903300
 extern "C" void XML_SetCharacterDataHandler(void* parser, void* handler) throw(...);   // 0x00903320
-void FUN_00903330(char* parser, int handler);                                      // 0x00903330
-extern "C" void FUN_00903340(void* parser, void* handler) throw(...);                // 0x00903340
-extern "C" void FUN_00903370(void* parser, void* start, void* end) throw(...);         // 0x00903370
+extern "C" void XML_SetProcessingInstructionHandler(char* parser, int handler);                                      // 0x00903330
+extern "C" void XML_SetCommentHandler(void* parser, void* handler) throw(...);                // 0x00903340
+extern "C" void XML_SetDoctypeDeclHandler(void* parser, void* start, void* end) throw(...);         // 0x00903370
 struct Obj_s0090_3390;
-void S_903390(Obj_s0090_3390* parser, int start, int end);                         // 0x00903390
+extern "C" void XML_SetNamespaceDeclHandler(Obj_s0090_3390* parser, int start, int end);                         // 0x00903390
 
 // @ 0x00900a30
 char XmlReader::InitAllocator(EA::IO::IStream* pStream, const uint16_t* pPath)
@@ -905,10 +905,10 @@ char XmlTextReader::InitParser()
     XML_SetUserData(t->mpParser, t);
     XML_SetElementHandler(t->mpParser, (void*)&OnStartElement, (void*)&OnEndElement);
     XML_SetCharacterDataHandler(t->mpParser, (void*)&OnCharacterData);
-    FUN_00903340(t->mpParser, (void*)&OnComment);
-    FUN_00903370(t->mpParser, (void*)&OnStartElement2, (void*)&NoOp);
-    FUN_00903330((char*)t->mpParser, (int)&OnPI);
-    S_903390((Obj_s0090_3390*)t->mpParser, (int)&NoOp, (int)&NoOp);
+    XML_SetCommentHandler(t->mpParser, (void*)&OnComment);
+    XML_SetDoctypeDeclHandler(t->mpParser, (void*)&OnStartElement2, (void*)&NoOp);
+    XML_SetProcessingInstructionHandler((char*)t->mpParser, (int)&OnPI);
+    XML_SetNamespaceDeclHandler((Obj_s0090_3390*)t->mpParser, (int)&NoOp, (int)&NoOp);
     return 1;
 }
 
@@ -927,7 +927,7 @@ char XmlTextReader::Read()
             if (n < 0x2000)
                 t->mbEndOfStream = 1;
             if (!XML_Parse(t->mpParser, (const char*)t->mpTokenBufferStart, (int)n, t->mbEndOfStream)) {
-                t->mResultCode = t->MapError(FUN_00903b40(t->mpParser));
+                t->mResultCode = t->MapError(XML_GetErrorCode(t->mpParser));
                 return 0;
             }
         } else {

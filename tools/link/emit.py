@@ -11,7 +11,7 @@ usage: emit.py [--jobs N] [--only VA,VA]
 import argparse, collections, glob, hashlib, json, multiprocessing as mp, os, pickle, re, struct, sys, time, traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-for d in ("tools/difftest", "tools/ci", "tools/matching", "tools/contrib"):
+for d in ("tools/difftest", "tools/ci", "tools/matching", "tools/contrib", "tools/link"):
     sys.path.insert(0, os.path.join(ROOT, d))
 import slice as S                      # noqa: E402
 import fingerprint as FP               # noqa: E402
@@ -20,6 +20,7 @@ import gate as G                       # noqa: E402
 import run_all as RA                   # noqa: E402
 import targets as TG                   # noqa: E402
 import task as TASK                    # noqa: E402
+from libs import BASE, LIBS            # noqa: E402
 
 OUT = os.path.join(ROOT, "work", "link", "emit")
 CONST = ("??_C@", "__real@", "__xmm@", "__mask@@")
@@ -342,18 +343,6 @@ def work(job):
     return len(out), fails, collections.Counter(x["kind"] for x in out)
 
 
-LIBS = {        # symbols/lib_names.txt's library -> (source directories, flags)
-    "lib_png": (["src/libpng-1.2.25"], ["/fp:fast", "/Iwork/third_party/src/zlib-1.2.3"]),
-    "lib_zlib": (["src/zlib-1.2.3"], ["/fp:fast"]),
-    "lib_jpeg": (["build/jpeg-6a-retail"], ["/fp:fast", "/Iwork/third_party/build/jpeg-6a-inc"]),
-    "lib_openssl": (["build/openssl-0.9.8g-d2110920/crypto", "build/openssl-0.9.8g-d2110920/crypto/*",
-                     "build/openssl-0.9.8g-d2110920/ssl"],
-                    ["/Iwork/third_party/build/openssl-0.9.8g-d2110920/include",
-                     "/Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto", "/Iwork/third_party/build/openssl-0.9.8g-d2110920",
-                     "/DOPENSSL_SYSNAME_WIN32", "/DWIN32_LEAN_AND_MEAN", "/DL_ENDIAN", "/DDSO_WIN32", "/DOPENSSL_THREADS",
-                     "/D_CRT_SECURE_NO_DEPRECATE", "/DOPENSSL_NO_CAMELLIA", "/DOPENSSL_NO_RC5", "/DOPENSSL_NO_MDC2"])}
-
-
 def libraries(missing):
     """emissions for the published libraries' functions no manifest row builds, from the libraries' own sources"""
     want = collections.defaultdict(dict)
@@ -367,11 +356,14 @@ def libraries(missing):
     out, e = [], Emitter(fingerprints())
     for lib, names in want.items():
         dirs, flags = LIBS[lib]
-        base = ["/O2", "/arch:SSE", "/MD", "/Gy", "/TC", "/GS-"] + flags
-        files = [f for d in dirs for f in sorted(glob.glob(os.path.join(ROOT, "work/third_party", d, "*.c")))]
+        base = BASE + flags
+        files = [f for d in dirs for f in sorted(
+            [os.path.join(ROOT, "work/third_party", d)] if d.endswith(".c") else
+            glob.glob(os.path.join(ROOT, "work/third_party", d, "*.c")))]
         for f in files:
             text, stem = open(f, errors="replace").read(), os.path.basename(f)[:-2]
-            here = [(n, o) for n, o in names if o in ("", stem) and re.search(r"\b%s\b" % re.escape(n), text)]
+            here = [(n, o) for n, o in names if o in ("", stem) and
+                    (lib == "lib_expat" or re.search(r"\b%s\b" % re.escape(n), text))]     # expat's macros build names
             if not here:
                 continue
             obj, _log = build(f, base + ["/I" + os.path.relpath(os.path.dirname(f), ROOT)])

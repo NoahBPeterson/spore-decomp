@@ -41,7 +41,7 @@ bool FUN_004bf430(int*, int);  // 0x004bf430
 struct StreamReader;
 bool FUN_004bf9f0(StreamReader*, int);  // 0x004bf9f0
 unsigned int FUN_004bd850(unsigned int);  // 0x004bd850
-int XmlSetParsingState(char*, char);  // 0x00903550
+extern "C" int XML_StopParser(char*, char);  // 0x00903550
 struct CacheHolder;
 extern "C" bool FUN_006ac0a0(unsigned int, CacheHolder*) throw(...);  // 0x006ac0a0
 struct IStream_s004b_e5d0;
@@ -479,7 +479,7 @@ public:
 // ---- items of slice s005002d0 end
 
 // ---- items of slice s004bd850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* FUN_0090aed0(int a, void* table, int b);            // 0x90aed0
+extern "C" void* XML_ParserCreate_MM(int a, void* table, int b);            // 0x90aed0
 extern "C" void XML_SetUserData(void* parser, void* thiz) throw(...);              // 0x9032e0
 extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* name, const wchar_t** atts) throw(...);
 extern "C" void FUN_004be070(void* self, const void* src, int n) throw(...);
@@ -487,12 +487,12 @@ extern "C" void FUN_004be100(void* userData, const wchar_t* name) throw(...);
 extern "C" void XML_SetElementHandler(void* parser, void* start, void* end) throw(...);  // 0x903300
 extern "C" void XML_SetCharacterDataHandler(void* parser, void* cb) throw(...);                // 0x903320
 extern void* gXmlMemorySuite[3];                  // 0x0150c50c  malloc, realloc, free
-extern void FUN_009055d0(void* parser);   // XML_ParserFree, 0x9055d0
+extern "C" void XML_ParserFree(void* parser);   // XML_ParserFree, 0x9055d0
 static const float HK_REAL_ONE = 1.0f;   // 0x1485720  (_HK_REAL_ONE, Havok's 1.0f)
-extern int FUN_00903400(void* parser, int param);                       // 0x903400
-extern int FUN_00905740(void* parser, int a, int b, int c);             // 0x905740
+extern "C" int XML_GetBuffer(void* parser, int param);                       // 0x903400
+extern "C" int XML_Parse(void* parser, int a, int b, int c);             // 0x905740
 namespace mig_0092d3e0 { long double ParseWideFloat(const wchar_t*, const wchar_t**); }   // 0x92ddc0
-extern "C" int FUN_00903b40(void* parser) throw(...);   // 0x903b40
+extern "C" int XML_GetErrorCode(void* parser) throw(...);   // 0x903b40
 #pragma intrinsic(wcscmp)
 struct cEditorModelParser;
 __declspec(thread) cEditorModelParser* g_pCurrentParser;
@@ -2110,7 +2110,7 @@ int FUN_004bd9c0(int param)
 void cEditorModelParser::FUN_004bd9f0(int param)
 {
     g_pCurrentParser = this;
-    mpXMLParser = FUN_0090aed0(0, gXmlMemorySuite, 0);
+    mpXMLParser = XML_ParserCreate_MM(0, gXmlMemorySuite, 0);
     XML_SetUserData(mpXMLParser, this);
     XML_SetElementHandler(mpXMLParser, (void*)cEditorModelParser_StartElement, (void*)FUN_004be100);
     XML_SetCharacterDataHandler(mpXMLParser, (void*)FUN_004be070);
@@ -2136,7 +2136,7 @@ void cEditorModelParser::FUN_004bdae0()
     Fr0_004bdae0 fb;
     if ((int)mpXMLParser != 0) {
         tls_4 = (int)this;
-        ((void(__cdecl*)(...))&FUN_009055d0)((unsigned int)(int)mpXMLParser);
+        ((void(__cdecl*)(...))&XML_ParserFree)((unsigned int)(int)mpXMLParser);
         mpXMLParser = 0;
         tls_4 = 0;
         if (*(int*)(char*)this != 0) {
@@ -2156,7 +2156,7 @@ void cEditorModelParser::FUN_004bdae0()
 int cEditorModelParser::GetSize()
 {
     if (mpXMLParser)
-        return FUN_00903b40(mpXMLParser);
+        return XML_GetErrorCode(mpXMLParser);
     return -1;
 }
 
@@ -2164,7 +2164,7 @@ int cEditorModelParser::GetSize()
 int cEditorModelParser::FUN_004bdc00(int param)
 {
     g_pCurrentParser = this;
-    int result = FUN_00903400(mpXMLParser, param);
+    int result = XML_GetBuffer(mpXMLParser, param);
     g_pCurrentParser = 0;
     return result;
 }
@@ -2173,7 +2173,7 @@ int cEditorModelParser::FUN_004bdc00(int param)
 bool cEditorModelParser::Write(int a, int b, uint8_t c)
 {
     g_pCurrentParser = this;
-    bool result = FUN_00905740(mpXMLParser, a, b, c) == 1;
+    bool result = XML_Parse(mpXMLParser, a, b, c) == 1;
     g_pCurrentParser = 0;
     return result;
 }
@@ -2197,7 +2197,7 @@ extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* n
             nCount->m3aa8 = nCount->m3aa8 + 1;
             ((ParserBlockOps*)nCount)->AddBlock(nCount->m3aa4);
         } else {
-            XmlSetParsingState((char*)nCount->mpXMLParser, 0);
+            XML_StopParser((char*)nCount->mpXMLParser, 0);
         }
     } else if (wcscmp(name, L"blocks") == 0) {
         t22 = L"0";
@@ -2213,7 +2213,7 @@ extern "C" void cEditorModelParser_StartElement(void* userData, const wchar_t* n
         if (p15 <= 0x100)
             ((ParserModelBlocks*)((char*)nCount->m3aa0 + 0x98))->Reserve(p15);
         else
-            XmlSetParsingState((char*)nCount->mpXMLParser, 0);
+            XML_StopParser((char*)nCount->mpXMLParser, 0);
     } else if (wcscmp(name, L"weight") == 0) {
         t26 = L"0";
         do {
@@ -2267,7 +2267,7 @@ extern "C" void FUN_004be100(void* userData, const wchar_t* name) throw(...)
             }
             result = (obj != 0) && (entry->mpFn(self, (char*)obj + entry->mOffset, entry->mpArg) != 0);
             if (!result) {
-                XmlSetParsingState((char*)self->mpXMLParser, 0);
+                XML_StopParser((char*)self->mpXMLParser, 0);
                 return;
             }
             break;

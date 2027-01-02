@@ -20,8 +20,8 @@
 #include <string.h>
 #include <wchar.h>
 #include "SP/EditorUtils/ExportContainers.h"
-void XmlGetParsingStatus(char *, int *);
-int XmlSetParsingState(char *, char);
+extern "C" void XML_GetParsingStatus(char *, int *);
+extern "C" int XML_StopParser(char *, char);
 struct Obj42 {  // defined in SPEditors/SPURL.cpp
     unsigned int* FUN_00546930(unsigned int*);  // 0x00546930
 };
@@ -1141,7 +1141,7 @@ bool HandshakeParser_s00545220::ResetParser() {
     bool result = false;
     if (mpXMLParser) {
         XML_ParsingStatus_s00545220 status;
-        XmlGetParsingStatus((char *)mpXMLParser, (int *)&status);
+        XML_GetParsingStatus((char *)mpXMLParser, (int *)&status);
         if (status.parsing) {
             XML_ParserReset(mpXMLParser, 0);
             XML_SetUserData(mpXMLParser, this);
@@ -1271,7 +1271,7 @@ void HandshakeParserRetail::StartDoc()
         mCurListID = 0;
         mbInDoc = true;
     } else {
-        XmlSetParsingState((char *)mpXMLParser, false);
+        XML_StopParser((char *)mpXMLParser, false);
     }
     (void)dead_0_15; (void)dead_2_66; (void)dead_1_12; (void)dead_3_16; (void)dead_4;
 }

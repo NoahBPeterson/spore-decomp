@@ -47,9 +47,10 @@ NOTES = re.compile(r"(^|/)(nonmatching|partial)\.txt$")
 # --handwritten's libraries: lib_names.txt's prefix -> (name, where the linker put it).  A tiny function elsewhere with
 # the same bytes is the game's own.  Each of these builds from its published source (tools/ci/setup_oss.sh) to retail's
 # bytes.  EAText and EAIO are not here: the published version builds only a part of what the game has.
-JPG, SSL = (0x00850000, 0x0087cd00), (0x01170000, 0x011e2000)
+JPG, SSL, XML = (0x00850000, 0x0087cd00), (0x01170000, 0x011e2000), (0x009032b0, 0x009175a0)
 PUBLISHED = {"lib_openssl": ("OpenSSL 0.9.8g", SSL), "lib_png": ("libpng 1.2.25", JPG),
-             "lib_zlib": ("zlib 1.2.3", JPG), "lib_jpeg": ("libjpeg 6a", JPG)}
+             "lib_zlib": ("zlib 1.2.3", JPG), "lib_jpeg": ("libjpeg 6a", JPG),
+             "lib_expat": ("expat 1.95.8", XML)}
 
 
 def added_lines(base, head):
