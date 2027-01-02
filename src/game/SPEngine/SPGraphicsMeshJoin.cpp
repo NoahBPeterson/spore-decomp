@@ -2440,7 +2440,6 @@ struct RemapIndices : eastl::VectorBase<uint32_t, eastl::sp_vector_allocator> {
 
 void __cdecl ExportSubMeshRemap(SP::cMeshData* mesh);
 
-void __cdecl TouchF_4100(float*);
 struct Vec3Base_4100 { float x, y, z; };
 struct Vec3_4100 : public Vec3Base_4100 { Vec3_4100(const Vec3_4100& v) { x = v.x; y = v.y; z = v.z; } };
 inline SP::cHeapEntry::cHeapEntry() {}
@@ -2449,8 +2448,9 @@ inline SP::cDualEdge::cDualEdge() {}
 // @ 0x00724100
 void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
 {
-    int secIdx = self->mSection;
+    const int& section = self->mSection;
     SP::cMeshData* md = self->mMeshData.mpObject;
+    int secIdx = section;
     int ix = FindMeshStreamIndex((const Model *)md, secIdx, 1, 0, 0);
     if (ix < 0)
         return;
@@ -2479,39 +2479,37 @@ void __fastcall SetupMeshClusterer(SP::cMeshClusterer* self)
         uint32_t i2 = *(uint32_t*)(idx->mData + idx->mEltStride * s2) & SP::kEltSizeMask[idx->mEltSize];
         Vec3_4100 p0 = *(Vec3_4100*)(pos->mData + pos->mEltStride * i0);
         Vec3_4100 p1 = *(Vec3_4100*)(pos->mData + pos->mEltStride * i1);
-        const Vec3_4100* q2 = (const Vec3_4100*)(pos->mData + pos->mEltStride * i2);
-        Vec3_4100 p2 = *q2;
-        float y10;
-        if (0) y10 = p0.x + p1.x + p2.x + p0.y + p1.y + p2.y;
-        float zc;
-        if (0) zc = 0.0f;
-        float z10 = p0.z + p1.z;
-        float y2 = q2->y;
-        fc.mSumAreaNormal.x = ((p1.y - y2) * (p2.z + p1.z) + (y2 - p0.y) * (p2.z + p0.z) + (p0.y - p1.y) * z10) * 0.5f;
-        float x10 = p0.x + p1.x;
-        int zx10 = 0;
-        if (zx10) TouchF_4100(&x10);
-        if (zx10) TouchF_4100(&z10);
-        fc.mSumAreaNormal.y = ((p2.x + p1.x) * (p1.z - p2.z) + (p2.x + p0.x) * (p2.z - p0.z) + (p0.z - p1.z) * x10) * 0.5f;
-        y10 = p0.y + p1.y;
-        cSPVector3& nrm = fc.mSumAreaNormal;
-        nrm.z = ((p1.x - p2.x) * (y2 + p1.y) + (p2.x - p0.x) * (y2 + p0.y) + (p0.x - p1.x) * y10) * 0.5f;
-        float len = sqrtf(((fc.mSumAreaNormal.y * fc.mSumAreaNormal.y) + (fc.mSumAreaNormal.z * fc.mSumAreaNormal.z)) + (fc.mSumAreaNormal.x * fc.mSumAreaNormal.x));
-        float xc = x10;
-        zc = z10;
-        _ReadWriteBarrier();
-        float sumx = xc + p2.x;
-        float sumy = y2 + y10;
-        float sumz = p2.z + zc;
-        float& ar = fc.mArea;
-        ar = len;
-        float area = fc.mArea;
-        float sx = area * sumx;
-        float sy = area * sumy;
-        float sz = area * sumz;
-        fc.mSumAreaPoint.x = sx * (1.0f / 3.0f);
-        fc.mSumAreaPoint.y = sy * (1.0f / 3.0f);
-        fc.mSumAreaPoint.z = sz * (1.0f / 3.0f);
+        Vec3_4100 p2 = *(const Vec3_4100*)(pos->mData + pos->mEltStride * i2);
+
+        // The `if (0)` uses emit no code: they fix the order in which cl first sees the fields and these two sums.
+        float y01;
+        if (0) y01 = p0.x + p1.x + p2.x + p0.y + p1.y + p2.y;
+        float z01;
+        if (0) z01 = 0.0f;
+
+        // Newell's method: the triangle's normal scaled by its area.
+        fc.mSumAreaNormal.x = ((p0.y - p1.y) * (p0.z + p1.z) + (p1.y - p2.y) * (p1.z + p2.z) + (p2.y - p0.y) * (p2.z + p0.z)) * 0.5f;
+        fc.mSumAreaNormal.y = ((p0.z - p1.z) * (p0.x + p1.x) + (p1.z - p2.z) * (p1.x + p2.x) + (p2.z - p0.z) * (p2.x + p0.x)) * 0.5f;
+        y01 = p0.y + p1.y;
+        cSPVector3& normal = fc.mSumAreaNormal;
+        normal.z = ((p0.x - p1.x) * y01 + (p1.x - p2.x) * (p1.y + p2.y) + (p2.x - p0.x) * (p2.y + p0.y)) * 0.5f;
+        float length = sqrtf(((fc.mSumAreaNormal.y * fc.mSumAreaNormal.y) + (fc.mSumAreaNormal.z * fc.mSumAreaNormal.z)) + (fc.mSumAreaNormal.x * fc.mSumAreaNormal.x));
+        float x01 = p0.x + p1.x;
+        z01 = p0.z + p1.z;
+        float& faceArea = fc.mArea;
+        faceArea = length;
+
+        // The centroid, weighted by the area.
+        float sumX = x01 + p2.x;
+        float sumY = p2.y + y01;
+        float sumZ = p2.z + z01;
+        const float area = fc.mArea;
+        float weightedX = area * sumX;
+        float weightedY = area * sumY;
+        float weightedZ = area * sumZ;
+        fc.mSumAreaPoint.x = weightedX * (1.0f / 3.0f);
+        fc.mSumAreaPoint.y = weightedY * (1.0f / 3.0f);
+        fc.mSumAreaPoint.z = weightedZ * (1.0f / 3.0f);
         fc.mFirstEdge = -1;
         fc.mParentCluster = -1;
         fc.mPreviousDE = 0;
