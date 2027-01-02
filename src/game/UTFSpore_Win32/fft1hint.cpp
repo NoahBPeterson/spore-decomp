@@ -937,17 +937,15 @@ static __declspec(noinline) void DoExtraEdges(FFT1HintClass* h, short* nxh, shor
     short* delta = xDelta;
     short* index = xIndex;
     int second = 0;
-    int n;
+    int n = *cnt;
     for (;;) {
-        n = *cnt;
         for (int k = 0; k < *nEdges; k++) {
             arr[n] = (short)(arr[index[k]] + delta[k]);
-            int d = delta[k];
             int v;
             if (!second)
-                v = util_FixMul(d, h->xScale);
+                v = util_FixMul(delta[k], h->xScale);
             else
-                v = util_FixMul(d, h->yScale);
+                v = util_FixMul(delta[k], h->yScale);
             int limit = thresh[k] * 4;
             if (v < limit && v > -limit)
                 v = 0;
@@ -967,6 +965,7 @@ static __declspec(noinline) void DoExtraEdges(FFT1HintClass* h, short* nxh, shor
         thresh = yThresh;
         delta = yDelta;
         index = yIndex;
+        n = *cnt;
     }
     *cnt = (short)n;
 }

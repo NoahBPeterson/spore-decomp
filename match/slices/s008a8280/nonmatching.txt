@@ -1,2 +1,1 @@
 008a8590 326 DoExtraStrokes: complete; register-ABI (EAX/ECX/EDX + EDI) prebuilt-module static
-008a8700 213 DoExtraEdges: complete; register-ABI prebuilt-module static
