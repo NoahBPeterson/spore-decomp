@@ -85,7 +85,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 class cStarRecord {
 public:
-    u32 GetStarID();        // 0x00b8de30
     int GetCommContext();   // 0x00ce6950
 };
 struct cPlanet {
@@ -463,19 +462,11 @@ extern const float g_FloatOne;                          // 0x0146d130  1.0f
 struct cSPUIEventLog {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
     PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
-    void PostFeedbackEvent();                           // 0x00dd8640
 };
 struct MessageServer;
 struct cSPMission_s00c4_7a10;
 namespace SP {
     void* GetMissionManager();                          // 0x00feb9f0
-}
-namespace SP {
-    cSPSimulatorSpaceGame* SpaceGameGet();              // 0x01002bd0
-}
-namespace SP {
-    cSPUIEventLog* __stdcall EventLog(uint32_t a, uint32_t b, uint32_t c,
-                                      uint32_t d, uint32_t e, uint32_t f); // 0x00b3d3e0
 }
 namespace SP {
     void  GetPropertyAsKeyInstance(void* props, uint32_t id, void* out); // 0x006a12a0
@@ -1853,10 +1844,6 @@ struct cPlayerInventory {
     void* GetToolByKeySlot68(void* key);        // vtable +0x68 (this, key)
     void* GetToolByKey(u32 which, void* key);   // vtable +0x64 (this, which, key)
     void* ResolveTool(void* item);              // vtable +0x60 (this, item)
-    void  AddTool(MissionKey* key);                  // 0x00ff45e0
-};
-struct cSimSpaceGame {
-    cPlayerInventory* GetPlayerInventory();     // 0x00a1ad60
 };
 struct cGameDataBase {
     void Ctor();           // 0x00b18660
@@ -1990,10 +1977,8 @@ cStarMap* __cdecl GetStarMap();                          // 0x01046fc0 (no args,
 struct cTerrainSphere {
     f32 GetValue(u32 key);                               // 0x00c75c30
 };
-struct MissionNounManager {
-    cTerrainSphere* GetCurrentTerrainSphere();           // 0x00f67d90 ([this+0x74])
-};
-void* __cdecl SpaceGameGet();                            // 0x01002bd0
+namespace SP { class cSPSimulatorSpaceGame; }
+extern "C" SP::cSPSimulatorSpaceGame* __cdecl SpaceGameGet();   // 0x01002bd0
 void* __cdecl SpaceGameGet(int a);                       // 0x01002bd0
 void* __cdecl FUN_010666a0(void* p);                     // 0x010666a0
 void  __cdecl FUN_0106f120(void* p);                     // 0x0106f120

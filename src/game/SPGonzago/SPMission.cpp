@@ -859,7 +859,7 @@ struct cSPMission_s00c45610 {
 bool cSPMission_s00c45610::HasEnoughCargoSpaceForItemsOnAccept()
 {
     cPlayerInventory_s00c45610* inventory = (cPlayerInventory_s00c45610*)
-        static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->GetPlayerInventory();
+        ::SpaceGameGet()->GetPlayerInventory();
     if (inventory == 0) return false;
 
     int numNeeded = mGiveOnAcceptPlantKeys.size() + mGiveOnAcceptAnimalKeys.size();
@@ -1367,7 +1367,7 @@ u32 cSPMission_s00c4_5860::HasValidDescription()
 void cSPMission_s00c4_5860::RemoveToolVector194()
 {    i32 n = (i32)(mVec194.mpEnd - mVec194.mpBegin);
     for (i32 i = 0; i < n; ++i) {
-                cPlayerInventory* inv = reinterpret_cast<cPlayerInventory*>(static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->GetPlayerInventory());
+                cPlayerInventory* inv = reinterpret_cast<cPlayerInventory*>(::SpaceGameGet()->GetPlayerInventory());
         void* key = &mVec194.mpBegin[i];
         void* item = (*(void*(__thiscall**)(void*, void*))((char*)*(void**)inv + 0x68))(inv, key);
         if (item != 0) {
@@ -1394,13 +1394,11 @@ struct il2c_vc1_s00c461d0 {
     virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
     virtual int s24(int);
 };
-struct C_00a1ad60_s00c461d0 { int FUN_00a1ad60(); };
-extern "C" int __cdecl FUN_01002bd0(...);
 struct C_0106f120_s00c461d0 { void FUN_0106f120(unsigned int); };
 // @ 0x00c461d0
 void cSPMission_s00c4_5860::RemoveToolVector1bc()
 {
-    int t1004 = (int)reinterpret_cast<int>(static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->GetPlayerInventory());
+    int t1004 = reinterpret_cast<int>(::SpaceGameGet()->GetPlayerInventory());
     int t1007 = *(int*)((char*)this + 448);
     int t1012 = t1007 - *(int*)((char*)this + 444);
     t1007 = t1004;
@@ -1443,13 +1441,11 @@ struct il2c_vc1_s00c46250 {
     virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
     virtual int s24(int);
 };
-struct C_00a1ad60_s00c46250 { int FUN_00a1ad60(); };
-extern "C" int __cdecl FUN_01002bd0(...);
 struct C_0106f120_s00c46250 { void FUN_0106f120(unsigned int); };
 // @ 0x00c46250
 void cSPMission_s00c4_5860::RemoveToolVector1a8()
 {
-    int t1004 = (int)reinterpret_cast<int>(static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->GetPlayerInventory());
+    int t1004 = reinterpret_cast<int>(::SpaceGameGet()->GetPlayerInventory());
     int t1007 = *(int*)((char*)this + 428);
     int t1012 = t1007 - *(int*)((char*)this + 424);
     t1007 = t1004;
@@ -1762,7 +1758,7 @@ void cSPMission_s00c4_5860::OnReject()
         RelationshipManager()->RelGetRelation(oid2, GetPlayerEmpireID(), 0);
         FUN_00dd1ca0()->FUN_00dd27c0();
     }
-    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(reinterpret_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->f5180(4));
+    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(::SpaceGameGet()->f5180(4));
     v->SetDataSize(8);
     v->mData.mpBegin[7].mUint = *(u32*)&mRewardMoney;
 
@@ -1772,7 +1768,7 @@ void cSPMission_s00c4_5860::OnReject()
         const MissionKey* tools = prop->GetKeys();
         for (i32 i = 0; i < count; ++i) {
             MissionKey key = cToolKey(tools[i].a, 0, 0);
-            static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->GetPlayerInventory()->FUN_00ff45e0(reinterpret_cast<cFillEntry*>(&key));
+            ::SpaceGameGet()->GetPlayerInventory()->FUN_00ff45e0(reinterpret_cast<cFillEntry*>(&key));
         }
     }
 }
@@ -1789,7 +1785,7 @@ void cSPMission_s00c4_5860::OnFail()
         RelationshipManager()->RelGetRelation(oid2, SP::GetPlayerEmpireID(), 0);
         reinterpret_cast<CommScreen_c469f0*>(FUN_00dd1ca0())->FUN_00dd27c0();
     }
-    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(reinterpret_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->f5180(7));
+    SP::cTelemetryItem* v = static_cast<SP::cTelemetryItem*>(::SpaceGameGet()->f5180(7));
     v->SetDataSize(8);
     v->mData.mpBegin[7].mUint = *(u32*)&mRewardMoney;
     if ((mFlags130 & 1) != 0)
@@ -1799,8 +1795,6 @@ void cSPMission_s00c4_5860::OnFail()
 
 namespace SP {
 u8 __cdecl GetPropertyAsKey16(void* props, u32 key, void* out); // 0x006a1250
-struct cSPUILayout16 { };                    // 0x00dd27c0
-void* __cdecl cSPUILayoutCtor16();                       // 0x00dd1ca0
 }
 
 // @ 0x00c46ab0
@@ -1901,7 +1895,7 @@ inline bool IsValidItemID(const EA::ResourceMan::Key& id)
 
 inline void UnlockTool(EA::ResourceMan::Key toolID)
 {
-    static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->GetPlayerInventory()->FUN_00ff45e0(reinterpret_cast<cFillEntry*>(&toolID));
+    ::SpaceGameGet()->GetPlayerInventory()->FUN_00ff45e0(reinterpret_cast<cFillEntry*>(&toolID));
 }
 }  // namespace SP
 
@@ -1941,11 +1935,11 @@ void cSPMission_s00c4_6ab0::OnComplete()
     }
 
     if (mpMissionManager == 0) {
-        SP::cTelemetryItem* item = static_cast<SP::cTelemetryItem*>(reinterpret_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->f5180(6));
+        SP::cTelemetryItem* item = static_cast<SP::cTelemetryItem*>(::SpaceGameGet()->f5180(6));
         item->SetDataSize(8);
         item->mData.mpBegin[7].mUint = mMissionId;
         if (!HasFlag(kMissionFlagEvent))
-            reinterpret_cast<cMissionSpaceGame*>(static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet()))->GetBadgeManager()->TrackEvent(14, 1);
+            reinterpret_cast<cMissionSpaceGame*>(::SpaceGameGet())->GetBadgeManager()->TrackEvent(14, 1);
         GetAchievements()->IncrementAccumulatorValue(0xf5d3b6b4, 1);
     }
 
@@ -1976,7 +1970,7 @@ void cSPMission_s00c4_7a10::GiveOnAcceptItems(bool toolsAreFree)
                 species->MakeInventoryItem(&item.mpObject);
                 if (item != 0) {
                     item->mItemCount = kItemsPerSpecies;
-                    reinterpret_cast<cMissionInventory*>(static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->GetPlayerInventory())->AddItem(item, 0, 1);
+                    reinterpret_cast<cMissionInventory*>(::SpaceGameGet()->GetPlayerInventory())->AddItem(item, 0, 1);
                 }
             }
         }
@@ -1990,7 +1984,7 @@ void cSPMission_s00c4_7a10::GiveOnAcceptItems(bool toolsAreFree)
             ((cMissionAnimalSpeciesManager*)::SP::AnimalSpeciesManager())->MakeInventoryItemFromSpecies(&item.mpObject, animalID, 1, false);
             if (item != 0) {
                 item->mItemCount = kItemsPerSpecies;
-                reinterpret_cast<cMissionInventory*>(static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet())->GetPlayerInventory())->AddItem(item, 0, 1);
+                reinterpret_cast<cMissionInventory*>(::SpaceGameGet()->GetPlayerInventory())->AddItem(item, 0, 1);
                 NotifyScannedCreatureSpecies(animalID, 0);
             }
         }
@@ -2527,7 +2521,7 @@ void cSPMission_s00c4_7a10::OnAccept()
     }
     ((MissionManager*)SP::GetMissionManager())->FUN_00feca20(this);
     pv101();
-    SP::MissionIntVector* guild = (SP::MissionIntVector*)(static_cast<SP::cSPSimulatorSpaceGame*>(::SpaceGameGet()))->f5180(5);
+    SP::MissionIntVector* guild = (SP::MissionIntVector*)::SpaceGameGet()->f5180(5);
     guild->resize(0xc);
     float timer = pv60();
     ((GuildRecord*)guild->mData)->mField1C = mField78;
