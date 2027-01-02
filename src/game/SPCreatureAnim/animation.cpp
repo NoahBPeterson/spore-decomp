@@ -2354,6 +2354,11 @@ inline nSPCreatureAnim::variant_helper::variant_helper(nSPCreatureAnim::bind_rec
     FUN_0099f8b0(this, helper);
 }
 
+// One channel's value in a frame.
+struct AnimElement {
+    const char* mpData;
+    uint32_t    mSize;
+};
 // @ 0x0099f900
 extern "C" __declspec(noinline) void __cdecl FUN_0099f900(int arg1, int arg2, PaintSource* source, uint32_t count, int baseOffset) throw(...)
 {
@@ -2361,9 +2366,11 @@ extern "C" __declspec(noinline) void __cdecl FUN_0099f900(int arg1, int arg2, Pa
     for (uint32_t i = 0; i < count; i++) {
         const PaintSource::PaintRec* rec = &source->mRecs[i];
         if (rec->mIndex < 9) {
-            void* dst = (char*)kAnimChunkTable[rec->mIndex].mpData + baseOffset;
-            void* src = base + rec->mStride * arg1 + rec->mOffset;
-            memcpy(dst, src, kAnimElemSize[rec->mFlags & 0xf]);
+            AnimElement element;
+            element.mpData = base + rec->mStride * arg1;
+            element.mSize = kAnimElemSize[rec->mFlags & 0xf];
+            element.mpData += rec->mOffset;
+            memcpy((char*)kAnimChunkTable[rec->mIndex].mpData + baseOffset, element.mpData, element.mSize);
         }
     }
 }
