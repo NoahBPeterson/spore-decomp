@@ -126,6 +126,11 @@ inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Temp
 #include "SPGonzago/SaveGameCallees.h"
 struct cSPSpaceToolData;
 int SP_PathPrefsForTool(cSPSpaceToolData *);
+// Globals of this module that retail fills at start-up.
+cSPVector3 gWeaponZeroVector;          // 0x0169a414
+cSPVector3 gWeaponReferenceDirection;  // 0x0169a9e8
+float gWeaponTwoPi;                    // 0x0169aa28
+
 // Helpers defined in other files.
 struct cSPVector3;
 extern "C" float VectorLength(const cSPVector3*);                          // 0x0040ae50
@@ -1328,7 +1333,7 @@ static inline float RingAngle(int i) { return (float)i * kTwoPi / -12.0f; }
 // ---- items of slice s00cbf120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float sinf(float);
 extern "C" float cosf(float);
-extern float g_0157e904, g_0157e900, g_0169aa28, g_013ec4b8, g_013ec480;
+extern float g_0157e904, g_0157e900, g_013ec4b8, g_013ec480;
 extern char  g_desc_pos[], g_desc_type[];
 extern char  g_game_mode[];
 extern "C" float  FUN_00b7e4d0();
@@ -1572,7 +1577,6 @@ Vector3*    Vec3Normalize(Vector3* out, const Vector3* in);                     
 Vector3*    QuaternionRotate(Vector3* out, const Vector3* v, const Quaternion* q);   // 0x0059aed0
 Vector3*    RotateTowards(Vector3* out, const Vector3* from, const Vector3* to, float t); // 0x00b0fd00
 Quaternion* QuaternionFromDirections_s00cb_7e50(Quaternion* out, const Vector3* from, const Vector3* to); // 0x00698180
-extern const Vector3 kForward;     // 0x0169a9e8
 extern const float   kTwoPi_s00cb_7e50;       // 0x0169aa28
 inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
 inline float MinSS(float a, float b) { return (a < b) ? a : b; }
@@ -3599,7 +3603,6 @@ struct VertLoco {
     Vector3* GetVelocity() { return SpCast<Vector3>(SpCast<Loco_s00d2_0610>(this)->GetVelocity()); }                      // 0x00d20610
 };
 
-extern Vector3 gVertDir; // 0x0169a9e8
 
 // @ 0x00cb4cc0
 struct VerticalLocoState {
@@ -3618,7 +3621,7 @@ void __stdcall f00cb4cc0(VerticalLocoState* self)
     self->mDir = v;
     Quaternion q;
     self->mpLoco->SetOrientation(
-        QuaternionFromDirections_s00cb_7e50(&q, &gVertDir, &v));
+        QuaternionFromDirections_s00cb_7e50(&q, &(*(Vector3*)&::gWeaponReferenceDirection), &v));
 }
 
 // types for 0x00cb4d40
@@ -3734,7 +3737,6 @@ struct StraightLoco {
     Vector3* GetVelocity() { return SpCast<Vector3>(SpCast<Loco_s00d2_0610>(this)->GetVelocity()); }                      // 0x00d20610
 };
 
-extern Vector3 gVertDir; // 0x0169a9e8
 
 // @ 0x00cb5090
 void __stdcall f00cb5090(Vector3* __restrict self)
@@ -3751,7 +3753,7 @@ void __stdcall f00cb5090(Vector3* __restrict self)
     if (len > kMilli) {
         Quaternion q;
         (*(StraightLoco**)((char*)self + 0x14))->SetOrientation(
-            QuaternionFromDirections_s00cb_7e50(&q, &gVertDir, &v));
+            QuaternionFromDirections_s00cb_7e50(&q, &(*(Vector3*)&::gWeaponReferenceDirection), &v));
     }
 }
 
@@ -4904,7 +4906,6 @@ struct cSpatialModel {
 
 static inline bool RayCastModels(const V3& from, const V3& to, void* pFilter, cHitRef& hit, V3& point, void* pIgnored) { return ((cSpatialModel*)::SP::GameViewManager())->RayCast(from, to, pFilter, hit, point, pIgnored); }
 static inline float GroundDistance(const V3& a, const V3& b) { float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; float d = dx * dx; d += dz * dz; d += dy * dy; return (float)sqrt(d); }
-extern const V3 g_169a414;   // 0x0169a414 zero
 struct cPlanetModel { __forceinline float FUN_00b7e390() { return ((const ::SP::cPlanetModel*)this)->GetWaterHeight(); } V3 FUN_00b82060(const V3& p, const V3& dir); };   // 0x00b7e390 GetWaterHeight, 0x00b82060
 
 inline bool __cdecl IntersectRaySphere(const V3& origin, const V3& direction, const V3& center, float radius, float* pDistance)
@@ -4944,10 +4945,10 @@ int __cdecl FUN_00cb6570(void* pFrom, void* pDirection, float maxLength, void* p
         pHit = hit.mp;
         hitT = Distance(hitPoint, from);
     }
-    V3 water(g_169a414);
+    V3 water((*(const V3*)&::gWeaponZeroVector));
     float waterT = missT;
     float radius = ((N_cb6570::cPlanetModel*)::SP::PlanetModel())->FUN_00b7e390();
-    if (from.SquaredLength() >= radius * radius && IntersectRaySphere(from, direction, g_169a414, radius, &waterT)) {
+    if (from.SquaredLength() >= radius * radius && IntersectRaySphere(from, direction, (*(const V3*)&::gWeaponZeroVector), radius, &waterT)) {
         if (waterT > maxLength)
             waterT = missT;
         else
@@ -4955,7 +4956,7 @@ int __cdecl FUN_00cb6570(void* pFrom, void* pDirection, float maxLength, void* p
     }
     V3 ground = ((N_cb6570::cPlanetModel*)::SP::PlanetModel())->FUN_00b82060(from, direction);
     float groundT = missT;
-    if (ground != g_169a414)
+    if (ground != (*(const V3*)&::gWeaponZeroVector))
         groundT = GroundDistance(ground, from);
     V3& out = *(V3*)pOut;
     int type;
@@ -5051,7 +5052,6 @@ struct V3 {
 };
 static inline float Distance(const V3& a, const V3& b) { float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; return (float)sqrt(dx * dx + dy * dy + dz * dz); }
 static inline void Set(V3& o, const V3& v) { o.x = v.x; o.y = v.y; o.z = v.z; }
-extern const V3 g_169a414;   // 0x0169a414 zero
 struct cPlanetModel { __forceinline float FUN_00b7e390() { return ((const ::SP::cPlanetModel*)this)->GetWaterHeight(); } V3 FUN_00b82060(const V3& p, const V3& dir); };   // 0x00b7e390 GetWaterHeight, 0x00b82060
 
 // 0x005a9c40: inline in the original's header, so the compiler knows the call leaves p alone
@@ -5081,11 +5081,11 @@ inline bool __cdecl IntersectRaySphere(const V3& origin, const V3& direction, co
 int __cdecl FUN_00cb6a50(const N_cb6a50::V3& p, const N_cb6a50::V3& dir, float maxLength, N_cb6a50::V3* out)
 {
     using namespace N_cb6a50;
-    V3 water(g_169a414);
+    V3 water((*(const V3*)&::gWeaponZeroVector));
     float groundT = maxLength + 1.0f;
     float waterT = groundT;
     float radius = ((N_cb6a50::cPlanetModel*)::SP::PlanetModel())->FUN_00b7e390();
-    if (p.SquaredLength() >= radius * radius && IntersectRaySphere(p, dir, g_169a414, radius, &waterT)) {
+    if (p.SquaredLength() >= radius * radius && IntersectRaySphere(p, dir, (*(const V3*)&::gWeaponZeroVector), radius, &waterT)) {
         if (waterT > maxLength)
             waterT = groundT;
         else
@@ -5093,7 +5093,7 @@ int __cdecl FUN_00cb6a50(const N_cb6a50::V3& p, const N_cb6a50::V3& dir, float m
     }
     V3 ground = ((N_cb6a50::cPlanetModel*)::SP::PlanetModel())->FUN_00b82060(p, dir);
     float hitT = groundT;
-    if (ground != g_169a414)
+    if (ground != (*(const V3*)&::gWeaponZeroVector))
         hitT = Distance(ground, p);
     int type;
     if (waterT > hitT) {
@@ -5196,7 +5196,6 @@ static inline V3 Scale(float a, float b, float c, float s) { return V3(a * s, b 
 inline V3 V3::Normalized() const { float s = 1.0f / (float)sqrt(x * x + y * y + z * z + 1e-8f); float a = x, b = y, c = z; return V3(a * s, b * s, c * s); }
 struct Quat { float x, y, z, w; Quat() {} };
 Quat __cdecl FUN_00698180(const V3& from, const V3& to);   // 0x00698180 QuaternionFromDirections
-extern const V3 g_169a9e8;   // 0x0169a9e8 reference up
 struct cSpatial {
     virtual void v00();
     virtual void v04();
@@ -5257,7 +5256,7 @@ struct cToolProjectile {
 // @ 0x00cb6dc0
 void N_cb6dc0::cToolProjectile::SetTarget(cTarget* pTarget)
 {
-    mLoco.SetOrientation(FUN_00698180(g_169a9e8, mLoco.GetPosition().Normalized()));
+    mLoco.SetOrientation(FUN_00698180((*(const V3*)&::gWeaponReferenceDirection), mLoco.GetPosition().Normalized()));
     mpTarget.set(pTarget);
     mMode = 5;
 }
@@ -5511,7 +5510,6 @@ static inline V_cb76f0_R operator*(const V_cb76f0_R& a, float s) { V_cb76f0_R r;
 static inline V_cb76f0_R operator/(const V_cb76f0_R& a, float s) { float inv = 1.0f / s; return a * inv; }
 __declspec(noalias) V_cb76f0 __cdecl CatmullRom_cb76f0(const V_cb76f0& p0, const V_cb76f0& p1, const V_cb76f0& p2, const V_cb76f0& p3, float t);   // 0x00cb7310
 __declspec(noalias) cSPQuaternion __cdecl QuaternionFromDirections_cb76f0(const V_cb76f0& from, const V_cb76f0& to);                          // 0x00698180
-extern V_cb76f0 g_forward_0169a9e8;   // 0x0169a9e8
 struct cLocomotive_cb76f0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual const V_cb76f0& GetPosition(); virtual void v30(); virtual void v34(); virtual void v38();
@@ -5596,7 +5594,7 @@ void cPathFollowingLocomotion_cb76f0::Execute(cStepArgs_cb76f0* pArgs)
         pArgs->mVelocity = delta / pArgs->mDeltaTime;
     }
     if (pArgs->mVelocity.SquaredLength() > 0.001f)
-        pArgs->mpObject->SetOrientation(QuaternionFromDirections_cb76f0(g_forward_0169a9e8, pArgs->mVelocity));
+        pArgs->mpObject->SetOrientation(QuaternionFromDirections_cb76f0((*(V_cb76f0*)&::gWeaponReferenceDirection), pArgs->mVelocity));
 }
 
 extern void* g_vft_1475650[];             // 0x01475650  cFlakProjectile vtable 0
@@ -5893,10 +5891,10 @@ void Steering::Update(StepArgs* args)
         float angle = (float)acos(cosine);
         float amount = angle > 0.0f ? Fraction_cb7e50(args->mDt * mWobbleRate, angle) : 1.0f;
         V_cb7e50 result = FUN_00b0fd00(forward, dir, amount); result *= mRadius; args->mVelocity.x = result.x; args->mVelocity.y = result.y; args->mVelocity.z = result.z;
-        ((cLocoD_cb7e50*)args->mpLoco)->SetOrientation(FUN_00698180(*(const V_cb7e50*)&kForward, velocity));
+        ((cLocoD_cb7e50*)args->mpLoco)->SetOrientation(FUN_00698180(*(const V_cb7e50*)&(*(const Vector3*)&::gWeaponReferenceDirection), velocity));
     } else {
         *(P_cb7e50*)&args->mVelocity = velocity;
-        ((cLocoD_cb7e50*)args->mpLoco)->SetOrientation(FUN_00698180(*(const V_cb7e50*)&kForward, velocity));
+        ((cLocoD_cb7e50*)args->mpLoco)->SetOrientation(FUN_00698180(*(const V_cb7e50*)&(*(const Vector3*)&::gWeaponReferenceDirection), velocity));
     }
 }
 // @ 0x00cb84b0
@@ -9353,7 +9351,6 @@ struct cPath_cbd620 {
     void push_back(const V_cbd620& v) { if (mpEnd < mpCapacity) ::new((void*)mpEnd++) V_cbd620(v.x, v.y, v.z); else FUN_004b5ad0(mpEnd, v); }
 };
 static const float s_twoPi_cbd620 = 6.2831855f;
-extern const float g_twoPi_cbd620;
 extern const float kWeaponPi;   // 0x0157d364
 // @ 0x00cbd620
 bool BuildEllipticOrbit_00cbd620(cPositioned_cbd620* pA, cPositioned_cbd620* pB, cPath_cbd620& out, V_cbd620 offset)
@@ -9376,7 +9373,7 @@ bool BuildEllipticOrbit_00cbd620(cPositioned_cbd620* pA, cPositioned_cbd620* pB,
         float f2 = (float)sin(angle) * sinScale;
         V_cbd620 p = dir * f1 + center + normal * f2;
         out.push_back(p);
-        angle -= step; if (angle < 0.0f) angle = g_twoPi_cbd620 + angle;
+        angle -= step; if (angle < 0.0f) angle = ::gWeaponTwoPi + angle;
     }
     return true;
 }
@@ -9395,7 +9392,6 @@ struct V_cbda10 : P_cbda10 {
     P_cbda10 operator*(float s) const { P_cbda10 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
     inline void Normalize();
     inline void Rotate(const struct Matrix3_cbda10& r);
-    static const P_cbda10 ZERO;     // 0x0169a414
     static const V_cbda10 Z_AXIS;   // 0x0157d380 (0, 0, 1)
     V_cbda10& operator+=(const P_cbda10& b) { x += b.x; y += b.y; z += b.z; return *this; }
     V_cbda10& operator-=(const P_cbda10& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
@@ -9426,7 +9422,7 @@ struct Transform_cbda10 {
     float   mfScale;
     Matrix3_cbda10 mRotation;
 
-    Transform_cbda10() : mOffset(V_cbda10::ZERO), mnFlags(0), mnTransformCount(0), mfScale(1.0f)
+    Transform_cbda10() : mOffset((*(const P_cbda10*)&::gWeaponZeroVector)), mnFlags(0), mnTransformCount(0), mfScale(1.0f)
     {
         mRotation = Matrix3_cbda10::IDENTITY;
     }
@@ -10328,7 +10324,7 @@ void __cdecl FindProjectilePath(Object_cbf120* owner, Object_cbf120* target, Pat
     }
 
     if (spread > 0.0f) {
-        float angle = (float)((float)SP::sMathRandom.RandomDoubleUniform() * g_0169aa28);
+        float angle = (float)((float)SP::sMathRandom.RandomDoubleUniform() * ::gWeaponTwoPi);
         bool clockwise = 0.5f > (float)(float)SP::sMathRandom.RandomDoubleUniform();
         float amount = spread;
         float step = spread * 0.5f;
@@ -10339,7 +10335,7 @@ void __cdecl FindProjectilePath(Object_cbf120* owner, Object_cbf120* target, Pat
             V_cbf120 offset = Cross_cbf120(axis, UnitP_cbf120(p)); offset *= amount;
             (*path)[i].Add0(q.Rotate(offset));
             double turn = ((float)SP::sMathRandom.RandomDoubleUniform() + 1.0f) * 0.2f;
-            if (clockwise) { angle += turn; if (angle > g_0169aa28) angle -= g_0169aa28; } else { angle -= turn; if (angle < 0.0f) angle += g_0169aa28; }
+            if (clockwise) { angle += turn; if (angle > ::gWeaponTwoPi) angle -= ::gWeaponTwoPi; } else { angle -= turn; if (angle < 0.0f) angle += ::gWeaponTwoPi; }
             if (i > 16) amount -= step; else amount += step;
         }
     }
@@ -11715,8 +11711,6 @@ void InitAttributes_0135b6f0()
 
 // Seven cultural projectile attributes use the same 0x3c layout
 // as the beam attributes above.
-extern const char g_01476798[], g_014669f8[], g_0147678c[], g_01476784[];
-extern const char g_01476660[], g_0147677c[], g_01469c50[];
 bool FUN_00bfeca0(Simulator::ISerializerReadStream*, void*);
 
 // @ 0x0135ba30
@@ -11725,43 +11719,43 @@ void E431()
     using namespace Weapons_35ae10::Simulator;
     typedef char CheckSize[sizeof(Attribute) == sizeof(SP::cDataSerializerGeneric) ? 1 : -1];
     {
-        const Attribute entry(g_01476798, 0x04fd0320, 0x51c,
+        const Attribute entry("mpVehicle", 0x04fd0320, 0x51c,
             FUN_00bfeca0, (WriteFunction_t)&FUN_00bca960, ReadText_00c2e4e0,
             (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&::Simulator::Valid_00b6f550, ::Simulator::ToXmlObjectPtr);
         memcpy(&gCulturalProjectileWSerializerList[0], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_014669f8, 0x04fd0321, 0x520,
+        const Attribute entry("mpTarget", 0x04fd0321, 0x520,
             ::Simulator::ReadCombatantPtr, ::Simulator::WriteObjectId_direct, ReadText_00c2e4e0,
             (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00bcd450, ::Simulator::ToXmlObjectPtr);
         memcpy(&gCulturalProjectileWSerializerList[1], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_0147678c, 0x04f90c02, 0x52c,
+        const Attribute entry("mTargetPos", 0x04f90c02, 0x52c,
             ::Simulator::ReadInt32x3, ::Simulator::WriteInt32x3, (ReadTextFunction_t)&ParseVector3,
             (WriteTextFunction_t)&FormatVector3, SP::AlwaysTrue, ::Simulator::ToXmlInt32x3);
         memcpy(&gCulturalProjectileWSerializerList[2], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_01476784, 0x04f90c03, 0x539,
+        const Attribute entry("mbSpin", 0x04f90c03, 0x539,
             (ReadFunction_t)&FUN_00ac8750, (WriteFunction_t)&FUN_00ac8780, (ReadTextFunction_t)&ParseULong,
             (WriteTextFunction_t)&FormatBool8, SP::AlwaysTrue, ::Simulator::ToXmlBool);
         memcpy(&gCulturalProjectileWSerializerList[3], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_01476660, 0x04f90c04, 0x540,
+        const Attribute entry("mLifeTimer", 0x04f90c04, 0x540,
             ::Simulator::ReadTimer, ::Simulator::WriteTimer, ReadText_00c2e4e0,
             (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00ae3310_00ae3310, ::Simulator::ToXmlObjectPtr);
         memcpy(&gCulturalProjectileWSerializerList[4], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_0147677c, 0x04fd0322, 0x524,
+        const Attribute entry("mpTool", 0x04fd0322, 0x524,
             ::Simulator::ReadToolPtr, ::Simulator::WriteObjectId_lookup, ReadText_00c2e4e0,
             (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&::WriteSingleItem, ::Simulator::ToXmlObjectPtr);
         memcpy(&gCulturalProjectileWSerializerList[5], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_01469c50, 0x05777340, 0x560,
+        const Attribute entry("mOwner", 0x05777340, 0x560,
             ::Simulator::ReadInt32, (WriteFunction_t)&WriteUint32Value, (ReadTextFunction_t)&ParseULong,
             (WriteTextFunction_t)&FormatInt32, SP::AlwaysTrue, ::Simulator::ToXmlUint32);
         memcpy(&gCulturalProjectileWSerializerList[6], &entry, sizeof(entry));

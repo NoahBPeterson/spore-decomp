@@ -1,2 +1,5 @@
 01601760 SP::sMathRandom
 0157e578 gCulturalProjectileWSerializerList
+0169a414 gWeaponZeroVector
+0169a9e8 gWeaponReferenceDirection
+0169aa28 gWeaponTwoPi
