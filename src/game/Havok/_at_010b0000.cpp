@@ -1083,16 +1083,16 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 			{
 				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 				solvePairContact(schema, j, a, b, tmp);
-				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
 				j += 2;
 				tmp += 2;
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
 				jac = j;
 				if (schema->m_type != 0x05)
 					continue;    // done: state is still 0
 				solvePairContact(schema, j, a, b, tmp);
-				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
 				j += 2;
 				tmp += 2;
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianPairContactSchema_s010b8b30));
 				jac = j;
 				if (schema->m_type != 0x0a)
 					break;
@@ -1159,9 +1159,9 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 			tmp[0].m_impulseApplied = i0 + tmp[0].m_impulseApplied;
 			applyImpulse(j[1], a, b, i1);
 			tmp[1].m_impulseApplied = i1 + tmp[1].m_impulseApplied;
-			schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobian2dFrictionSchema_s010b8b30));
 			jac = j + 2;
 			tmp += 2;
+			schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobian2dFrictionSchema_s010b8b30));
 			if (schema->m_type == 0x01)
 				state = 1;
 			break;
