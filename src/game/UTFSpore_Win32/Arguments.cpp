@@ -89,6 +89,13 @@ struct cArguments {
     bool  HasFlag(const char* label);                  // 0x8380b0
     void  GatherUnprocessed(void* outList);            // 0x838350
 };
+// An sp_vector_allocator array has its size in front of it, or 0 there if the memory is not its own.
+template <class T>
+inline void FreeArray(T* array)
+{
+    if (array && ((int*)array)[-1] != 0)
+        operator delete[](array);
+}
 template <class T>
 struct sp_vector_d {
     T*   mpBegin;
@@ -96,9 +103,7 @@ struct sp_vector_d {
     T*   mpCapacity;
     char mAlloc[8];
     sp_vector_d() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~sp_vector_d() {
-        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
-    }
+    ~sp_vector_d() { FreeArray(mpBegin); }
 };
 struct cArgumentsEH {
     sp_vector_d<char>            mArgStorage;
@@ -109,6 +114,12 @@ struct cArgumentsEH {
     cArgumentsEH(int text);
 };
 // ---- items of slice s00837820 end
+
+template <typename T, typename A>
+inline eastl::vector<T, A>::~vector()
+{
+    FreeArray(this->mpBegin);
+}
 
 // @ 0x00837f40
 void EA::ArgScript::cArguments::CheckForUnhandledOptions() const
@@ -134,17 +145,14 @@ void EA::ArgScript::cArguments::AsArgV(int* count, char const*** begin) const
 }
 
 // @ 0x00837fa0
+EA::ArgScript::cArguments::~cArguments()
+{
+}
+
+// The same for the callers that still use the stand-in of this file.
 cArguments::~cArguments()
 {
-    if (mOptionArguments.mpBegin && ((int*)mOptionArguments.mpBegin)[-1] != 0) {
-        operator delete[](mOptionArguments.mpBegin);
-    }
-    if (mArguments.mpBegin && ((int*)mArguments.mpBegin)[-1] != 0) {
-        operator delete[]((void*)mArguments.mpBegin);
-    }
-    if (mArgStorage.mpBegin && ((int*)mArgStorage.mpBegin)[-1] != 0) {
-        operator delete[](mArgStorage.mpBegin);
-    }
+    reinterpret_cast<EA::ArgScript::cArguments*>(this)->EA::ArgScript::cArguments::~cArguments();
 }
 
 // @ 0x00837ff0

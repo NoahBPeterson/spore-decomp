@@ -1,2 +1,6 @@
 0169d620 gDefaultMarkerPosition
 0169d62c gDefaultMarkerOrientation
+015825dc SP::cCommandSetCamera::kCommandName
+015825e0 SP::cCommandGameplayMarker::kCommandName
+015825e4 SP::cCommandGameplayMarkerTemplate::kCommandName
+015825e8 gMarkerTypeNames
