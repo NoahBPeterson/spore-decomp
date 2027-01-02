@@ -9,10 +9,11 @@
 //   3. for every grid record that was not reached, collects its neighbours within 3*maxJump, splits
 //      them by flag, and measures the distance the jump limit would have to grow by (nearest
 //      visited-side record, else nearest neighbour, else the 3x limit);  the flag is cleared again;
-//   4. if everything was reached it stops, otherwise maxJump = max(maxJump, farthest gap) + epsilon
+//   4. if everything was reached it stops, otherwise maxJump = max(maxJump + 1, farthest gap + 1)
 //      (and it also stops after a single pass when `flag` is false).
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 #include "types.h"
+#include <string.h>
 
 typedef unsigned int size_t;
 inline void* operator new(size_t, void* p) { return p; }
@@ -43,6 +44,18 @@ template <class T> struct AutoRefCount {
     __forceinline AutoRefCount(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
     __forceinline AutoRefCount(const AutoRefCount& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
     __forceinline ~AutoRefCount() { if (mpObject) mpObject->Release(); }
+    __forceinline AutoRefCount& operator=(const AutoRefCount& x)
+    {
+        if (x.mpObject != mpObject) {
+            T* const old = mpObject;
+            if (x.mpObject)
+                x.mpObject->AddRef();
+            mpObject = x.mpObject;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
 };
 
 struct sp_vector_allocator { uint32_t mData[2]; };
@@ -69,20 +82,29 @@ struct StarVector {
             SpFree(mpBegin);
     }
     void DoInsertValue(StarRef* position, const StarRef& value);       // 0x00aea5d0 (ret 8)
-    __forceinline void insert(StarRef* position, const StarRef& value)
-    {
-        DoInsertValue(position, value);
-    }
+    __forceinline StarRef* begin() { return mpBegin; }
+    __forceinline StarRef* end() { return mpEnd; }
+    __forceinline StarRef* erase(StarRef* position);
     __forceinline void push_back(const StarRef& value)
     {
         if (mpEnd < mpCapacity)
-            ::new ((void*)mpEnd++) StarRef(value);
+            ::new (mpEnd++) StarRef(value);
         else
             DoInsertValue(mpEnd, value);
     }
 };
 
+StarRef* CopyBackward(StarRef* first, StarRef* last, StarRef* resultEnd);  // 0x00ac97a0 (cdecl)
 StarRef* DoCopy(StarRef* first, StarRef* last, StarRef* dest);      // 0x006782c0 (cdecl)
+
+__forceinline StarRef* StarVector::erase(StarRef* position)
+{
+    if ((position + 1) < mpEnd)
+        DoCopy(position + 1, mpEnd, position);
+    --mpEnd;
+    mpEnd->~StarRef();
+    return position;
+}
 
 struct StarRecordRow {          // eastl::vector<AutoRefCount<cStarRecord>, sp allocator>, 0x14 bytes
     StarRef* mpBegin;
@@ -102,24 +124,32 @@ struct StarSearchCriteria {
     uint32_t f18;
 };
 
-struct ListNode {
-    ListNode*    mpNext;
-    ListNode*    mpPrev;
+struct ListNodeBase {
+    ListNodeBase* mpNext;
+    ListNodeBase* mpPrev;
+};
+struct ListNode : ListNodeBase {
     cStarRecord* mValue;
 };
 
 // eastl::list<cStarRecord*> with the default eastl allocator (EASTL/allocator.h:0xd1)
 struct StarList {
-    ListNode mAnchor;
-    __forceinline StarList() { mAnchor.mpNext = &mAnchor; mAnchor.mpPrev = &mAnchor; }
+    ListNodeBase mAnchor;
+    uint32_t mAllocator;
+    __forceinline StarList() : mAnchor() { mAnchor.mpNext = &mAnchor; mAnchor.mpPrev = &mAnchor; }
     __forceinline ~StarList()
     {
-        ListNode* n = mAnchor.mpNext;
+        ListNodeBase* n = mAnchor.mpNext;
         while (n != &mAnchor) {
-            ListNode* next = n->mpNext;
-            operator delete[](n);
-            n = next;
+            ListNodeBase* const dead = n;
+            n = n->mpNext;
+            operator delete[](dead);
         }
+    }
+    __forceinline bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    __forceinline void CountNodes() const
+    {
+        for (const ListNodeBase* n = mAnchor.mpNext; n != &mAnchor; n = n->mpNext) {}
     }
     __forceinline void push_back(cStarRecord* v)
     {
@@ -135,8 +165,8 @@ struct StarList {
     }
     __forceinline cStarRecord* pop_front()
     {
-        ListNode* n = mAnchor.mpNext;
-        cStarRecord* v = n->mValue;
+        ListNodeBase* n = mAnchor.mpNext;
+        cStarRecord* v = static_cast<ListNode&>(*n).mValue;
         n->mpPrev->mpNext = n->mpNext;
         n->mpNext->mpPrev = n->mpPrev;
         operator delete[](n);
@@ -150,10 +180,6 @@ struct cUFOSimulator {
 cUFOSimulator* GetUFOSimulator();                                    // 0x00ffbe50 (cdecl)
 float Distance2D(const Vector3* a, const Vector3* b);                // 0x010434e0 (cdecl)
 
-extern float g_Three;       // 0x01465ea8
-extern float g_NegOne;      // 0x013eb1bc
-extern float g_FltMax;      // 0x01465eb8
-extern float g_Epsilon;     // 0x01485720
 
 // A "star item" is the UI/gameplay object that owns a star reference at +0x13c.
 struct cStarItem;
@@ -202,6 +228,71 @@ public:
     void UpdateItem(void* h, void* arg);                                                // 0x00badd10 (ret 8)
 };
 
+__forceinline const float& MaxRef(const float& a, const float& b) { return a < b ? b : a; }
+
+__forceinline StarRef* Find(StarRef* first, StarRef* last, cStarRecord* const& value)
+{
+    while ((first != last) && !(first->mpObject == value))
+        ++first;
+    return first;
+}
+__forceinline bool IsVisited(cStarRecord* r) { return (r->GetFlags() >> 30) & 1; }
+
+// Stand-in bodies for three callees that retail compiled in the same file.  cl summarises same-file
+// callees: without a body it reloads every vector pointer after every call, with these it reloads only
+// what the callee can really change.  They do what the retail helpers do but are not the matched code
+// (0x00aea5d0, 0x00bb1080 and 0x00ba71b0 are matched in their own slices).
+__declspec(noinline) void StarVector::DoInsertValue(StarRef* position, const StarRef& value)
+{
+    if (mpEnd != mpCapacity) {
+        const StarRef* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new (mpEnd) StarRef(*(mpEnd - 1));
+        CopyBackward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const size_t oldSize = mpEnd - mpBegin;
+        const size_t newCapacity = oldSize ? 2 * oldSize : 1;
+        StarRef* const newData = newCapacity ? (StarRef*)operator new(newCapacity * sizeof(StarRef), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+            0xd1) : 0;
+        memmove(newData, mpBegin, (position - mpBegin) * sizeof(StarRef));
+        StarRef* newEnd = newData + (position - mpBegin);
+        ::new (newEnd) StarRef(value);
+        ++newEnd;
+        memmove(newEnd, position, (mpEnd - position) * sizeof(StarRef));
+        newEnd += mpEnd - position;
+        if (mpBegin)
+            SpFree(mpBegin);
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCapacity = newData + newCapacity;
+    }
+}
+
+__declspec(noinline) void cStarManager::GetStarRecords(const Vector3& pos, const StarSearchCriteria& c, StarVector& out)
+{
+    for (StarRecordRow* row = mpGridBegin; row != mpGridEnd; ++row)
+        for (StarRef* it = row->mpBegin; it != row->mpEnd; ++it)
+            if (Distance2D(&it->mpObject->GetPosition(), &pos) <= c.maxRadius)
+                out.push_back(*it);
+}
+
+__declspec(noinline) cStarRecord* cStarManager::FindNearest(const Vector3& pos, const StarVector& v)
+{
+    cStarRecord* nearest = 0;
+    float best = 3.402823466e+38f;
+    for (StarRef* it = v.mpBegin; it != v.mpEnd; ++it) {
+        const float d = Distance2D(&it->mpObject->GetPosition(), &pos);
+        if (d < best) {
+            best = d;
+            nearest = it->mpObject;
+        }
+    }
+    return nearest;
+}
 // @ 0x00bb4f30
 void cStarManager::TestIfAllStarsAreReachable(uint32_t startArg, float maxJump, bool flag)
 {
@@ -211,32 +302,34 @@ void cStarManager::TestIfAllStarsAreReachable(uint32_t startArg, float maxJump, 
         if (maxJump <= 0.0f)
             return;
     }
+    StarRecordRow* row;
+    StarRef* it;
     do {
-        const float limit = maxJump * g_Three;
+        const float limit = 3.0f * maxJump;
 
-        for (StarRecordRow* row = mpGridBegin; row != mpGridEnd; ++row)
-            for (StarRef* it = row->mpBegin; it != row->mpEnd; ++it)
+        for (row = mpGridBegin; row != mpGridEnd; ++row)
+            for (it = row->mpBegin; it != row->mpEnd; ++it)
                 it->mpObject->SetFlag(0x40000000, false);
 
         StarSearchCriteria crit;
         crit.acceptableStarTypes = 0x1fff;
         crit.acceptableSolarTech = 0x3f;
         crit.miscFilters = 0;
-        crit.f0c = g_NegOne;
-        crit.maxRadius = g_NegOne;
-        crit.f14 = g_NegOne;
+        crit.f0c = -1.0f;
+        crit.maxRadius = -1.0f;
+        crit.f14 = -1.0f;
         crit.f18 = 0;
         cStarRecord* start = FindStar(startArg, &crit);
 
         StarList queue;
         queue.push_back(start);
         start->SetFlag(0x40000000, true);
-        while (queue.mAnchor.mpNext != &queue.mAnchor) {
+        while (!queue.empty()) {
             cStarRecord* cur = queue.pop_front();
             StarVector neighbors;
             crit.maxRadius = maxJump;
             GetStarRecords(cur->GetPosition(), crit, neighbors);
-            for (ListNode* n = queue.mAnchor.mpNext; n != &queue.mAnchor; n = n->mpNext) {}
+            queue.CountNodes();
             for (StarRef* it = neighbors.mpBegin; it != neighbors.mpEnd; ++it) {
                 cStarRecord* nb = it->mpObject;
                 if (!(nb->GetFlags() & 0x40000000)) {
@@ -248,38 +341,31 @@ void cStarManager::TestIfAllStarsAreReachable(uint32_t startArg, float maxJump, 
 
         bool allReached = true;
         float farthest = 0.0f;
-        for (StarRecordRow* row = mpGridBegin; row != mpGridEnd; ++row) {
-            for (StarRef* it = row->mpBegin; it != row->mpEnd; ++it) {
+        for (row = mpGridBegin; row != mpGridEnd; ++row) {
+            for (it = row->mpBegin; it != row->mpEnd; ++it) {
                 cStarRecord* rec = it->mpObject;
-                if (!(rec->GetFlags() & 0x40000000)) {
+                if (!IsVisited(rec)) {
                     allReached = false;
                     StarVector near;
                     crit.maxRadius = limit;
                     GetStarRecords(rec->GetPosition(), crit, near);
-                    for (StarRef* p = near.mpBegin; p != near.mpEnd; ++p) {
-                        if (p->mpObject == rec) {
-                            // near.erase(p)
-                            if (p + 1 < near.mpEnd)
-                                DoCopy(p + 1, near.mpEnd, p);
-                            --near.mpEnd;
-                            near.mpEnd->~StarRef();
-                            break;
-                        }
-                    }
+                    StarRef* self = Find(near.begin(), near.end(), rec);
+                    if (self != near.end())
+                        near.erase(self);
 
                     StarVector reached;
                     StarVector unreached;
-                    unreached.insert(unreached.mpBegin, StarRef(rec));
-                    for (StarRef* p = near.mpBegin; p != near.mpEnd; ++p) {
+                    unreached.push_back(StarRef(rec));
+                    for (StarRef* p = near.begin(); p != near.end(); ++p) {
                         cStarRecord* nb = p->mpObject;
-                        if (rec->GetFlags() & 0x40000000)
+                        if (IsVisited(rec))
                             reached.push_back(StarRef(nb));
                         else
                             unreached.push_back(StarRef(nb));
                     }
 
                     if (reached.mpBegin != reached.mpEnd) {
-                        float minDist = g_FltMax;
+                        float minDist = 3.402823466e+38f;
                         for (StarRef* p = reached.mpBegin; p != reached.mpEnd; ++p) {
                             cStarRecord* r = p->mpObject;
                             cStarRecord* nearest = FindNearest(r->GetPosition(), unreached);
@@ -307,9 +393,7 @@ void cStarManager::TestIfAllStarsAreReachable(uint32_t startArg, float maxJump, 
         if (allReached) {
             done = true;
         } else {
-            const float a = maxJump + g_Epsilon;
-            const float b = farthest + g_Epsilon;
-            maxJump = (a < b) ? b : a;
+            maxJump = MaxRef(maxJump + 1.0f, farthest + 1.0f);
         }
         if (!flag)
             done = true;
