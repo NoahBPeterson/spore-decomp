@@ -10,6 +10,10 @@
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cGameData.h"
+#include "SP/cGameplayMarker.h"
+#include "SP/EditModeCheats.h"
+#include "SP/cICheatManager.h"
+#include "EA/ArgScript/cIParser.h"
 #include "SP/cRotationRing.h"
 #include "SP/cObstacleManager.h"
 #include "cSPUILayout.h"
@@ -329,33 +333,6 @@ public:
     virtual void SetPosition(const Vector3* pPos);       // +0x38
     virtual void SetOrientation(const Quaternion* pQuat); // +0x3c
 };
-class cCommandGameplayMarker;
-class MarkerRef {
-public:
-    cCommandGameplayMarker* mpObject;
-    MarkerRef& operator=(cCommandGameplayMarker* p); // 0x00b5f950
-    void Assign(MarkerRef* other);                   // 0x00ac9480
-};
-class cCommandGameplayMarker {
-public:
-    uint32_t pad00[0x34 / 4];
-    cSpatialPart mSpatial;            // +0x34
-    uint32_t pad38[(0x108 - 0x38) / 4];
-    uint32_t mMarkerType;             // +0x108
-    uint32_t mField10c;               // +0x10c
-    uint32_t mField110;               // +0x110
-    uint32_t mMarkerID;               // +0x114
-    uint32_t pad118;
-    int mGroupIndex;                  // +0x11c
-    float mScale;                     // +0x120
-    uint32_t mShape;                  // +0x124
-    uint32_t pad128[(0x19c - 0x128) / 4];
-    MarkerRef mFirst;                 // +0x19c
-    MarkerRef mPrev;                  // +0x1a0
-
-    void AddChild(cCommandGameplayMarker* pChild); // 0x00c3eac0
-    void* Init();                                                       // 0x00d14e50
-};
 class cTerrainCameraController {
 public:
     uint8_t mData[0x384];
@@ -501,7 +478,7 @@ public:
     void MarkEditorActive();                                                            // 0x00d1bf10
     bool ActivateEditor();                                                              // 0x00d1bf20
 
-    static cCommandGameplayMarker* RotateObject(SelectedRef* pSelected);                // 0x00d15330
+    static SP::cGameplayMarker* RotateObject(SelectedRef* pSelected);                // 0x00d15330
     public: void SetPlanet(cVec3i const*);  // 0x00d16b90
 };
 // ---- items of slice s00d1afe0 end
@@ -906,8 +883,8 @@ void operator delete[](void* p);                                        // 0x00f
 bool EnsureDirectoryExists(const wchar_t* dir);                         // 0x00932ae0
 EA::ResourceMan::Database* FUN_00685d40(const EA::ResourceMan::Key& key);   // 0x00685d40, the database a new record of this kind goes to
 extern "C" char FUN_008ddb90(void* self, int a2, int a3, int a4, int a5);   // 0x008ddb90, writes one record
-extern "C" void* FUN_006980e0(EA::IO::IStream* stream, unsigned* position) throw(...);      // 0x006980e0
-extern "C" void* FUN_00698100(EA::IO::IStream* stream, unsigned* orientation) throw(...);   // 0x00698100
+extern "C" void* FUN_006980e0(EA::IO::IStream* stream, const cSPVector3& position) throw(...);      // 0x006980e0
+extern "C" void* FUN_00698100(EA::IO::IStream* stream, const cSPQuaternion& orientation) throw(...);   // 0x00698100
 extern wchar_t gEmptyString16[];                                        // 0x01667bac
 namespace EA { namespace IO {
 bool WriteUint32(IStream* stream, const uint32_t* data, uint32_t count, int endian);   // 0x0093aa70
@@ -947,21 +924,9 @@ static __forceinline EA::IO::IStream* NewMemoryStream()
     void* const memory = operator new[](sizeof(EA::IO::MemoryStream), "App/Scenario/MemoryStream", 0, 0, 0, 0);
     return memory ? (EA::IO::IStream*)new (memory, ScenarioPlace()) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream") : 0;
 }
-struct ScenarioSpatial {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
-    virtual unsigned* GetPosition();                                    // +0x2c
-    virtual unsigned* GetOrientation();                                 // +0x30
-};
-struct ScenarioMarker {
-    char     pad000[0x34];
-    ScenarioSpatial mSpatial;                                           // +0x34
-    char     pad038[0x108 - 0x38];
-    uint32_t mKey[3];                                                   // +0x108
-    char     mData[0x88];                                               // +0x114
-};
 struct ScenarioMarkerVector {
-    ScenarioMarker** mpBegin;
-    ScenarioMarker** mpEnd;
+    SP::cGameplayMarker** mpBegin;
+    SP::cGameplayMarker** mpEnd;
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
 struct ScenarioMarkerList { void* mVtbl; ScenarioMarkerVector mMarkers; };
@@ -991,17 +956,16 @@ bool SaveScenario(const wchar_t* pName)
     WriteValue(stream, (uint32_t)3);
     WriteValue(stream, count);
     WriteValue(stream, (uint16_t)0x88);
-    for (ScenarioMarker** it = markers.mpBegin, **end = markers.mpEnd; it != end; ++it) {
-        ScenarioMarker* const marker = *it;
-        ScenarioSpatial& spatial = marker->mSpatial;
-        unsigned* const position = spatial.GetPosition();
-        unsigned* const orientation = spatial.GetOrientation();
+    for (SP::cGameplayMarker** it = markers.mpBegin, **end = markers.mpEnd; it != end; ++it) {
+        const SP::cGameplayMarker* const marker = *it;
+        const cSPVector3& position = marker->GetPosition();
+        const cSPQuaternion& orientation = marker->GetOrientation();
         FUN_006980e0(stream, position);
         FUN_00698100(stream, orientation);
-        WriteValue(stream, marker->mKey[0]);
-        WriteValue(stream, marker->mKey[1]);
-        WriteValue(stream, marker->mKey[2]);
-        stream->Write(marker->mData, sizeof(marker->mData));
+        WriteValue(stream, marker->mType);
+        WriteValue(stream, marker->mId);
+        WriteValue(stream, marker->mDefinitionId);
+        stream->Write(&marker->mNounData, sizeof(marker->mNounData));
     }
     ScenarioString fileName;
     fileName.sprintf(L"%ls.scn", pName);
@@ -1028,48 +992,6 @@ struct D_004c0410 { void FUN_004c0410(int a4); };                               
 void FUN_00b99530(u8 bFilter, u32* pIDs, u32 count);                             // 0x00b99530
 void __fastcall FUN_00bbc3f0(char* p);                                           // 0x00bbc3f0
 namespace SP { void* GetActivePlanet(); }                                        // 0x01021260
-extern const char* kSetCameraCommand;                                            // 0x015825dc
-extern const char* kGameplayMarkerCommand;                                       // 0x015825e0
-struct SetCameraCommand { SetCameraCommand(); uint32_t mData[4]; };              // 0x00d14480
-struct GameplayMarkerCommand { uint32_t mData[0x14c / 4]; };
-struct MarkerNoun {
-    virtual void s00(); virtual void s04(); virtual void s08();
-    virtual void* AsInterface(uint32_t id);                                      // +0x0c
-};
-struct LoadedMarker {
-    char     mPad00[0x34];
-    SP::cSpatialObject mSpatial;                                                 // +0x34
-};
-struct MarkerPlacement { int mPosition[3]; };
-struct MarkerScriptParser {
-    virtual void s00(); virtual void s04();
-    virtual void Init();                                                         // +0x08
-    virtual void s0c(); virtual void s10();
-    virtual void AddCommand(const char* name, void* command);                    // +0x14
-    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
-    virtual void s38();
-    virtual void Run(EA::IO::IStream* stream);                                   // +0x3c
-    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
-    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
-    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
-    virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8();
-    virtual void SetScope(void* scope);                                          // +0xbc
-};
-struct MarkerScriptCheats {
-    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
-    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
-    virtual struct MarkerScriptScope* GetParser();                               // +0x38
-};
-struct MarkerScriptScope {
-    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
-    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
-    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
-    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
-    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
-    virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc();
-    virtual void sc0();
-    virtual void* GetScope();                                                    // +0xc4
-};
 struct ActivePlanet { char mPad[0x134]; uint32_t mMarkerRecordID; };             // +0x134
 struct MarkerBuffer {                                                            // eastl::fixed_vector<uint8_t, 0x88>
     uint8_t* mpBegin;
@@ -1095,7 +1017,9 @@ struct MarkerBuffer {                                                           
 };
 template <class T> static __forceinline const T& MinOf(const T& a, const T& b) { return b < a ? b : a; }
 
-struct ScriptParserVtable { void* mSlots[0xbc / 4]; void (__thiscall* SetScope)(void* parser, void* scope); };
+// The parser's function table.  A plain call of SetOutStream adds the slot's offset to the table's address before the
+// argument is computed; retail adds it in the load afterwards.
+struct ScriptParserVtable { void* mSlots[47]; void (__thiscall* SetOutStream)(EA::ArgScript::cIParser* parser, EA::IO::IStream* stream); };
 // @ 0x00d1c610
 // Places the gameplay markers stored for a planet: from its binary record, or else by running its marker script.
 extern "C" __declspec(noinline) bool FUN_00d1c610(uint32_t planetID, bool bSpawn)
@@ -1120,18 +1044,17 @@ extern "C" __declspec(noinline) bool FUN_00d1c610(uint32_t planetID, bool bSpawn
         const uint16_t copySize = MinOf<uint16_t>(dataSize, 0x88);
         for (uint32_t i = 0; i < (uint32_t)count; ++i) {
             SP::cGameNounManager* const nouns = SP::NounManager();
-            MarkerNoun* const noun = (MarkerNoun*)nouns->CreateNoun((EA::COM::ClassId)0x36be27e);
-            ScenarioMarker* const marker = noun ? (ScenarioMarker*)noun->AsInterface(0x36be278) : 0;
+            SP::cGameData* const noun = nouns->CreateNoun(SP::cGameplayMarker::kClassId);
+            SP::cGameplayMarker* const marker = noun ? (SP::cGameplayMarker*)noun->AsInterface(SP::cGameplayMarker::kIID) : 0;
             int position[3];
             FUN_00698140(stream, position);
             int orientation[4];
             FUN_00698160(stream, orientation);
-            SP::cSpatialObject& spatial = ((LoadedMarker*)marker)->mSpatial;
-            spatial.SetPosition(*(const cSPVector3*)position);
-            spatial.SetOrientation(*(const cSPQuaternion*)orientation);
-            EA::IO::ReadInt32(stream, (int*)&marker->mKey[0], 1, 0);
-            EA::IO::ReadInt32(stream, (int*)&marker->mKey[1], 1, 0);
-            EA::IO::ReadInt32(stream, (int*)&marker->mKey[2], 1, 0);
+            marker->SetPosition(*(const cSPVector3*)position);
+            marker->SetOrientation(*(const cSPQuaternion*)orientation);
+            EA::IO::ReadInt32(stream, (int*)&marker->mType, 1, 0);
+            EA::IO::ReadInt32(stream, (int*)&marker->mId, 1, 0);
+            EA::IO::ReadInt32(stream, (int*)&marker->mDefinitionId, 1, 0);
             if (version == 2) {
                 bool bUnused;
                 EA::IO::ReadBool8(stream, &bUnused);
@@ -1143,7 +1066,7 @@ extern "C" __declspec(noinline) bool FUN_00d1c610(uint32_t planetID, bool bSpawn
                 }
             }
             stream->Read(buffer.mpBegin, dataSize);
-            memcpy(marker->mData, buffer.mpBegin, copySize);
+            memcpy(&marker->mNounData, buffer.mpBegin, copySize);
         }
         EraseEntry((void*)record);
         bLoaded = true;
@@ -1152,16 +1075,14 @@ extern "C" __declspec(noinline) bool FUN_00d1c610(uint32_t planetID, bool bSpawn
         EA::IO::IStream* scriptStream = 0;
         const int script = OpenRecordAsStream((int)&key, (int*)&scriptStream);
         if (script != -1) {
-            MarkerScriptParser* const parser = (MarkerScriptParser*)EA::ArgScript::CreateParser();
+            EA::ArgScript::cIParser* const parser = (EA::ArgScript::cIParser*)EA::ArgScript::CreateParser();
             parser->Init();
-            parser->AddCommand(kSetCameraCommand, new ("App/cCommandSetCamera", 0, 0, 0, 0) SetCameraCommand);
-            void* const command = operator new[](sizeof(GameplayMarkerCommand), "App/cCommandGameplayMarker", 0, 0, 0, 0);
-            parser->AddCommand(kGameplayMarkerCommand, command ? ((cCommandGameplayMarker*)command)->Init() : 0);
-            MarkerScriptCheats* const cheats = (MarkerScriptCheats*)SP::CheatManager();
-            MarkerScriptScope* const scope = cheats->GetParser();
+            parser->RegisterCommand(SP::cCommandSetCamera::kCommandName, new ("App/cCommandSetCamera", 0, 0, 0, 0) SP::cCommandSetCamera());
+            parser->RegisterCommand(SP::cCommandGameplayMarker::kCommandName, new ("App/cCommandGameplayMarker", 0, 0, 0, 0) SP::cCommandGameplayMarker());
+            const EA::ArgScript::cIParser* const cheatParser = SP::CheatManager()->Parser();
             const ScriptParserVtable* const& vtable = *(const ScriptParserVtable* const*)parser;
-            vtable->SetScope(parser, scope->GetScope());
-            parser->Run(scriptStream);
+            vtable->SetOutStream(parser, cheatParser->OutStream());
+            parser->ParseStream(scriptStream);
             EraseEntry((void*)script);
             bLoaded = true;
         }

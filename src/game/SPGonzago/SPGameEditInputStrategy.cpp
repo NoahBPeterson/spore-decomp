@@ -11,6 +11,10 @@ extern "C" char g_1667bae[];
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cArguments.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cGameplayMarker.h"
+#include "SP/cICheatManager.h"
+#include "SP/EditModeCheats.h"
+#include "EA/ArgScript/cIParser.h"
 #include "SP/cPlanetModel.h"
 #include <stddef.h>
 #include "SP/cGameEditInputStrategy.h"
@@ -95,7 +99,6 @@ extern "C" __declspec(dllimport) uint32_t __cdecl wide_to_ulong(const wchar_t* p
 extern "C" __declspec(dllimport) int __cdecl wcscmp(const wchar_t* pA, const wchar_t* pB);  // msvcr90!wcscmp
 extern "C" __declspec(dllimport) double __cdecl wide_to_double(const wchar_t* pText, wchar_t** ppEnd);   // msvcr90!wcstod
 #pragma intrinsic(wcscmp)
-extern const char* kTemplateName;                           // 0x015825e4
 struct cSpatial {
     virtual void  p000();                                   // +0x00
     virtual void  p004();                                   // +0x04
@@ -297,40 +300,6 @@ void* __cdecl ArgScript_CreateParser();                     // 0x008408d0
 __forceinline int32_t FUN_00b99530(int32_t nA, int32_t nB, int32_t nC);  // 0x00b99530
 void   __cdecl FUN_00ba1280();                              // 0x00ba1280
 void*  __cdecl FUN_0067cab0();                               // 0x0067cab0
-struct cCommandGameplayMarkerForTypes {
-    void*          mpVTable;                                // +0x000
-    cParser*       mpParser;                                // +0x004
-    uint8_t        mPad008[0x08];                           // +0x008 .. +0x00f
-    cArgumentSpec  mArgSpec;                                // +0x010
-    cArguments     mArguments;                              // +0x0d8
-    int32_t        mValueCount;                             // +0x118
-    int32_t        mType;                                   // +0x11c
-    int32_t        mID;                                     // +0x120
-    int32_t        mDefinitionID;                           // +0x124
-    int32_t        mGroupID;                                // +0x128
-    Vector3          mPosition;                               // +0x12c
-    Vector4          mOrientation;                            // +0x138
-    cNoun*         mpGameplayMarker;                        // +0x148
-
-    void* Init();                                           // 0x00d14e50
-    void* Destroy(uint8_t nFlags);                          // 0x00d14f00
-    const char* Description(int32_t nFlags);                // 0x00d14460
-    void  SetFromArguments(cArguments* pArguments);         // 0x00d144d0
-    void  OnEndParse(bool bCommit);                         // 0x00d14650
-    void  SpawnMarker(cArguments* pArguments);              // 0x00d14830
-
-    static __forceinline void* ParseTypeEnum(const char* pName);  // 0x00d14600
-};
-struct cCommandGameplayMarkerTemplate : cCommandGameplayMarkerForTypes {
-    Vector3  mAlphaVector;                                    // +0x14c
-    Vector3  mBetaVector;                                     // +0x158
-    float  mAlpha;                                          // +0x164
-    float  mBeta;                                           // +0x168
-
-    void* Init(const Vector3* pAlpha, const Vector3* pBeta);    // 0x00d14f70
-    bool  Parse(const wchar_t** ppArguments);               // 0x00d14690
-    void  UpdateMarker(cArguments* pArguments);             // 0x00d14a60
-};
 // ---- items of slice s00d14460 end
 
 // ---- items of slice s00d15440 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1174,21 +1143,11 @@ struct cNounManager {
 namespace SP {
 __declspec(noinline) cNounManager* NounManagerView();   // 0x00b3d300
 }
-struct cCommandGameplayMarker {
-    uint32_t pad[0x108 / 4];
-    uint32_t mType;             // +0x108 (hash of the type name)
-    uint32_t mDefClassID;       // +0x10c
-    uint32_t mDefInstanceID;    // +0x110
-    uint32_t mGroup;            // +0x114
-    uint32_t mValueCount;       // +0x118
-    uint32_t mValues[32];       // +0x11c
-    static void* ParseTypeEnum(const char* p);   // 0x00d14600
-};
-void SetGameplayMarkerDefaultValue(cCommandGameplayMarker* pMarker, uint32_t index, int type, const wchar_t* pDefault);
+void SetGameplayMarkerDefaultValue(SP::cGameplayMarker* pMarker, uint32_t index, int type, const wchar_t* pDefault);
 namespace SP {
 class cGameEditInputStrategyForProperties {
 public:
-    void ShowGameplayMarkerProperties(cCommandGameplayMarker* pMarker, bool bReadOnly, bool bSetDefaults);  // 0x00d1a2b0 (SP::cGameEditInputStrategy::ShowGameplayMarkerProperties)
+    void ShowGameplayMarkerProperties(cGameplayMarker* pMarker, bool bReadOnly, bool bSetDefaults);  // 0x00d1a2b0 (SP::cGameEditInputStrategy::ShowGameplayMarkerProperties)
     void AddLabel(const wchar_t* text, float& x, float& y);                                      // 0x00d15630
     uint32_t AddComboBox(uint32_t controlID, float& x, float& y);                                   // 0x00d15780
     __forceinline void AddTextEdit(uint32_t controlID, int type, uint32_t* pValue, float& x, float& y);  // 0x00d17550
@@ -2804,96 +2763,33 @@ namespace EA { namespace Messaging { class Server; } }
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
 
-struct il2c_vc0_s00d15160 {
-    virtual void s0(); virtual void s1(); virtual void s2();
-};
-struct il2c_vc1_s00d15160 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(int, int);
-};
-struct il2c_vc2_s00d15160 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
-    virtual int s14();
-};
-struct il2c_vc3_s00d15160 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
-    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
-    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
-    virtual int s49();
-};
-struct il2c_vc4_s00d15160 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
-    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
-    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
-    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
-    virtual void s45(); virtual void s46();
-    virtual void s47(int);
-};
-struct il2c_vc5_s00d15160 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(int);
-};
-extern "C" unsigned char g_01479ab4[];
-extern "C" unsigned char g_015825e4[];
-extern "C" int __cdecl FUN_0067de20(...);
-extern "C" int __cdecl FUN_008408d0(...);
-struct C_00b13a10_s00d15160 { void FUN_00b13a10(unsigned int); };
+struct Quat_b137d0 { float x, y, z; };
+struct cTerrainCameraController_b137d0 { Quat_b137d0 GetOrientationDirC(); };                // 0x00b13a10
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }             // 0x008408d0
 // @ 0x00d15160
-void SP::cGameEditInputStrategy::CreateTemplateInstance(const cSPVector3& position, unsigned int nUnused)
+// Runs the script of a template, which places the markers of the template around the given position.
+void SP::cGameEditInputStrategy::CreateTemplateInstance(const cSPVector3& position, unsigned int templateId)
 {
-    const Vector3* pAlpha = (const Vector3*)&position;
-    int v_l12[3];
-    int v_l28;
-    int v_l24[3];
-    int t1037;
-    int t1042;
-    int t1047;
-    int t1053;
-    int t1060;
-    int t1001 = (int)SP::ActiveGameCamera();
-    if (t1001 != 0) {
-        ((C_00b13a10_s00d15160*)t1001)->FUN_00b13a10((unsigned int)&v_l12);
-        t1001 = (int)SP::ResourceManager();
-        if (t1001 != 0) {
-            v_l24[0] = nUnused;
-            v_l24[1] = -222747469;
-            v_l24[2] = 1924736181;
-            v_l28 = 0;
-            int t1015 = (int)OpenRecordAsStream((int)((unsigned int)&v_l24), (int*)((unsigned int)&v_l28));
-            if (t1015 != -1) {
-                int t1021 = (int)FUN_008408d0();
-                ((il2c_vc0_s00d15160*)t1021)->s2();
-                int t1031 = (int)operator new[](364, (char const *)g_01479ab4, 0, 0, (char const *)0, 0);
-                if (t1031 != 0) {
-                    t1037 = (int)((cCommandGameplayMarkerTemplate*)t1031)->Init((rw::math::fpu::Vector3Template<float, 0> const *)pAlpha, (rw::math::fpu::Vector3Template<float, 0> const *)((unsigned int)&v_l12));
-                } else {
-                    t1037 = 0;
-                }
-                ((il2c_vc1_s00d15160*)t1021)->s5(*(int*)g_015825e4, t1037);
-                ((il2c_vc4_s00d15160*)t1021)->s47((int)((il2c_vc3_s00d15160*)(int)((il2c_vc2_s00d15160*)(int)SP::CheatManager())->s14())->s49());
-                ((il2c_vc5_s00d15160*)t1021)->s15((int)((*(volatile int*)&v_l28)));
-                EraseEntry((void*)t1015);
-            }
-            ((void(__cdecl*)(...))&FUN_00b99530)(1, 0, 0);
-            t1001 = (int)((int(__cdecl*)(...))&FUN_00ba1280)();
-        }
+    cTerrainCameraController_b137d0* const camera = (cTerrainCameraController_b137d0*)SP::ActiveGameCamera();
+    if (!camera)
+        return;
+    const Quat_b137d0 cameraUp = camera->GetOrientationDirC();
+    if (!SP::ResourceManager())
+        return;
+
+    const EA::ResourceMan::Key key(templateId, 0xf2b924b3, 0x72b924b5);
+    EA::IO::IStream* stream = 0;
+    const int record = OpenRecordAsStream((int)&key, (int*)&stream);
+    if (record != -1) {
+        EA::ArgScript::cIParser* const parser = (EA::ArgScript::cIParser*)EA::ArgScript::CreateParser();
+        parser->Init();
+        parser->RegisterCommand(SP::cCommandGameplayMarkerTemplate::kCommandName, new ("App/cCommandGameplayMarkerTemplate", 0, 0, 0, 0) SP::cCommandGameplayMarkerTemplate(position, (const cSPVector3&)cameraUp));
+        parser->SetOutStream(SP::CheatManager()->Parser()->OutStream());
+        parser->ParseStream(stream);
+        EraseEntry((void*)record);
     }
+    FUN_00b99530(1, 0, 0);
+    FUN_00ba1280();
 }
 
 // @ 0x00d15280
@@ -3871,7 +3767,7 @@ __declspec(noinline) char FUN_00d16620(uint32_t markerType, int* out)
         {
             eastl::string16ForProperties* items = (eastl::string16ForProperties*)prop->GetValue();
             for (uint32_t i = 0; i < count; i += 3)
-                out[i / 3] = (int)cCommandGameplayMarker::ParseTypeEnum(ConvertToString8_s00d16620(&items[i + 1]).c_str());
+                out[i / 3] = SP::cCommandGameplayMarker::ParseTypeEnum(ConvertToString8_s00d16620(&items[i + 1]).c_str());
             return true;
         }
     }
@@ -5168,7 +5064,7 @@ inline void** NextChildNode(void**& it) { void** pCurrent = it; it = (void**)*pC
 
 // @ 0x00d1a2b0
 namespace SP {
-__declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarkerProperties(cCommandGameplayMarker* pMarker, bool bReadOnly, bool bSetDefaults)
+__declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarkerProperties(cGameplayMarker* pMarker, bool bReadOnly, bool bSetDefaults)
 {
     AutoRefCountForProperties<PropertyList> pPropList;
     if (!PropertyManagerForProperties()->GetPropertyList(id(L"LevelEditor"), pPropList.AsPointer()))
@@ -5238,7 +5134,7 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
                     ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&name)->sprintf(L"%ls 0x%08x", EA::ConvertToString16(className).c_str(), instanceID);
                 }
                 pCombo->AddItem(name.c_str());
-                if (pMarker->mDefClassID == classID && pMarker->mDefInstanceID == instanceID)
+                if (pMarker->mId == classID && pMarker->mDefinitionId == instanceID)
                     selection = index;
                 index++;
             }
@@ -5248,7 +5144,7 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
         // Triggers.
         x = 5.0f;
         y = 65.0f;
-        Noun* pNoun = NounManagerView()->GetNoun(pMarker->mDefClassID, pMarker->mDefInstanceID);
+        Noun* pNoun = NounManagerView()->GetNoun(pMarker->mId, pMarker->mDefinitionId);
         if (pNoun && pNoun->mpPropList) {
             uint32_t* pTriggers = 0;
             uint32_t triggerCount = 0;
@@ -5302,7 +5198,7 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
         }
 
         AddLabel(L"Group", x, y);
-        AddTextEdit(0xabc0fffa, 10, &pMarker->mGroup, x, y);
+        AddTextEdit(0xabc0fffa, 10, &pMarker->mNounData.mGroupId, x, y);
         x = 5.0f;
         y += 30.0f;
     }
@@ -5312,19 +5208,19 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
         Property* pParams = pPropList->GetProperty(pMarker->mType);
         uint32_t count = pParams->GetItemCount();
         if (count <= 0x60) {
-            pMarker->mValueCount = count / 3;
+            pMarker->mNounData.mNumData = count / 3;
             eastl::string16ForProperties* pParam = (eastl::string16ForProperties*)pParams->GetValue();
             for (uint32_t i = 0; i < count; i += 3) {
                 uint32_t index = i / 3;
                 const eastl::string16ForProperties& label = pParam[i];
                 const eastl::string16ForProperties& typeName = pParam[i + 1];
                 const eastl::string16ForProperties& defaultValue = pParam[i + 2];
-                int type = (int)cCommandGameplayMarker::ParseTypeEnum(EA::ConvertToString8(typeName).c_str());
+                const int type = cCommandGameplayMarker::ParseTypeEnum(EA::ConvertToString8(typeName).c_str());
                 AddLabel(label.c_str(), x, y);
                 if (bSetDefaults)
                     SetGameplayMarkerDefaultValue(pMarker, index, type, defaultValue.c_str());
                 if (type == 1 || type == 9 || type == 10 || type == 13) {
-                    AddTextEdit(index | 0xabc00000, type, &pMarker->mValues[index], x, y);
+                    AddTextEdit(index | 0xabc00000, type, &pMarker->mNounData.mData[index].mUint, x, y);
                 } else if (pPropList->HasProperty(type)) {
                     AddComboBox(index | 0xabc00000, x, y);
                     AutoRefCountForProperties<IWinComboBoxForProperties> pCombo(FindComboBox(index | 0xabc00000));
@@ -5333,9 +5229,9 @@ __declspec(noinline) void cGameEditInputStrategyForProperties::ShowGameplayMarke
                     eastl::string16ForProperties* pChoice = (eastl::string16ForProperties*)pChoices->GetValue();
                     for (uint32_t j = 0; j < n; j++)
                         pCombo->AddItem(pChoice[j].c_str());
-                    pCombo->SetSelection(pMarker->mValues[index], false);
+                    pCombo->SetSelection(pMarker->mNounData.mData[index].mUint, false);
                 } else {
-                    AddTextEdit(index | 0xabc00000, type, &pMarker->mValues[index], x, y);
+                    AddTextEdit(index | 0xabc00000, type, &pMarker->mNounData.mData[index].mUint, x, y);
                 }
                 x = 5.0f;
                 y += 30.0f;
@@ -6255,7 +6151,6 @@ __forceinline void* SP_TerraformingManager() { return (void*)(::SP::Terraforming
 __forceinline void* SP_CheatManager() { return (void*)(::SP::CheatManager()); }
 __forceinline void* SP_ResourceManager() { return (void*)(::SP::ResourceManager()); }
 __forceinline int32_t FUN_00b99530(int32_t nA, int32_t nB, int32_t nC) { ::mig_s00b99070::FUN_00b99530((unsigned char)nA, (unsigned int*)nB, (unsigned int)nC); return 0; }
-__forceinline void* cCommandGameplayMarkerForTypes::ParseTypeEnum(const char* pName) { return (void*)(::cCommandGameplayMarker::ParseTypeEnum(pName)); }
 __forceinline Obj* cSPUILayoutForRotate::FindWindowByID(int id, int flag) { return (Obj*)(((const ::cSPUILayout*)this)->::cSPUILayout::FindWindowByID(id, flag != 0)); }
 __forceinline void cSPUILayoutForRotate::SetVisibility(int v) { ((::cSPUILayout*)this)->::cSPUILayout::SetVisibility(v != 0); }
 __forceinline void cGameNounManagerForRotate::RemoveNoun(Obj* p) { ((::SP::cGameNounManager*)this)->::SP::cGameNounManager::RemoveNoun((::SP::cGameData*)p); }
@@ -6311,7 +6206,7 @@ __forceinline void cCommandGameplayMarkerForConstruction::AddChild(cCommandGamep
 __forceinline void SelectedRefForConstruction::SetSelected(cSpatialPart* p) { ((::P_00c70110*)this)->::P_00c70110::assign((::O_00c70110*)p); }
 __forceinline void cGameEditInputStrategyForConstruction::HotloadLevelEditorProp() { ((::port_00d160c0::cGameEditInputStrategy*)this)->::port_00d160c0::cGameEditInputStrategy::HotloadLevelEditorProp(); }
 __forceinline void cGameEditInputStrategyForConstruction::CommitChangesToGameplayMarker(IObject* pMarker, bool b) { ((::cGameEditInputStrategyForMarkerValues*)this)->::cGameEditInputStrategyForMarkerValues::CommitChangesToGameplayMarker((::cGameEditModeStrategy*)pMarker, (char)b); }
-__forceinline void cGameEditInputStrategyForConstruction::ShowGameplayMarkerProperties(IObject* pMarker, bool bReadOnly, bool bDefaults) { ((::SP::cGameEditInputStrategyForProperties*)this)->::SP::cGameEditInputStrategyForProperties::ShowGameplayMarkerProperties((::cCommandGameplayMarker*)pMarker, bReadOnly, bDefaults); }
+__forceinline void cGameEditInputStrategyForConstruction::ShowGameplayMarkerProperties(IObject* pMarker, bool bReadOnly, bool bDefaults) { ((::SP::cGameEditInputStrategyForProperties*)this)->::SP::cGameEditInputStrategyForProperties::ShowGameplayMarkerProperties((::SP::cGameplayMarker*)pMarker, bReadOnly, bDefaults); }
 __forceinline void cGameEditInputStrategyForConstruction::StartSelection(void* pObject, int value, cSPVector3* pPos) { ((::SP::cGameEditInputStrategy*)this)->::SP::cGameEditInputStrategy::StartSelection((::SP::cGameData*)pObject, value, *(const ::cSPVector3*)pPos); }
 __forceinline void cGameEditInputStrategyForConstruction::SelectionDrag(void* pObject, int value, cSPVector3* pPos) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::UpdateSelection(pObject, (unsigned char)value, (unsigned int)pPos); }
 __forceinline void cGameEditInputStrategyForConstruction::SelectionEnd(void* pObject, int value, cSPVector3* pPos) { ((::SP::cGameEditInputStrategy*)this)->::SP::cGameEditInputStrategy::EndSelection((::SP::cGameData*)pObject, value, *(const ::cSPVector3*)pPos); }
@@ -6361,7 +6256,7 @@ namespace port_00d1afe0 { __forceinline void OpenSaveDialog(const Vector3* pPos,
 namespace port_00d1afe0 { __forceinline void SelectedRef::SetSelected(cSpatialPart* p) { ((::P_00c70110*)this)->::P_00c70110::assign((::O_00c70110*)p); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::HotloadLevelEditorProp() { ((::port_00d160c0::cGameEditInputStrategy*)this)->::port_00d160c0::cGameEditInputStrategy::HotloadLevelEditorProp(); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::CommitChangesToGameplayMarker(IObject* pMarker, bool b) { ((::cGameEditInputStrategyForMarkerValues*)this)->::cGameEditInputStrategyForMarkerValues::CommitChangesToGameplayMarker((::cGameEditModeStrategy*)pMarker, (char)b); } }
-namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::ShowGameplayMarkerProperties(IObject* pMarker, bool bReadOnly, bool bDefaults) { ((::SP::cGameEditInputStrategyForProperties*)this)->::SP::cGameEditInputStrategyForProperties::ShowGameplayMarkerProperties((::cCommandGameplayMarker*)pMarker, bReadOnly, bDefaults); } }
+namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::ShowGameplayMarkerProperties(IObject* pMarker, bool bReadOnly, bool bDefaults) { ((::SP::cGameEditInputStrategyForProperties*)this)->::SP::cGameEditInputStrategyForProperties::ShowGameplayMarkerProperties((::SP::cGameplayMarker*)pMarker, bReadOnly, bDefaults); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::StartSelection(void* pObject, int value, Vector3* pPos) { ((::SP::cGameEditInputStrategy*)this)->::SP::cGameEditInputStrategy::StartSelection((::SP::cGameData*)pObject, value, *(const ::cSPVector3*)pPos); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::SelectionDrag(void* pObject, int value, Vector3* pPos) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::UpdateSelection(pObject, (unsigned char)value, (unsigned int)pPos); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::SelectionEnd(void* pObject, int value, Vector3* pPos) { ((::SP::cGameEditInputStrategy*)this)->::SP::cGameEditInputStrategy::EndSelection((::SP::cGameData*)pObject, value, *(const ::cSPVector3*)pPos); } }
