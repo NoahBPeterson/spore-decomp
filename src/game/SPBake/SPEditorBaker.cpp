@@ -4327,12 +4327,6 @@ struct Task {
     SlotA a; SlotB b; SlotC c; SlotC c2; SlotA a2; SlotD d; SlotE e;
     void __thiscall Prepare(Updater* req);
 };
-struct TimeBudget {
-    uint32_t pad[6];
-    int64_t deadline;                      // +0x18
-    void __thiscall Init(int ms, int flag);   // 0x0093A560
-    void __thiscall Arm(int a, int b);        // 0x0093A480
-};
 struct Transform_s0041_9000 {  // 0x5C bytes with 4-byte header
     uint32_t pad[0x17];
     void __thiscall Construct();
@@ -5836,12 +5830,8 @@ struct RangeVector {                 // 16-byte elements, pointer at +0xc of eac
     void* PtrAt(int i) { return *(void**)(mpBegin + i * 16 + 0xc); }
     void Clear() { DestroyRange(mpBegin, mpEnd); }
 };
-struct Timer {                       // 0x93a2e0 / 0x93a3a0 helpers
-    uint8_t pad[0x14];
-    float mScale;
-    void Update();                   // 0x0093a2e0
-    int64_t Read();                  // 0x0093a3a0
-    float Seconds() { return mScale * (float)Read(); }
+struct Timer : EA::Stopwatch {       // 0x93a2e0 / 0x93a3a0 helpers
+    float Seconds() { return mfStopwatchCyclesToUnitsCoefficient * (float)GetElapsedTimeCycles(); }
 };
 struct Resource_s0041_0f90 {         // *(this+0x23c); its key starts at +8
     uint32_t pad[2];
@@ -9984,7 +9974,7 @@ __declspec(noinline) bool EditorHost2::OnFrame(int)
         operator delete[](p);
     }
     mVec.Clear();
-    mTimerB.Update();
+    mTimerB.Stop();
     float a = mTimerB.Seconds();
     float elapsed = mTimerA.Seconds() + a;
     mLastTime = elapsed;
@@ -11695,18 +11685,15 @@ bool EditorResource::NotifyB(FunctorA* pParent)
     return true;
 }
 
+inline bool TimeUp(EA::LimitStopwatch& watch) {
+    int64_t t;
+    QueryPerformanceCounter(&t);
+    int64_t now = t;
+    return (int64_t)watch.mnEndTime - now < 0;
+}
 // @ 0x00419000
 char LoadTask::Run(Finisher* fin)
 {
-    struct TimeBudgetDtor : TimeBudget {
-        __forceinline ~TimeBudgetDtor() {}
-        __forceinline bool Expired() {
-            int64_t t;
-            QueryPerformanceCounter(&t);
-            int64_t now = t;
-            return deadline - now < 0;
-        }
-    };
     struct Mat9 { uint32_t v[9]; };
     struct Vec3 { uint32_t v[3]; };
     struct SubObj {
@@ -11795,11 +11782,9 @@ char LoadTask::Run(Finisher* fin)
     Engine* elem = ((Engine*)GetSetting1())->Module();
     Item_s0041_9000* pItems = H::GetData(H::GetOwner(this))->items.begin;
     int count = H::GetData(H::GetOwner(this))->items.size();
-    TimeBudgetDtor budget;
-    budget.Init(4, 0);
-    budget.Arm(1, 1);
+    EA::LimitStopwatch budget(4, 1, true);
     for (int i = H::ObjCount(&objs); i < count; ++i) {
-        if (budget.Expired())
+        if (TimeUp(budget))
             return fin->Done(this);
         PollLoader(&objs);
         ScratchSlots<3>();
@@ -11903,18 +11888,6 @@ struct DefaultRefCounted_s0041_9780 {
         return 0;
     }
 };   // @ 0x00453540
-struct TimeBudget_s0041_9780 {
-    uint32_t pad[6];
-    int64_t deadline;
-    TimeBudget_s0041_9780(int a, int b);            // @ 0x0093A560
-    void Start(int a, int b);            // @ 0x0093A480
-    bool Expired() {
-        int64_t t;
-        QueryPerformanceCounter(&t);
-        int64_t now = t;
-        return deadline - now < 0;
-    }
-};
 struct BehaviorRef_s0041_9780  { IRefObject_s0041_9780* p;      void* Get() { return ((OwnPtrV1*)this)->Reset(); } void* GetOther(); };  // 0x0041D870
 struct CounterRef_s0041_9780   { DefaultRefCounted_s0041_9780* p; void* Get() { return ((cMeshRef*)this)->Reset(); } };                  // 0x0041D900
 int  GetIntProperty(SP::cPropertyList* p, uint32_t key, int* count, int** values);      // 0x006A0840 cdecl
@@ -12026,11 +11999,10 @@ bool Updater::UpdateModels(RequestState* st)
     Entity** tableA = &(*(EV_s0041_9780*)&entities)[0];
 
     RL_s0041_9780 lstX((Tag_s0041_9780()));
-    TimeBudget_s0041_9780 tb(4, 0);
-    tb.Start(1, 1);
+    EA::LimitStopwatch tb(4, 1, true);
 
     for (int i = st->resumeIndex; i < count; ++i) {
-        if (tb.Expired()) {
+        if (TimeUp(tb)) {
             st->resumeIndex = i;
             return st->Abort(this);
         }
