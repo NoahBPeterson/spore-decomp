@@ -3282,7 +3282,7 @@ bool __cdecl FUN_00ce3b60(PlannerContext_s00ce3b60* context, int, int, int, int,
             placed->SetOwner(tribe);
             placed->mSpatial.SetPosition(position);
             placed->mSpatial.SetOrientation(orientation);
-            ((cTribe_s00c9_9140*)tribe)->ReserveToolsSlots(false);
+            ((SP::cTribe*)tribe)->ReserveToolsSlots(false);
             SpatialName_s00ce3b60 key;
             ((ViewManager_s00ce3b60*)SP::GameViewManager())
                 ->PlayEffect(0x014fc194, placed->mSpatial.GetPosition(), placed->mSpatial.GetModelKey(&key));

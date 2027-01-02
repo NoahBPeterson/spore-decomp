@@ -263,7 +263,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
 }
 // The held list is dropped first; the pointer's slot is then filled by the caller.
 static __forceinline SP::cPropertyList** OutParam(EA::AutoRefCount<SP::cPropertyList>& list) { return &list.AsOutParam(); }
-extern float gDefaultPosX, gDefaultPosY, gDefaultPosZ;                             // 0x0167a4bc, the "no position" value
+extern cSPVector3 gDefaultPos;                                                      // 0x0167a4bc, the "no position" value
 
 #define V(n) virtual void v##n()
 struct O_00c70110
@@ -606,7 +606,7 @@ int ResolveActionTarget(cAction* pAction)
         ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(data->mTargetID, (int)&target, ((cCinematicManager*)SP::TribeRelationshipManager())->CurrentScene());
         cSPVector3 position;
         s00ad2ae0::ComputeTargetPosition((s00ad2ae0::Vector3_s0059aed0*)&position, (s00ad2ae0::cActionTarget*)&target, data->mPlacement, data->mPlacementArg1, data->mPlacementArg2, (const s00ad2ae0::Vector3_s0059aed0*)&data->mOffset);
-        if (position.x != gDefaultPosX || position.y != gDefaultPosY || position.z != gDefaultPosZ) {
+        if (position.x != gDefaultPos.x || position.y != gDefaultPos.y || position.z != gDefaultPos.z) {
             cGameObject* const __restrict object = target.mObject.mpObject;
             cGameObjectVtbl* const vtbl = *(cGameObjectVtbl**)object;
             vtbl->SetPositionAndOrientation(object, position, (((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->*(OrientationFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation)(position));

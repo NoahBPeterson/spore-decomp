@@ -17,3 +17,4 @@
 ../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsChar16Ptr@SP@@YA_NPBVcPropertyList@1@IPAPB_W@Z  006a1490  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetBool@Variant@EA@@QBEPA_NXZ  0041e920  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsUint32Array@SP@@YA_NPBVcPropertyList@1@IAAIAAPAI@Z  006a0840  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPPropertyHelpers.cpp  ?GetPropertyAsKeyArray@SP@@YA_NPBVcPropertyList@1@IPAHPAPAVKey@ResourceMan@EA@@@Z  006a0ae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
