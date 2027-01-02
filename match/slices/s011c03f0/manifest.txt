@@ -1,5 +1,4 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s011c03f0/s011c03f0.cpp  FUN_011c03f0  011c03f0  /O2 /MD /Gy /TP /EHsc
 slices/s011c03f0/oss_ecb3_enc.cpp  _DES_ecb3_encrypt  011c4a20  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011c03f0/oss_ofb64ede.cpp  _DES_ede3_ofb64_encrypt  011c4b00  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011c03f0/oss_md2_dgst.cpp  ?md2_block@@YAXPAUMD2state_st@@PBE@Z  011c3ab0  /O2 /MD /Gy /TP /GS- /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

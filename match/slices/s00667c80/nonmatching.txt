@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
-00668550  1180  Update: complete (rect slide, spinner, colour fades, pulse via sin); needs /fp:fast; x87/SSE schedule and Vec4 lerp spelling differ

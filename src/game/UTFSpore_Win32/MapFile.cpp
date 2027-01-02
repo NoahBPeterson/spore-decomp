@@ -13,6 +13,11 @@
 #include <string.h>
 inline void* operator new(unsigned, void* p) { return p; }
 extern "C" char g_s_eastl[];
+extern "C" unsigned __cdecl strlen(const char*);
+#pragma intrinsic(strlen)
+extern "C" int __cdecl memcmp(const void*, const void*, unsigned);
+#pragma intrinsic(memcmp)
+namespace eastl { inline __declspec(noinline) int Compare(const char* p1, const char* p2, unsigned n) { return memcmp(p1, p2, n); } }  // 0x005f7870
 extern "C" char g_s_srcpath[];
 void operator delete[](void*);  // 0x00f47380
 namespace eastl {
@@ -45,8 +50,17 @@ namespace Pollen {
 struct String8 {  // defined in SPGonzago/SPGonzagoDebug.cpp
     String8* erase(unsigned pos, unsigned n);  // 0x0061e200
 };
-const char* FindFirstNotOf(const char* first, const char* last, const char* setFirst,
-                           const char* setLast);  // 0x0061df60
+inline __declspec(noinline) const char* FindFirstNotOf(const char* first1, const char* last1, const char* first2, const char* last2)  // 0x0061df60
+{
+  for (; first1 != last1; ++first1) {
+    const char* it = first2;
+    for (; it != last2; ++it) {
+      if (*first1 == *it) break;
+    }
+    if (it == last2) return first1;
+  }
+  return last1;
+}
 }
 }
 struct EStr {  // defined in SPEditors/SPPlayModeUI.cpp
@@ -59,7 +73,23 @@ int UndecorateName(const char* in, char* out, unsigned outSize, int flags);  // 
 namespace eastl {
 class cString8 {  // defined in UTFSpore_Win32/Parser.cpp
 public:
-    int comparei(unsigned pos, unsigned n, const char* s) const;  // 0x008417c0
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    static const unsigned& Min(const unsigned& a, const unsigned& b) { return b < a ? b : a; }
+    static const int& Min(const int& a, const int& b) { return b < a ? b : a; }
+    static int CompareRange(const char* pBegin1, const char* pEnd1, const char* pBegin2, const char* pEnd2)
+    {
+        const int n1 = (int)(pEnd1 - pBegin1);
+        const int n2 = (int)(pEnd2 - pBegin2);
+        const int nMin = Min(n1, n2);
+        const int nResult = eastl::Compare(pBegin1, pBegin2, (unsigned)nMin);
+        return nResult ? nResult : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
+    }
+    __declspec(noinline) int comparei(unsigned pos, unsigned n, const char* p) const  // 0x008417c0
+    {
+        return CompareRange(mpBegin + pos, mpBegin + pos + Min(n, (unsigned)(mpEnd - mpBegin) - pos), p, p + (unsigned)strlen(p));
+    }
 public:
     void RangeInitialize(int);
 };
@@ -96,7 +126,21 @@ struct Vec16;
 
 struct cString8 {
     char* a; char* b; char* c;
-    void* Init(const char* p);                      // 0x0057cb10
+    __declspec(noinline) void* Init(const char* p)  // 0x0057cb10: copies the string p points to
+    {
+        a = 0;
+        b = 0;
+        c = 0;
+        RangeInitialize(((const cString8*)p)->a, ((const cString8*)p)->b);
+        return this;
+    }
+    void RangeInitialize(const char* first, const char* last)
+    {
+        RangeInitialize((int)(last - first) + 1);
+        memcpy(a, first, (unsigned)(last - first));
+        b = a + (last - first);
+        *b = 0;
+    }
     void RangeInitialize(int n);                    // 0x00475ab0
 };
 extern "C" void  RBTreeInsert_009216a0(void* node, void* parent, void* header, int side) throw(...); // 0x009216a0
@@ -173,6 +217,7 @@ struct ByteVector {
     unsigned char* mpBegin;
     unsigned char* mpEnd;
     unsigned char* mpCapacity;
+    unsigned mAlloc[2];
     ByteVector(unsigned n, const unsigned char& value, const char& alloc)  // 0x0091c540
     {
         reinterpret_cast<StrStub*>(this)->AllocCopy(n, value, alloc);
@@ -209,6 +254,43 @@ struct String {
     }
 };
 
+// A string built from a C string, as the temporary that push_back copies.
+struct StringFromText : String {
+    __forceinline explicit StringFromText(const char* p)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(p, p + strlen(p));
+    }
+    ~StringFromText()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete(mpBegin);
+    }
+    __forceinline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new(n, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = &gEmptyString;
+            mpCapacity = &gEmptyString + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const char* first, const char* last)
+    {
+        AllocateSelf((unsigned)(last - first) + 1);
+        mpEnd = CharStringUninitializedCopy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    static __forceinline char* CharStringUninitializedCopy(const char* first, const char* last, char* dest)
+    {
+        memcpy(dest, first, (unsigned)(last - first));
+        return dest + (last - first);
+    }
+};
+
 // ---- eastl::fixed_string<char, 256> (0x114 bytes: begin, end, cap, alloc, pool, buffer).
 struct FixedString {
     char* mpBegin;
@@ -219,11 +301,10 @@ struct FixedString {
     char mBuffer[256];
     FixedString()
     {
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 256;
         mpPool = mBuffer;
-        mBuffer[0] = 0;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 256;
+        *mpBegin = 0;
     }
     FixedString(const char* p, unsigned n)                          // 0x0091c2d0
     {
@@ -255,6 +336,26 @@ struct FixedString {
     {
         reinterpret_cast<SP::Pollen::String8*>(this)->erase(pos, n);
     }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    const char* c_str() const { return mpBegin; }
+    unsigned find_first_not_of(const char* set, unsigned n) const
+    {
+        const char* const p = SP::Pollen::FindFirstNotOf(mpBegin, mpEnd, set, set + n);
+        if (p != mpEnd)
+            return (unsigned)(p - mpBegin);
+        return (unsigned)-1;
+    }
+    static const unsigned& MinAlt(const unsigned& a, const unsigned& b) { return b < a ? b : a; }
+    char* eraseRange(char* first, char* last)
+    {
+        if (first != last) {
+            memmove(first, last, (unsigned)(mpEnd - last) + 1);
+            mpEnd -= last - first;
+        }
+        return first;
+    }
+    void eraseFront(unsigned n) { eraseRange(mpBegin, mpBegin + MinAlt(n, size())); }
 };
 
 unsigned __int64 GetModuleBase(int);                                // 0x0091a1d0
@@ -286,6 +387,12 @@ struct SymbolPair {  // pair<const unsigned, Symbol>, 0x30 bytes
     SymbolPair(const unsigned& key, const Symbol& sym)  // 0x0091c310
     {
         reinterpret_cast<MapFile*>(this)->RbtreeValCtor(const_cast<unsigned*>(&key), &sym);
+    }
+    SymbolPair() {}
+    SymbolPair& Construct(const unsigned& key, const Symbol& sym)  // 0x0091c310, by the address it returns
+    {
+        return *static_cast<SymbolPair*>(
+            reinterpret_cast<MapFile*>(this)->RbtreeValCtor(const_cast<unsigned*>(&key), &sym));
     }
     ~SymbolPair()                                       // 0x0091c100
     {
@@ -412,6 +519,8 @@ struct UIntVector {
         mpEnd = 0;
         mpCapacity = 0;
     }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    unsigned& operator[](unsigned i) { return *(mpBegin + i); }
     void resize(unsigned n, const unsigned& value)  // 0x004746c0
     {
         reinterpret_cast<vector_s0047_3e40<unsigned, 4>*>(this)->resize(n, value);
@@ -800,25 +909,14 @@ bool MapFileMSVC::Load()
                     continue;
                 FixedString line;
                 line.assign(lineStart, lineEnd);
-                {
-                    // ltrim
-                    const char* f = SP::Pollen::FindFirstNotOf(line.mpBegin, line.mpEnd, " ", " " + 1);
-                    unsigned pos = (f == line.mpEnd) ? (unsigned)-1 : (unsigned)(f - line.mpBegin);
-                    unsigned len = line.mpEnd - line.mpBegin;
-                    const unsigned* m = &len;
-                    if (!(len < pos))
-                        m = &pos;
-                    const char* p = line.mpBegin + *m;
-                    if (line.mpBegin != p) {
-                        memmove(line.mpBegin, p, line.mpEnd + 1 - p);
-                        line.mpEnd += line.mpBegin - p;
-                    }
-                }
+                // ltrim: drop leading spaces
+                line.eraseFront(line.find_first_not_of(" ", 1));
                 if (line.comparei(0, 5, "Start") == 0)
                     mode = 1;
                 if (line.comparei(0, 9, "Preferred") == 0) {
                     unsigned base;
-                    if (sscanf(line.mpBegin + 9, " load address is %x", &base) == 1) {
+                    const char* const text = line.c_str() + 9;
+                    if (sscanf(text, " load address is %x", &base) == 1) {
                         mBaseAddress = base;
                         continue;
                     }
@@ -831,37 +929,16 @@ bool MapFileMSVC::Load()
                     mode = 0;
                     int nameStart, nameEnd;
                     char close;
-                    if (sscanf(line.mpBegin + 12, " for %*[^(](%n%*[^)]%n%c\n", &nameStart, &nameEnd,
+                    const char* const text = line.c_str() + 12;
+                    if (sscanf(text, " for %*[^(](%n%*[^)]%n%c\n", &nameStart, &nameEnd,
                                &close) == 1 &&
                         close == ')') {
-                        FixedString name(line.mpBegin + 12 + nameStart, nameEnd - nameStart);
+                        FixedString name(line.c_str() + 12 + nameStart, nameEnd - nameStart);
                         unsigned p = name.find_last_of("/\\:", (unsigned)-1);
                         if (p != (unsigned)-1)
                             name.erase(0, p + 1);
                         mode = 3;
-                        String str;
-                        {
-                            const char* s = name.mpBegin;
-                            unsigned n = strlen_(s);
-                            unsigned cap = n + 1;
-                            char* mem;
-                            char* memEnd;
-                            if (cap >= 2) {
-                                mem = (char*)operator new(cap, "EASTL", 0, 0, kEastlAllocFile, 0xd1);
-                                memEnd = mem + cap;
-                            } else {
-                                mem = &gEmptyString;
-                                memEnd = &gEmptyString + 1;
-                            }
-                            str.mpBegin = mem;
-                            str.mpCapacity = memEnd;
-                            memcpy(mem, s, n);
-                            mem[n] = 0;
-                            str.mpEnd = mem + n;
-                        }
-                        mLineFilenameList.push_back(str);
-                        if (str.mpCapacity - str.mpBegin > 1 && str.mpBegin)
-                            operator delete(str.mpBegin);
+                        mLineFilenameList.push_back(StringFromText(name.c_str()));
                         currentFile = &mLineFilenameList.mpPrev->mValue;
                     }
                     continue;
@@ -870,64 +947,64 @@ bool MapFileMSVC::Load()
                     mode = 0;
                     continue;
                 }
-                if (line.mpBegin != line.mpEnd) {
-                    switch (mode) {
-                    case 3: {
-                        unsigned offs[4], lines[4], secs[4];
-                        int n = sscanf(line.mpBegin, "%u %x:%x %u %x:%x %u %x:%x %u %x:%x", &lines[0],
-                                       &secs[0], &offs[0], &lines[1], &secs[1], &offs[1], &lines[2],
-                                       &secs[2], &offs[2], &lines[3], &secs[3], &offs[3]);
-                        int count = n / 3;
-                        for (int i = 0; i < count; ++i) {
-                            if (secs[i] < (unsigned)(mSectionArray.mpEnd - mSectionArray.mpBegin)) {
-                                unsigned addr = mSectionArray.mpBegin[secs[i]] + offs[i];
-                                int ln = lines[i];
-                                FileLineEntry& e = mAddressToFileLineMap[addr];
-                                e.mpFile = currentFile;
-                                e.mLine = ln;
-                            }
+                if (line.empty())
+                    continue;
+                switch (mode) {
+                case 3: {
+                    unsigned offs[4], lines[4], secs[4];
+                    int n = sscanf(line.c_str(), "%u %x:%x %u %x:%x %u %x:%x %u %x:%x", &lines[0],
+                                   &secs[0], &offs[0], &lines[1], &secs[1], &offs[1], &lines[2],
+                                   &secs[2], &offs[2], &lines[3], &secs[3], &offs[3]);
+                    int count = n / 3;
+                    for (int i = 0; i < count; ++i) {
+                        if (secs[i] < mSectionArray.size()) {
+                            unsigned addr = mSectionArray[secs[i]] + offs[i];
+                            int ln = lines[i];
+                            FileLineEntry& e = mAddressToFileLineMap[addr];
+                            e.mpFile = currentFile;
+                            e.mLine = ln;
                         }
-                        break;
                     }
-                    case 2: {
-                        unsigned section, offset, rva;
-                        char mangled[2048];
-                        char obj[512];
-                        if (sscanf(line.mpBegin, "%x:%x %s %x %*c %s", &section, &offset, mangled, &rva,
-                                   obj) == 5) {
-                            char undecorated[2048];
-                            UndecorateName(mangled, undecorated, 0x1000, 1);
-                            Symbol sym;
-                            sym.mSegment = section;
-                            sym.mOffset = offset;
-                            sym.mSymbol.assign(undecorated);
-                            sym.mRVA = rva;
-                            sym.mSourceObj.assign(obj);
-                            InsertResult result;
-                            {
-                                SymbolPair pair(rva, sym);
-                                mAddressToSymbolMap.insert(&result, pair);
-                            }
-                            if (section < (unsigned)(mSectionArray.mpEnd - mSectionArray.mpBegin))
-                                mSectionArray.mpBegin[section] = rva - offset;
+                    continue;
+                }
+                case 2: {
+                    unsigned section, offset, rva;
+                    char mangled[2048];
+                    char obj[512];
+                    if (sscanf(line.c_str(), "%x:%x %s %x %*c %s", &section, &offset, mangled, &rva,
+                               obj) == 5) {
+                        char undecorated[2048];
+                        UndecorateName(mangled, undecorated, 0x1000, 1);
+                        Symbol sym;
+                        sym.mSegment = section;
+                        sym.mOffset = offset;
+                        sym.mSymbol.assign(undecorated);
+                        sym.mRVA = rva;
+                        sym.mSourceObj.assign(obj);
+                        InsertResult result;
+                        {
+                            SymbolPair pair;
+                            mAddressToSymbolMap.insert(&result, pair.Construct(rva, sym));
                         }
-                                            break;
+                        if (section < mSectionArray.size())
+                            mSectionArray[section] = rva - offset;
                     }
-                    case 1: {
-                        Group g;
-                        char kind[32];
-                        if (sscanf(line.mpBegin, "%x:%x %xH %*s %31s", &g.mSegment, &g.mOffset,
-                                   &g.mLength, kind) == 4 &&
-                            strcmp(kind, "CODE") == 0) {
-                            mGroupArray.push_back(g);
-                            if (g.mSegment >= (unsigned)(mSectionArray.mpEnd - mSectionArray.mpBegin)) {
-                                unsigned z = 0;
-                                mSectionArray.resize(g.mSegment + 1, z);
-                            }
+                    break;
+                }
+                case 1: {
+                    Group g;
+                    char kind[32];
+                    if (sscanf(line.c_str(), "%x:%x %xH %*s %31s", &g.mSegment, &g.mOffset,
+                               &g.mLength, kind) == 4 &&
+                        strcmp(kind, "CODE") == 0) {
+                        mGroupArray.push_back(g);
+                        if (g.mSegment >= mSectionArray.size()) {
+                            unsigned z = 0;
+                            mSectionArray.resize(g.mSegment + 1, z);
                         }
-                                            break;
                     }
-                    }
+                    break;
+                }
                 }
             } while (cursor != end);
             if (buffer.mpBegin && ((int*)buffer.mpBegin)[-1])

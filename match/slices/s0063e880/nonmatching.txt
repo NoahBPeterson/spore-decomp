@@ -1,1 +1,0 @@
-0063f060  84  FUN_0063f060 (two SetRange calls): complete; the original keeps the 0 range at the lowest stack slots and loads the object vtable before computing the value, mine orders locals differently

@@ -8532,6 +8532,198 @@ extern "C" void hkAgentNnMachine_processAgent(hkAgentNnEntry* entry, hkProcessCo
 	}
 }
 
+struct hkProcessCdPoint { hkUint32 m_data[12]; };
+struct hkProcessCollisionOutput
+{
+	hkProcessCdPoint* m_firstFreeContactPoint;     // +0x0000
+	hkUint32 m_pad[3];
+	hkVector4_s010fbd10 m_toiContactPoint[2];      // +0x0010
+	hkProcessCdPoint m_contactPoints[256];         // +0x0030
+	float m_toiSeperatingVelocity;                 // +0x3030
+	float m_toi;                                   // +0x3034
+	hkUint32 m_toiMaterial[2];                     // +0x3038
+	void* m_potentialContacts;                     // +0x3040
+	hkProcessCollisionOutput() { m_toi = HK_REAL_MAX; }
+	__forceinline void reset() { m_firstFreeContactPoint = m_contactPoints; m_toi = HK_REAL_MAX; m_potentialContacts = 0; }
+	__forceinline bool isEmpty() const { return m_firstFreeContactPoint == m_contactPoints; }
+};
+
+class hkMemory
+{
+public:
+	void** vftable;                    // +0x00
+	int m_memoryState;                 // +0x04 (1 = out of memory)
+	int m_criticalMemoryLimit;         // +0x08
+	int m_pad0c[2];                    // +0x0c
+	int m_sysAllocsSize;               // +0x14
+	int m_pad18[4];                    // +0x18
+	int m_pageMemoryUsed;              // +0x28
+};
+static __forceinline hkMemory* hkMemoryInstance() { return (hkMemory*)::hkMemory::s_instance; }   // 0x016e4178
+
+static __forceinline void hkMonitorAddValue(const char* name, float value)
+{
+	void* end = TlsGetValue(g_hkMonitorStreamEndTls);
+	if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
+	{
+		hkUint32* c = (hkUint32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+		c[0] = (hkUint32)name;
+		*(float*)&c[1] = value;
+		TlsSetValue(g_hkMonitorStreamCurrentTls, c + 2);
+	}
+}
+
+// hkTimerCommand whose time stamp keeps a stack slot of its own inside the track loop, as both of the original's do
+// (the original probably read the counter with inline assembly, which pins the variable).
+static __forceinline void timerCommandInLoop(const char* name)
+{
+	void* const end = TlsGetValue(g_hkMonitorStreamEndTls);
+	if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end)
+	{
+		hkMonitorStreamRecord* const record = (hkMonitorStreamRecord*)TlsGetValue(g_hkMonitorStreamCurrentTls);
+		record->m_name = name;
+		float stamp;
+		*(volatile hkUint32*)&stamp = ((unsigned int (__cdecl*)(void))__rdtsc)();
+		record->m_time = *(volatile hkUint32*)&stamp;
+		::TlsSetValue(g_hkMonitorStreamCurrentTls, record + 1);
+	}
+}
+
+// hkAgentNnMachine_processAgent as the track loop has it inline, with a count of the agents that stay apart.
+static __forceinline void processAgentInTrack(hkAgentNnEntry* entry, hkProcessCollisionInput* input,
+                                              hkProcessCollisionOutput* output, int& numSeparated)
+{
+	switch (entry->m_streamCommand)
+	{
+	case 2:   // agent without a separating normal
+	{
+		hkAgent3ProcessInput in;
+		in.m_bodyA = entry->m_collidable[0];
+		in.m_bodyB = entry->m_collidable[1];
+		in.m_contactMgr = entry->m_contactMgr;
+		in.m_input = input;
+		const hkMotionState& motionA = *(const hkMotionState*)in.m_bodyA->m_motion;
+		const hkMotionState& motionB = *(const hkMotionState*)in.m_bodyB->m_motion;
+		calcTimInfo(motionA, motionB, in.m_input->m_stepInfo, in.m_linearTimInfo);
+		in.m_aTb.setMulInverseMul(motionA.m_transform, motionB.m_transform);
+		input->m_dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, (char*)entry + 0x20, 0, output);
+		break;
+	}
+	case 4:   // agent with a separating normal, which may show that the bodies stay apart
+	{
+		hkAgent3ProcessInput in;
+		const hkMotionState& motionA = *(const hkMotionState*)entry->m_collidable[0]->m_motion;
+		const hkMotionState& motionB = *(const hkMotionState*)entry->m_collidable[1]->m_motion;
+		in.m_bodyA = entry->m_collidable[0];
+		in.m_bodyB = entry->m_collidable[1];
+		in.m_contactMgr = entry->m_contactMgr;
+		in.m_input = input;
+		calcTimInfo(motionA, motionB, in.m_input->m_stepInfo, in.m_linearTimInfo);
+		void* agentData = (char*)entry + 0x30;
+
+		bool useNormal = true;
+		float distance;
+		if (entry->m_sepNormalTime != input->m_stepInfo.m_startTime)
+		{
+			if (!input->m_collisionQualityInfo->m_useContinuousPhysics)
+			{
+				entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
+				hkVector4_s010fbd10& normal = entry->m_sepNormal;
+				normal.x = normal.y = normal.z = normal.w = 0.0f;
+				normal(3) = -HK_REAL_MAX;
+				distance = -HK_REAL_MAX;
+				useNormal = false;
+			}
+			else
+			{
+				timerCommandInLoop("TtrecalcT0");
+				{
+					struct
+					{
+						hkCdBody m_bodyA, m_bodyB;
+						hkTransform_s010fbd10 m_transformA, m_transformB;
+					} atT0;
+					hkAgent3Input_s010fbd10 inputAtT0;
+					hkSweptTransformUtil::lerp2(((const hkMotionState*)in.m_bodyA->m_motion)->m_sweptTransform, in.m_input->m_stepInfo.m_startTime, atT0.m_transformA);
+					hkSweptTransformUtil::lerp2(((const hkMotionState*)in.m_bodyB->m_motion)->m_sweptTransform, in.m_input->m_stepInfo.m_startTime, atT0.m_transformB);
+					inputAtT0.m_bodyA = &atT0.m_bodyA;
+					inputAtT0.m_bodyB = &atT0.m_bodyB;
+					inputAtT0.m_contactMgr = in.m_contactMgr;
+					inputAtT0.m_input = in.m_input;
+					atT0.m_bodyA.setShape(in.m_bodyA->m_shape, in.m_bodyA->m_shapeKey);
+					atT0.m_bodyB.setShape(in.m_bodyB->m_shape, in.m_bodyB->m_shapeKey);
+					atT0.m_bodyB.m_parent = in.m_bodyB;
+					atT0.m_bodyA.m_parent = in.m_bodyA;
+					atT0.m_bodyA.m_motion = &atT0.m_transformA;
+					atT0.m_bodyB.m_motion = &atT0.m_transformB;
+					inputAtT0.m_aTb.setMulInverseMul(atT0.m_transformA, atT0.m_transformB);
+					input->m_dispatcher->m_agent3Func[entry->m_agentType].m_sepNormal(&inputAtT0, agentData, &entry->m_sepNormal);
+				}
+				timerCommandInLoop(hkMonitorTimerEndTag);
+			}
+		}
+		if (useNormal)
+		{
+			entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
+			distance = entry->m_sepNormal.w - hkDot4xyz1(in.m_linearTimInfo, entry->m_sepNormal);
+			if (distance >= input->m_tolerance)
+			{
+				entry->m_sepNormal(3) = distance;
+				if (entry->m_numContactPoints)
+					input->m_dispatcher->m_agent3Func[entry->m_agentType].m_func08(entry, agentData, entry->m_contactMgr);
+				++numSeparated;
+				return;
+			}
+		}
+		in.m_distAtT1 = distance;
+		in.m_aTb.setMulInverseMul(motionA.m_transform, motionB.m_transform);
+		input->m_dispatcher->m_agent3Func[entry->m_agentType].m_process(&in, entry, agentData, &entry->m_sepNormal, output);
+		break;
+	}
+	case 6:   // agent of the older kind
+		entry->m_agent->processCollision(entry->m_collidable[0], entry->m_collidable[1], input, output);
+		break;
+	}
+}
+
+// @ 0x010fc700
+void __cdecl hkAgentNnMachine_ProcessTrack(hkAgentNnTrack* track, hkProcessCollisionInput* input)
+{
+	int numSeparated = 0;
+
+	hkProcessCollisionOutput output;
+	for (int s = 0; s < track->m_sectors.m_size; )
+	{
+		hkAgentNnEntry* entry = track->m_sectors.m_data[s];
+		++s;
+		hkAgentNnEntry* const sectorEnd = s == track->m_sectors.m_size
+			? (hkAgentNnEntry*)((char*)entry + track->m_bytesUsedInLastSector)
+			: (hkAgentNnEntry*)((char*)entry + track->m_sectorSize);
+
+		for (; entry < sectorEnd; entry = (hkAgentNnEntry*)((char*)entry + entry->m_size))
+		{
+			hkCollidable_s010fbd10* collA = entry->m_collidable[0];
+			hkCollidable_s010fbd10* collB = entry->m_collidable[1];
+			output.reset();
+			processAgentInTrack(entry, input, &output, numSeparated);
+			{
+				hkMemory* mem = hkMemoryInstance();
+				const int used = mem->m_sysAllocsSize + mem->m_pageMemoryUsed;
+				int available = 0;
+				if (mem->m_criticalMemoryLimit > used)
+					available = mem->m_criticalMemoryLimit - used;
+				if (available == 0)
+					mem->m_memoryState = 1;
+			}
+			if (hkMemoryInstance()->m_memoryState == 1)
+				return;
+			if (!output.isEmpty())
+				entry->m_contactMgr->processContact(collA, collB, input, &output);
+		}
+	}
+	hkMonitorAddValue("MinumTim", (float)numSeparated);
+}
+
 } // namespace mig_s010fbd10
 // ---- items of slice s010fbd10 end
 
@@ -8737,149 +8929,6 @@ static __forceinline void calcTimInfo(const hkMotionState* ma, const hkMotionSta
 	out.y = dB.y * fB + dA.y * fA;
 	out.z = dB.z * fB + dA.z * fA;
 	out.w = (mb->m_objectRadius * mb->m_deltaAngle.w) * fB + (ma->m_objectRadius * ma->m_deltaAngle.w) * fA;
-}
-
-// @ 0x010fc700
-void __cdecl hkAgentNnMachine_ProcessTrack(hkAgentNnTrack* track, hkProcessCollisionInput* input)
-{
-	hkProcessCollisionOutput output;
-	int numUpdated = 0;
-
-	for (int s = 0; s < track->m_sectors.m_size; )
-	{
-		hkAgentNnEntry* entry = track->m_sectors.m_data[s];
-		++s;
-		const int bytes = (s == track->m_sectors.m_size) ? (int)track->m_bytesUsedInLastSector
-		                                                  : (int)track->m_bytesUsedInFullSector;
-		hkAgentNnEntry* const sectorEnd = (hkAgentNnEntry*)((char*)entry + bytes);
-
-		for (; entry < sectorEnd; entry = (hkAgentNnEntry*)((char*)entry + entry->m_size))
-		{
-			hkCollidable_s010fc700* a = entry->m_collidable[0];
-			hkCollidable_s010fc700* b = entry->m_collidable[1];
-			output.m_firstFreeContactPoint = output.m_contactPoints;
-			*(hkUint32*)&output.m_toi = 0x7f7fffee;
-			output.m_potentialContacts = 0;
-
-			const hkUchar cmd = entry->m_streamCommand;
-			if (cmd == 2)
-			{
-				hkAgent3ProcessInput in;
-				in.m_bodyA = entry->m_collidable[0];
-				in.m_bodyB = entry->m_collidable[1];
-				in.m_contactMgr = entry->m_contactMgr;
-				in.m_input = input;
-				const hkMotionState* ma = (const hkMotionState*)entry->m_collidable[0]->m_motion;
-				const hkMotionState* mb = (const hkMotionState*)entry->m_collidable[1]->m_motion;
-				calcTimInfo(ma, mb, input->m_stepInfo, in.m_linearTimInfo);
-				in.m_aTb.setMulInverseMul(ma->m_transform, mb->m_transform);
-				(*(ProcessFn*)((char*)input->m_dispatcher + entry->m_agentType * 0x34 + 0x16bc))(&in, entry, (char*)entry + 0x20, 0, &output);
-			}
-			else if (cmd == 4)
-			{
-				hkAgent3ProcessInput in;
-				const hkMotionState* ma = (const hkMotionState*)a->m_motion;
-				const hkMotionState* mb = (const hkMotionState*)b->m_motion;
-				in.m_bodyA = a;
-				in.m_bodyB = b;
-				in.m_contactMgr = entry->m_contactMgr;
-				in.m_input = input;
-				calcTimInfo(ma, mb, input->m_stepInfo, in.m_linearTimInfo);
-
-				float dist = 0.0f;
-				bool invalidatedNormal = false;
-				bool skipToNext = false;
-				if (entry->m_sepNormalTime != input->m_stepInfo.m_startTime)
-				{
-					if (!input->m_collisionQualityInfo->m_useContinuousPhysics)
-					{
-						entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
-						((hkUint32*)&entry->m_sepNormal)[3] = 0;
-						((hkUint32*)&entry->m_sepNormal)[2] = 0;
-						((hkUint32*)&entry->m_sepNormal)[1] = 0;
-						((hkUint32*)&entry->m_sepNormal)[0] = 0;
-						*(hkUint32*)&entry->m_sepNormal.w = 0xff7fffee;
-						dist = -HK_REAL_MAX;
-						invalidatedNormal = true;
-					}
-					else
-					{
-						{
-							void* end_ = TlsGetValue(g_hkMonitorStreamEndTls);
-							if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_)
-							{
-								hkUint32* c_ = (hkUint32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-								c_[0] = (hkUint32)(const char*)"TtrecalcT0";
-								c_[1] = (hkUint32)__rdtsc();
-								TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3);
-							}
-						}
-						hkTransform_s010fc700 xformA, xformB;
-						hkSweptTransformUtil::lerp2(ma->m_sweptTransform, input->m_stepInfo.m_startTime, xformA);
-						hkSweptTransformUtil::lerp2(mb->m_sweptTransform, input->m_stepInfo.m_startTime, xformB);
-						hkCdBody cdA, cdB;
-						cdA.m_shape = a->m_shape; cdA.m_shapeKey = a->m_shapeKey; cdA.m_motion = &xformA; cdA.m_parent = a;
-						cdB.m_shape = b->m_shape; cdB.m_shapeKey = b->m_shapeKey; cdB.m_motion = &xformB; cdB.m_parent = b;
-						hkAgent3ProcessInput in2;
-						in2.m_bodyA = &cdA;
-						in2.m_bodyB = &cdB;
-						in2.m_input = input;
-						in2.m_contactMgr = entry->m_contactMgr;
-						in2.m_aTb.setMulInverseMul(xformA, xformB);
-						(*(SepNormalFn*)((char*)input->m_dispatcher + entry->m_agentType * 0x34 + 0x16b8))(&in2, (char*)entry + 0x30, &entry->m_sepNormal);
-						{
-							void* end_ = TlsGetValue(g_hkMonitorStreamEndTls);
-							if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_)
-							{
-								hkUint32* c_ = (hkUint32*)TlsGetValue(g_hkMonitorStreamCurrentTls);
-								c_[0] = (hkUint32)(const char*)"Et";
-								c_[1] = (hkUint32)__rdtsc();
-								TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 3);
-							}
-						}
-					}
-				}
-
-				if (!invalidatedNormal)
-				{
-					entry->m_sepNormalTime = input->m_stepInfo.m_endTime;
-					dist = entry->m_sepNormal.w
-					       - (((in.m_linearTimInfo.z * entry->m_sepNormal.z + in.m_linearTimInfo.y * entry->m_sepNormal.y)
-					           + in.m_linearTimInfo.x * entry->m_sepNormal.x) + in.m_linearTimInfo.w);
-					if (input->m_tolerance <= dist)
-					{
-						entry->m_sepNormal.w = dist;
-						if (entry->m_numContactPoints)
-							(*(Func08Fn*)((char*)input->m_dispatcher + entry->m_agentType * 0x34 + 0x169c))(entry, (char*)entry + 0x30, entry->m_contactMgr);
-						++numUpdated;
-						skipToNext = true;
-					}
-				}
-				if (!skipToNext)
-				{
-					in.m_distAtT1 = dist;
-					in.m_aTb.setMulInverseMul(ma->m_transform, mb->m_transform);
-					(*(ProcessFn*)((char*)input->m_dispatcher + entry->m_agentType * 0x34 + 0x16bc))(&in, entry, (char*)entry + 0x30, &entry->m_sepNormal, &output);
-				}
-			}
-			else if (cmd == 6)
-			{
-				entry->m_agent->processCollision(entry->m_collidable[0], entry->m_collidable[1], input, &output);
-			}
-
-			{
-				hkMemory* mem = hkMemoryInstance();
-				int used = mem->m_pageMemoryUsed + mem->m_sysAllocsSize;
-				if (mem->m_criticalMemoryLimit <= used || (mem->m_criticalMemoryLimit - used) == 0)
-					mem->m_memoryState = 1;
-			}
-			if (hkMemoryInstance()->m_memoryState == 1)
-				return;
-			if (output.m_firstFreeContactPoint != output.m_contactPoints)
-				entry->m_contactMgr->processContact(a, b, input, &output);
-		}
-	}
-	hkMonitorAddValue("MinumTim", (float)numUpdated);
 }
 
 class hkStatisticsCollector

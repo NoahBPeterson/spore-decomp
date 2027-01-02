@@ -1,16 +1,3 @@
 # source  symbol  va  flags
-../src/game/UTFSpore_Win32/jmemmgr.cpp  _jpeg_mem_available  00862d80  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  _jpeg_open_backing_store  00862e80  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  ?RequestVirtSarray@@YAPAUJpegVirtArray@@PAUJpegCommon@@HHHHH@Z  00863260  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  _JpegFreeSmall  00862d60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  _JpegAllocSmall  00862ef0  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  _alloc_sarray  00863100  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  _alloc_barray  008631b0  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  ?RealizeVirtSarray@@YAXPAUJpegCommon@@PAUJpegVirtArray@@H@Z  008634e0  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  ?RealizeVirtBarray@@YAXPAUJpegCommon@@PAUJpegVirtArray@@H@Z  00863580  /O2 /arch:SSE /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  ?FreePool@@YAXPAUJpegCommon@@H@Z  008638c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  _FUN_008639b0  008639b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  ?AccessVirtSarray@@YAPAPAXPAUJpegCommon@@PAUJpegVirtArray@@IIH@Z  00863770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/jmemmgr.cpp  ?AccessVirtBarray@@YAPAPAXPAUJpegCommon@@PAUJpegVirtArray@@IIH@Z  00863620  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  _ReadGimexApp0Marker  00863c50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/jmemmgr.cpp  _ReadCommentMarker  00863d50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

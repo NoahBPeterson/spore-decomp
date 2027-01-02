@@ -22,6 +22,7 @@
 #include "EA/SharedLibrary.h"
 #include "EA/SharedLibraryRegistry.h"
 #include <intrin.h>
+#include "clock_helpers.h"
 #include "EA/Allocator/ICoreAllocator.h"
 #include "EA/IO/MemoryStream.h"
 #include <new>
@@ -416,11 +417,15 @@ struct string {
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
-    string(const char* p, const allocator_s0093_e5f0& a = allocator_s0093_e5f0());                     // 0x0057ed80
-    string(const char* p, eastl_size_t n, const allocator_s0093_e5f0& a = allocator_s0093_e5f0());     // 0x005e96a0
-    string(eastl_size_t n, char c, const allocator_s0093_e5f0& a = allocator_s0093_e5f0());            // 0x005f8f30
+    // The bodies show that the allocator is never read, so its empty temporaries share one stack slot.
+    string(const char* p, const allocator_s0093_e5f0& = allocator_s0093_e5f0()) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }                     // 0x0057ed80
+    string(const char* p, eastl_size_t n, const allocator_s0093_e5f0& = allocator_s0093_e5f0()) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p, p + n); }     // 0x005e96a0
+    string(eastl_size_t n, char c, const allocator_s0093_e5f0& = allocator_s0093_e5f0()) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(n, c); }            // 0x005f8f30
     ~string();                                                                   // 0x00530670
 
+    void RangeInitialize(const char* p);
+    void RangeInitialize(const char* pBegin, const char* pEnd);
+    void RangeInitialize(eastl_size_t n, char c);
     const char* data() const { return mpBegin; }
     eastl_size_t size() const { return (eastl_size_t)(mpEnd - mpBegin); }
     void clear() {
@@ -445,11 +450,14 @@ struct wstring {
         mpEnd = mpBegin;
         mpCapacity = mpBegin + 1;
     }
-    wstring(const wchar_t* p, const allocator_s0093_e5f0& a = allocator_s0093_e5f0());                 // 0x0041df50
+    wstring(const wchar_t* p, const allocator_s0093_e5f0& = allocator_s0093_e5f0()) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(p); }                 // 0x0041df50
     wstring(const wchar_t* p, eastl_size_t n, const allocator_s0093_e5f0& a = allocator_s0093_e5f0()); // 0x0093d6f0
-    wstring(eastl_size_t n, wchar_t c, const allocator_s0093_e5f0& a = allocator_s0093_e5f0());        // 0x0084a780
+    wstring(eastl_size_t n, wchar_t c, const allocator_s0093_e5f0& = allocator_s0093_e5f0()) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(n, c); }        // 0x0084a780
     ~wstring();                                                                  // 0x00933960
 
+    void RangeInitialize(const wchar_t* p);
+    void RangeInitialize(const wchar_t* pBegin, const wchar_t* pEnd);
+    void RangeInitialize(eastl_size_t n, wchar_t c);
     const wchar_t* data() const { return mpBegin; }
     eastl_size_t size() const { return (eastl_size_t)(mpEnd - mpBegin); }
     void clear();                                                                // 0x005726c0
@@ -523,10 +531,6 @@ namespace EA {
 struct Variant_s0093_e5f0 : Variant {
     Variant_s0093_e5f0() {}
     ~Variant_s0093_e5f0();                                                          // 0x00571ee0
-    __forceinline Variant_s0093_e5f0& operator=(const Variant_s0093_e5f0& x) {        // 0x00542b80
-        Variant::operator=(static_cast<const Variant&>(x));
-        return *this;
-    }
     Variant_s0093_e5f0& operator=(const eastl::string& x);                          // 0x004b5dd0
     Variant_s0093_e5f0& operator=(const eastl::wstring& x);                         // 0x004279d0
     __forceinline void Assign(int typeId, int flags, const void* pData, unsigned elementSize, unsigned elementCount) {
@@ -622,7 +626,37 @@ __forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest 
 // The conversion cases of the default type proc. They are macros, not inline functions: retail's
 // frame gives every class temporary made here its own stack slot, which cl 15.00 does only for
 // temporaries written in the function's own body (an inline function's temporaries share slots).
-#define EA_VARIANT_CONVERT_TO_SCALAR(T) \
+#define EA_VARIANT_SCALAR_CASE(T, kType, S, EXPR) \
+    case Variant_s0093_e5f0::kType: { \
+        const S* p = (const S*)pSrc->GetData(); \
+        if (p) *pResult = (T)(EXPR); \
+        else *pResult = 0; \
+        break; \
+    }
+
+#define EA_VARIANT_SCALAR_STRING_CASE(kType, S) \
+    case Variant_s0093_e5f0::kType: { \
+        const S* p = (const S*)pSrc->GetData(); \
+        if (p && p->size()) FromString(pResult, p->data()); \
+        else *pResult = 0; \
+        break; \
+    }
+
+#define EA_VARIANT_BOOL_CASE(kType, S) \
+    case Variant_s0093_e5f0::kType: { \
+        const S* p = (const S*)pSrc->GetData(); \
+        *pResult = (p && *p != 0) ? true : false; \
+        break; \
+    }
+
+#define EA_VARIANT_BOOL_STRING_CASE(kType, S) \
+    case Variant_s0093_e5f0::kType: { \
+        const S* p = (const S*)pSrc->GetData(); \
+        *pResult = (p && p->size() != 0) ? true : false; \
+        break; \
+    }
+
+#define EA_VARIANT_CONVERT_TO_SCALAR(T, BOOL_VALUE) \
 { \
     T* pResult = (T*)pDest->GetData(); \
     if (!pResult) { \
@@ -630,86 +664,25 @@ __forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest 
         pResult = (T*)pDest->GetData(); \
     } \
     switch (srcType) { \
-        case Variant_s0093_e5f0::kTypeBool: { \
-            const bool* p = (const bool*)pSrc->GetData(); \
-            if (p) { *pResult = (T)(*(const char*)p != 0); return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeChar8: { \
-            const char* p = (const char*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeChar16: { \
-            const wchar_t* p = (const wchar_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeInt8: { \
-            const int8_t* p = (const int8_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeUint8: { \
-            const uint8_t* p = (const uint8_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeInt16: { \
-            const int16_t* p = (const int16_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeUint16: { \
-            const uint16_t* p = (const uint16_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeInt32: { \
-            const int32_t* p = (const int32_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeUint32: { \
-            const uint32_t* p = (const uint32_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeInt64: { \
-            const int64_t* p = (const int64_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeUint64: { \
-            const uint64_t* p = (const uint64_t*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeFloat: { \
-            const float* p = (const float*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeDouble: { \
-            const double* p = (const double*)pSrc->GetData(); \
-            if (p) { *pResult = (T)*p; return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeString8: { \
-            const eastl::string* p = (const eastl::string*)pSrc->GetData(); \
-            if (p && p->size()) { FromString(pResult, p->data()); return true; } \
-            break; \
-        } \
-        case Variant_s0093_e5f0::kTypeString16: { \
-            const eastl::wstring* p = (const eastl::wstring*)pSrc->GetData(); \
-            if (p && p->size()) { FromString(pResult, p->data()); return true; } \
-            break; \
-        } \
-        default: \
-            return true; \
+    EA_VARIANT_SCALAR_CASE(T, kTypeBool, bool, BOOL_VALUE) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeChar8, char, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeChar16, wchar_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeInt8, int8_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeUint8, uint8_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeInt16, int16_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeUint16, uint16_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeInt32, int32_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeUint32, uint32_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeInt64, int64_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeUint64, uint64_t, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeFloat, float, *p) \
+    EA_VARIANT_SCALAR_CASE(T, kTypeDouble, double, *p) \
+    EA_VARIANT_SCALAR_STRING_CASE(kTypeString8, eastl::string) \
+    EA_VARIANT_SCALAR_STRING_CASE(kTypeString16, eastl::wstring) \
+    default: \
+        break; \
     } \
-    *pResult = 0; \
-    return true; \
+    break; \
 }
 
 #define EA_VARIANT_CONVERT_TO_BOOL() \
@@ -720,66 +693,30 @@ __forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest 
         pResult = (bool*)pDest->GetData(); \
     } \
     switch (srcType) { \
-        case Variant_s0093_e5f0::kTypeUndefined: \
-            break; \
-        case Variant_s0093_e5f0::kTypeChar8: \
-        case Variant_s0093_e5f0::kTypeInt8: \
-        case Variant_s0093_e5f0::kTypeUint8: { \
-            const char* p = (const char*)pSrc->GetData(); \
-            *pResult = p && *p != 0; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeChar16: \
-        case Variant_s0093_e5f0::kTypeInt16: \
-        case Variant_s0093_e5f0::kTypeUint16: { \
-            const int16_t* p = (const int16_t*)pSrc->GetData(); \
-            *pResult = p && *p != 0; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeInt32: \
-        case Variant_s0093_e5f0::kTypeUint32: { \
-            const int32_t* p = (const int32_t*)pSrc->GetData(); \
-            *pResult = p && *p != 0; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeInt64: { \
-            const int64_t* p = (const int64_t*)pSrc->GetData(); \
-            *pResult = p && *p != 0; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeUint64: { \
-            const uint64_t* p = (const uint64_t*)pSrc->GetData(); \
-            *pResult = p && *p != 0; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeFloat: { \
-            const float* p = (const float*)pSrc->GetData(); \
-            *pResult = p && *p != 0.0f; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeDouble: { \
-            const double* p = (const double*)pSrc->GetData(); \
-            *pResult = p && *p != 0.0; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeString8: { \
-            const eastl::string* p = (const eastl::string*)pSrc->GetData(); \
-            *pResult = p && p->size() != 0; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeString16: { \
-            const eastl::wstring* p = (const eastl::wstring*)pSrc->GetData(); \
-            *pResult = p && p->size() != 0; \
-            return true; \
-        } \
-        case Variant_s0093_e5f0::kTypeIUnknown32: \
-            *pResult = (pSrc->GetData() != 0); \
-            return true; \
-        default: \
-            return true; \
+    EA_VARIANT_BOOL_CASE(kTypeChar8, char) \
+    EA_VARIANT_BOOL_CASE(kTypeChar16, wchar_t) \
+    EA_VARIANT_BOOL_CASE(kTypeInt8, int8_t) \
+    EA_VARIANT_BOOL_CASE(kTypeUint8, uint8_t) \
+    EA_VARIANT_BOOL_CASE(kTypeInt16, int16_t) \
+    EA_VARIANT_BOOL_CASE(kTypeUint16, uint16_t) \
+    EA_VARIANT_BOOL_CASE(kTypeInt32, int32_t) \
+    EA_VARIANT_BOOL_CASE(kTypeUint32, uint32_t) \
+    EA_VARIANT_BOOL_CASE(kTypeInt64, int64_t) \
+    EA_VARIANT_BOOL_CASE(kTypeUint64, uint64_t) \
+    EA_VARIANT_BOOL_CASE(kTypeFloat, float) \
+    EA_VARIANT_BOOL_CASE(kTypeDouble, double) \
+    EA_VARIANT_BOOL_STRING_CASE(kTypeString8, eastl::string) \
+    EA_VARIANT_BOOL_STRING_CASE(kTypeString16, eastl::wstring) \
+    case Variant_s0093_e5f0::kTypeIUnknown32: \
+        *pResult = pSrc->GetData() != 0; \
+        break; \
+    case Variant_s0093_e5f0::kTypeUndefined: \
+        *pResult = false; \
+        break; \
+    default: \
+        break; \
     } \
-    *pResult = false; \
-    return true; \
+    break; \
 }
 
 #define EA_VARIANT_CONVERT_TO_STRING8() \
@@ -864,12 +801,12 @@ __forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest 
             const wchar_t* p = (const wchar_t*)pSrc->GetData(); \
             unsigned n = pSrc->GetElementCount(); \
             pResult->clear(); \
-            for (; n > 0; --n) \
-                pResult->append(1, (char)*p++); \
+            for (unsigned i = 0; i < n; ++i, ++p) \
+                pResult->append(1, (char)*p); \
             break; \
         } \
     } \
-    return true; \
+    break; \
 }
 
 #define EA_VARIANT_CONVERT_TO_STRING16() \
@@ -884,8 +821,7 @@ __forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest 
         case Variant_s0093_e5f0::kTypeBool: { \
             const bool* p = (const bool*)pSrc->GetData(); \
             if (p) { \
-                const char c = *(const char*)p ? 'T' : 0; \
-                *pDest = eastl::wstring(1, (wchar_t)c); \
+                *pDest = eastl::wstring(1, *p ? 'T' : '\0'); \
             } \
             break; \
         } \
@@ -942,11 +878,11 @@ __forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest 
         case Variant_s0093_e5f0::kTypeString8: { \
             const eastl::string* p = (const eastl::string*)pSrc->GetData(); \
             if (p) { \
-                const char* pc = p->mpBegin; \
-                const char* pEnd = p->mpEnd; \
-                if (pEnd - pc) { \
-                    for (; pc < pEnd; ++pc) \
-                        pResult->append(1, (wchar_t)*pc); \
+                if (p->size()) { \
+                    const char* pc = p->mpBegin; \
+                    const char* pEnd = p->mpEnd; \
+                    while (pc < pEnd) \
+                        pResult->append(1, (wchar_t)*pc++); \
                 } \
             } \
             break; \
@@ -958,12 +894,12 @@ __forceinline void FromString(double* pDest, const wchar_t* p)         { *pDest 
             const char* p = (const char*)pSrc->GetData(); \
             unsigned n = pSrc->GetElementCount(); \
             pResult->clear(); \
-            for (; n > 0; --n) \
-                pResult->append(1, (wchar_t)*p++); \
+            for (unsigned i = 0; i < n; ++i, ++p) \
+                pResult->append(1, (wchar_t)*p); \
             break; \
         } \
     } \
-    return true; \
+    break; \
 }
 
 // ---- items of slice s0093e5f0 end
@@ -1164,54 +1100,53 @@ extern "C" float mfCPUUnitsToCyclesMicroseconds;             // 0x01669984
 extern "C" float mfCPUUnitsToCyclesMilliseconds;             // 0x01669990
 extern "C" float mfCPUUnitsToCyclesSeconds;                  // 0x01669998
 extern "C" float mfCPUUnitsToCyclesMinutes;                  // 0x01669964
-extern "C" const float g_143ea90;   // 1e9 (nanoseconds per second)
-extern "C" const float g_13ef548;   // 1e6
-extern "C" const float g_13ec5b4;   // 1e3
-extern "C" const float g_13f1f0c;   // 1/60
-extern float const kOne;
 
 // EA::Stopwatch module initialiser: calibrates the CPU (rdtsc) frequency, then
 // derives the cycles<->time coefficients for both the QPC and rdtsc clocks.
 // @ 0x00939d40
 void GetCPUFrequency() {
-    if (mnStopwatchFrequency >= 2)
+    if (mnStopwatchFrequency > 1)
         return;
 
     void* hProcess = GetCurrentProcess();
     unsigned prioClass = GetPriorityClass(hProcess);
     void* hThread = GetCurrentThread();
     int threadPrio = GetThreadPriority(hThread);
-    SetPriorityClass(hProcess, 0x100);
-    SetThreadPriority(hThread, 0xf);
+    SetPriorityClass(hProcess, REALTIME_PRIORITY_CLASS);
+    SetThreadPriority(hThread, THREAD_PRIORITY_TIME_CRITICAL);
 
+    // Where the performance counter is the cycle counter, its frequency is the CPU frequency.
     mnCPUFrequency = 0;
     for (int i = 0; i < 5; ++i) {
         uint64_t qpc;
         QueryPerformanceCounter((LARGE_INTEGER*)&qpc);
-        uint64_t tsc = __rdtsc();
-        double ratio = (double)tsc / (double)qpc;
+        uint64_t cycles = ReadCpuCycles();
+        double ratio = (double)cycles / (double)qpc;
         if (ratio > 0.98 && ratio < 1.02) {
             QueryPerformanceFrequency((LARGE_INTEGER*)&mnCPUFrequency);
             break;
         }
     }
 
+    // Otherwise count the cycles over at least a quarter of a second.
     if (mnCPUFrequency == 0) {
-        uint64_t qpcFreq;
-        QueryPerformanceFrequency((LARGE_INTEGER*)&qpcFreq);
-        uint64_t qpc0;
-        QueryPerformanceCounter((LARGE_INTEGER*)&qpc0);
-        uint64_t tsc0 = __rdtsc();
-        double elapsed;
-        uint64_t tsc1;
+        uint64_t qpcFrequency;
+        uint64_t qpcStart;
+        uint64_t qpcEnd;
+        uint64_t cyclesStart;
+        uint64_t cyclesEnd = 0;
+        double elapsedSeconds;
+
+        QueryPerformanceFrequency((LARGE_INTEGER*)&qpcFrequency);
+        QueryPerformanceCounter((LARGE_INTEGER*)&qpcStart);
+        cyclesStart = ReadCpuCycles();
         do {
-            SleepEx(50, 1);
-            uint64_t qpc1;
-            QueryPerformanceCounter((LARGE_INTEGER*)&qpc1);
-            tsc1 = __rdtsc();
-            elapsed = (double)(qpc1 - qpc0) / (double)qpcFreq;
-        } while (elapsed < 0.25);
-        mnCPUFrequency = (uint64_t)(int64_t)((double)(tsc1 - tsc0) / elapsed);
+            SleepEx(50, TRUE);
+            QueryPerformanceCounter((LARGE_INTEGER*)&qpcEnd);
+            cyclesEnd = ReadCpuCycles();
+            elapsedSeconds = (double)(qpcEnd - qpcStart) / (double)qpcFrequency;
+        } while (elapsedSeconds < 0.25);
+        mnCPUFrequency = (uint64_t)((double)(cyclesEnd - cyclesStart) / elapsedSeconds);
     }
 
     QueryPerformanceFrequency((LARGE_INTEGER*)&mnStopwatchFrequency);
@@ -1219,63 +1154,54 @@ void GetCPUFrequency() {
     SetThreadPriority(hThread, threadPrio);
 
     {
-        float base = (float)(1.0 / (double)(int64_t)mnStopwatchFrequency);
-        float nano = base * g_143ea90;
-        float micro = base * g_13ef548;
-        float milli = base * g_13ec5b4;
-        float secs = base;
-        float mins = base * g_13f1f0c;
-        mfStopwatchCyclesToNanosecondsCoefficient = nano;
-        mfStopwatchCyclesToMicrosecondsCoefficient = micro;
-        mfStopwatchCyclesToMillisecondsCoefficient = milli;
-        mfStopwatchCyclesToSecondsCoefficient = secs;
-        mfStopwatchCyclesToMinutesCoefficient = mins;
-        mfStopwatchUnitsToCyclesNanoseconds = *(const float*)&kOne / nano;
-        mfStopwatchUnitsToCyclesMicroseconds = *(const float*)&kOne / micro;
-        mfStopwatchUnitsToCyclesMilliseconds = *(const float*)&kOne / milli;
-        mfStopwatchUnitsToCyclesSeconds = *(const float*)&kOne / secs;
-        mfStopwatchUnitsToCyclesMinutes = *(const float*)&kOne / mins;
+        const double secondsPerCycle = 1.0 / (double)(int64_t)mnStopwatchFrequency;
+        mfStopwatchCyclesToMinutesCoefficient = (float)secondsPerCycle * (1.0f / 60.0f);
+        mfStopwatchCyclesToSecondsCoefficient = (float)secondsPerCycle;
+        mfStopwatchCyclesToMillisecondsCoefficient = (float)secondsPerCycle * 1000.0f;
+        mfStopwatchCyclesToMicrosecondsCoefficient = (float)secondsPerCycle * 1000000.0f;
+        mfStopwatchCyclesToNanosecondsCoefficient = (float)secondsPerCycle * 1000000000.0f;
+        mfStopwatchUnitsToCyclesNanoseconds = 1.0f / mfStopwatchCyclesToNanosecondsCoefficient;
+        mfStopwatchUnitsToCyclesMicroseconds = 1.0f / mfStopwatchCyclesToMicrosecondsCoefficient;
+        mfStopwatchUnitsToCyclesMilliseconds = 1.0f / mfStopwatchCyclesToMillisecondsCoefficient;
+        mfStopwatchUnitsToCyclesSeconds = 1.0f / mfStopwatchCyclesToSecondsCoefficient;
+        mfStopwatchUnitsToCyclesMinutes = 1.0f / mfStopwatchCyclesToMinutesCoefficient;
     }
 
+    // The cost of reading each clock is the shortest of eight back-to-back readings.
     uint64_t qpcOverhead = 0xffffffffffffffffull;
-    for (int j = 0; j < 8; ++j) {
-        uint64_t a, b;
-        QueryPerformanceCounter((LARGE_INTEGER*)&a);
-        QueryPerformanceCounter((LARGE_INTEGER*)&b);
-        uint64_t d = b - a;
-        if (d < qpcOverhead)
-            qpcOverhead = d;
+    for (int i = 0; i < 8; ++i) {
+        uint64_t start, end;
+        QueryPerformanceCounter((LARGE_INTEGER*)&start);
+        QueryPerformanceCounter((LARGE_INTEGER*)&end);
+        uint64_t overhead = end - start;
+        if (qpcOverhead > overhead)
+            qpcOverhead = overhead;
     }
     mnStopwatchCycleReadingOverhead = qpcOverhead;
 
     {
-        float base = (float)(1.0 / (double)(int64_t)mnCPUFrequency);
-        float nano = base * g_143ea90;
-        float micro = base * g_13ef548;
-        float milli = base * g_13ec5b4;
-        float secs = base;
-        float mins = base * g_13f1f0c;
-        mfCPUCyclesToNanosecondsCoefficient = nano;
-        mfCPUCyclesToMicrosecondsCoefficient = micro;
-        mfCPUCyclesToMillisecondsCoefficient = milli;
-        mfCPUCyclesToSecondsCoefficient = secs;
-        mfCPUCyclesToMinutesCoefficient = mins;
-        mfCPUUnitsToCyclesNanoseconds = *(const float*)&kOne / nano;
-        mfCPUUnitsToCyclesMicroseconds = *(const float*)&kOne / micro;
-        mfCPUUnitsToCyclesMilliseconds = *(const float*)&kOne / milli;
-        mfCPUUnitsToCyclesSeconds = *(const float*)&kOne / secs;
-        mfCPUUnitsToCyclesMinutes = *(const float*)&kOne / mins;
+        const double secondsPerCycle = 1.0 / (double)(int64_t)mnCPUFrequency;
+        mfCPUCyclesToMinutesCoefficient = (float)secondsPerCycle * (1.0f / 60.0f);
+        mfCPUCyclesToSecondsCoefficient = (float)secondsPerCycle;
+        mfCPUCyclesToMillisecondsCoefficient = (float)secondsPerCycle * 1000.0f;
+        mfCPUCyclesToMicrosecondsCoefficient = (float)secondsPerCycle * 1000000.0f;
+        mfCPUCyclesToNanosecondsCoefficient = (float)secondsPerCycle * 1000000000.0f;
+        mfCPUUnitsToCyclesNanoseconds = 1.0f / mfCPUCyclesToNanosecondsCoefficient;
+        mfCPUUnitsToCyclesMicroseconds = 1.0f / mfCPUCyclesToMicrosecondsCoefficient;
+        mfCPUUnitsToCyclesMilliseconds = 1.0f / mfCPUCyclesToMillisecondsCoefficient;
+        mfCPUUnitsToCyclesSeconds = 1.0f / mfCPUCyclesToSecondsCoefficient;
+        mfCPUUnitsToCyclesMinutes = 1.0f / mfCPUCyclesToMinutesCoefficient;
     }
 
-    uint64_t tscOverhead = 0xffffffffffffffffull;
-    for (int j = 0; j < 8; ++j) {
-        uint64_t a = __rdtsc();
-        uint64_t b = __rdtsc();
-        uint64_t d = b - a;
-        if (d < tscOverhead)
-            tscOverhead = d;
+    uint64_t cpuOverhead = 0xffffffffffffffffull;
+    for (int i = 0; i < 8; ++i) {
+        uint64_t start = ReadCpuCycles();
+        uint64_t end = ReadCpuCycles();
+        uint64_t overhead = end - start;
+        if (cpuOverhead > overhead)
+            cpuOverhead = overhead;
     }
-    mnCPUCycleReadingOverhead = tscOverhead;
+    mnCPUCycleReadingOverhead = cpuOverhead;
 }
 
 // @ 0x0093a610
@@ -1828,14 +1754,18 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
                     }
                     case Variant_s0093_e5f0::kTypeString8: {
                         eastl::string* p = (eastl::string*)pThis->mPointer.mpData;
-                        for (eastl::string* pEnd = p + pThis->mPointer.mElementCount; p < pEnd; ++p)
-                            eastl::DestroyString(p);
+                        for (eastl::string* pEnd = p + pThis->mPointer.mElementCount; p < pEnd; ) {
+                            eastl::string* const pString = p++;
+                            eastl::DestroyString(pString);
+                        }
                         break;
                     }
                     case Variant_s0093_e5f0::kTypeString16: {
                         eastl::wstring* p = (eastl::wstring*)pThis->mPointer.mpData;
-                        for (eastl::wstring* pEnd = p + pThis->mPointer.mElementCount; p < pEnd; ++p)
-                            eastl::DestroyString(p);
+                        for (eastl::wstring* pEnd = p + pThis->mPointer.mElementCount; p < pEnd; ) {
+                            eastl::wstring* const pString = p++;
+                            eastl::DestroyString(pString);
+                        }
                         break;
                     }
                 }
@@ -1867,7 +1797,8 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
         }
 
         case kOpConstruct: {
-            const Variant_s0093_e5f0::Pointer* pSource = &ppArgs[0]->mPointer;
+            Variant_s0093_e5f0* const pSourceVariant = ppArgs[0];
+            const Variant_s0093_e5f0::Pointer* pSource = &pSourceVariant->mPointer;
             const unsigned short typeId = ppArgs[1]->mUint16;
             const unsigned short flags = ppArgs[2]->mUint16;
 
@@ -1885,7 +1816,7 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
                     args[2] = &flagsArg;
                     ((TypeProc)g_opInvokeFn)(kOpConstruct, pThis, args, 3, 0, 0);
                 }
-                if (((TypeProc)g_opInvokeFn)(kOpConvert, ppArgs[0], ppArgs + 1, 2, &pThis, 1))
+                if (((TypeProc)g_opInvokeFn)(kOpConvert, pSourceVariant, ppArgs + 1, 2, &pThis, 1))
                     pThis->mFlags |= Variant_s0093_e5f0::kfInvariant;
                 return true;
             }
@@ -1903,15 +1834,18 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
                 pThis->mPointer.mpData = pSource->mpData;
 
                 if (pSource->mpData && pThis->mTypeId == Variant_s0093_e5f0::kTypeIUnknown32) {
-                    EA::COM::IUnknown32** ppUnknown = (EA::COM::IUnknown32**)&pThis->mPointer.mpData;
                     if (pThis->mFlags & Variant_s0093_e5f0::kfPointerPtr) {
-                        ppUnknown = (EA::COM::IUnknown32**)pThis->mPointer.mpData;
-                        if (!ppUnknown)
-                            return true;
-                    }
-                    if (*ppUnknown) {
-                        (*ppUnknown)->AddRef();
-                        pThis->mFlags |= Variant_s0093_e5f0::kfDestruct;
+                        EA::COM::IUnknown32** const ppUnknown = (EA::COM::IUnknown32**)pThis->mPointer.mpData;
+                        if (ppUnknown && *ppUnknown) {
+                            (*ppUnknown)->AddRef();
+                            pThis->mFlags |= Variant_s0093_e5f0::kfDestruct;
+                        }
+                    } else {
+                        EA::COM::IUnknown32** const ppUnknown = (EA::COM::IUnknown32**)&pThis->mPointer.mpData;
+                        if (*ppUnknown) {
+                            (*ppUnknown)->AddRef();
+                            pThis->mFlags |= Variant_s0093_e5f0::kfDestruct;
+                        }
                     }
                 }
             } else if (pThis->mFlags & Variant_s0093_e5f0::kfCArray) {
@@ -1934,15 +1868,15 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
                         case Variant_s0093_e5f0::kTypeString8: {
                             const eastl::string* pFrom = (const eastl::string*)pSource->mpData;
                             eastl::string* p = (eastl::string*)pThis->mPointer.mpData;
-                            for (eastl::string* pEnd = p + pSource->mElementCount; p < pEnd; ++p, ++pFrom)
-                                new (p) eastl::string(pFrom->data(), pFrom->size());
+                            for (eastl::string* pEnd = p + pSource->mElementCount; p < pEnd; ++pFrom)
+                                new (p++) eastl::string(pFrom->data(), pFrom->size());
                             break;
                         }
                         case Variant_s0093_e5f0::kTypeString16: {
                             const eastl::wstring* pFrom = (const eastl::wstring*)pSource->mpData;
                             eastl::wstring* p = (eastl::wstring*)pThis->mPointer.mpData;
-                            for (eastl::wstring* pEnd = p + pSource->mElementCount; p < pEnd; ++p, ++pFrom)
-                                new (p) eastl::wstring(pFrom->data(), pFrom->size());
+                            for (eastl::wstring* pEnd = p + pSource->mElementCount; p < pEnd; ++pFrom)
+                                new (p++) eastl::wstring(pFrom->data(), pFrom->size());
                             break;
                         }
                         default:
@@ -1953,18 +1887,16 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
             } else {
                 switch (pThis->mTypeId) {
                     case Variant_s0093_e5f0::kTypeString8: {
-                        const eastl::string* pFrom = (const eastl::string*)pSource->mpData;
-                        if (pFrom)
-                            new (pThis) eastl::string(pFrom->data(), pFrom->size());
+                        if (pSource->mpData)
+                            new (pThis) eastl::string(((const eastl::string*)pSource->mpData)->data(), ((const eastl::string*)pSource->mpData)->size());
                         else
                             new (pThis) eastl::string();
                         pThis->mFlags |= Variant_s0093_e5f0::kfDestruct;
                         break;
                     }
                     case Variant_s0093_e5f0::kTypeString16: {
-                        const eastl::wstring* pFrom = (const eastl::wstring*)pSource->mpData;
-                        if (pFrom)
-                            new (pThis) eastl::wstring(pFrom->data(), pFrom->size());
+                        if (pSource->mpData)
+                            new (pThis) eastl::wstring(((const eastl::wstring*)pSource->mpData)->data(), ((const eastl::wstring*)pSource->mpData)->size());
                         else
                             new (pThis) eastl::wstring();
                         pThis->mFlags |= Variant_s0093_e5f0::kfDestruct;
@@ -1980,25 +1912,25 @@ bool VariantDefaultTypeProc(int op, Variant_s0093_e5f0* pThis, Variant_s0093_e5f
 
         case kOpConvert: {
             Variant_s0093_e5f0* pDest = ppResults[0];
-            const unsigned short srcType = ppArgs[0]->mUint16;
             // The construct case takes pThis's address, so the conversions read a copy of it,
             // which can stay in a register as retail's does.
             Variant_s0093_e5f0* const pSrc = pThis;
+            const unsigned short srcType = ppArgs[0]->mUint16;
 
             switch (pDest->mTypeId) {
                 case Variant_s0093_e5f0::kTypeBool:     EA_VARIANT_CONVERT_TO_BOOL()
-                case Variant_s0093_e5f0::kTypeChar8:    EA_VARIANT_CONVERT_TO_SCALAR(char)
-                case Variant_s0093_e5f0::kTypeChar16:   EA_VARIANT_CONVERT_TO_SCALAR(wchar_t)
-                case Variant_s0093_e5f0::kTypeInt8:     EA_VARIANT_CONVERT_TO_SCALAR(int8_t)
-                case Variant_s0093_e5f0::kTypeUint8:    EA_VARIANT_CONVERT_TO_SCALAR(uint8_t)
-                case Variant_s0093_e5f0::kTypeInt16:    EA_VARIANT_CONVERT_TO_SCALAR(int16_t)
-                case Variant_s0093_e5f0::kTypeUint16:   EA_VARIANT_CONVERT_TO_SCALAR(uint16_t)
-                case Variant_s0093_e5f0::kTypeInt32:    EA_VARIANT_CONVERT_TO_SCALAR(int32_t)
-                case Variant_s0093_e5f0::kTypeUint32:   EA_VARIANT_CONVERT_TO_SCALAR(uint32_t)
-                case Variant_s0093_e5f0::kTypeInt64:    EA_VARIANT_CONVERT_TO_SCALAR(int64_t)
-                case Variant_s0093_e5f0::kTypeUint64:   EA_VARIANT_CONVERT_TO_SCALAR(uint64_t)
-                case Variant_s0093_e5f0::kTypeFloat:    EA_VARIANT_CONVERT_TO_SCALAR(float)
-                case Variant_s0093_e5f0::kTypeDouble:   EA_VARIANT_CONVERT_TO_SCALAR(double)
+                case Variant_s0093_e5f0::kTypeChar8:    EA_VARIANT_CONVERT_TO_SCALAR(char, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeChar16:   EA_VARIANT_CONVERT_TO_SCALAR(wchar_t, *p ? true : false)
+                case Variant_s0093_e5f0::kTypeInt8:     EA_VARIANT_CONVERT_TO_SCALAR(int8_t, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeUint8:    EA_VARIANT_CONVERT_TO_SCALAR(uint8_t, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeInt16:    EA_VARIANT_CONVERT_TO_SCALAR(int16_t, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeUint16:   EA_VARIANT_CONVERT_TO_SCALAR(uint16_t, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeInt32:    EA_VARIANT_CONVERT_TO_SCALAR(int32_t, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeUint32:   EA_VARIANT_CONVERT_TO_SCALAR(uint32_t, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeInt64:    EA_VARIANT_CONVERT_TO_SCALAR(int64_t, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeUint64:   EA_VARIANT_CONVERT_TO_SCALAR(uint64_t, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeFloat:    EA_VARIANT_CONVERT_TO_SCALAR(float, *p ? 1 : 0)
+                case Variant_s0093_e5f0::kTypeDouble:   EA_VARIANT_CONVERT_TO_SCALAR(double, *p ? 1 : 0)
                 case Variant_s0093_e5f0::kTypeString8:  EA_VARIANT_CONVERT_TO_STRING8()
                 case Variant_s0093_e5f0::kTypeString16: EA_VARIANT_CONVERT_TO_STRING16()
             }

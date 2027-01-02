@@ -13,7 +13,9 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "EA/Allocator/GlobalOperators.h"
 #include "cSPVector3.h"
 #include "SP/cBuildingData.h"
+#include <new>
 #include "SP/cCityData.h"
+#include "SPGonzago/CityDataCallees.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
 #include "EA/ResourceMan/Key.h"
@@ -37,6 +39,7 @@ extern "C" const float g_13ec5b4;   // 0x013ec5b4 (1000.0f)
 #include "SP/cPropertyList.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/cCubeMapCoord.h"
 extern "C" void* const kRefCountBaseVtbl[];
 typedef rw::math::fpu::Vector4Template<float, 0> Vector4;
 struct MinimapHost_s0106_7e60 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -202,7 +205,6 @@ struct VecU32
 struct cCityData
 {
     void Destroy();                 // 0x00ff13c0 (thiscall dtor)
-    void Init();                    // 0x00ff1cb0 (thiscall ctor helper)
 
     Float3 mPos;                    // 0x00
     Vector4 mOri;                    // 0x0c
@@ -281,7 +283,6 @@ virtual void v18();
 
 // ---- items of slice s00ff3190 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Vector3 { u32 x, y, z; };            // 0xc-byte map value / vector element
-struct CubeSample { float u, v; int face; };// argument block for SampleBilinear
 u32 _sStoredModelKeys[16] = { 0x99e92f05, 0x4e3f7777, 0x47c10953, 0x72c49181, 0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0xf670aa43, 0x2a5147a9, 0x1a4e0708, 0x9ad7d4aa, 0x1f2a25b6, 0x449c040f, 0xbc1041e6, 0xc15695da, 0x2090a11b };          // 0x015b4df8 .. 0x015b4e38
 struct cCityData_s00ff_3190
 {
@@ -348,7 +349,7 @@ struct cCubeImage
     int   mSize;                         // +0x08
     u8    pad0c[0x10 - 0x0c];
     u8*   mpData;                        // +0x10
-    float SampleBilinear(const CubeSample* pCoord);   // 0xf8de70 (ret 4)
+    float SampleBilinear(const SP::cCubeMapCoord* pCoord);   // 0xf8de70 (ret 4)
 };
 struct ImageModifier
 {
@@ -512,13 +513,8 @@ void __fastcall FUN_00ff2e80(cCitySummary* summary, void*, void* stream)
         EA::IO::IStream* const input = ((SerHostV_ff3090*)stream)->Stream()->GetStream();
         EA::IO::ReadInt32(input, &count, 1, 0);
         for (u32 i = 0; i < (u32)count; ++i) {
-            typedef cCityData* (cCityData::*Construct)();  // the constructor returns the record
-            cCityData* city;
-            cCityData* const cityMemory = (cCityData*)operator new[](sizeof(cCityData), "Simulator/cCityData", 0, 0, 0, 0);
-            if (cityMemory)
-                city = (cityMemory->*(Construct)&cCityData::Init)();
-            else
-                city = 0;
+            void* const cityMemory = operator new[](sizeof(cCityData), "Simulator/cCityData", 0, 0, 0, 0);
+            cCityData* const city = (cCityData*)new (cityMemory) cCityData_s00ff_21d0;
             ((SP::cCityData_s00fe_ff80*)city)->WriteRaw((SP::cOutStream*)stream);
             PushBack_s00ff2e80(summary->mBuildingList, city);
         }
@@ -850,7 +846,7 @@ void __fastcall FUN_00ff35e0(CitySummary* ecx_this, void* edx, int n)
 }
 
 struct Vec3_ff35f0 { float x, y, z; };
-static __forceinline void DirToCube_ff35f0(const float* dir, CubeSample* r)
+static __forceinline void DirToCube_ff35f0(const float* dir, SP::cCubeMapCoord* r)
 {
     Vec3_ff35f0 v;
     v.x = dir[0];
@@ -863,23 +859,23 @@ static __forceinline void DirToCube_ff35f0(const float* dir, CubeSample* r)
     float ay = fabsf(y);
     float az = fabsf(z);
     if (az >= ax && az >= ay) {
-        r->u = (x / z + 1.0f) * 0.5f;
-        r->v = (y / az + 1.0f) * 0.5f;
-        r->face = (z >= 0.0f) ? 0 : 1;
+        r->mU = (x / z + 1.0f) * 0.5f;
+        r->mV = (y / az + 1.0f) * 0.5f;
+        r->mFace = (z >= 0.0f) ? 0 : 1;
     } else if (ay >= ax) {
-        r->u = (z / y + 1.0f) * 0.5f;
-        r->v = (x / ay + 1.0f) * 0.5f;
-        r->face = (y >= 0.0f) ? 4 : 5;
+        r->mU = (z / y + 1.0f) * 0.5f;
+        r->mV = (x / ay + 1.0f) * 0.5f;
+        r->mFace = (y >= 0.0f) ? 4 : 5;
     } else {
-        r->u = (y / x + 1.0f) * 0.5f;
-        r->v = (z / ax + 1.0f) * 0.5f;
-        r->face = (x >= 0.0f) ? 2 : 3;
+        r->mU = (y / x + 1.0f) * 0.5f;
+        r->mV = (z / ax + 1.0f) * 0.5f;
+        r->mFace = (x >= 0.0f) ? 2 : 3;
     }
 }
 // @ 0x00ff35f0
 float __fastcall FUN_00ff35f0(ImageModifier* ecx_this, void* edx, const float* p)
 {
-    CubeSample c;
+    SP::cCubeMapCoord c;
     DirToCube_ff35f0(p, &c);
     float s = ecx_this->mpImage->SampleBilinear(&c);
     float v = s * ecx_this->mScale + ecx_this->mAdd;

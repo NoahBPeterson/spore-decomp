@@ -350,10 +350,6 @@ struct cCreature_s00d6_ded0 : cCreatureBase_s00d6_ded0, cSpatial_s00d6_ded0, cCr
 struct cNoun_s00d6_ded0 {
     cCreature_s00d6_ded0* GetLeader();               // 0x00c00650
 };
-struct cNounMgr_s00d6_ded0 {
-    cNoun_s00d6_ded0* GetAvatar();                   // 0x00b1fdb0
-    cNoun_s00d6_ded0* FindNounById(unsigned int);    // 0x00b23a40
-};
 struct behavior_stimuli_s00d6_ded0 {
     unsigned int m0;
     void* mpTarget;
@@ -481,7 +477,7 @@ void __cdecl FUN_00d6dea0(ICombatant_s00d6_dea0* creature)
 // @ 0x00d6ded0
 float FUN_00d6ded0(cCreature_s00d6_ded0* self, int, int, int, behavior_stimuli_s00d6_ded0* stim, bool* flag)
 {
-    cNoun_s00d6_ded0* noun = ((cNounMgr_s00d6_ded0*)SP::NounManager())->FindNounById(self->GetId());
+    cNoun_s00d6_ded0* noun = (cNoun_s00d6_ded0 *)(((SP::cGameNounManager*)SP::NounManager())->GetTribeById(self->GetId()));
     if (noun) {
         cCreature_s00d6_ded0* leader = noun->GetLeader();
         if (!leader->mbBusy && (void*)((SP::cSPCreatureBase*)leader)->GetTargetObject() != static_cast<cHandle_s00d6_ded0*>(self)) {

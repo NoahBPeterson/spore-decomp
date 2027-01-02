@@ -63,3 +63,5 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?GetInverseOffset@@YAXPAMPAUIXfObj@@@Z  00e0e0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?draw_trade_routes@cSPUIMinimapWin_s00e1_0e30@@QAEXAAVDraw2D_s00e1_0e30@UTFWin@EA@@@Z  00e10e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?FUN_00e0b580@@YA?AUcMapPoint@@PAXABUcSPVector3@@11MPAM@Z  00e0b580  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?Update@MinimapWin@@QAEXXZ  00e0e1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?DrawCameraArrow@MinimapWin_s00e0_d100@@QAE_NPAVRenderContext@UTFWin@EA@@H@Z  00e0d2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

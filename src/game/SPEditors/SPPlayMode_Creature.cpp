@@ -17,7 +17,10 @@ extern const float kZeroB; // 0x1522600
 #include "SP/Audio/cCityMusicNoteEditor.h"
 class cAnimatingCreature_s0063_7f80;
 struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10, defined in SPEditors/SmallFunctions.cpp
-struct cVec3 { float x, y, z; };
+struct cVec3 {
+  float x, y, z;
+  cVec3& operator=(const cVec3& other) { x = other.x; y = other.y; z = other.z; return *this; }
+};
 struct cQuat;
 namespace mig59acb0 { namespace port59aed0 { cVec3 Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
 namespace rw { namespace math { namespace fpu { template <class T, int N> struct Vector3Template; } } }
@@ -36,8 +39,15 @@ namespace App {
 struct TranslatorVector {  // defined in SPEngine/SPStringDetokenizer.cpp
     App::intrusive_ptr* erase(App::intrusive_ptr*);  // 0x006b5990
 }; }
-struct cSPVector3;
-cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);  // 0x00436ce0
+// 0x00436ce0: a header inline that retail keeps out of line; cl still sees that it only reads the vector passed in.
+inline __declspec(noinline) cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* v)
+{
+  const float length = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z);
+  out->x = v->x / length;
+  out->y = v->y / length;
+  out->z = v->z / length;
+  return out;
+}
 
 // ---- items of slice s0062ca80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -48,6 +58,7 @@ extern const Vec3 kFwd;   // 0x15f7164
 extern const float kZeroA; // 0x1485378
 extern const float kZeroB; // 0x1522600
 struct RefCountObj {
+  RefCountObj() : mnRefCount(0) {}
   virtual void slot0();
   virtual int AddRef();
   virtual int Release();
@@ -59,7 +70,7 @@ struct PathT : RefCountObj {
   float mSpeed;
   float mReached;
   unsigned char mType, mCount, mPriority, mRoom;
-  PathT() { mnRefCount = 0; }
+  PathT() {}
 };
 template <class T> struct ARC {
   T* p;
@@ -127,17 +138,32 @@ struct PlayModeCreature : RefCountObj {
   bool HandleCollision(const Vec3* position, float radius, bool go, bool follow);  // @ 0x0062d0f0
   void UpdateMovement(unsigned int milliseconds);              // @ 0x0062cef0
 };
-static inline bool Empty(const PathVec& v) { return ((((char*)v.mpEnd - (char*)v.mpBegin) >> 2) == 0); }
-static __forceinline void ClearList(PathVec& v) {
-  int n = ((char*)v.mpEnd - (char*)v.mpBegin) >> 2;
-  if (n > 0) {
-    do {
-      v.mpEnd--;
-      PathT* t = v.mpEnd->p;
-      if (t) t->Release();
-      --n;
-    } while (n != 0);
-  }
+static inline bool Empty(const PathVec& v) { return v.mpEnd - v.mpBegin == 0; }
+static __forceinline void Assign(Vec3& to, const Vec3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline Vec3 operator+(const Vec3& a, const Vec3& b) { Vec3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline Vec3 operator-(const Vec3& a, const Vec3& b) { Vec3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static __forceinline Vec3 operator*(const Vec3& a, float s) { Vec3 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+static __forceinline bool operator!=(const Vec3& a, const Vec3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
+static __forceinline float Length(const Vec3& v) { return sqrtf(v.x * v.x + v.z * v.z + v.y * v.y); }
+static __forceinline void Cross(Vec3& r, const Vec3& a, const Vec3& b)
+{
+  r.x = a.y * b.z - b.y * a.z;
+  r.y = b.x * a.z - a.x * b.z;
+  r.z = a.x * b.y - a.y * b.x;
+}
+static __forceinline Vec3 Normalized(const Vec3& v) { Vec3 r; return *(Vec3*)Vector3_Normalize((cSPVector3*)&r, (const cSPVector3*)&v); }
+static __forceinline Vec3 ActualPosition(const AnimData* data) { return data->mActualPosition; }
+
+static __forceinline void ReleaseLast(PathVec& v)
+{
+  v.mpEnd--;
+  PathT* const path = v.mpEnd->p;
+  if (path) path->Release();
+}
+static __forceinline void ReleaseAll(PathVec& v)
+{
+  const int count = v.mpEnd - v.mpBegin;
+  for (int i = 0; i < count; ++i) ReleaseLast(v);
 }
 enum { kPathIdA = 0x452b634, kPathIdB = 0x452b64a };
 // ---- items of slice s0062ca80 end
@@ -502,127 +528,120 @@ bool PlayModeCreature::HandleCollision(const Vec3*, float, bool go, bool follow)
   PlayModeCreature* other = mPlayMode->mCreatures.mpBegin[0].p;
   if (follow && !Empty(other->mPathList)) {
     if (!Empty(mPathList) && mPathList.mpBegin[0].p->mType == 1) return true;
-    Vec3 v30, v24, v18, v3c, tmp;
-    AnimData* od = other->mData;
-    v18 = od->mActualPosition;
-    v24 = other->mPathList.mpBegin[0].p->mTarget;
-    v30.x = v24.x - v18.x;
-    v30.y = v24.y - v18.y;
-    v30.z = 0.0f;
-    v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v24, (cSPVector3 const*)&v30);
-    v24.x = v30.y * kUp.z - kUp.y * v30.z;
-    v24.y = kUp.x * v30.z - v30.x * kUp.z;
-    v24.z = v30.x * kUp.y - v30.y * kUp.x;
-    v24 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v24);
-    v3c = mData->mActualPosition;
-    v18.x = v3c.x - v18.x;
-    v18.y = v3c.y - v18.y;
-    v18.z = 0.0f;
-    v18 = *(Vec3*)Vector3_Normalize((cSPVector3*)&v30, (cSPVector3 const*)&v18);
-    v30 = kFwd;
-    (cVec3&)v30 = mig59acb0::port59aed0::Rotate((const cVec3&)v30, (const cQuat&)other->mAnimCreature->mRotation);
-    v30 = *(Vec3*)Vector3_Normalize((cSPVector3*)&tmp, (cSPVector3 const*)&v30);
-    float dot = SignedAngleNormalized((const RwVector3*)&v30, (const RwVector3*)&v18, (const RwVector3*)&kUp);
-    float rad = other->mCollisionRadius + mCollisionRadius;
-    float ox = v24.x * rad, oy = v24.y * rad, oz = v24.z * rad;
-    float nx, ny, nz;
-    if (kZeroB <= dot) {
-      ny = v3c.y - oy; nx = v3c.x - ox; nz = v3c.z - oz;
-    } else {
-      ny = v3c.y + oy; nx = v3c.x + ox; nz = v3c.z + oz;
+    // Step to the side of the other creature's path, away from where it faces.
+    const AnimData* const otherData = other->mData;
+    Vec3 otherPosition;
+    otherPosition = otherData->mActualPosition;
+    Vec3 direction;
+    {
+      const PathT* const otherPath = other->mPathList.mpBegin[0].p;
+      Vec3 target;
+      target = otherPath->mTarget;
+      Assign(direction, target - otherPosition);
     }
-    if (5.0f < sqrtf(ny * ny + (nz * nz + nx * nx))) {
-      if (kZeroB <= dot) {
-        ny = oy * 2.0f + v3c.y; nx = ox * 2.0f + v3c.x; nz = oz * 2.0f + v3c.z;
-      } else {
-        ny = v3c.y - oy * 2.0f; nx = v3c.x - ox * 2.0f; nz = v3c.z - oz * 2.0f;
+    direction.z = 0.0f;
+    direction = Normalized(direction);
+    Vec3 side;
+    Cross(side, direction, kUp);
+    side = Normalized(side);
+    const Vec3 position = ActualPosition(mData);
+    Vec3 toThis;
+    Assign(toThis, position - otherPosition);
+    toThis.z = 0.0f;
+    toThis = Normalized(toThis);
+    Vec3 facing;
+    Assign(facing, kFwd);
+    (cVec3&)facing = mig59acb0::port59aed0::Rotate((const cVec3&)facing, (const cQuat&)other->mAnimCreature->mRotation);
+    facing = Normalized(facing);
+    const float angle = SignedAngleNormalized((const RwVector3*)&facing, (const RwVector3*)&toThis, (const RwVector3*)&kUp);
+    Vec3 offset;
+    const float radius = other->mCollisionRadius + mCollisionRadius;
+    offset.x = side.x * radius;
+    offset.y = side.y * radius;
+    offset.z = side.z * radius;
+    {
+      Vec3 target;
+      if (kZeroB > angle) Assign(target, position + offset);
+      else Assign(target, position - offset);
+      if (Length(target) > 5.0f) {
+        if (kZeroB > angle) Assign(target, position - offset * 2.0f);
+        else Assign(target, position + offset * 2.0f);
       }
-    }
-    v3c.x = nx; v3c.y = ny; v3c.z = nz;
-    PathT* np = NewPath(&v3c, 2.0f, 0, 0.2f);
-    if (np) {
-      np->mType = 1;
-      np->mPriority = 1;
-      AddPathTarget(np, 1);
-      return true;
+      PathT* path = NewPath(&target, 2.0f, 0, 0.2f);
+      if (path) {
+        path->mType = 1;
+        path->mPriority = 1;
+        AddPathTarget(path, 1);
+      }
     }
     return true;
   }
 
   {
-  Vec3 cur = mData->mActualPosition;
-  if (Empty(mPathList)) {
-    ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition((cSPVector3 const*)&cur, 0, 1);
-    return mPathInWaiting.p != 0;
-  }
-  unsigned i = 0;
-  if (((char*)mPathList.mpEnd - (char*)mPathList.mpBegin) >> 2 != 1) {
-    ARC<PathT>* pp = mPathList.mpBegin;
-    do {
-      if (pp->p->mPriority == 1) break;
-      ++i;
-      ++pp;
-    } while (i < (unsigned)((((char*)mPathList.mpEnd - (char*)mPathList.mpBegin) >> 2) - 1));
-  }
-  PathT* sp = mPathList.mpBegin[i].p;
-  unsigned char type = sp->mType;
-  unsigned char prio = sp->mPriority;
-  float speed = sp->mSpeed;
-  ((cSPCasual_Path*)mPath)->SetPositionOffset(cur.x, cur.y);
-  BlockOthers();
-  sp = mPathList.mpBegin[i].p;
-  if (((cSPCasual_Path*)mPath)->FindPath(cur.x, cur.y, sp->mTarget.x, sp->mTarget.y)) {
-    ClearList(mPathList);
-    ((cSPCasual_Path*)mPath)->StartPath();
-    float z = 0.0f;
-    bool done;
-    do {
-      Vec3 pt;
-      done = ((cSPCasual_Path*)mPath)->GetNextPathPoint((SP::Audio::cCityMusicNoteEditor::Vec2*)&pt);
-      float px = pt.x, py = pt.y;
-      if (px != cur.x || py != cur.y || cur.z != 0.0f) {
-        PathT* o = new ("Casual", 0, 0, 0, 0) PathT();
-        o->mTarget.x = px;
-        o->mSpeed = speed;
-        o->mTarget.y = py;
-        o->mTarget.z = z;
-        o->mType = 0;
-        o->mReached = 0.2f;
-        o->mPriority = 0;
-        o->mCount = 0;
-        o->mRoom = 0;
-        if (done) {
-          o->mType = type;
-          o->mPriority = prio;
+    const Vec3 position = mData->mActualPosition;
+    if (Empty(mPathList)) {
+      ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition((cSPVector3 const*)&position, 0, 1);
+      return mPathInWaiting.p ? true : false;
+    }
+    unsigned i = 0;
+    while (i < PathCount(mPathList) - 1 && mPathList.mpBegin[i].p->mPriority != 1) ++i;
+    PathT* current = mPathList.mpBegin[i].p;
+    int type = current->mType;
+    int priority = current->mPriority;
+    float speed = current->mSpeed;
+    ((cSPCasual_Path*)mPath)->SetPositionOffset(position.x, position.y);
+    BlockOthers();
+    current = mPathList.mpBegin[i].p;
+    if (((cSPCasual_Path*)mPath)->FindPath(position.x, position.y, current->mTarget.x, current->mTarget.y)) {
+      ReleaseAll(mPathList);
+      ((cSPCasual_Path*)mPath)->StartPath();
+      Vec3 target;
+      target.z = 0.0f;
+      bool done;
+      do {
+        Vec2 point;
+        cSPCasual_Path* const casualPath = (cSPCasual_Path*)mPath;
+        done = casualPath->GetNextPathPoint((SP::Audio::cCityMusicNoteEditor::Vec2*)&point);
+        target.x = point.x;
+        target.y = point.y;
+        if (target != position) {
+          PathT* path = new ("Casual", 0, 0, 0, 0) PathT();
+          path->mTarget = target;
+          path->mSpeed = speed;
+          path->mType = 0;
+          path->mReached = 0.2f;
+          path->mPriority = 0;
+          path->mCount = 0;
+          path->mRoom = 0;
+          if (done) {
+            path->mType = type;
+            path->mPriority = priority;
+          }
+          AddPathTarget(path, 0);
         }
-        AddPathTarget(o, 0);
-      }
-    } while (!done);
+      } while (!done);
+      return true;
+    }
+    ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition((cSPVector3 const*)&position, 0, 1);
+    mPlayMode->StopWalk(mAnimCreature, mCreatureID);
+    if (mPathList.mpBegin[i].p->mPriority == 1) {
+      if (mPathInWaiting.p != 0) mPathInWaiting.Reset();
+      PathT* path = NewPath(&mPathList.mpBegin[i].p->mTarget, 1.5f, 0, 0.2f);
+      mPathInWaiting = path;
+      mPathInWaiting.p->mSpeed = mPathList.mpBegin[i].p->mSpeed;
+      mPathInWaiting.p->mType = mPathList.mpBegin[i].p->mType;
+      mPathInWaiting.p->mPriority = mPathList.mpBegin[i].p->mPriority;
+      mPathInWaiting.p->mReached = mPathList.mpBegin[i].p->mReached;
+      mPathInWaiting.p->mRoom = mPathList.mpBegin[i].p->mRoom;
+      const PathT* const source = mPathList.mpBegin[i].p;
+      mPathInWaiting.p->mTeleport = source->mTeleport;
+      mPathInWaiting.p->mCount = mPathList.mpBegin[i].p->mCount;
+      mPathWaitTime = 0.5f;
+    } else {
+      mPathInWaiting.Reset();
+    }
+    ReleaseAll(mPathList);
     return true;
-  }
-  ((SP::cSPEditorAnimatedCreatureData*)mData)->SetTargetPosition((cSPVector3 const*)&cur, 0, 1);
-  mPlayMode->StopWalk(mAnimCreature, mCreatureID);
-  if (mPathList.mpBegin[i].p->mPriority == 1) {
-    if (mPathInWaiting.p != 0) mPathInWaiting.Reset();
-    PathT* np = NewPath(&mPathList.mpBegin[i].p->mTarget, 1.5f, 0, 0.2f);
-    mPathInWaiting = np;
-    mPathInWaiting.p->mSpeed = mPathList.mpBegin[i].p->mSpeed;
-    mPathInWaiting.p->mType = mPathList.mpBegin[i].p->mType;
-    mPathInWaiting.p->mPriority = mPathList.mpBegin[i].p->mPriority;
-    mPathInWaiting.p->mReached = mPathList.mpBegin[i].p->mReached;
-    mPathInWaiting.p->mRoom = mPathList.mpBegin[i].p->mRoom;
-    PathT* s2 = mPathList.mpBegin[i].p;
-    PathT* d2 = mPathInWaiting.p;
-    d2->mTeleport.x = s2->mTeleport.x;
-    d2->mTeleport.y = s2->mTeleport.y;
-    d2->mTeleport.z = s2->mTeleport.z;
-    mPathInWaiting.p->mCount = mPathList.mpBegin[i].p->mCount;
-    mPathWaitTime = 0.5f;
-  } else {
-    mPathInWaiting.Reset();
-  }
-  ClearList(mPathList);
-  return true;
   }
 }
 

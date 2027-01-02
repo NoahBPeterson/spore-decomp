@@ -34,3 +34,4 @@
 ../src/game/Spui/SPUIShader.cpp  ??0cSPUIMaterialWinProc@@QAE@XZ  0082f0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?Flush@cShader2D@port_0082ec70@@QAEXXZ  0082e890  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIShader.cpp  ?Shutdown2DSystem@@YAXXZ  0082f8a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/SPUIShader.cpp  ?ShaderProxy_SetFromArgScript@@YI_NPAVcSPUIShaderProxy@@HPB_W@Z  0082f9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

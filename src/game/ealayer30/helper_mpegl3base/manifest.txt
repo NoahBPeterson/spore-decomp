@@ -55,3 +55,4 @@
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reorder@HELPER_CMpegLayer3Base_s0116dd70@@QAEXHHPAM0@Z  0116dd70  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?HELPER_Imdct12X1@core@audio@rw@@YAXPAM0@Z  011661b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?HELPER_Imdct36X1@core@audio@rw@@YAXPAM0PBM@Z  0116e4f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?FUN_01168740@Snd@@YAHPAUResampler@1@HPAM1@Z  01168740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

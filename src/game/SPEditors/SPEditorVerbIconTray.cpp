@@ -849,7 +849,9 @@ void cSPEditorVerbIconTray_s005e_5d40::SetLayoutKey(EA::ResourceMan::Key_s005e_5
 namespace SP {
 void cSPEditorVerbIconTray_s005e_5d40::SetLayoutID(uint32_t id)
 {
-  mLayoutKey.instanceID = id;
+  EA::ResourceMan::Key_s005e_5d40 key;
+  key.instanceID = id;
+  mLayoutKey = key;
   mLayoutKey.groupID = 0x40464100;
   mLayoutKey.typeID = 0x510a95b;
 }

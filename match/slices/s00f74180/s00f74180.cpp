@@ -5,7 +5,8 @@
 // with the sibling slices s00f7caf0 / s00f78a60 (minus 8).  Class/field names are Claude-coined.
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include <math.h>
-#include <xmmintrin.h>
+
+#include "sse_helpers.h"
 
 typedef unsigned char      u8;
 typedef unsigned short     u16;
@@ -156,7 +157,6 @@ public:
     virtual void v28(u8 visible);                                           // 0xf748c0
     virtual void v2c(cParticlesEffect* chain);                              // 0xf74950
 
-    bool GetFrame(void* unused, void* param, Vector3* dir, Vector4* out, float a, float b);
 
     u32    mRefCountBase[2];                     // +0x04
     bool   mStarted;                             // +0x0c
@@ -239,66 +239,88 @@ void* CreateParticlesEffectCommand(int flags);                   // 0x00aa32b0
 
 // ---- math helpers --------------------------------------------------------------------
 
-static __forceinline float Min(float a, float b)
+// A vector built from three values, and one copied component by component.
+struct Vector3Parts : Vector3 { Vector3Parts(float a, float b, float c) { x = a; y = b; z = c; } };
+struct Vector3Copy : Vector3 { Vector3Copy(const Vector3& v) { x = v.x; y = v.y; z = v.z; } };
+
+static __forceinline void Assign(Vector3& a, const Vector3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+static __forceinline void AddTo(Vector3& a, const Vector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+
+static __forceinline Vector3Parts Difference(const Vector3& a, const Vector3& b)
 {
-    return _mm_cvtss_f32(_mm_min_ss(_mm_set_ss(a), _mm_set_ss(b)));
+    return Vector3Parts(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
-static __forceinline float Max(float a, float b)
+static __forceinline Vector3 OffsetFrom(const Vector3& a, const Vector3& b)
 {
-    return _mm_cvtss_f32(_mm_max_ss(_mm_set_ss(a), _mm_set_ss(b)));
+    Vector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
 }
 
-static __forceinline float Clamp(float v, float lo, float hi)
+static __forceinline Vector3 OffsetFrom(const Vector3& a, float s)
 {
-    return Min(Max(lo, v), hi);
+    Vector3 r;
+    r.x = a.x - s;
+    r.y = a.y - s;
+    r.z = a.z - s;
+    return r;
 }
 
-static __forceinline int FloatToInt(float v)          // cvtss2si (current rounding mode)
+static __forceinline float Dot(const Vector3& a, const float* row)
 {
-    return _mm_cvt_ss2si(_mm_set_ss(v));
+    float r = a.z * row[2];
+    r += a.y * row[1];
+    r += a.x * row[0];
+    return r;
 }
 
-static __forceinline int FloorToInt(float v)
+static __forceinline float FloorOf(const float& x)
 {
-    int i = FloatToInt(v);
-    if (v < (float)i)
-        i = i - 1;
-    return i;
+    float y = x;
+    return (float)SseFloorToInt(y);
 }
 
-static __forceinline float SampleCurve(const float* curve, unsigned int last, float t)
+static __forceinline float FractionOf(float x) { return x - FloorOf(x); }
+
+static __forceinline float SampleCurve(const vector<float>& curve, float t)
 {
+    const unsigned int last = curve.size() - 1;
     if (last == 0)
-        return curve[0];
-    float f = (float)last * t;
-    int i = (int)f;
-    float frac = f - (float)i;
-    if (frac > 0.0f)
-        return (curve[i + 1] - curve[i]) * frac + curve[i];
-    return curve[i];
+        return curve.mpBegin[0];
+    const float place = (float)last * t;
+    const int index = SseTruncToInt(place);
+    const float fraction = place - (float)index;
+    if (fraction > 0.0f)
+        return (curve.mpBegin[index + 1] - curve.mpBegin[index]) * fraction + curve.mpBegin[index];
+    return curve.mpBegin[index];
 }
 
-static __forceinline Vector3 SampleCurve(const Vector3* curve, unsigned int last, float t)
+static __forceinline Vector3 SampleCurve(const vector<Vector3>& curve, float t)
 {
-    Vector3 v;
+    Vector3 value;
+    const unsigned int last = curve.size() - 1;
     if (last == 0) {
-        v = curve[0];
+        Assign(value, curve.mpBegin[0]);
     } else {
-        float f = (float)last * t;
-        int i = (int)f;
-        float frac = f - (float)i;
-        const Vector3& a = curve[i];
-        if (frac > 0.0f) {
-            const Vector3& b = curve[i + 1];
-            v.x = a.x + (b.x - a.x) * frac;
-            v.y = a.y + (b.y - a.y) * frac;
-            v.z = a.z + (b.z - a.z) * frac;
+        const float place = (float)last * t;
+        const int index = SseTruncToInt(place);
+        const float fraction = place - (float)index;
+        if (fraction > 0.0f) {
+            Vector3Copy step(Difference(curve.mpBegin[index + 1], curve.mpBegin[index]));
+            step.x *= fraction;
+            step.y *= fraction;
+            step.z *= fraction;
+            value.x = curve.mpBegin[index].x + step.x;
+            value.y = curve.mpBegin[index].y + step.y;
+            value.z = curve.mpBegin[index].z + step.z;
         } else {
-            v = a;
+            Assign(value, curve.mpBegin[index]);
         }
     }
-    return v;
+    return value;
 }
 
 // Wraps a particle into the effect's emission volume and modulates its colour/alpha by the
@@ -307,42 +329,47 @@ static __forceinline Vector3 SampleCurve(const Vector3* curve, unsigned int last
 void ApplyLoopBox(cEffectObject* effect, cParticlesDescription* desc, Vector3* pos,
                   Vector3* color, float* alpha)
 {
-    const Vector3& origin = effect->mBase.mSourceTransform.mTranslation;
-    const cBoundingBox& box = effect->mBase.mEmissionVolume;
+    // The position inside the emission volume, 0 to 1 along each side, wrapped.
+    const Vector3Copy at(*pos);
+    const Vector3 local = OffsetFrom(at, effect->mBase.mSourceTransform.mTranslation);
+    Vector3 v;
+    const float minX = effect->mBase.mEmissionVolume.mMin.x;
+    v.x = local.x - minX;
+    const float minY = effect->mBase.mEmissionVolume.mMin.y;
+    v.y = local.y - minY;
+    const float minZ = effect->mBase.mEmissionVolume.mMin.z;
+    v.z = local.z - minZ;
+    {
+        Vector3 unit = v;
+        unit.x /= effect->mBase.mEmissionVolume.mMax.x - minX;
+        unit.y /= effect->mBase.mEmissionVolume.mMax.y - minY;
+        unit.z /= effect->mBase.mEmissionVolume.mMax.z - minZ;
+        v = unit;
+    }
+    v.x = FractionOf(v.x);
+    v.y = FractionOf(v.y);
+    v.z = FractionOf(v.z);
 
-    float ux = ((pos->x - origin.x) - box.mMin.x) / (box.mMax.x - box.mMin.x);
-    float uy = ((pos->y - origin.y) - box.mMin.y) / (box.mMax.y - box.mMin.y);
-    float uz = ((pos->z - origin.z) - box.mMin.z) / (box.mMax.z - box.mMin.z);
-
-    float fx = ux - (float)FloorToInt(ux);
-    float fy = uy - (float)FloorToInt(uy);
-    float fz = uz - (float)FloorToInt(uz);
-
-    const Matrix33& rot = effect->mBase.mSourceTransform.mRotation;
-    float t = rot.m[1][2] * (fz - 0.5f) + rot.m[1][1] * (fy - 0.5f)
-            + rot.m[1][0] * (fx - 0.5f) + 0.5f;
-    t = Clamp(t, 0.0f, 1.0f);
+    // How far along the source's second axis it lies selects the colour and the alpha.
+    const float t = SseSaturate(Dot(OffsetFrom(v, 0.5f), effect->mBase.mSourceTransform.mRotation.m[1]) + 0.5f, 1.0f);
 
     if (!desc->mLoopBoxColorCurve.empty()) {
-        Vector3 c = SampleCurve(desc->mLoopBoxColorCurve.mpBegin,
-                                desc->mLoopBoxColorCurve.size() - 1, t);
-        color->x = c.x * color->x;
-        color->y = c.y * color->y;
-        color->z = c.z * color->z;
+        const Vector3 c = SampleCurve(desc->mLoopBoxColorCurve, t);
+        *color = Vector3Parts(color->x * c.x, color->y * c.y, color->z * c.z);
     }
     if (!desc->mLoopBoxAlphaCurve.empty())
-        *alpha = SampleCurve(desc->mLoopBoxAlphaCurve.mpBegin,
-                             desc->mLoopBoxAlphaCurve.size() - 1, t) * *alpha;
+        *alpha = SampleCurve(desc->mLoopBoxAlphaCurve, t) * *alpha;
 
-    Vector3 result;
-    result.x = origin.x + (box.mMin.x + (box.mMax.x - box.mMin.x) * fx);
-    result.y = origin.y + (box.mMin.y + (box.mMax.y - box.mMin.y) * fy);
-    result.z = origin.z + (box.mMin.z + (box.mMax.z - box.mMin.z) * fz);
-    *pos = result;
-    // The original hands the computed frame vector's x component back in eax (a hidden
-    // return value: the routine is declared void, but LTCG callers may still read eax).
-    u32 eaxOut = *(const u32*)&result.x;
-    __asm { mov eax, eaxOut }
+    // Back from the unit cube to the world.
+    Vector3Copy corner(effect->mBase.mEmissionVolume.mMin);
+    Vector3Copy way(Difference(effect->mBase.mEmissionVolume.mMax, corner));
+    way.x *= v.x;
+    way.y *= v.y;
+    way.z *= v.z;
+    AddTo(corner, way);
+    v = corner;
+    AddTo(v, effect->mBase.mSourceTransform.mTranslation);
+    *pos = v;
 }
 
 // The command factories (EA::Swarm::CreateParticlesDescriptionCommand 0x00aa6bf0 and
@@ -363,50 +390,6 @@ void GroundCoverAddCommands(void* unused, cCommandManager* mgr)
     };
     ((cNarrowCommandManager*)mgr)->AddDescription("groundCover", CreateParticlesDescriptionCommand((void*)0x2c));
     ((cNarrowCommandManager*)unused)->AddEffect("groundCover", CreateParticlesEffectCommand(0x2c));}
-
-// @ 0x00f74180
-bool cParticlesEffect::GetFrame(void* unused, void* param, Vector3* dir, Vector4* out,
-                                float a, float b)
-{
-    Vector3 buf;
-    if (!v10(unused, param, &buf, 0, a, b))
-        return false;
-
-    float len = sqrtf(buf.x * buf.x + (buf.z * buf.z + buf.y * buf.y));
-    if (len > 1e-6f) {
-        Vector3 A;
-        A.x = buf.y * b - buf.z * a;
-        A.y = buf.z * 0.0f - b * buf.x;
-        A.z = a * buf.x - buf.y * 0.0f;
-        Vector3 B;
-        B.x = A.z * a - A.y * b;
-        B.y = A.x * 0.0f - a * A.z;
-        B.z = b * A.x - A.y * 0.0f;
-        float lenB = sqrtf(B.z * B.z + (B.y * B.y + B.x * B.x));
-        if (lenB > 1e-6) {
-            if (out) {
-                Vector3 n;
-                n.z = buf.z * lenB + B.z * len;
-                n.x = buf.x * lenB + B.x * len;
-                n.y = buf.y * lenB + B.y * len;
-                float inv = 1.0f / (sqrtf(n.y * n.y + (n.z * n.z + n.x * n.x)) * len);
-                n.y = n.y * inv;
-                n.x = inv * n.x;
-                n.z = n.z * inv;
-                Vector4 q;
-                q.x = buf.y * n.z - buf.z * n.y;
-                q.y = buf.z * n.x - n.z * buf.x;
-                q.z = n.y * buf.x - buf.y * n.x;
-                q.w = (buf.x * n.x + buf.z * n.z) + buf.y * n.y;                *out = SP_QuatMul(q, *out);
-            }
-            float s = len / lenB;
-            dir->x = B.x * s;
-            dir->y = B.y * s;
-            dir->z = B.z * s;
-        }
-    }
-    return true;
-}
 
 // The texture and model streamer interfaces precede the effect subobject, in that order.
 struct ParticleStreamers {

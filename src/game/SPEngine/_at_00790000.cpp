@@ -1288,56 +1288,39 @@ int FUN_00797a20(const BoneMatrixArray* bindMatrices, const BoneHierarchy* bones
 // @ 0x00798d30
 void FUN_00798d30(int pPoseOverride, int *pJob)
 {
-    int pSkeleton;
-    char *pExtraMatrix;
-
-    if (pPoseOverride == 0) {
+    if (pPoseOverride == 0)
         pPoseOverride = pJob[2];
-    }
-    pExtraMatrix = (char *)0x0;
-    if (gHasExtraPoseTransform != 0) {
-        pExtraMatrix = (char *)gExtraPoseTransform;
-    }
-    pSkeleton = *pJob;
-    if (DAT_01634370 == 0) {
-        if (*(int *)(pSkeleton + 0x10) == 0x30) {
-            FUN_00796ed0((const BoneMatrixArray *)pJob[4], (const BoneHierarchy *)pJob[3],
-                         (const SkeletonPose *)pSkeleton, (const SkinConstantArray *)pPoseOverride,
-                         (const BoneMatrix *)gPoseTransform, (const BoneMatrix *)pExtraMatrix);
-        } else {
-            FUN_00796910((const BoneMatrixArray *)pJob[4], (const BoneHierarchy *)pJob[3],
-                         (const SkeletonPose *)pSkeleton, (const SkinConstantArray *)pPoseOverride,
-                         (const BoneMatrix *)gPoseTransform, (const BoneMatrix *)pExtraMatrix);
-        }
+    const BoneMatrix* extra = 0;
+    if (gHasExtraPoseTransform != 0)
+        extra = (const BoneMatrix*)gExtraPoseTransform;
+    const int skeleton = pJob[0];
+    const BoneHierarchy* const hierarchy = (const BoneHierarchy*)pJob[3];
+    const BoneMatrixArray* const matrices = (const BoneMatrixArray*)pJob[4];
+    if (DAT_01634370 != 0) {
+        FUN_00797a20(matrices, hierarchy, (const SkeletonPose*)skeleton, (const SkinConstantArray*)pPoseOverride, (const BoneMatrix*)gPoseTransform, extra, *(const BoneAdjustment* const*)&DAT_01634370, DAT_01634374);
     } else {
-        FUN_00797a20((const BoneMatrixArray *)pJob[4], (const BoneHierarchy *)pJob[3],
-                     (const SkeletonPose *)pSkeleton, (const SkinConstantArray *)pPoseOverride,
-                     (const BoneMatrix *)gPoseTransform, (const BoneMatrix *)pExtraMatrix,
-                     (const BoneAdjustment *)DAT_01634370, DAT_01634374);
+        if (*(int*)((char*)skeleton + 0x10) == 0x30)
+            FUN_00796ed0(matrices, hierarchy, (const SkeletonPose*)skeleton, (const SkinConstantArray*)pPoseOverride, (const BoneMatrix*)gPoseTransform, extra);
+        else
+            FUN_00796910(matrices, hierarchy, (const SkeletonPose*)skeleton, (const SkinConstantArray*)pPoseOverride, (const BoneMatrix*)gPoseTransform, extra);
     }
+    // everything back to its default for the next skeleton
     gHasExtraPoseTransform = 0;
     DAT_01634370 = 0;
     DAT_01634374 = 0;
     gBoneCallbackUserData = 0;
     gBoneCallbackFilter = 0;
-    gPoseTransform[0] = 1.0f;
-    gPoseTransform[1] = 0.0f;
-    gPoseTransform[2] = 0.0f;
-    gPoseTransform[3] = 0.0f;
-    gPoseTransform[4] = 0.0f;
-    gPoseTransform[5] = 1.0f;
-    gPoseTransform[6] = 0.0f;
-    gPoseTransform[7] = 0.0f;
-    gPoseTransform[8] = 0.0f;
-    gPoseTransform[9] = 0.0f;
-    gPoseTransform[10] = 1.0f;
-    gPoseTransform[11] = 0.0f;
-    gPoseTransform[12] = 0.0f;
-    gPoseTransform[13] = 0.0f;
-    gPoseTransform[14] = 0.0f;
-    gPoseTransform[15] = 0.0f;
+    __m128 identity[4];
+    identity[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    identity[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    identity[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    identity[3] = _mm_setzero_ps();
+    __m128* const transform = (__m128*)gPoseTransform;
+    transform[0] = identity[0];
+    transform[1] = identity[1];
+    transform[2] = identity[2];
+    transform[3] = identity[3];
     DAT_01634378 = (int)&NoOp;
-    return;
 }
 
 // ---- items of slice s00799cc0 begin (TODO(rewrite): local stubs, replace by canonical classes)

@@ -1,3 +1,0 @@
-# 0x01008910: c2's choices that make cl 15.00 build retail's bytes from SPSimulatorSpaceGame.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?GalaxyTestForIntercept@cSPSimulatorSpaceGame_s0100_8910@@QAEXXZ local221 edx

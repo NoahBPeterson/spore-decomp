@@ -5,6 +5,7 @@
 #include <string.h>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "assign_vector_range.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cDirectPropertyList.h"
@@ -124,7 +125,8 @@ struct RecordVector_0076e670 {
     Record_0076e670* mpCapacity;   // +0x08
     int mAllocator[2];   // +0x0c
     void Create(unsigned int count, const int* allocator);   // 0x0076e200
-    void Assign(const RecordVector_0076e670& src);           // 0x0076e4b0
+    RecordVector_0076e670& Assign(const RecordVector_0076e670& src);   // 0x0076e4b0
+    Record_0076e670* AllocateAndCopy(unsigned n, Record_0076e670* first, Record_0076e670* last);   // 0x0076e260
     RecordVector_0076e670(const RecordVector_0076e670& other)
     {
         const int count = other.mpEnd - other.mpBegin;
@@ -254,7 +256,7 @@ struct RecVec {
 
 struct BigRec3c : BigRecBase {
     __declspec(noinline) BigRec3c(BigRec3c* src);  // 0x0076e750
-    void Assign(const BigRec3c* src);  // 0x0076e4b0
+    void Assign(const BigRec3c* src) { mRecords.Assign(src->mRecords); }
     int f28, f2c, f30, f34;            // +0x28
     cAtomicRefPtr ref;                      // +0x38
 };
@@ -973,6 +975,16 @@ void __stdcall FreeElemArray(VecElem* first, VecElem* last)
     }
 }
 
+typedef VectorCopy::CopyIterator<Record_0076e670> RecordCopyIterator;
+typedef RecordCopyIterator (__cdecl* ConstructRecords)(RecordCopyIterator, RecordCopyIterator, RecordCopyIterator, VectorCopy::Tag);
+typedef Record_0076e670* (__cdecl* CopyRecordRange)(Record_0076e670*, Record_0076e670*, Record_0076e670*);
+// @ 0x0076e4b0
+RecordVector_0076e670& RecordVector_0076e670::Assign(const RecordVector_0076e670& src)
+{
+    return VectorCopy::assign(*this, src, &RecordVector_0076e670::AllocateAndCopy, reinterpret_cast<CopyRecordRange>(CopyPageRecords),
+                              reinterpret_cast<ConstructRecords>(UninitCopyPageRecords), operator delete[]);
+}
+
 // @ 0x0076e5c0
 void SomeObj3::Destroy()
 {
@@ -1063,14 +1075,13 @@ int __cdecl CopyBigRecRange(BigRec* first, BigRec* last, BigRec* out)
 #pragma intrinsic(_InterlockedDecrement)
 #pragma intrinsic(_InterlockedIncrement)
 #pragma intrinsic(_InterlockedExchangeAdd)
-struct C_0076e4b0_s0076e900 { void FUN_0076e4b0(unsigned int); };
 // @ 0x0076e900
 void* __cdecl CopyBigRecRange2(void* first_, void* last_, void* out_)
 {
     int t1023, t1027, t1029, t1032, t1034, t1036;
     if ((*(int*)&first_) != (int)last_) {
         do {
-            ((C_0076e4b0_s0076e900*)(((int)((*(int*)&out_)))))->FUN_0076e4b0((unsigned int)((*(int*)&first_)));
+            ((RecordVector_0076e670*)out_)->Assign(*(const RecordVector_0076e670*)first_);
             ((FloatVec*)(((int)((*(int*)&out_) + 20))))->operator=(*(FloatVec const*)(((int)((*(int*)&first_) + 20))));
             *(int*)((char*)((*(int*)&out_)) + 40) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 40))));
             *(int*)((char*)((*(int*)&out_)) + 44) = (int)(((int)(*(int*)((char*)((*(int*)&first_)) + 44))));
@@ -1104,7 +1115,6 @@ void* __cdecl CopyBigRecRange2(void* first_, void* last_, void* out_)
 #pragma intrinsic(_InterlockedIncrement)
 #pragma intrinsic(_InterlockedExchangeAdd)
 struct C_0050d4e0_s0076e9b0 { void FUN_0050d4e0(unsigned int); };
-struct C_0076e4b0_s0076e9b0 { void FUN_0076e4b0(unsigned int); };
 // @ 0x0076e9b0
 void* __cdecl CopyBigRecRangeBack(void* first_, void* last_, void* out_)
 {
@@ -1113,7 +1123,7 @@ void* __cdecl CopyBigRecRangeBack(void* first_, void* last_, void* out_)
         do {
             (*(int*)&last_) = (int)((*(int*)&last_) - 60);
             (*(int*)&out_) = (int)((*(int*)&out_) - 60);
-            ((C_0076e4b0_s0076e9b0*)(((int)((*(int*)&out_)))))->FUN_0076e4b0((unsigned int)((*(int*)&last_)));
+            ((RecordVector_0076e670*)out_)->Assign(*(const RecordVector_0076e670*)last_);
             ((FloatVec*)((C_0050d4e0_s0076e9b0*)(((int)((*(int*)&out_) + 20)))))->operator=(*(FloatVec const*)(((int)((*(int*)&last_) + 20))));
             *(int*)((char*)((*(int*)&out_)) + 40) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 40))));
             *(int*)((char*)((*(int*)&out_)) + 44) = (int)(((int)(*(int*)((char*)((*(int*)&last_)) + 44))));

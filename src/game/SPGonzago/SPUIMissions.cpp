@@ -53,6 +53,7 @@ extern "C" char g_147ffc8[];
 #include "rw/math/fpu/VectorTemplates.h"
 #include "eastl/sort.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/GameNounManagerHelpers.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPMission;
 void FUN_00c485d0();  // 0x00c485d0
@@ -3049,7 +3050,6 @@ struct Name_s00e19f60 {
 // ---- items of slice s00e1a040 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPMission;
 struct cPlanet;
-struct cPlanetRecord;
 struct cCelestialBody;
 struct cIObject {
     virtual void vf00();
@@ -3059,19 +3059,15 @@ struct cIObject {
 };
 struct cPlanet {
     char pad00[0x13c];
-    cPlanetRecord* mpRecord;                         // +0x13c
+    SP::cPlanetRecord* mpRecord;                         // +0x13c
 };
 struct cCelestialBody {
     Vector3* GetPosition();                             // 0x005c65e0
-};
-struct cPlanetRecord {
-    cCelestialBody* GetCelestialBody();              // 0x00b8de30
 };
 struct cGameState {
     char pad00[0x48];
     cCelestialBody* mpReferenceBody;                 // +0x48
 };
-cGameState* GetGameState();                          // 0x01021230
 inline Vector3 DeltaToReference(cCelestialBody* body, cGameState* game) {
     Vector3* ref = game->mpReferenceBody->GetPosition();
     Vector3* pos = body->GetPosition();
@@ -6141,9 +6137,9 @@ bool __stdcall CompareMissionsByDistanceToReference(cIObject* a, cIObject* b)
     if (!planetB)
         return true;
 
-    cCelestialBody* bodyA = planetA->mpRecord->GetCelestialBody();
-    cCelestialBody* bodyB = planetB->mpRecord->GetCelestialBody();
-    cGameState* game = GetGameState();
+    cCelestialBody* bodyA = (cCelestialBody *)planetA->mpRecord->GetStarRecord();
+    cCelestialBody* bodyB = (cCelestialBody *)planetB->mpRecord->GetStarRecord();
+    cGameState* game = (cGameState *)SP::GetActiveStarID();
 
     return LengthSqA(DeltaToReference(bodyA, game)) < LengthSqB(DeltaToReference(bodyB, game));
 }

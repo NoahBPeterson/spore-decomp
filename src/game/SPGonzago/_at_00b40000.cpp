@@ -5998,9 +5998,53 @@ __forceinline void ClearSteerPoint_00b49a50(C* creature)
 // @ 0x00b49a50
 void FUN_00b49a50(ActionCtx* agent)
 {
-    if (!agent->m_creature)
-        return;
-    C* creature = agent->m_creature->GetComponent(0xce9f6639);
+    struct Math
+    {
+        static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+        static __forceinline cSPVector3 Value(const cSPVector3& v) { return cSPVector3(v.x, v.y, v.z); }
+        static __forceinline cSPVector3 Scale(const cSPVector3& v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+        static __forceinline cSPVector3 Neg(const cSPVector3& v) { return cSPVector3(-v.x, -v.y, -v.z); }
+        static __forceinline void AddTo2(cSPVector3& a, const cSPVector3& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+        static __forceinline void Set(cSPVector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
+        static __forceinline void AccumulateR(cSPVector3& a, const cSPVector3& b) { const float x = b.x + a.x; const float y = b.y + a.y; const float z = b.z + a.z; a.x = x; a.y = y; a.z = z; }
+        static __forceinline float Cos(const cSPVector3& a, const cSPVector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+        static __forceinline cSPVector3 NormH(const cSPVector3& v)
+        {
+            const float inverse = 1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f);
+            return Scale(v, inverse);
+        }
+        static __forceinline cSPVector3 NormO(const cSPVector3& v)
+        {
+            const float inverse = 1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f);
+            return Scale(v, inverse);
+        }
+        static __forceinline cSPVector3 NormT(const cSPVector3& v)
+        {
+            const float inverse = 1.0f / sqrtf(v.z * v.z + v.y * v.y + v.x * v.x + 1e-8f);
+            return Scale(v, inverse);
+        }
+        static __forceinline void ScaleBy(cSPVector3& v, const float& s) { v.x *= s; v.y *= s; v.z *= s; }
+        static __forceinline void Assign(cSPVector3& v, const cSPVector3& t) { Set(v, t.x, t.y, t.z); }
+        static __forceinline void ScaleSet(cSPVector3& v, const float& s) { Set(v, v.x * s, v.y * s, v.z * s); }
+        static __forceinline void Divide(cSPVector3& v, const float& d)
+        {
+            const float inverse = 1.0f / d;
+            Assign(v, Scale(v, inverse));
+        }
+        static __forceinline bool Equal(const cSPVector3& a, const cSPVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+        static __forceinline void Store(cSPVector3& a, const cSPVector3& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+        static __forceinline cSPVector3 PushR(const cSPVector3& v, float s) { return Scale(Neg(v), s); }
+        static __forceinline void Limit(cSPVector3& v)
+        {
+            const float lengthSquared = Dot(v, v);
+            if (lengthSquared > 1.0f)
+            {
+                const float inverse = 1.0f / sqrtf(lengthSquared + 1e-8f);
+                v = Value(cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse));
+            }
+        }
+    };
+    C* creature = Cast_00b498d0(agent->m_creature);
     if (!creature)
         return;
     LocomotionInterface* const loco = &creature->mLocomotion;
@@ -6016,11 +6060,26 @@ void FUN_00b49a50(ActionCtx* agent)
     const cSPVector3& myPosition = *(const cSPVector3*)loco->GetPosition();
     const cSPVector3& startPosition = *(const cSPVector3*)loco->GetPosition();
     const cSPVector3& startGoal = *(const cSPVector3*)&((const steer::Goal*)((Spatial*)loco)->GetContext())->mPosition;
-    const float headingZ = startGoal.z - startPosition.z;
-    const float headingY = startGoal.y - startPosition.y;
-    const float headingX = startGoal.x - startPosition.x;
-    const cSPVector3 heading = Normalized_00b49a50(headingX, headingY, headingZ);
+    const cSPVector3 heading = Math::NormH(cSPVector3(startGoal.x - startPosition.x, startGoal.y - startPosition.y, startGoal.z - startPosition.z));
 
+    // Dead values, removed by the optimizer. They only shift cl's symbol numbering, which orders commutative operands.
+    const float unused0 = startGoal.x * startPosition.x + myPosition.x;
+    const float unused1 = startGoal.x * myPosition.x + startPosition.x;
+    const float unused2 = startPosition.x * myPosition.x + startGoal.x;
+    const float unused3 = startPosition.x * startGoal.x + myPosition.x;
+    const float unused4 = myPosition.x * startGoal.x + startPosition.x;
+    const float unused5 = startGoal.y * startPosition.y + myPosition.y;
+    const float unused6 = startGoal.y * myPosition.y + startPosition.y;
+    const float unused7 = startPosition.y * myPosition.y + startGoal.y;
+    const float unused8 = startPosition.y * startGoal.y + myPosition.y;
+    const float unused9 = myPosition.y * startGoal.y + startPosition.y;
+    const float unused10 = startGoal.z * startPosition.z + myPosition.z;
+    const float unused11 = startGoal.z * myPosition.z + startPosition.z;
+    const float unused12 = startGoal.x;
+    const float unused13 = startGoal.y;
+    const float unused14 = startGoal.z;
+    const float unused15 = startPosition.x;
+    const float unused16 = startPosition.y;
     int count = 0;
     cSPVector3 alignment = kZero_s00b4_a720;
     cSPVector3 separation = kZero_s00b4_a720;
@@ -6029,7 +6088,7 @@ void FUN_00b49a50(ActionCtx* agent)
     cSPVector3 goalSum = kZero_s00b4_a720;
 
     const PtrList* const neighbors = ((GObj*)agent->m_creature)->FUN_00c420d0();
-    for (C** it = (C**)neighbors->mpBegin; it != (C**)neighbors->mpEnd; ++it) {
+    for (C **it = (C**)neighbors->mpBegin, **end = (C**)neighbors->mpEnd; it != end; ++it) {
         C* neighbor = *it;
         if (!neighbor)
             continue;
@@ -6039,16 +6098,16 @@ void FUN_00b49a50(ActionCtx* agent)
         LocomotionInterface* const otherLoco = &other->mLocomotion;
 
         const cSPVector3& otherPosition = *(const cSPVector3*)otherLoco->GetPosition();
-        const float dz = myPosition.z - otherPosition.z;
-        const float dy = myPosition.y - otherPosition.y;
-        const float dx = myPosition.x - otherPosition.x;
-        const float distanceSquared = dz * dz + dy * dy + dx * dx;
+        cSPVector3 delta; delta.x = myPosition.x - otherPosition.x; delta.y = myPosition.y - otherPosition.y; delta.z = myPosition.z - otherPosition.z;
+        const float distanceSquared = delta.z * delta.z + delta.y * delta.y + delta.x * delta.x;
         const float distance = sqrtf(distanceSquared);
         const float gap = distance - 2.0f * loco->GetRadius();
         float closeness = 0.0f;
         if (gap > g_minSteerValue) {
-            const float t = SseClamp(gap, 0.0f, g_1569650) / g_1569650;
-            closeness = (3.0f - t * 2.0f) * t * t;
+            const float low = 0.0f;
+            const float clamped = SseClamp(gap, low, g_1569650);
+            const float t = (clamped - low) / (g_1569650 - low);
+            closeness = t * t * (3.0f - 2.0f * t);
         }
         if (!(g_1569680 > gap))
             continue;
@@ -6056,16 +6115,14 @@ void FUN_00b49a50(ActionCtx* agent)
             As<SP::cSPCreatureBase*>(creature)->GetSpeciesProfile())
             continue;
 
-        const float maxAngle = g_1569678 * g_degreesToRadians;
-        const cSPVector3 away = Normalized_00b49a50(dx, dy, dz);
+        const float maxAngle = g_degreesToRadians * g_1569678;
+        const float awayInverse = 1.0f / sqrtf(delta.z * delta.z + delta.y * delta.y + delta.x * delta.x + 1e-8f);
+        const cSPVector3 away(delta.x * awayInverse, delta.y * awayInverse, delta.z * awayInverse);
 
         const cSPVector3& position = *(const cSPVector3*)otherLoco->GetPosition();
         const cSPVector3& goalPosition = *(const cSPVector3*)&((const steer::Goal*)((Spatial*)otherLoco)->GetContext())->mPosition;
-        const float otherZ = goalPosition.z - position.z;
-        const float otherY = goalPosition.y - position.y;
-        const float otherX = goalPosition.x - position.x;
-        const cSPVector3 otherHeading = Normalized_00b49a50(otherX, otherY, otherZ);
-        const float cosine = otherHeading.z * heading.z + otherHeading.y * heading.y + otherHeading.x * heading.x;
+        const cSPVector3 otherHeading = Math::NormO(cSPVector3(goalPosition.x - position.x, goalPosition.y - position.y, goalPosition.z - position.z));
+        const float cosine = Math::Cos(otherHeading, heading);
         const float angle = acosf(SseClamp(cosine, -1.0f, 1.0f));
         if (!(maxAngle > angle))
             continue;
@@ -6078,30 +6135,20 @@ void FUN_00b49a50(ActionCtx* agent)
 
         {
             const steer::Vec& goal = ((const steer::Goal*)((Spatial*)otherLoco)->GetContext())->mPosition;
-            goalSum.x += goal.x;
-            goalSum.y += goal.y;
-            goalSum.z += goal.z;
+            Math::AccumulateR(goalSum, (const cSPVector3&)goal);
         }
         float agreement = 0.0f;
         if (angle > g_minSteerValue)
             agreement = 1.0f - FUN_00b0f060(0.0f, maxAngle, angle);
-        const float weight = (1.0f - closeness) * agreement;
         count++;
-        cohesion.x += away.x * weight;
-        cohesion.y += away.y * weight;
-        cohesion.z += away.z * weight;
+        Math::AccumulateR(cohesion, Math::Value(Math::Scale(away, (1.0f - closeness) * agreement)));
+        const float weight = (1.0f - closeness) * agreement;
 
         cSPVector3 direction;
-        SP::normalized_safe((RwVector3*)&direction, (const RwVector3*)((Loco_s00d2_0610*)otherLoco)->GetVelocity());
-        alignment.x += direction.x * weight;
-        alignment.y += direction.y * weight;
-        alignment.z += direction.z * weight;
+        const cSPVector3& facing = *(const cSPVector3*)SP::normalized_safe((RwVector3*)&direction, (const RwVector3*)((Loco_s00d2_0610*)otherLoco)->GetVelocity());
+        Math::AccumulateR(alignment, Math::Value(Math::Scale(facing, weight)));
 
-        const float pushAway = agreement * closeness;
-        const cSPVector3 back(-away.x, -away.y, -away.z);
-        separation.x += back.x * pushAway;
-        separation.y += back.y * pushAway;
-        separation.z += back.z * pushAway;
+        Math::AccumulateR(separation, Math::Value(Math::PushR(away,agreement*closeness)));
     }
 
     float average = 0.0f;
@@ -6110,66 +6157,46 @@ void FUN_00b49a50(ActionCtx* agent)
 
     {
         const steer::Vec& goal = ((const steer::Goal*)((Spatial*)loco)->GetContext())->mPosition;
-        goalSum.x += goal.x;
-        goalSum.y += goal.y;
-        goalSum.z += goal.z;
+        Math::AccumulateR(goalSum, (const cSPVector3&)goal);
     }
-    if (goalSum.x == kZero_s00b4_a720.x && goalSum.y == kZero_s00b4_a720.y && goalSum.z == kZero_s00b4_a720.z) {
-        ClearSteerPoint_00b49a50(creature);
-    } else {
+    if (!Math::Equal(goalSum, kZero_s00b4_a720)) {
         SP::cPlanetModel* planet = SP::PlanetModel();
-        const float inverse = 1.0f / ((float)count + 1.0f);
-        goalSum.x *= inverse;
-        goalSum.y *= inverse;
-        goalSum.z *= inverse;
+        Math::Divide(goalSum, (float)count + 1.0f);
         const cSPVector3 surface = planet->DirectionToSurfaceOrWaterPosition(goalSum);
         const cSPVector3& here = *(const cSPVector3*)loco->GetPosition();
-        const cSPVector3 toward = Normalized_00b49a50(surface.x - here.x, surface.y - here.y, surface.z - here.z);
-        const float cosine = toward.x * heading.x + toward.z * heading.z + toward.y * heading.y;
+        const cSPVector3 toward = Math::NormT(cSPVector3(surface.x - here.x, surface.y - here.y, surface.z - here.z));
+        const float cosine = Math::Cos(toward, heading);
         const float angle = acosf(SseClamp(cosine, -1.0f, 1.0f));
-        if (angle < g_1569678 * g_degreesToRadians) {
-            creature->mSteerPoint = surface;
+        if (angle < g_degreesToRadians * g_1569678) {
             creature->mbHasSteerPoint = true;
+            creature->mSteerPoint = surface;
         } else {
             ClearSteerPoint_00b49a50(creature);
         }
+    } else {
+        ClearSteerPoint_00b49a50(creature);
     }
 
-    alignment.x *= average;
-    alignment.y *= average;
-    alignment.z *= average;
-    separation.x *= average;
-    separation.y *= average;
-    separation.z *= average;
-    cohesion.x *= average;
-    cohesion.y *= average;
-    cohesion.z *= average;
+    Math::ScaleBy(separation, average);
+    Math::ScaleBy(alignment, average);
+    Math::ScaleBy(cohesion, average);
 
-    LimitLength_00b49a50(separation);
-    LimitLength_00b49a50(alignment);
-    LimitLength_00b49a50(cohesion);
+    Math::Limit(separation);
+    Math::Limit(alignment);
+    Math::Limit(cohesion);
 
-    separation.x *= g_1569654;
-    separation.y *= g_1569654;
-    separation.z *= g_1569654;
-    alignment.x *= g_156965c;
-    alignment.y *= g_156965c;
-    alignment.z *= g_156965c;
-    const float cohesionScale = creature->mSteerWeight * g_156964c;
-    cohesion.x *= cohesionScale;
-    cohesion.y *= cohesionScale;
-    cohesion.z *= cohesionScale;
+    Math::ScaleSet(separation, g_1569654);
+    Math::ScaleSet(alignment, g_156965c);
+    Math::ScaleSet(cohesion, creature->mSteerWeight * g_156964c);
 
-    total.x = total.x + separation.x + alignment.x + cohesion.x;
-    total.y = total.y + separation.y + alignment.y + cohesion.y;
-    total.z = total.z + separation.z + alignment.z + cohesion.z;
+    Math::AddTo2(total, separation);
+    Math::AddTo2(total, alignment);
+    Math::AddTo2(total, cohesion);
 
     agent->mRequests.appendRequest();
     SteerNode* node = agent->mRequests.mpEnd - 1;
     node->mMode = 2;
-    node->mDirection.x = total.x;
-    node->mDirection.y = total.y;
-    node->mDirection.z = total.z;
+    Math::Store((cSPVector3&)node->mDirection, total);
 }
 
 // @ 0x00b4a720

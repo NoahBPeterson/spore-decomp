@@ -7,7 +7,7 @@ extern "C" void* kGaitPosKeyVtbl[];  // 0x01447cc0
 extern "C" void* kGaitRotKeyVtbl[];  // 0x01447cc4
 extern "C" void* kGaitBndKeyVtbl[];  // 0x01447cc8
 
-#include "assign_vector_range.h"
+#include "construct_vector_copy.h"
 #include "game/types.h"
 #include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
@@ -1490,11 +1490,20 @@ static __forceinline int ModeOf(const bool& flag) { return *(const u8*)&flag & 3
 static __forceinline u32 FramesSince(int frame, int previous) { return (frame >= previous ? frame : 100) - previous; }
 static __forceinline int FramesUntil(int frame, int next) { return next >= frame ? next - frame : next; }
 
+// The same between two keys. The position key wraps the difference, the others the frame.
+template <typename Key>
+static __forceinline u32 KeyFramesSince(const Key& key, const Key& previous) { return FramesSince(key.id, previous.id); }
+template <>
+__forceinline u32 KeyFramesSince<GaitPosKey>(const GaitPosKey& key, const GaitPosKey& previous)
+{
+    return key.id >= previous.id ? key.id - previous.id : 100 - previous.id;
+}
+
 // The slope with which the curve leaves the key before time t. The bend key reads its frame once, the others twice.
 template <typename Key>
 static __forceinline float LeaveSlope(const Key& before, const Key& from, const Key& to, int i)
 {
-    const float since = (float)FramesSince(from.id, before.id);
+    const float since = (float)KeyFramesSince(from, before);
     const float until = (float)FramesUntil(from.id, to.id);
     switch (ModeOf(CurveValue<Key>::Slot(from, i).d)) {
     case kTangentSpline:
@@ -1548,7 +1557,7 @@ static __forceinline float ArriveSlope(const Key& from, const Key& to, const Key
 template <>
 __forceinline float ArriveSlope<GaitPosKey>(const GaitPosKey& from, const GaitPosKey& to, const GaitPosKey& after, int i)
 {
-    const float since = (float)FramesSince(to.id, from.id);
+    const float since = (float)KeyFramesSince(to, from);
     const float until = (float)FramesUntil(to.id, after.id);
     switch (ModeOf(CurveValue<GaitPosKey>::Slot(to, i).c)) {
     case kTangentSpline:
@@ -1597,7 +1606,9 @@ GaitPosKey Curve3c44::Eval(float t, const int* range) const
         return result;
     }
     const int previous = first > 0 ? first - 1 : first;
-    const int next = last < count - 1 ? last + 1 : last;
+    int next = last;
+    if (next < count - 1)
+        ++next;
     const GaitPosKey& before = mpBegin[previous];
     const GaitPosKey& after = mpBegin[next];
 
@@ -2198,6 +2209,15 @@ template <> GaitVec<GaitFoot>::GaitVec(unsigned int n, const GaitFoot& value, in
     mpEnd = mpBegin + n;
 }
 
+// @ 0x009df930 ??0?$GaitVec@UAnalysisInfo@Text@EA@@@@QAE@ABU0@@Z
+template <> GaitVec<AnalysisInfo>::GaitVec(const GaitVec<AnalysisInfo>& src)
+{
+    VectorCopy::allocateForCopy(*this, src, "Anim/gait/untagged");
+    typedef VectorCopy::CopyIterator<AnalysisInfo> Iterator;
+    const Iterator end(ConstructInfoTail(Iterator(src.mpBegin), Iterator(src.mpEnd), Iterator(mpBegin), VectorCopy::Tag()));
+    mpEnd = end.current;
+}
+
 // @ 0x009df9b0 ??4?$GaitVec@UAnalysisInfo@Text@EA@@@@QAEAAU0@ABU0@@Z
 template <> GaitVec<AnalysisInfo>& GaitVec<AnalysisInfo>::operator=(const GaitVec<AnalysisInfo>& src)
 {
@@ -2233,6 +2253,17 @@ template <> GaitVec<GaitPosKey>& GaitVec<GaitPosKey>::operator=(const GaitVec<Ga
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
+
+GaitRotKey* CopyRotKeysImpl(GaitRotKey* first, GaitRotKey* last, GaitRotKey* result);  // 0x009dc270
+VectorCopy::CopyIterator<GaitRotKey> ConstructRotTail(VectorCopy::CopyIterator<GaitRotKey> first, VectorCopy::CopyIterator<GaitRotKey> last,
+                                                     VectorCopy::CopyIterator<GaitRotKey> dest, VectorCopy::Tag);  // 0x009dd5b0
+
+// @ 0x009dfec0 ??4?$GaitVec@UGaitRotKey@@@@QAEAAU0@ABU0@@Z
+template <> GaitVec<GaitRotKey>& GaitVec<GaitRotKey>::operator=(const GaitVec<GaitRotKey>& x)
+{
+    return VectorCopy::assign(*this, x, &GaitVec<GaitRotKey>::allocate_copy,
+                              CopyRotKeysImpl, ConstructRotTail, operator delete[]);
+}
 
 // @ 0x009dffe0 ??4?$GaitVec@UGaitBndKey@@@@QAEAAU0@ABU0@@Z
 template <> GaitVec<GaitBndKey>& GaitVec<GaitBndKey>::operator=(const GaitVec<GaitBndKey>& x)
@@ -3954,13 +3985,6 @@ GenericIter_9dd530<CurveKey44> FUN_009dd530(GenericIter_9dd530<CurveKey44> first
     return currentDest;
 }
 
-template <typename T> struct GenericIter_9dd5b0 {
-    T* mIterator;
-    explicit GenericIter_9dd5b0(T* p) : mIterator(p) {}
-    GenericIter_9dd5b0& operator++() { ++mIterator; return *this; }
-    T& operator*() const { return *mIterator; }
-};
-struct FalseType_9dd5b0 {};
 struct CurveKeyType_9dd5b0 { int mnType; };
 struct KeyVec_9dd5b0 {
     float x, y, z, w;
@@ -3973,12 +3997,14 @@ struct CurveKey58 : CurveKeyType_9dd5b0 {        // vtable at +0, mnType at +4
 };
 inline void* operator new(unsigned, CurveKey58* p) { return p; }
 // @ 0x009dd5b0
-GenericIter_9dd5b0<CurveKey58> FUN_009dd5b0(GenericIter_9dd5b0<CurveKey58> first, GenericIter_9dd5b0<CurveKey58> last,
-    GenericIter_9dd5b0<CurveKey58> dest, FalseType_9dd5b0)
+VectorCopy::CopyIterator<GaitRotKey> ConstructRotTail(VectorCopy::CopyIterator<GaitRotKey> first, VectorCopy::CopyIterator<GaitRotKey> last,
+                                                     VectorCopy::CopyIterator<GaitRotKey> dest, VectorCopy::Tag)
 {
-    GenericIter_9dd5b0<CurveKey58> currentDest(dest);
-    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
-        ::new (&*currentDest) CurveKey58(*first);
+    VectorCopy::CopyIterator<GaitRotKey> currentDest(dest);
+    for (; first.current != last.current; ++first.current, ++currentDest.current) {
+        const CurveKey58& source = *(const CurveKey58*)first.current;
+        ::new ((CurveKey58*)currentDest.current) CurveKey58(source);
+    }
     return currentDest;
 }
 

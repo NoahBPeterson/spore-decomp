@@ -42,3 +42,4 @@
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?erase@Hashtable@@QAEPAUHashIter@@PAU2@PAUHashNode@@PAPAU3@@Z  00a66cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?DoInsertValue@Hashtable@@QAE?AUHashIter@@PBUKeyValue@@PBI@Z  00a67370  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?HandleEventType@@YAXPAXPAUcreature_instance_data@nSPCreatureAnim@@111IIIPBM22M2HH1PBHIIPAUcreature_event_data@@0@Z  009a6e60  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?DispatchCreatureEvent@@YAXPAXPAUcreature_instance_data@nSPCreatureAnim@@HHPAUAnimTrackSlot@@IIPAUcreature_event_data@@0@Z  009a7810  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include

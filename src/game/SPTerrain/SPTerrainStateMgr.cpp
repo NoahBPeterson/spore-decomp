@@ -268,9 +268,8 @@ typedef char sizeof_check_cTerrainStateMgr_00fbc130[(sizeof(cTerrainStateMgr_00f
 // PlanetColor stand-in for the ramp/histogram functions (0x00fbb1a0 / 0x00fbbc00).
 void* __cdecl SpNew_00fbb1a0(unsigned int size, int align, int a3, const char* name,
                              int a5, int a6, int a7, int a8);  // 0x00f473d0
-void __cdecl BuildPaintTexture_00fbbc00(void* p1, void* p2, void* p3, void* p4,
-                                        void* p5, void* p6, void* p7);   // 0x00fb8790
 #include "rw/graphics/Raster.h"
+namespace s00fb84e0 { void BuildPaintTexture(void *, void *, void *, void *, void *, void *, void *); }
 
 namespace s00fb84e0 {
 
@@ -1864,7 +1863,7 @@ bool PlanetColor_s00fbb1a0::ExportRampTextureEx()
         mRamp[row][3] = (float)bgra[3] * 0.003921568859368563f;
     }
 
-    BuildPaintTexture_00fbbc00(pixels, lavaData, deadData, liveData, iceData, (void*)column, (void*)deadColumn);
+    s00fb84e0::BuildPaintTexture(pixels, lavaData, deadData, liveData, iceData, (void*)column, (void*)deadColumn);
     raster->Unlock(locked);
     return true;
 }

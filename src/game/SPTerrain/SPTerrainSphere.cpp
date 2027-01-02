@@ -162,7 +162,7 @@ struct RefPtrVec {
   void push_back(const TextureRefPtr& value);
 };
 struct Ref;
-struct RefVector { void push_back(const Ref& v); };
+struct RefVector { __declspec(noalias) void push_back(const Ref& v); };
 struct Record56Vector { __declspec(noalias) void DoInsertValue(cSPTransform* position, const cSPTransform& value); };
 struct Vec3Vec { __declspec(noalias) void reserve(unsigned int n); };
 struct VVec { __declspec(noalias) void reserve(unsigned int n); };
@@ -4597,7 +4597,10 @@ inline void MsgRelease(SlotMessage* m)
 }
 struct SlotMessageRef {                       // intrusive holder for a SlotMessage (stack slot)
     SlotMessage* mpObject;
-    SlotMessage* Set(SlotMessage* p);         // 0x00572620
+    SlotMessageRef() : mpObject(0) {}
+    ~SlotMessageRef();
+    SlotMessage* operator->() const { return mpObject; }
+    __declspec(noalias) SlotMessage* Set(SlotMessage* p);         // 0x00572620
 };
 struct Elem20 { uint32_t w[5]; };
 struct S20 { uint32_t v[5]; };
@@ -4680,7 +4683,6 @@ struct cTerrainSphere_s00fa_9300 : cITerrainSphere {
     uint8_t mPad8A8[0xa48 - 0x8a8];
     int mState;                               // +0xa48
 
-    bool HandleMessage(uint32_t msgId, SlotMessage* msg);
     void SetModels();  // 0x00fa96d0 (cTerrainSphere::SetModels)
     __forceinline void GenerateImpostorUpdate(void* a, void* b);           // 0x00fa8850
     __forceinline void PinModelsToTerrain() { ((TerrainSphere*)this)->PinModelsToTerrain(); }                               // 0x00f99520
@@ -6411,7 +6413,6 @@ struct SkyFloat4 {
     SkyFloat4(float x_, float y_, float z_, float w_) { x = x_; y = y_; z = z_; w = w_; }
     SkyFloat4(const SkyFloat4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
 };
-static __forceinline SkyFloat4 SkyFloat4Of(float x, float y, float z, float w) { return SkyFloat4(x, y, z, w); }
 static __forceinline SkyFloat4 operator-(SkyFloat4 a, const SkyFloat4& b)
 {
     SkyFloat4 r(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w);
@@ -6436,6 +6437,7 @@ static __forceinline SkyFloat4 Blend(const SkyFloat4& from, SkyFloat4 to, float 
     step.w *= t;
     return step + from;
 }
+struct SkyComponent { float value; };   // one of the four numbers of a SkyFloat4
 // Sky settings of the scene record, at +0x2f4.
 struct SkySettings {
     char pad000[0x58];
@@ -6507,10 +6509,13 @@ __declspec(noinline) void SkyState::Update()
     const float inner = 1.0f / (cos2 - cos3);
     const float outer = 1.0f / (cos0 - cos1);
     const SkyFloat4 axis(sky.axisX, sky.axisY, sky.axisZ, cos2);
-    sky.axis = axis;
+    // the direction is copied whole and the cosine by its index
+    int w = 3;
+    (Vec3&)sky.axis = (const Vec3&)axis;
+    ((SkyComponent*)&sky.axis)[w] = ((const SkyComponent*)&axis)[w];
     const float outerBias = 0.0f - outer * cos1;
     const float innerBias = 0.0f - inner * cos3;
-    sky.cone = SkyFloat4Of(outer, inner, outerBias, innerBias);
+    sky.cone = SkyFloat4(outer, inner, outerBias, innerBias);
 
     sky.transform = *(const SkyTransform*)settings->transform;
     sky.level = sky.levels[1];
@@ -9026,16 +9031,15 @@ cSurfaceOrientation cTS143::BuildSurfaceOrientationV(const cSPVector3& position,
 }
 
 // `a` moved by `distance` along `direction`.
-static __forceinline RwVector3 PitchedOffset(const cSPVector3& a, const cSPVector3& direction, float distance)
+static __forceinline RwVector3 PitchedOffset(const cSPVector3& a, float distance, cSPVector3 direction)
 {
-    cSPVector3 r(direction);
-    r.x *= distance;
-    r.y *= distance;
-    r.z *= distance;
-    r.x += a.x;
-    r.y += a.y;
-    r.z += a.z;
-    return r;
+    direction.x *= distance;
+    direction.y *= distance;
+    direction.z *= distance;
+    direction.x += a.x;
+    direction.y += a.y;
+    direction.z += a.z;
+    return direction;
 }
 
 static __forceinline RwVector3 PitchedDifferenceOf(const RwVector3& a, const RwVector3& b)
@@ -9071,8 +9075,8 @@ cSurfaceOrientation cTS143::BuildPitchedSurfaceOrientation(const cSPVector3& pos
 {
     RwMatrix33 basis;
     ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
-    cSPVector3 ahead(PitchedOffset(position, basis.yAxis, pitch));
-    cSPVector3 side(PitchedOffset(position, basis.xAxis, pitch));
+    cSPVector3 ahead(PitchedOffset(position, pitch, basis.yAxis));
+    cSPVector3 side(PitchedOffset(position, pitch, basis.xAxis));
     const float height = (*(cTerrainMapSet_s00f9_c470**)((uint8_t*)this + 0x2c))->GetHeightAt((const Vec3*)&ahead);
     cSPVector3 ground(PitchedRaisedTo(ahead, height));
     cSPVector3 forward(PitchedDifferenceOf(ground, position));
@@ -9128,20 +9132,6 @@ static __forceinline RwVector3 SurfaceRaisedTo(const cSPVector3& v, float h) { c
 static __forceinline RwVector3 SurfaceDirectionOf(const RwVector3& v) { return Divide(v, sqrtf(SurfaceSquaredLength(v))); }
 static __forceinline RwVector3 SurfaceCrossOf(const cSPVector3& a, const cSPVector3& b) { RwVector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
 
-// The point at height `h` in the direction of `v`: normalized, then raised, component by component.
-static __forceinline RwVector3 SurfacePointOf(const cSPVector3& v, float h)
-{
-    const float scale = 1.0f / sqrtf(SurfaceSquaredLength(v) + 1e-08f);
-    cSPVector3 point(v);
-    point.x = point.x * scale;
-    point.y = v.y * scale;
-    point.z = v.z * scale;
-    point.x = point.x * h;
-    point.y = point.y * h;
-    point.z = point.z * h;
-    return point;
-}
-
 // @ 0x00f9d080
 namespace SP {
 cSurfaceOrientation cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(const Vector3& pos, const Quaternion& baseQuat, float pitch) const
@@ -9150,8 +9140,18 @@ cSurfaceOrientation cTerrainSphere_s00f9_d080::BuildSurfaceNormalOrientation(con
     const cSurfaceOrientation& reference = (const cSurfaceOrientation&)baseQuat;
     RwMatrix33 basis;
     ::SP::Matrix3FromQuaternion(&basis, (const RwQuaternion&)reference);
+    cSPVector3 ground;
+    ground.y = 0.0f;
     const float height = mpMapSet->GetHeightAt(pos);
-    cSPVector3 ground(SurfacePointOf(position, height));
+    // The point below `position` at the terrain's height: normalized, then raised.
+    ground = position;
+    const float scale = 1.0f / sqrtf(SurfaceSquaredLength(position) + 1e-08f);
+    ground.x = position.x * scale;
+    ground.y = position.y * scale;
+    ground.z = position.z * scale;
+    ground.x = ground.x * height;
+    ground.y = ground.y * height;
+    ground.z = ground.z * height;
     cSPVector3 ahead(SurfaceSumOf(ground, SurfaceScaledBy(basis.yAxis, pitch)));
     cSPVector3 side(SurfaceSumOf(ground, SurfaceScaledBy(basis.xAxis, pitch)));
     const float aheadHeight = mpMapSet->GetHeightAt((const Vector3&)ahead);
@@ -10838,41 +10838,67 @@ struct Vector3_s00fa2a20 {
     float x, y, z;
     Vector3_s00fa2a20() {}
     Vector3_s00fa2a20(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    float Length() const { return sqrtf(x * x + y * y + z * z); }
-    float Dot(const Vector3_s00fa2a20& v) const { return x * v.x + y * v.y + z * v.z; }
-    Vector3_s00fa2a20 NormalizedSafe() const
-    {
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
-        return Vector3_s00fa2a20(x * inv, y * inv, z * inv);
-    }
+    Vector3_s00fa2a20(const Vector3_s00fa2a20& v) : x(v.x), y(v.y), z(v.z) {}
+    float Length() const { return sqrtf(z * z + y * y + x * x); }
+    float Dot(const Vector3_s00fa2a20& v) const { return z * v.z + y * v.y + x * v.x; }
+    __forceinline float InverseLength() const { return 1.0f / sqrtf(z * z + y * y + x * x + 1e-8f); }
+    __forceinline Vector3_s00fa2a20 NormalizedSafe() const { return Vector3_s00fa2a20(x * InverseLength(), y * InverseLength(), z * InverseLength()); }
 };
 typedef Vector3_s00fa2a20 Vector3;
-inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline Vector3 operator*(const Vector3& a, float f) { return Vector3(a.x * f, a.y * f, a.z * f); }
+inline Vector3 operator+(const Vector3& a, const Vector3& b) { const Vector3 r(a.x + b.x, a.y + b.y, a.z + b.z); return r; }
+inline Vector3 operator-(const Vector3& a, const Vector3& b) { const Vector3 r(a.x - b.x, a.y - b.y, a.z - b.z); return r; }
+inline Vector3 operator*(const Vector3& a, float f) { const Vector3 r(a.x * f, a.y * f, a.z * f); return r; }
 struct Matrix3 { Vector3 row[3]; };
 inline Vector3 operator*(const Vector3& v, const Matrix3& m)
 {
-    return Vector3(m.row[2].x * v.z + m.row[1].x * v.y + v.x * m.row[0].x,
+    const Vector3 r(m.row[2].x * v.z + m.row[1].x * v.y + v.x * m.row[0].x,
                    m.row[2].y * v.z + m.row[1].y * v.y + m.row[0].y * v.x,
                    m.row[2].z * v.z + m.row[1].z * v.y + m.row[0].z * v.x);
+    return r;
 }
 struct Transform {
     enum { kFlagRotation = 2 };
-    int16_t mnFlags, mnTransformCount;
+    uint16_t mnFlags, mnTransformCount;
     Vector3 mOffset; float mfScale; Matrix3 mRotation;
-    __forceinline Vector3 TransformPoint(const Vector3& p) const
+    __forceinline Vector3 TransformPoint(const Vector3& p) const { return TransformPoint(p, mnFlags); }
+    __forceinline Vector3 TransformPoint(const Vector3& p, uint16_t flags) const
     {
-        Vector3 r = p;
-        if (mnFlags & kFlagRotation) r = p * mRotation;
-        return Vector3(r.x * mfScale + mOffset.x, mOffset.y + r.y * mfScale, mOffset.z + r.z * mfScale);
+        float scale = 1.0f;
+        Vector3 r(p);
+        if (flags & kFlagRotation)
+        {
+            const Vector3 q = r * mRotation;
+            r.x = q.x; r.y = q.y; r.z = q.z;
+        }
+        scale = mfScale;
+        return r * scale + mOffset;
+    }
+    __forceinline Vector3 TransformPoint(float px, float py, float pz, uint16_t flags) const
+    {
+        float scale = 1.0f;
+        Vector3 r(px, py, pz);
+        if (flags & kFlagRotation)
+        {
+            const Vector3 q = r * mRotation;
+            r.x = q.x; r.y = q.y; r.z = q.z;
+        }
+        scale = mfScale;
+        return r * scale + mOffset;
     }
 };
 template <int N> struct bitset {
     uint32_t mWord[(N + 31) / 32];
-    bitset() { for (int i = 0; i < (N + 31) / 32; i++) mWord[i] = 0; }
-    void set(uint32_t i) { if (i < N) mWord[i >> 5] |= (uint32_t)1 << (i & 31); }
-    void reset(uint32_t i) { if (i < N) mWord[i >> 5] &= ~((uint32_t)1 << (i & 31)); }
+    bitset() { mWord[0] = 0; mWord[1] = 0; }
+    uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
+    void set(uint32_t i, bool value = true)
+    {
+        if (i < N)
+        {
+            if (value) DoGetWord(i) |= (uint32_t)1 << (i % 32);
+            else DoGetWord(i) &= ~((uint32_t)1 << (i % 32));
+        }
+    }
+    void reset(uint32_t i) { if (i < N) DoGetWord(i) &= ~((uint32_t)1 << (i % 32)); }
 };
 template <class T> struct pair { T first; int second; };
 extern "C" void* FUN_011e0744(void* dst, const void* src, unsigned n);
@@ -10888,7 +10914,7 @@ public:
     T* erase(T* first, T* last) { FUN_011e0744(first, last, (unsigned)((char*)mpEnd - (char*)last)); mpEnd -= (last - first); return first; }
     void clear() { erase(mpBegin, mpEnd); }
     void push_back(const T& value) { if (mpEnd < mpCapacity) ::new (mpEnd++) T(value); else DoInsertValue(mpEnd, value); }
-    void DoInsertValue(T* position, const T& value);
+    __declspec(noalias) void DoInsertValue(T* position, const T& value);
 };
 struct Property { void* mpData; uint32_t pad04[3]; uint16_t mnFlags, mnType; void* GetStorage() { return (mnFlags & 0x30) ? mpData : this; } __forceinline bool* GetBool() { return ((const EA::Variant*)this)->GetBool(); } };
 #define PVCAT2(a, b) a##b
@@ -10904,7 +10930,7 @@ struct cFrustumCull { void FUN_006ffe00(const void* p); };
 struct RenderStatistics;
 struct ILayer { PV2 PV virtual void DrawLayer(int flags, int layerIndex, cViewer** ppViewers, RenderStatistics& stats); };
 struct cModel {
-    uint32_t pad00, mFlags; Transform mTransform; bitset<64> mRenderGroups;
+    uint32_t pad00, mFlags; Transform mTransform; uint32_t pad40; bitset<64> mRenderGroups;
     uint32_t pad4c[(0x70 - 0x4c) / 4]; Vector3 mBoundsMin, mBoundsMax; uint32_t pad88[2]; PropertyList* mpPropList;
     bool IsVisible() const { return (mFlags >> 14) & 1; }
 };
@@ -10935,18 +10961,22 @@ struct cTerrainMapSet {
 };
 
 
-struct RefractionEntry { IModelWorld* mpWorld; int mPass; cModel* mpModel; };
+struct RefractionEntry {
+    IModelWorld* mpWorld; int mPass; cModel* mpModel;
+    RefractionEntry() {}
+    RefractionEntry(IModelWorld* pWorld, int pass, cModel* pModel) : mpWorld(pWorld), mPass(pass), mpModel(pModel) {}
+};
 inline bool IsBoolPropertySet(PropertyList* pList, uint32_t id)
 { Property* pProp; return pList->GetProperty(id, pProp) && pProp->mnType == 1 && *(bool*)pProp->GetStorage(); }
 inline bool HasBoolProperty(PropertyList* pList, uint32_t id)
 { Property* pProp; return pList->GetProperty(id, pProp) && pProp->mnType == 1 && *pProp->GetBool(); }
 __forceinline float Saturate(float value) { return SseClamp01(value); }
+__forceinline float LoadSetting(const float& setting) { const float value = setting; _ReadWriteBarrier(); return value; }
 __forceinline void AddRefractionModel(fixed_vector<RefractionEntry, 16>& separate, IModelWorld* pWorld,
                                       int pass, cModel* pModel, uint32_t group)
 {
     if (pModel->mpPropList && HasBoolProperty(pModel->mpPropList, 0xf8cec83b)) {
-        RefractionEntry entry; entry.mpWorld = pWorld; entry.mPass = pass; entry.mpModel = pModel;
-        separate.push_back(entry);
+        separate.push_back(RefractionEntry(pWorld, pass, pModel));
     } else pModel->mRenderGroups.set(group);
 }
 struct Sphere {
@@ -10967,21 +10997,19 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
 
     ns::Vector3 unusedPos;
     pViewer->GetCameraLocationInfo((cSPVector3*)&unusedPos, 0, 0, 0);
-    ns::cTerrainMapSet* pMaps = mpTerrainMapSet;
-    float waterRadius = (pMaps->mWaterDelta + pMaps->mWaterHeight) * pMaps->mMaxHeight + pMaps->mRadius;
+    float waterRadius = (mpTerrainMapSet->mWaterDelta + mpTerrainMapSet->mWaterHeight) * mpTerrainMapSet->mMaxHeight + mpTerrainMapSet->mRadius;
     ns::FilterSettings filter;
     mRefractionFrustum.FUN_006ffe00((char*)pViewer + 0xc0);
 
-    ns::Vector3 camPos, camDir, camUp, camRight;
-    pViewer->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, (cSPVector3*)&camUp, (cSPVector3*)&camRight);
+    ns::Vector3 camPos, camDir, cameraUp, cameraRight;
+    pViewer->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, (cSPVector3*)&cameraUp, (cSPVector3*)&cameraRight);
     ns::Vector3 camUpOnSphere = camPos.NormalizedSafe();
 
     ns::fixed_vector<ns::RefractionEntry, 16> separate;
     ns::ModelVector models;
     models.reserve(0x400);
 
-    int numWorlds = (int)(mRefractionWorldsEnd - mRefractionWorldsBegin);
-    for (int i = 0; i < numWorlds; i++) {
+    for (int i = 0, numWorlds = (int)(mRefractionWorldsEnd - mRefractionWorldsBegin); i < numWorlds; i++) {
         ns::IModelWorld* pWorld = mRefractionWorldsBegin[i].first;
         if (!pWorld || !pWorld->GetActive()) continue;
         int pass = mRefractionWorldsBegin[i].second;
@@ -10992,51 +11020,62 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
             ns::cModel* pModel = models[j];
             if (!pModel->IsVisible()) continue;
             if (pModel->mpPropList && ns::IsBoolPropertySet(pModel->mpPropList, 0xd4b5ed03)) continue;
-            ns::Vector3 boundsMin = pModel->mTransform.TransformPoint(pModel->mBoundsMin);
-            ns::Vector3 boundsMax = pModel->mTransform.TransformPoint(pModel->mBoundsMax);
-            ns::Vector3 center((boundsMax.x + boundsMin.x) * 0.5f, (boundsMax.y + boundsMin.y) * 0.5f,
-                               (boundsMax.z + boundsMin.z) * 0.5f);
+            const ns::Transform& transform = pModel->mTransform;
+            ns::Vector3 boundsMin = pModel->mTransform.TransformPoint(pModel->mBoundsMin, transform.mnFlags);
+            ns::Vector3 boundsMax = pModel->mTransform.TransformPoint(pModel->mBoundsMax, transform.mnFlags);
+            ns::Vector3 center = (boundsMax + boundsMin) * 0.5f;
             ns::Vector3 extent = center - boundsMin;
             ns::Vector3 toCamera = camPos - center;
-            float radius = extent.Length();
-            ns::Vector3 nearest = toCamera.NormalizedSafe() * radius + center;
-            float facing = nearest.NormalizedSafe().Dot(camUpOnSphere);
-            float height = (camPos.Length() - pMaps->mRadius) / ns::g_15b14e0;
+            float radius = sqrtf(extent.x * extent.x + extent.y * extent.y + extent.z * extent.z);
+            ns::Vector3 nearest = toCamera * (1.0f / sqrtf(toCamera.x * toCamera.x + toCamera.y * toCamera.y + toCamera.z * toCamera.z + 1e-8f)) * radius + center;
+            const ns::Vector3 direction = nearest * (1.0f / sqrtf(nearest.x * nearest.x + nearest.y * nearest.y + nearest.z * nearest.z + 1e-8f));
+            float facing = camUpOnSphere.x * direction.x + camUpOnSphere.y * direction.y + camUpOnSphere.z * direction.z;
+            float height = (sqrtf(camPos.x * camPos.x + camPos.y * camPos.y + camPos.z * camPos.z) - mpTerrainMapSet->mRadius) / ns::g_15b14e0;
             if (height > 1.0f) height = 1.0f;
             else if (0.0f > height) height = 0.0f;
-            float cone = (ns::g_15b14d8 - ns::g_15b14dc) * (1.0f - height) + ns::g_15b14dc;
+            const float fade = 1.0f - height;
+            float cone = (ns::g_15b14d8 - ns::g_15b14dc) * fade + ns::g_15b14dc;
             if (cone > facing && !ns::g_16ca5ae) continue;
             if (pModel->mpPropList && ns::HasBoolProperty(pModel->mpPropList, 0x4e5f251c)) {
                 ns::AddRefractionModel(separate, pWorld, pass, pModel, group);
                 continue;
             }
             {
-                ns::Vector3 bottom = pModel->mTransform.TransformPoint(ns::Vector3(0.0f, 0.0f,
-                    (pModel->mBoundsMin.z + pModel->mBoundsMax.z) * 0.5f - (pModel->mBoundsMax.z - pModel->mBoundsMin.z)));
+                ns::Vector3 transformed = pModel->mTransform.TransformPoint(0.0f, 0.0f,
+                    (pModel->mBoundsMin.z + pModel->mBoundsMax.z) * 0.5f - (pModel->mBoundsMax.z - pModel->mBoundsMin.z), pModel->mTransform.mnFlags);
+                ns::Vector3 bottom = transformed;
                 if (ns::g_16ca5ad)
                 {
                     ns::Vector3 origin = pModel->mTransform.mOffset;
                     bottom = origin;
                 }
-                float bottomRadius = bottom.Length();
-                float depth = waterRadius - pMaps->GetHeightAt(pModel->mTransform.mOffset);
+                float bottomRadius = sqrtf(bottom.x * bottom.x + bottom.y * bottom.y + bottom.z * bottom.z);
+                const float terrainHeight = mpTerrainMapSet->GetHeightAt(pModel->mTransform.mOffset);
+                float depth = waterRadius - terrainHeight;
                 if (0.0f > depth) depth = 0.0f;
                 float depthFactor = ns::Saturate((depth - ns::g_15b14d4) / (ns::g_15b14d4 - ns::g_15b14d0));
                 float margin = 0.0f;
-                if (!ns::g_16ca5ac) margin = ns::gLodDepthMargin * depthFactor + ns::gLodBaseMargin;
-                if (!(waterRadius > margin + bottomRadius) && !ns::g_16ca5a6) continue;
+                if (!ns::g_16ca5ac) margin = ns::LoadSetting(ns::gLodDepthMargin) * depthFactor + ns::gLodBaseMargin;
+                const float topRadius = margin + bottomRadius;
+                if (!(waterRadius > topRadius) && !ns::g_16ca5a6) continue;
             }
             ns::AddRefractionModel(separate, pWorld, pass, pModel, group);
         }
         ns::bitset<64> groups1;
         ns::bitset<64> groups2;
-        pWorld->GetRenderGroups(groups1, groups2, pass);
+        ns::IModelWorld* __restrict pGroupWorld = pWorld;
+        pGroupWorld->GetRenderGroups(groups1, groups2, pass);
         groups1.set(group);
         pWorld->SetRenderGroups(groups1, groups2, pass);
-        pWorld->AsLayer()->DrawLayer(pass | 0x1900, 0xd, &pViewer, stats);
+        ns::ILayer* pWorldLayer = pWorld->AsLayer();
+        pWorldLayer->DrawLayer(pass | 0x1900, 0xd, &pViewer, stats);
         groups1.reset(group);
         pWorld->SetRenderGroups(groups1, groups2, pass);
-        for (int j = 0; j < (int)models.size(); j++) models[j]->mRenderGroups.reset(group);
+        numModels = (int)models.size();
+        for (int j = 0; j < numModels; j++) {
+            ns::cModel* pModel = models[j];
+            pModel->mRenderGroups.reset(group);
+        }
     }
 
     if (separate.size() != 0) {
@@ -11045,12 +11084,17 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
         ns::bitset<64> groups2;
         (*(cRenderer_s00fa2a20*)&gLayerRTTViewer).FUN_007c3c50(6);
         int currentPass = 0;
-        for (int k = 0; k < (int)separate.size(); k++) separate[k].mpModel->mRenderGroups.set(group);
+        const int numSeparate = (int)separate.size();
+        for (int k = 0; k < numSeparate; k++) {
+            ns::cModel* pModel = separate[k].mpModel;
+            pModel->mRenderGroups.set(group);
+        }
         for (ns::RefractionEntry* it = separate.begin(); it != separate.end(); ++it) {
             ns::RefractionEntry entry = *it;
-            if (entry.mpWorld != pCurrentWorld) {
+            if (pCurrentWorld != entry.mpWorld) {
                 if (pCurrentWorld) {
-                    pCurrentWorld->AsLayer()->DrawLayer(currentPass | 0x1900, 0xd, &pViewer, stats);
+                    ns::ILayer* pWorldLayer = pCurrentWorld->AsLayer();
+                    pWorldLayer->DrawLayer(currentPass | 0x1900, 0xd, &pViewer, stats);
                     groups1.reset(group);
                     pCurrentWorld->SetRenderGroups(groups1, groups2, currentPass);
                 }
@@ -11062,17 +11106,25 @@ void s00fa2a20::Sphere::RefractionMapRender(::SP::cViewer* pViewer, RenderStatis
             }
         }
         if (pCurrentWorld) {
-            pCurrentWorld->AsLayer()->DrawLayer(currentPass | 0x1900, 0xd, &pViewer, stats);
+            ns::ILayer* pWorldLayer = pCurrentWorld->AsLayer();
+            pWorldLayer->DrawLayer(currentPass | 0x1900, 0xd, &pViewer, stats);
             groups1.reset(group);
             pCurrentWorld->SetRenderGroups(groups1, groups2, currentPass);
         }
-        for (int k = 0; k < (int)separate.size(); k++) separate[k].mpModel->mRenderGroups.reset(group);
+        const int numRestored = (int)separate.size();
+        for (int k = 0; k < numRestored; k++) {
+            ns::cModel* pModel = separate[k].mpModel;
+            pModel->mRenderGroups.reset(group);
+        }
     }
 
     int numLayers = (int)(mRefractionLayersEnd - mRefractionLayersBegin);
     for (int i = 0; i < numLayers; i++) {
         ns::ILayer* pLayer = mRefractionLayersBegin[i].first;
-        if (pLayer) pLayer->DrawLayer(mRefractionLayersBegin[i].second | 0x1900, 0xd, &pViewer, stats);
+        if (pLayer) {
+            const int layerPass = mRefractionLayersBegin[i].second | 0x1900;
+            pLayer->DrawLayer(layerPass, 0xd, &pViewer, stats);
+        }
     }
 }
 // ---- items of slice s00fa2a20 (RefractionMapRender) end
@@ -12719,12 +12771,21 @@ __forceinline RegionVector4 GetVDirAndScale(const SP::cTerrainSphereDecal& decal
 __forceinline RegionVector4 GetTexturePlane(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mTexturePlane); }
 __forceinline RegionVector4 GetZeroUVLoc(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mZeroUVLoc, 1.0f); }
 struct RegionTransform : cSPTransform {
-  __forceinline void PreScaleBy(float s) { mScale *= s; mTranslation.x *= s; mTranslation.y *= s; mTranslation.z *= s; mFlags |= 1; mModificationCount++; }
+  __forceinline void PreScaleBy(const float& s) {
+    mScale *= s;
+    float* const translation = &mTranslation.x;
+    translation[0] *= s;
+    translation[1] *= s;
+    translation[2] *= s;
+    mFlags |= kHasScale;
+    mModificationCount++;
+  }
+  __forceinline void PreRotateBy(const RegionMatrix3& rotation) { ((XForm2*)this)->Apply((const float*)&rotation); }
   __forceinline void SetTranslation(RegionVector3 v) { (RegionVector3&)mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
 // The manager's virtuals, with the rectangle id's two words where the calls push them separately.
-struct RegionColor { float r, g, b, a; RegionColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {} };
-struct RegionRect { int left, top, right, bottom; RegionRect(int l, int t, int r, int b) : left(l), top(t), right(r), bottom(b) {} };
+struct RegionColor { float r, g, b, a; };
+struct RegionRect { int left, top, right, bottom; };
 struct RegionRTTManager {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
   struct Id { int page, alloc; };
@@ -12765,16 +12826,40 @@ void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
   viewer.Init(true);
   viewer.SetDepthRaster(0);
   SP::cTextureInstance* const texture = region->mpTexture.mpObject;
-  if (!(texture->mFlags & 1)) ((RegionTextureManager*)FUN_0067dd60())->Load(texture);
+  if (!(GetTexture(*region)->mFlags & 1)) ((RegionTextureManager*)FUN_0067dd60())->Load(texture);
   viewer.SetRaster(texture->mRaster);
-  { const RegionColor black(0.0f, 0.0f, 0.0f, 1.0f); viewer.SetClearColor((const cSPColorRGBA&)black); }
-  const RegionRect view(0, 0, 0x80, 0x80);
+  {
+    RegionColor black;
+    black.r = 0.0f;
+    black.g = 0.0f;
+    black.b = 0.0f;
+    black.a = 1.0f;
+    viewer.SetClearColor((const cSPColorRGBA&)black);
+  }
+  RegionRect view;
+  view.left = 0;
+  view.top = 0;
+  view.right = 0x80;
+  view.bottom = 0x80;
   viewer.SetViewport((const EA::RectT<int>&)view);
 
   SP::cTerrainSphereDecal* const decal = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecal((uint32_t)GetTexture(*region), (const cSPTransform_s00fa_1bc0*)param, 0.0f);
   region->mDecal = decal->mRefCount;
   decal->mFlags |= 2;
-  decal->mType = EA::Swarm::kDecalTypeTerrain; const RegionVector4 u = GetUDirAndScale(*decal); const RegionVector4 v = GetVDirAndScale(*decal); const RegionVector4 plane = GetTexturePlane(*decal); const RegionVector4 zero = GetZeroUVLoc(*decal); const RegionMatrix3 axes(u.GetVector3(), v.GetVector3(), plane.GetVector3()); ((RegionTransform&)region->mDecalTrans).PreScaleBy(u.w); ((XForm2*)&region->mDecalTrans)->Apply((const float*)&axes); ((RegionTransform&)region->mDecalTrans).SetTranslation(zero.GetVector3());
+  decal->mType = EA::Swarm::kDecalTypeTerrain;
+  const RegionVector4 u = GetUDirAndScale(*decal);
+  const RegionVector4 v = GetVDirAndScale(*decal);
+  const RegionVector4 plane = GetTexturePlane(*decal);
+  const RegionVector4 zero = GetZeroUVLoc(*decal);
+  const RegionVector3 uDir = u.GetVector3();
+  const RegionVector3 vDir = v.GetVector3();
+  const RegionVector3 normal = plane.GetVector3();
+  const RegionMatrix3 axes(uDir, vDir, normal);
+  const RegionVector3 origin = zero.GetVector3();
+  RegionTransform& transform = (RegionTransform&)region->mDecalTrans;
+  transform.PreScaleBy(u.w);
+  transform.PreRotateBy(axes);
+  transform.SetTranslation(origin);
 
   const int lightCount = ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpEnd - ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpBegin;
   for (int i = 0; i < lightCount; ++i) {
@@ -13706,7 +13791,8 @@ struct RefObj {
 inline void RefAddRef(RefObj* o) { _InterlockedIncrement(&o->mnRefCount); }
 inline void RefRelease(RefObj* o)
 {
-    if (_InterlockedDecrement(&o->mnRefCount) == 0) {
+    const long count = _InterlockedDecrement(&o->mnRefCount);
+    if (count == 0) {
         _InterlockedExchange(&o->mnRefCount, 1);
         o->Destroy(1);
     }
@@ -13720,7 +13806,11 @@ struct JobRef {
     cJob_s00fa_86c0* p;
     JobRef() : p(0) {}
     ~JobRef() { if (p) p->Release(); }
-    void Reset() { cJob_s00fa_86c0* t = p; if (t) { p = 0; t->Release(); } }
+    void Reset() { if (p) { cJob_s00fa_86c0* t = p; p = 0; t->Release(); } }
+    cJob_s00fa_86c0** AsPPTypeParam() { Reset(); return &p; }
+    operator cJob_s00fa_86c0*() const { return p; }
+    cJob_s00fa_86c0* operator->() const { return p; }
+    void SetFunction(void* fn, const unsigned& arg) const { cJob_s00fa_86c0* j = p; const unsigned a = arg; j->fn = fn; j->arg = a; }
 };
 struct IPropList : IRef { __forceinline void SetParent(IPropList* parent) { ((SP::cPropertyList*)this)->SetParent((SP::cPropertyList*)parent); } };  // 0x006a1710
 struct cPropertyList_s00fa_86c0 : IPropList {
@@ -13732,13 +13822,15 @@ struct PLRef {
     PLRef() : p(0) {}
     ~PLRef() { if (p) p->Release(); }
     PLRef& operator=(IPropList* x);                             // 0x004535d0
-    void Reset() { IPropList* t = p; if (t) { p = 0; t->Release(); } }
+    void Reset() { if (p) { IPropList* t = p; p = 0; t->Release(); } }
+    IPropList** AsPPTypeParam() { Reset(); return &p; }
+    operator IPropList*() const { return p; }
 };
 IMeshBuilder* __cdecl NewMeshBuilder();                         // 0x00715de0
 struct BuilderRef {
     IMeshBuilder* p;
     BuilderRef(IMeshBuilder* x) : p(x) { if (p) p->AddRef(); }
-    ~BuilderRef() { if (p) p->Release(); }
+    ~BuilderRef() { p->Release(); }
     BuilderRef& operator=(IMeshBuilder* x);                     // 0x00b5f950
 };
 struct MeshHolder {
@@ -13782,6 +13874,8 @@ struct ResMgrB {
     virtual void Update(unsigned a, unsigned b, void* data);    // +0x30
 };
 __forceinline ResMgrA* GetResMgrA() { return (ResMgrA*)SP::TextureManager(); }   // 0x0067dd60
+// The raster of a texture, loaded first if it is not resident.
+__forceinline Tex* GetTex(TexObj* t) { if (!(t->flags & 1)) GetResMgrA()->Load(t); return t->tex; }
 __forceinline ResMgrB* GetResMgrB() { return (ResMgrB*)SP::GraphicsSystem_0067dda0(); }   // 0x0067dda0
 struct IScheduler {
     virtual void q0(), q1(), q2(), q3();
@@ -13815,12 +13909,11 @@ void cTerrainSphere_s00fa_86c0::GenerateImpostorUpdate(int a, int b)
     {
         int levels[6] = {3, 2, 0, 1, 4, 5};
         ns::Tex* tex = 0;
-        if (b == 0 || b == 1 || b == 2)
+        switch (b)
         {
-            ns::TexObj* h = (ns::TexObj*)faceTex[b];
-            if (!(h->flags & 1))
-                ns::GetResMgrA()->Load(h);
-            tex = h->tex;
+        case 0: tex = ns::GetTex((ns::TexObj*)faceTex[0]); break;
+        case 1: tex = ns::GetTex((ns::TexObj*)faceTex[1]); break;
+        case 2: tex = ns::GetTex((ns::TexObj*)faceTex[2]); break;
         }
         tex->level = (unsigned char)levels[a];
         ns::LockInfo info;
@@ -13842,105 +13935,90 @@ void cTerrainSphere_s00fa_86c0::GenerateImpostorUpdate(int a, int b)
     if (a == 5 && b == 2)
     {
         PostImpostorStep(6, 3);
-        return;
     }
-
-    PropertyManager_s00fa_86c0* pm = SP::PropertyManager_s00fa_86c0();
-    ns::BuilderRef builder(ns::NewMeshBuilder());
-    BuildImpostorMesh(builder.p, L"planetImpostor", 1.0f, true);
-
-    ResKey keyA;
-    keyA.instance = keyInstance;
-    keyA.type = keyType;
-    keyA.group = keyGroup;
-    ResKey keyB = keyA;
-    keyA.type = 0xe6bce5;
-    keyB.type = 0xe6bce5;
-    unsigned groupB = (keyGroup & 0xe0ff28ff) | 0x2800;
-    keyA.group = (keyA.group & 0xe7ff28ff) | 0x7002800;
-
-    ns::cMITextureSet_s00fa_86c0* ts = new ("Terrain/Sphere/cMITextureSet", 0, 0, 0, 0) ns::cMITextureSet_s00fa_86c0();
-    ts->InsertResource(0, faceTex[0]);
-    ts->setSlotU0(0, 3); ts->setSlotU1(0, 2); ts->setSlotV0(0, 2);
-    ts->InsertResource(1, faceTex[1]);
-    ts->setSlotU0(1, 3); ts->setSlotU1(1, 2); ts->setSlotV0(1, 2);
-    ts->InsertResource(2, faceTex[2]);
-    ts->setSlotU0(2, 3); ts->setSlotU1(2, 2); ts->setSlotV0(2, 2);
-    ts->InsertResource(3, res3);
-    ts->setSlotU0(3, 3); ts->setSlotU1(3, 2); ts->setSlotV0(3, 2);
-
-    ns::RCPtr<ns::cMaterialInfo_s00fa_86c0> mi(new ("Terrain/Sphere/cMaterialInfo", 0, 0, 0, 0) ns::cMaterialInfo_s00fa_86c0());
-    mi.p->PushBack(ts);
-
-    ns::IScheduler* sched = ns::GetScheduler();
-    cJob_s00fa_86c0** pMyJob = &mJob;
-    if (mJob)
+    else
     {
-        cJob_s00fa_86c0* old = mJob;
-        *pMyJob = 0;
-        old->Release();
-    }
-    sched->AddJob(pMyJob);
-    (*pMyJob)->arg = f8a8;
-    (*pMyJob)->fn = (char*)&::FUN_00f96d20;
-    (*pMyJob)->flag = 1;
+        PropertyManager_s00fa_86c0* pm = SP::PropertyManager_s00fa_86c0();
+        IMeshBuilder* meshBuilder = ns::NewMeshBuilder();
+        ns::BuilderRef builder(meshBuilder);
+        BuildImpostorMesh(meshBuilder, L"planetImpostor", 1.0f, true);
 
-    ns::PLRef pl2;
-    ns::PLRef pl1;
-    if (!ns::GetPropList(pm, keyB.instance, groupB, &pl1.p))
-    {
-        pl1 = new ("Terrain/PlanetImpostor/ImpostorPropertyList", 0, 0, 0, 0) ns::cPropertyList_s00fa_86c0("PlanetImpostor");
-        pl2.Reset();
-        if (ns::GetPropList(pm, 0x752f1cd8, ns::g_impostorParentGroup, &pl2.p))
-            pl1.p->SetParent(pl2.p);
-        ns::SetPropList(pm, pl1.p, keyB.instance, groupB);
-    }
+        EA::ResourceMan::Key key = (EA::ResourceMan::Key&)keyInstance;
+        key.mType = 0xe6bce5;
+        EA::ResourceMan::Key keyB = key;
+        keyB.mGroup = (keyB.mGroup & 0xe0ff28ff) | 0x2800;
+        EA::ResourceMan::Key keyA = key;
+        keyA.mGroup = (keyA.mGroup & 0xe7ff28ff) | 0x7002800;
 
-    ns::JobRef job;
-    ns::RefVec8850 v;
-    {
-        ns::MeshHolder tmp(builder.p->GetMesh());
-        v.PushBack(tmp);
-    }
-    cJob_s00fa_86c0* chain = *pMyJob;
-    ns::IPropList* listArg = pl1.p;
-    job.Reset();
-    ns::GetModelAsGameMeshes(&job.p, &v, keyB.instance, groupB, mi.p, 0, listArg, 0, 0, ns::GetSaveArea8850(0x11ac1ac), 0, chain);
+        ns::cMITextureSet_s00fa_86c0* ts = new ("Terrain/Sphere/cMITextureSet", 0, 0, 0, 0) ns::cMITextureSet_s00fa_86c0();
+        ts->InsertResource(0, faceTex[0]);
+        ts->setSlotU0(0, 3); ts->setSlotU1(0, 2); ts->setSlotV0(0, 2);
+        ts->InsertResource(1, faceTex[1]);
+        ts->setSlotU0(1, 3); ts->setSlotU1(1, 2); ts->setSlotV0(1, 2);
+        ts->InsertResource(2, faceTex[2]);
+        ts->setSlotU0(2, 3); ts->setSlotU1(2, 2); ts->setSlotV0(2, 2);
+        ts->InsertResource(3, res3);
+        ts->setSlotU0(3, 3); ts->setSlotU1(3, 2); ts->setSlotV0(3, 2);
 
-    builder = ns::NewMeshBuilder();
-    BuildImpostorMesh(builder.p, L"planetAtmoImpostor", 1.2f, false);
+        ns::RCPtr<ns::cMaterialInfo_s00fa_86c0> mi(new ("Terrain/Sphere/cMaterialInfo", 0, 0, 0, 0) ns::cMaterialInfo_s00fa_86c0());
+        mi.p->PushBack(ts);
 
-    ns::PLRef pl3;
-    if (!ns::GetPropList(pm, keyA.instance, keyA.group, &pl3.p))
-    {
-        pl3 = new ("Terrain/PlanetImpostor/ImpostorPropertyList", 0, 0, 0, 0) ns::cPropertyList_s00fa_86c0("PlanetImpostorAtmosphere");
-        pl3.p->SetParent(pl2.p);
-        ns::SetPropList(pm, pl3.p, keyA.instance, keyA.group);
-    }
+        ns::IScheduler* sched = ns::GetScheduler();
+        ns::JobRef& updateJob = (ns::JobRef&)mJob;
+        sched->AddJob(updateJob.AsPPTypeParam());
+        updateJob.SetFunction((void*)&::FUN_00f96d20, f8a8);
+        updateJob->flag = 1;
 
-    ns::cMITextureSet_s00fa_86c0* ts2 = new ("Terrain/Sphere/cMITextureSet", 0, 0, 0, 0) ns::cMITextureSet_s00fa_86c0();
-    ts2->InsertResource(0, res3);
-    ts2->setSlotU0(0, 3); ts2->setSlotU1(0, 2); ts2->setSlotV0(0, 2);
+        ns::PLRef pl2;
+        ns::PLRef pl1;
+        if (!ns::GetPropList(pm, keyB.mInstance, keyB.mGroup, pl1.AsPPTypeParam()))
+        {
+            pl1 = new ("Terrain/PlanetImpostor/ImpostorPropertyList", 0, 0, 0, 0) ns::cPropertyList_s00fa_86c0("PlanetImpostor");
+            if (ns::GetPropList(pm, 0x752f1cd8, ns::g_impostorParentGroup, pl2.AsPPTypeParam()))
+                pl1.p->SetParent(pl2.p);
+            ns::SetPropList(pm, pl1.p, keyB.mInstance, keyB.mGroup);
+        }
 
-    ns::RCPtr<ns::cMaterialInfo_s00fa_86c0> mi2(new ("Terrain/Sphere/cMaterialInfo", 0, 0, 0, 0) ns::cMaterialInfo_s00fa_86c0());
-    mi2.p->PushBack(ts2);
+        ns::JobRef job;
+        ns::RefVec8850 v;
+        {
+            ns::MeshHolder tmp(builder.p->GetMesh());
+            v.PushBack(tmp);
+        }
+        ns::GetModelAsGameMeshes(job.AsPPTypeParam(), &v, keyB.mInstance, keyB.mGroup, mi.p, 0, pl1, 0, 0, SP_GetSaveArea(0x11ac1ac), 0, updateJob);
 
-    ns::JobRef job2;
-    ns::RefVec8850 v2;
-    {
-        ns::MeshHolder tmp(builder.p->GetMesh());
-        v2.PushBack(tmp);
-    }
-    cJob_s00fa_86c0* chain2 = *pMyJob;
-    ns::IPropList* listArg2 = pl3.p;
-    job2.Reset();
-    ns::GetModelAsGameMeshes(&job2.p, &v2, keyA.instance, keyA.group, mi2.p, 0, listArg2, 0, 0, ns::GetSaveArea8850(0x11ac1ac), 0, chain2);
+        builder = ns::NewMeshBuilder();
+        BuildImpostorMesh(builder.p, L"planetAtmoImpostor", 1.2f, false);
 
-    if (job.p && job2.p)
-    {
-        job.p->Queue();
-        job2.p->Queue();
-        (*pMyJob)->Queue();
+        ns::PLRef pl3;
+        if (!ns::GetPropList(pm, keyA.mInstance, keyA.mGroup, pl3.AsPPTypeParam()))
+        {
+            pl3 = new ("Terrain/PlanetImpostor/ImpostorPropertyList", 0, 0, 0, 0) ns::cPropertyList_s00fa_86c0("PlanetImpostorAtmosphere");
+            pl3.p->SetParent(pl2.p);
+            ns::SetPropList(pm, pl3.p, keyA.mInstance, keyA.mGroup);
+        }
+
+        ns::cMITextureSet_s00fa_86c0* ts2 = new ("Terrain/Sphere/cMITextureSet", 0, 0, 0, 0) ns::cMITextureSet_s00fa_86c0();
+        ts2->InsertResource(0, res3);
+        ts2->setSlotU0(0, 3); ts2->setSlotU1(0, 2); ts2->setSlotV0(0, 2);
+
+        ns::RCPtr<ns::cMaterialInfo_s00fa_86c0> mi2(new ("Terrain/Sphere/cMaterialInfo", 0, 0, 0, 0) ns::cMaterialInfo_s00fa_86c0());
+        mi2.p->PushBack(ts2);
+
+        ns::JobRef job2;
+        ns::RefVec8850 v2;
+        {
+            ns::MeshHolder tmp(builder.p->GetMesh());
+            v2.PushBack(tmp);
+        }
+        ns::GetModelAsGameMeshes(job2.AsPPTypeParam(), &v2, keyA.mInstance, keyA.mGroup, mi2.p, 0, pl3, 0, 0, SP_GetSaveArea(0x11ac1ac), 0, updateJob);
+
+        if (job.p && job2.p)
+        {
+            job.p->Queue();
+            job2.p->Queue();
+            updateJob->Queue();
+        }
     }
 }
 // ---- items of slice s00fa86c0 (GenerateImpostorUpdate) end
@@ -14052,104 +14130,105 @@ void cTerrainSphere_s00fa_86c0::DoDeferredUpdate()
 }
 
 // @ 0x00fa9300
-bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
+inline SlotMessageRef::~SlotMessageRef()
 {
-    TerrainSphereHandler* h = (TerrainSphereHandler*)((char*)this + 8);
+    if (mpObject)
+        ((MessageInterface_00fa0560*)mpObject)->Release();
+}
+
+bool TerrainSphereHandler::HandleMessage(uint32_t msgId, SlotMessage* msg)
+{
     if (g_pTerrainSphere_s00fa_9300 == 0)
         return false;
     switch (msgId) {
     case 0x44edd9c:
-        h->mState = 1;
-        return true;
-    case 0x3d5bf9a:
-        if (h->mpImpostorJob == 0) {
-            h->mState = -1;
-            return false;
-        }
-        if (!TerrainEditor_s00fa_9300()->IsModeA() && !TerrainEditor_s00fa_9300()->IsModeB()) {
-            h->mState = -1;
-            return false;
-        }
-        GenerateImpostorUpdate((void*)msg->mData08, (void*)msg->mData10);
+        mState = 1;
         return true;
     case 0x44edd9a:
-        h->mState = -1;
-        return false;
-    case 0x87d5f9bf:
+        mState = -1;
         break;
-    default:
-        return false;
-    }
-
-    if (h->mBackgroundJob) {
-        cJob* j = h->mBackgroundJob;
-        h->mBackgroundJob = 0;
-        j->Release();
-    }
-    mF370 = 0;
-    if (h->mState != 0)
-        return false;
-    if (msg->mData10 != (uint32_t)g_TerrainInitCount)
-        return false;
-    if ((cTerrainSphere_s00fa_9300*)msg->mData08 != this)
-        return false;
-    if (mpPlanet == 0)
-        return false;
-
-    float f = mpPlanet->mF34 * 3.1415927410125732f * 0.5f;
-    int count = 0;
-    for (int i = 0; i < 6; i++)
-        if (((RectT_s00fa_9300*)&mFaceRect[i])->Test())
-            count++;
-
-    for (uint32_t i = 0; i < 6; i++) {
-        Vec4* p = &mFaceRect[i];
-        if (FaceVisible(1)) {
-            float dx = p->z - p->x;
-            float dy = p->w - p->y;
-            float n0 = ((p->x + p->z) * 0.5f) * 2.0f - 1.0f;
-            float n1 = ((p->y + p->w) * 0.5f) * 2.0f - 1.0f;
-            float inv = 1.0f / sqrtf(n0 * n0 + n1 * n1 + 1.0f);
-            float s = (i & 1) ? -inv : inv;
-            float sz = sqrtf(dx * dx + dy * dy) * f * 0.5f;
-            float v[3];
-            unsigned k = i >> 1;
-            v[kFacePerm[k * 4 + 0]] = s * n0;
-            v[kFacePerm[k * 4 + 1]] = inv * n1;
-            v[kFacePerm[k * 4 + 2]] = s;
-            if (p->x != p->z && p->y != p->w) {
-                PinModelsToTerrain();
-                if (sz > 0.0f) {
-                    SlotMessage* m = (SlotMessage*)operator new(0x40, "App", 0, 0, 0, 0);
-                    m = m ? m->Construct(0) : 0;
-                    SlotMessageRef ref;
-                    ref.Set(m);
-                    m = ref.mpObject;
-                    m->mMessageId = 0x182c582;
-                    *(float*)&m->mData08 = v[0];
-                    *(float*)&m->mData10 = v[1];
-                    *(float*)&m->mData18 = v[2];
-                    *(float*)&m->mData20 = sz;
-                    m->mData28 = msg->mData10;
-                    m->mData2C = count;
-                    MessageServer_s00fa_9300()->Post4(0x182c582, m, 0, 0);
-                }
-                FaceSub0(i, p);
-                FaceSub1(i, p);
-                FaceSub2(i, p);
-            }
+    case 0x3d5bf9a:
+        if (mpImpostorJob != 0 && (TerrainEditor_s00fa_9300()->IsModeA() || TerrainEditor_s00fa_9300()->IsModeB())) {
+            Sphere()->GenerateImpostorUpdate((void*)msg->mData08, (void*)msg->mData10);
+            return true;
         }
-        mRectB[i].x = 0.0f;
-        mRectB[i].y = 0.0f;
-        mRectB[i].z = 1.0f;
-        mRectB[i].w = 1.0f;
-        p->x = 0.0f;
-        p->y = 0.0f;
-        p->z = 0.0f;
-        p->w = 0.0f;
+        mState = -1;
+        break;
+    case 0x87d5f9bf: {
+        if (mBackgroundJob) {
+            cJob* const job = mBackgroundJob;
+            mBackgroundJob = 0;
+            job->Release();
+        }
+        mF368 = 0;
+        if (mState != 0)
+            return false;
+        const uint32_t generation = msg->mData10;
+        if (generation != (uint32_t)g_TerrainInitCount)
+            return false;
+        if ((cTerrainSphere_s00fa_9300*)msg->mData08 != Sphere())
+            return false;
+        if (mpPlanet == 0)
+            return false;
+
+        const float f = mpPlanet->mF34 * kPi * 0.5f;
+        int count = 0;
+        for (int i = 0; i < 6; i++) {
+            if (((const RectF*)&mFaceRect[i])->Equal())
+                ++count;
+        }
+        for (int i = 0; i < 6; i++) {
+            Vec4& rect = mFaceRect[i];   // left, top, right, bottom
+            if (Sphere()->FaceVisible(1)) {
+                // Top, bottom and right are read here through a pointer and a reference of their own,
+                // so the emptiness test further down reads them from the rectangle again.
+                const float* const top = &rect.y;   // top and, two floats on, bottom
+                const float& right = rect.z;
+                const float width = right - rect.x;
+                const float height = top[2] - top[0];
+                const Vector2 center = { (rect.x + right) * 0.5f, (top[0] + top[2]) * 0.5f };
+                const float u = center.x * 2.0f - 1.0f, w = center.y * 2.0f - 1.0f;
+                const unsigned char* const perm = &kFacePerm[(i >> 1) * 4];
+                const float inv = 1.0f / sqrtf(u * u + w * w + 1.0f);
+                const float s = (i & 1) ? -inv : inv;
+                float direction[3];
+                direction[perm[0]] = s * u;
+                direction[perm[1]] = inv * w;
+                direction[perm[2]] = s;
+                const float size = sqrtf(width * width + height * height) * f * 0.5f;
+                if (rect.x != rect.z && rect.y != rect.w) {
+                    Sphere()->PinModelsToTerrain();
+                    SlotMessageRef message;
+                    if (size > 0.0f) {
+                        SlotMessage* const m = (SlotMessage*)operator new(0x40, "App", 0, 0, 0, 0);
+                        message.Set(m ? m->Construct(0) : 0);
+                        message->mMessageId = 0x182c582;
+                        *(float*)&message->mData08 = direction[0];
+                        *(float*)&message->mData10 = direction[1];
+                        *(float*)&message->mData18 = direction[2];
+                        *(float*)&message->mData20 = size;
+                        *(uint64_t*)&message->mData28 = ((uint64_t)count << 32) | generation;
+                        MessageServer_s00fa_9300()->Post4(0x182c582, message.mpObject, 0, 0);
+                    }
+                    Sphere()->FaceSub0(i, &rect);
+                    Sphere()->FaceSub1(i, &rect);
+                    Sphere()->FaceSub2(i, &rect);
+                }
+            }
+            Sphere()->mRectB[i].x = 0.0f;
+            Sphere()->mRectB[i].y = 0.0f;
+            Sphere()->mRectB[i].z = 1.0f;
+            Sphere()->mRectB[i].w = 1.0f;
+            rect.x = 0.0f;
+            rect.y = 0.0f;
+            rect.z = 0.0f;
+            rect.w = 0.0f;
+        }
+        Sphere()->FaceBegin(1);
+        return true;
     }
-    FaceBegin(1);
-    return true;
+    }
+    return false;
 }
 
 // @ 0x00fa96d0

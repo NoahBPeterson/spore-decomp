@@ -65,7 +65,7 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7350@@YA_NHHHHHPAPAX@Z  00dc7350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7370@@YAXHHHHHPAPAUcRefBase@@@Z  00dc7370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7510@@YAXPAUcVehicle@@HHHHPAPAUcRefObj@@@Z  00dc7510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _Node76e0  00dc76e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _SelectFirstAsLeader  00dc76e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node77a0@@YAXPAUcVehicle@@HHHHPAUBufHolder@@@Z  00dc77a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc7dd0@cConvertCityOrder5@@QAEXPAUcSrc5@@@Z  00dc7dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Init@cConvertCityOrder5@@QAEXPAUcSrc5@@@Z  00dc7e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -163,3 +163,5 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?DefendCityOrder_Tick@@YA_NPAUcVehicle@@HHHHPAMPAUcCity@@M@Z  00dc6a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc5d40@@YADPAUObj_s57a0@@HHHHPAMPAXM@Z  00dc5d40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ??0AgentPointerVector_s00dc8d10@@QAE@ABU0@@Z  00b0d5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dcc0a0@@YA_NPAUVehicle@vehicle_patrol@@HHHHPAUPatrolState@2@HM@Z  00dcc0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?GetCurrentTarget@cMilitaryAttackCityOrder_s00dc_f2e0@SP@@QAEPAVcCombatant_s00dc_f2e0@2@PAVcVehicle_s00dc_f2e0@2@@Z  00dcfc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

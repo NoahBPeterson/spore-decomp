@@ -97,13 +97,8 @@ struct PlanetCalls {
     typedef cSPQuaternion (PlanetCalls::*TiltedFn)(const cSPVector3& position, const cSPQuaternion& orientation, float radius);
 };
 
-static __forceinline void ToHavok(hkQuaternion& out, const cSPQuaternion& q)
-{
-    out.m_vec.w = q.w;
-    out.m_vec.x = q.x;
-    out.m_vec.y = q.y;
-    out.m_vec.z = q.z;
-}
+static __forceinline void Set(hkVector4& v, float x, float y, float z, float w) { v.x = x; v.z = z; v.y = y; v.w = w; }
+static __forceinline void ToHavok(hkQuaternion& out, const cSPQuaternion& q) { Set(out.m_vec, q.x, q.y, q.z, q.w); }
 
 static __forceinline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b)
 {
@@ -135,10 +130,10 @@ static __forceinline void AddMul4(hkVector4& out, float s, const hkVector4& a)
 
 static __forceinline void SubMul4(hkVector4& out, float s, const hkVector4& a)
 {
-    out.x = out.x - s * a.x;
-    out.y = out.y - s * a.y;
-    out.z = out.z - s * a.z;
-    out.w = out.w - s * a.w;
+    out.x = out.x - a.x * s;
+    out.y = out.y - a.y * s;
+    out.z = out.z - a.z * s;
+    out.w = out.w - a.w * s;
 }
 
 // out = inverse(q0) * q1
@@ -159,34 +154,51 @@ static __forceinline void SetInverseMul(hkVector4& out, const hkVector4& q0, con
     out.w = (partial + q0.x * q1.x) + q0.z * q1.z;
 }
 
+static __forceinline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+
 // Orients the object on the planet's surface, then drops its body straight down (or from its own distance to the
 // centre) onto whatever a cast of the shape hits.
 // @ 0x00b52690
+static __forceinline void StopRotation(hkRigidBody* body, const hkVector4& velocity)
+{
+    ((hkEntity_s0108_8960*)body)->activate();
+    body->getRigidMotion()->setAngularVelocity(velocity);
+}
 void PlaceObjectOnSurface(SP::cSpatialObject* object, hkRigidBody* body, bool useCenterDistance, int orientMode, int optA, int optB, int optC)
 {
     PlanetCalls* planet = (PlanetCalls*)SP::PlanetModel();
     cSPQuaternion q;
     switch (orientMode) {
-    case 3:
-        q = (planet->*(PlanetCalls::TiltedFn)&cPlanetModel_s00b7_ea80::BuildSurfaceNormalOrientation)(object->GetPosition(), object->GetOrientation(), object->GetRadius());
+    case 3: {
+        const float radius = object->GetRadius();
+        q = (planet->*(PlanetCalls::TiltedFn)&cPlanetModel_s00b7_ea80::BuildSurfaceNormalOrientation)(object->GetPosition(), object->GetOrientation(), radius);
         object->SetOrientation(q);
         break;
-    case 2:
-        q = (planet->*(PlanetCalls::TiltedFn)&cPlanetModel_s00b7_ea80::BuildPitchedSurfaceOrientation)(object->GetPosition(), object->GetOrientation(), object->GetRadius());
+    }
+    case 2: {
+        const float radius = object->GetRadius();
+        q = (planet->*(PlanetCalls::TiltedFn)&cPlanetModel_s00b7_ea80::BuildPitchedSurfaceOrientation)(object->GetPosition(), object->GetOrientation(), radius);
         object->SetOrientation(q);
         break;
-    case 1:
-        q = (planet->*(PlanetCalls::TurnedFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation_2)(object->GetPosition(), object->GetOrientation());
+    }
+    case 1: {
+        const cSPQuaternion& orientation = object->GetOrientation();
+        q = (planet->*(PlanetCalls::TurnedFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation_2)(object->GetPosition(), orientation);
         object->SetOrientation(q);
         break;
+    }
     }
     FUN_00b523e0(object, body);
 
     // rotation of the body relative to the surface orientation at its position
+    const hkVector4& havokPosition = body->getPosition();
+    const cSPVector3& bodyPosition = (const cSPVector3&)havokPosition;
     __declspec(align(16)) hkQuaternion surface;
-    ToHavok(surface, (planet->*(PlanetCalls::AtFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation)((const cSPVector3&)body->getPosition()));
+    surface.m_vec.x = 0.0f;
+    ToHavok(surface, (planet->*(PlanetCalls::AtFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation)(bodyPosition));
     __declspec(align(16)) hkQuaternion relative;
-    const hkQuaternion& rotation = body->getRotation();
+    const hkMotionState& state = body->getRigidMotion()->m_motionState;
+    const hkQuaternion& rotation = state.m_sweptTransform.m_rotation1;
     SetInverseMul(relative.m_vec, surface.m_vec, rotation.m_vec);
 
     __declspec(align(16)) hkTransform transform;
@@ -194,21 +206,23 @@ void PlaceObjectOnSurface(SP::cSpatialObject* object, hkRigidBody* body, bool us
     ((hkRotation_s01209f50&)transform.m_rotation).set((const hkQuaternionOps&)relative);
 
     __declspec(align(16)) hkAabb aabb;
-    body->m_collidable.m_shape->getAabb(transform, 0.0f, aabb);
+    const hkShape* const bodyShape = body->m_collidable.m_shape;
+    bodyShape->getAabb(transform, 0.0f, aabb);
 
     // lowest point of the shape: AABB minimum plus the rotated center of the local extents
     const cSPBoundingBox& extents = object->GetLocalExtents();
     const __declspec(align(16)) hkVector4 center = ToHavok(Scaled(Sum(extents.mMax, extents.mMin), 0.5f));
     __declspec(align(16)) hkVector4 rotated;
     rotated.setRotatedDir(relative, center);
-    const float heightOffset = aabb.m_min(2) + rotated(2);
+    const float lowest = aabb.m_min(2);
+    const float heightOffset = lowest + rotated(2);
 
     cSPVector3 up;
     ((cPlanetModel_s00b82470*)planet)->ProjectToSurface((Vec3_s00b82470*)&up, (const Vec3_s00b82470*)&body->getPosition(), optA, optB, optC, 0);
-    float dist = sqrtf(up.x * up.x + (up.z * up.z + up.y * up.y));
+    float dist = Length(up);
     object->GetRadius();
-    const float inverse = 1.0f / dist;
-    __declspec(align(16)) hkVector4 normal(up.x * inverse, up.y * inverse, up.z * inverse, 0.0f * inverse);
+    __declspec(align(16)) hkVector4 normal(ToHavok(up));
+    normal.setMul4(1.0f / dist, normal);
     __declspec(align(16)) hkVector4 from;
     __declspec(align(16)) hkVector4 to;
     if (useCenterDistance) {
@@ -238,8 +252,7 @@ void PlaceObjectOnSurface(SP::cSpatialObject* object, hkRigidBody* body, bool us
         hit.setInterpolate4(from, to, collector.getHit().m_contact.m_separatingNormal.w);
         ((hkRigidBody_s00ae_f610*)body)->setPosition(*(const hkVector4_s00ae_f610*)&hit);
         FUN_00b52230(object, body);
-        ((hkEntity_s0108_8960*)body)->activate();
-        body->getRigidMotion()->setAngularVelocity(hkVector4_zero);
+        StopRotation(body, hkVector4_zero);
         body->setLinearVelocity(hkVector4_zero);
     }
     ((hkWorld_s00ae_f610*)phantom->m_world)->removePhantom((HkRef*)phantom);

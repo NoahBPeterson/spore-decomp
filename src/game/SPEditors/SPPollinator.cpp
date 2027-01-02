@@ -44,6 +44,12 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #include "SP/Accessor.h"
 #include "SP/cICommandServer.h"
 #include "EA/AutoRefCount.h"
+namespace SP { struct UploadEntry; }
+namespace SP { SP::UploadEntry * uninitialized_copy_entries(SP::UploadEntry const *, SP::UploadEntry const *, SP::UploadEntry *); }
+struct ResKey;
+bool SPKeyFromName(ResKey *, char const *, unsigned int, unsigned int);
+namespace EA { namespace StdC { unsigned __int64 StrtoU64(char const *, char * *, int); }}
+namespace EA { namespace Thread { void ThreadSleep(unsigned int const &); }}
 using EA::AutoRefCount;
 struct S_005507a0 {  // defined in SPBake/SmallFunctions.cpp
     void* f();  // 0x005507a0
@@ -116,11 +122,6 @@ class IMessageServer {
 };
 namespace SP {
 }
-struct ResourceKey {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-};
 void operator delete(void* p, const char*);
 namespace EA {
 namespace IO {
@@ -146,18 +147,13 @@ class IStream_s0060_c780 {
 }
 }
 namespace SP {
-struct ResourceKey {
-  uint32_t instanceID;
-  uint32_t typeID;
-  uint32_t groupID;
-};
 }
 namespace SP {
 struct UploadEntry {
-  ResourceKey mKey;
+  EA::ResourceMan::Key mKey;
   bool mbFlag0;  // +0xc
   bool mbFlag1;  // +0xd
-  UploadEntry(const ResourceKey& key, bool bFlag0, bool bFlag1);
+  UploadEntry(const EA::ResourceMan::Key& key, bool bFlag0, bool bFlag1);
   UploadEntry(const UploadEntry& x) : mKey(x.mKey), mbFlag0(x.mbFlag0), mbFlag1(x.mbFlag1) {}
 };
 }
@@ -695,7 +691,6 @@ void* __cdecl Alloc0xf0(size_t);
 void* __cdecl Alloc0x70(size_t);
 void* __cdecl Alloc0x18(size_t);
 // cString::Format-style variadic helper (self, format, ...): writes a cString in place.
-void __cdecl StringFormat(void* self, const char* fmt, ...);   // 0x00472fe0
 // Array container passed to UpdateMyFeed: data pointer at +4, element count at +8.
 struct FeedContainer {
     int     mField0;      // +0x0
@@ -1254,10 +1249,6 @@ deque_s0060_d860<T, N>::~deque_s0060_d860() {
 }
 namespace SP {
 namespace Pollen {
-class cAssetDirectory_s0060_d860 { public:
-    bool GetLocalKey(uint64_t serverId, EA::ResourceMan::Key* pKey) const;                       // 0x0054e460
-    bool GetServerId(const EA::ResourceMan::Key& key, uint64_t* pServerId, bool bLoad) const;    // 0x0054e530
-};
 }
 }
 namespace SP {
@@ -1395,7 +1386,6 @@ struct ThreadTime {
 }
 namespace EA {
 namespace Thread {
-void ThreadSleep(const ThreadTime& t);                           // 0x00921df0
 }
 }
 struct cIntVariant : EA::Variant_s0061_1860 {
@@ -1734,7 +1724,7 @@ struct cPairMessage { uint32_t pad[3]; uint32_t mA, mB; uint32_t GetA() const { 
 
 // @ 0x0060ccc0
 namespace SP {
-UploadEntry::UploadEntry(const ResourceKey& key, bool bFlag0, bool bFlag1)
+UploadEntry::UploadEntry(const EA::ResourceMan::Key& key, bool bFlag0, bool bFlag1)
 : mKey(key), mbFlag0(bFlag0), mbFlag1(bFlag1) {}
 }  // namespace SP
 
@@ -2222,8 +2212,6 @@ struct Line_s0060_dfb0 {
 void __cdecl Output(void* pOut, const char* fmt, ...);  // 0x00841000
 }  // namespace ArgScript
 }  // namespace EA
-uint64_t __cdecl StrToU64(const char* s, char** end, int base);       // 0x0092d6f0
-void __cdecl SPKeyFromName(EA::ResourceMan::Key* pKey, const char* name, int a, int b);  // 0x0068d5a0
 
 struct SimpleString_s0060_dfb0 {
     const char* mpBegin;
@@ -2256,7 +2244,7 @@ void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) 
     if (args.HasOption("get")) {
         const char** a = args.GetOption("get", 1);
         if (a) {
-            uint64_t assetId = StrToU64(a[0], 0, 10);
+            uint64_t assetId = EA::StdC::StrtoU64(a[0], 0, 10);
             pPollinator->HandleMessage(0x192dc39, &assetId);
         } else {
             Output(mpOutput, "Usage:\n pollen -get <assetID>\n");
@@ -2313,7 +2301,7 @@ void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) 
         size_t nArgs;
         const char** a = args.GetOptionRange("serverID", &nArgs, 1, 3);
         if (nArgs == 1) {
-            SPKeyFromName(&key, a[0], 0, 0);
+            SPKeyFromName((ResKey *)&key, a[0], 0, 0);
         } else if (nArgs == 3) {
             key.mType = strtoul(a[0], 0, 0);
             key.mGroup = strtoul(a[1], 0, 0);
@@ -2324,7 +2312,7 @@ void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) 
         }
         if (bValidKey) {
             uint64_t serverId;
-            if (((Pollen::cAssetDirectory_s0060_d860*)pPollinator->mpAsssetDirectory)->GetServerId(key, &serverId, false))
+            if (((SP::Pollen::PollinatorAssetDirectory*)pPollinator->mpAsssetDirectory)->GetServerId(key, &serverId, false))
                 Output(mpOutput, "Server Asset ID = %I64u\n", serverId);
             else
                 Output(mpOutput, "Server ID unknown\n");
@@ -2340,8 +2328,8 @@ void cPollinatorCheat_s0060_dfb0::Execute(EA::ArgScript::Line_s0060_dfb0& args) 
         size_t nArgs;
         const char** a = args.GetOptionRange("queryID", &nArgs, 1, 1);
         EA::ResourceMan::Key key;
-        Pollen::cAssetDirectory_s0060_d860* const pDirectory = (Pollen::cAssetDirectory_s0060_d860*)pPollinator->mpAsssetDirectory;
-        if (pDirectory->GetLocalKey(StrToU64(a[0], 0, 0), &key)) {
+        SP::Pollen::PollinatorAssetDirectory* const pDirectory = (SP::Pollen::PollinatorAssetDirectory*)pPollinator->mpAsssetDirectory;
+        if (pDirectory->GetLocalKey(EA::StdC::StrtoU64(a[0], 0, 0), &key)) {
             SimpleString_s0060_dfb0 desc;
             DescribeKey(&key, &desc);
             if (desc.mpBegin != desc.mpEnd)
@@ -2555,7 +2543,6 @@ template <class T, int kSubarraySize> void deque<T, kSubarraySize>::PushSlow(con
 // Lifted from retail's machine code (match/slices/s0060ec20): UploadQueue::DoInsertValue.
 extern "C" unsigned char g_013eb430[];
 extern "C" unsigned char g_013ebb38[];
-extern "C" int __cdecl FUN_0060d140(...);
 extern "C" void __cdecl FUN_00edba80(...);
 extern "C" void __cdecl FUN_00f47380(...);
 extern "C" int __cdecl FUN_00f473a0(...);
@@ -2639,7 +2626,7 @@ extern "C" void __fastcall FUN_0060ec20(char* self, int edx_unused, int a4, int 
         t1033 = (int)((int)0);
     }
     t1034 = (int)(*(int*)((char*)(t1003)));
-    t1037 = (int)FUN_0060d140((unsigned int)(t1034), (unsigned int)((int)(a4)), (unsigned int)(t1033));
+    t1037 = (int)SP::uninitialized_copy_entries((const SP::UploadEntry *)((unsigned int)(t1034)), (const SP::UploadEntry *)((unsigned int)((int)(a4))), (SP::UploadEntry *)((unsigned int)(t1033)));
     if (t1037 != (int)0) {
         *(int*)((char*)(t1037)) = (int)(((int)(*(int*)((char*)(a8)))));
         *(int*)((char*)(t1037) + 4) = (int)(((int)(*(int*)((char*)(a8) + 4))));
@@ -2650,7 +2637,7 @@ extern "C" void __fastcall FUN_0060ec20(char* self, int edx_unused, int a4, int 
     }
     t1047 = (int)(t1037 + (int)16);
     t1046 = (int)(*(int*)((char*)(t1003) + 4));
-    t1048 = (int)FUN_0060d140((unsigned int)((int)(a4)), (unsigned int)(t1046), (unsigned int)(t1047));
+    t1048 = (int)SP::uninitialized_copy_entries((const SP::UploadEntry *)((unsigned int)((int)(a4))), (const SP::UploadEntry *)((unsigned int)(t1046)), (SP::UploadEntry *)((unsigned int)(t1047)));
     t1051 = (int)(t1048);
     ((il2c_m1_0060ec20*)(t1003))->f();
     t1056 = (int)(t1027 * (int)16);
@@ -2996,7 +2983,7 @@ bool SP::cPollinator::Init()
             EA::Messaging::GetServer()->AddHandler(this, g_151fafc[i].mnID);
     }
 
-    mpAsssetDirectory = (SP::Pollen::cAssetDirectory*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::PollinatorAssetDirectory();
+    mpAsssetDirectory = (SP::Pollen::cAssetDirectory *)((SP::Pollen::PollinatorAssetDirectory*)new ("Pollinator", 0, 0, 0, 0) SP::Pollen::PollinatorAssetDirectory());
     if (mpAsssetDirectory)
         ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->Init();
     mig_00614050::cAssetCache*& pAssetCache = ((Layout_s0060f910*)this)->mpAssetCache;
@@ -3244,7 +3231,6 @@ struct il2c_vc2_s00610460 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
 struct C_0060db40_s00610460 { void FUN_0060db40(unsigned int); };
-struct C_00610140_s00610460 { int FUN_00610140(); };
 extern "C" int __cdecl FUN_006158e0(...);
 struct C_0061c5e0_s00610460 { int FUN_0061c5e0(unsigned int); };
 struct il2c_m1_00610460 {
@@ -3289,7 +3275,7 @@ void cPollinator_s0060_f910::PostEatFeed(void* a)
             t1013 = 0;
         }
         ((il2c_m1_00610460*)((int)((int)this + 8)))->f_s00610460(t1013);
-        ((C_00610140_s00610460*)this)->FUN_00610140();
+        ((SP::cPollinator*)this)->ProcessTransactionQueue();
     }
 }
 }  // namespace SP
@@ -3304,10 +3290,8 @@ struct il2c_vc2_s006104f0 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
 extern "C" unsigned char g_013ef064[];
-extern "C" void __cdecl FUN_00472fe0(...);
 struct C_0060db40_s006104f0 { void FUN_0060db40(unsigned int); };
 struct C_0060f0d0_s006104f0 { void FUN_0060f0d0(unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_00610140_s006104f0 { int FUN_00610140(); };
 extern "C" int __cdecl FUN_00615940(...);
 struct C_0061a970_s006104f0 { int FUN_0061a970(unsigned int); };
 struct il2c_m1_006104f0 {
@@ -3351,8 +3335,8 @@ void cPollinator_s0060_f910::CreateMyFeed(void* a, void* b, int c)
         } else {
             t1012 = 0;
         }
-        FUN_00472fe0((unsigned int)(t1012 + 16), g_013ef064, a);
-        FUN_00472fe0((unsigned int)(t1012 + 32), g_013ef064, b);
+        StrSprintf((BasicString8 *)((unsigned int)(t1012 + 16)), (const char *)g_013ef064, a);
+        StrSprintf((BasicString8 *)((unsigned int)(t1012 + 32)), (const char *)g_013ef064, b);
         int t1024 = *(int*)((char*)c + 4);
         int t1027 = t1024 + (*(int*)((char*)c + 8) * 4);
         int t1026 = *(int*)t1027;
@@ -3368,7 +3352,7 @@ void cPollinator_s0060_f910::CreateMyFeed(void* a, void* b, int c)
         }
         ((C_0060f0d0_s006104f0*)(t1012 + 48))->FUN_0060f0d0(t1028, t1024, t1026, t1027);
         ((il2c_m1_006104f0*)((int)((int)this + 8)))->f_s006104f0(t1012);
-        ((C_00610140_s006104f0*)this)->FUN_00610140();
+        ((SP::cPollinator*)this)->ProcessTransactionQueue();
     }
 }
 }  // namespace SP
@@ -3404,8 +3388,8 @@ void cPollinator_s0060_f910::UpdateMyFeed(void* a, void* b, void* c, void* d)
     if (mEnabled == 0) return;
     void* const mem = Alloc0x70(0x70);
     void* const transaction = mem ? ((TxnMem*)mem)->EditFeed(1) : 0;
-    StringFormat((char*)transaction + 0x10, kTitleFormat_006105d0, a);
-    StringFormat((char*)transaction + 0x20, kDescriptionFormat_006105d0, b);
+    StrSprintf((BasicString8 *)((char*)transaction + 0x10), kTitleFormat_006105d0, a);
+    StrSprintf((BasicString8 *)((char*)transaction + 0x20), kDescriptionFormat_006105d0, b);
     ((FeedTable_006105d0*)((char*)transaction + 0x30))->insert(((const FeedTable_006105d0*)c)->begin(), ((const FeedTable_006105d0*)c)->end());
     ((FeedTable_006105d0*)((char*)transaction + 0x50))->insert(((const FeedTable_006105d0*)d)->begin(), ((const FeedTable_006105d0*)d)->end());
     ((TransactionDeque_006105d0*)&mTransactionQueue)->Post((Transaction_006105d0*)transaction);
@@ -3423,7 +3407,6 @@ struct il2c_vc2_s006106f0 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
 struct C_0060db40_s006106f0 { void FUN_0060db40(unsigned int); };
-struct C_00610140_s006106f0 { int FUN_00610140(); };
 extern "C" int __cdecl FUN_00615a30(...);
 #define STANDIN_FEED_TRANSACTIONS
 #include "SPGonzago/StandInCallees.h"
@@ -3469,7 +3452,7 @@ void cPollinator_s0060_f910::DeleteMyFeed(void* a)
             t1013 = 0;
         }
         ((il2c_m1_006106f0*)((int)((int)this + 8)))->f_s006106f0(t1013);
-        ((C_00610140_s006106f0*)this)->FUN_00610140();
+        ((SP::cPollinator*)this)->ProcessTransactionQueue();
     }
 }
 }  // namespace SP
@@ -3484,7 +3467,6 @@ struct il2c_vc2_s00610780 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
 struct C_0060db40_s00610780 { void FUN_0060db40(unsigned int); };
-struct C_00610140_s00610780 { int FUN_00610140(); };
 struct C_00618da0_s00610780 { int FUN_00618da0(unsigned int, unsigned int, unsigned int); };
 struct il2c_m1_00610780 {
     __forceinline void f_s00610780(int t1013) {
@@ -3528,7 +3510,7 @@ void cPollinator_s0060_f910::SubscribeToFeed(void* a)
             t1013 = 0;
         }
         ((il2c_m1_00610780*)((int)((int)this + 8)))->f_s00610780(t1013);
-        ((C_00610140_s00610780*)this)->FUN_00610140();
+        ((SP::cPollinator*)this)->ProcessTransactionQueue();
     }
 }
 }  // namespace SP
@@ -3543,7 +3525,6 @@ struct il2c_vc2_s00610810 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
 struct C_0060db40_s00610810 { void FUN_0060db40(unsigned int); };
-struct C_00610140_s00610810 { int FUN_00610140(); };
 extern "C" int __cdecl FUN_00615a60(...);
 struct il2c_m1_00610810 {
     __forceinline void f_s00610810(int t1013) {
@@ -3587,7 +3568,7 @@ void cPollinator_s0060_f910::UnsubscribeToFeed(void* a)
             t1013 = 0;
         }
         ((il2c_m1_00610810*)((int)((int)this + 8)))->f_s00610810(t1013);
-        ((C_00610140_s00610810*)this)->FUN_00610140();
+        ((SP::cPollinator*)this)->ProcessTransactionQueue();
     }
 }
 }  // namespace SP
@@ -3599,9 +3580,6 @@ struct DownloadStatusTransaction : cITransaction {  // type 0x030d7c0b
     bool mbFlag;  // +0x9
     char mPad0a[0x14 - 0xa];
     EA::ResourceMan::Key mKey;  // +0x14
-};
-struct AssetDirectoryPending {  // SP::Pollen::cAssetDirectory
-    bool IsPending(unsigned __int64 nAssetID) const;  // 0x0054e740
 };
 struct DownloadFeedTransaction : cITransaction {  // type 0x030d6f6b
     enum { TYPE = 0x030d6f6b };
@@ -3630,7 +3608,7 @@ void SP::cPollinator::DownloadAsset(unsigned __int64 nAssetID)
     if (!mbPollinationEnabled) return;
     eastl::string assetIdStr(eastl::string::CtorSprintf(), "%I64u", nAssetID);
     EA::ResourceMan::Key key;
-    if (mpAsssetDirectory->GetLocalKey(nAssetID, &key) && ((AssetDirectoryPending*)mpAsssetDirectory)->IsPending(nAssetID)) {
+    if (mpAsssetDirectory->GetLocalKey(nAssetID, &key) && ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->IsPending(nAssetID)) {
         // the asset is already on its way: move its transactions to the front of the queue
         deque<TransactionPtr>::iterator itStatus = FindTransaction<DownloadStatusTransaction>(this, key);
         if (itStatus != Queue(this).mItEnd) {
@@ -3673,7 +3651,6 @@ struct il2c_vc2_s00610cb0 {
     virtual void s0(); virtual void s1(); virtual void s2();
 };
 struct C_0060db40_s00610cb0 { void FUN_0060db40(unsigned int); };
-struct C_00610140_s00610cb0 { int FUN_00610140(); };
 extern "C" int __cdecl FUN_00615970(...);
 struct C_00616260_s00610cb0 { int FUN_00616260(unsigned int, unsigned int, unsigned int); };
 struct il2c_m1_00610cb0 {
@@ -3718,7 +3695,7 @@ void cPollinator_s0061_08a0::PostTxn0x18(void* a, void* b, void* c)
             t1015 = 0;
         }
         ((il2c_m1_00610cb0*)((int)((int)this + 8)))->f_s00610cb0(t1015);
-        ((C_00610140_s00610cb0*)this)->FUN_00610140();
+        ((SP::cPollinator*)this)->ProcessTransactionQueue();
     }
 }
 }  // namespace SP
@@ -4066,7 +4043,6 @@ struct il2c_vc0_s006116c0 {
     virtual int s1();
 };
 extern "C" unsigned char g_013eb394[];
-struct C_00547840_s006116c0 { void FUN_00547840(); };
 struct C_0060e660_s006116c0 { int FUN_0060e660(); };
 struct il2c_m1_006116c0 {
     __forceinline void f_s006116c0() {
@@ -4178,7 +4154,7 @@ void PollinatorRaw_s0061_1580::Destroy()
     int t1016 = *(int*)((char*)t1002 + 220);
     if ((unsigned int)t1016 < t1014) {
         do {
-            ((C_00547840_s006116c0*)t1016)->FUN_00547840();
+            ((SP::Feed::FeedDescription*)t1016)->~FeedDescription();
             t1016 = t1016 + 112;
         } while ((unsigned int)t1016 < t1014);
     }
@@ -4187,7 +4163,7 @@ void PollinatorRaw_s0061_1580::Destroy()
     int t1026 = *(int*)((char*)t1002 + 200);
     if ((unsigned int)t1026 < t1025) {
         do {
-            ((C_00547840_s006116c0*)t1026)->FUN_00547840();
+            ((SP::Feed::FeedDescription*)t1026)->~FeedDescription();
             t1026 = t1026 + 112;
         } while ((unsigned int)t1026 < t1025);
     }
@@ -4196,7 +4172,7 @@ void PollinatorRaw_s0061_1580::Destroy()
     int t1036 = *(int*)((char*)t1002 + 180);
     if ((unsigned int)t1036 < t1035) {
         do {
-            ((C_00547840_s006116c0*)t1036)->FUN_00547840();
+            ((SP::Feed::FeedDescription*)t1036)->~FeedDescription();
             t1036 = t1036 + 112;
         } while ((unsigned int)t1036 < t1035);
     }
@@ -4272,7 +4248,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
             while (((SP::Pollen::GuardedFlag*)pFeedManager)->Get() && i++ < 40) {
                 ProcessTransactionQueue();
                 SP::MessageServer()->ProcessQueue();
-                EA::Thread::ThreadSleep(EA::Thread::ThreadTime(250));
+                EA::Thread::ThreadSleep((const unsigned int &)(EA::Thread::ThreadTime(250)));
             }
         }
         break;

@@ -44,6 +44,7 @@ void* __cdecl operator new(unsigned int n, int align, const char* name, void* al
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+#include "SP/cTextureInstance.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/EditorAccessors.h"
@@ -51,6 +52,11 @@ void* __cdecl operator new(unsigned int n, int align, const char* name, void* al
 #include "Spui/cSPUICursorManager.h"
 using SP::cSPUIFeedListCategory;
 #include "Spui/cUIHints.h"
+#include "EA/Text/TextStyle.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
+int GetSetting1();
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 namespace SP { struct cSPAssetGridEntry_s0064_eb60; }
 struct Vec;
 struct GridEntry;
@@ -97,10 +103,6 @@ struct cSPUIAssetGrid_s0065_35b0 {  // defined in SPEditors/SPUIAssetGrid.cpp
     void GridShutdown();  // 0x00654650
     void GridClear();  // 0x006543a0
 };
-namespace SP {
-struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
-    rw::graphics::Raster* GetRasterForRender();  // 0x0046f260
-}; }
 namespace SP {
 struct cPollinator_s0061_2270 {  // defined in SPEditors/SPPollinator.cpp
     void ProcessTransactionTick();  // 0x00612270
@@ -604,18 +606,56 @@ struct cAssetMetadata : ResObj {                       // Pollinator::cAssetMeta
 struct String16 {                                      // eastl::basic_string<wchar_t>, 16 bytes
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
 };
-struct ImgObj { void* mPixels; uint32_t flags; uint32_t mRefCount;
+// Pointer with an atomic reference count, here to a SP::cTextureInstance. cl must see the bodies: with declarations
+// only it assumes that the pointer's address escapes, and 0x00646370 then reads it again after each call.
+struct cAtomicRefObject {
+    char pad0[8];
+    volatile long mRefCount;
+    void AddRef() { _InterlockedIncrement((long*)&mRefCount); }
+    void Release()
+    {
+        _InterlockedDecrement((long*)&mRefCount);
+        if (_InterlockedExchangeAdd((long*)&mRefCount, 0) < 1)
+            _InterlockedIncrement((long*)&mRefCount);  // last reference: the object is pooled, not freed
+        else
+            _InterlockedExchangeAdd((long*)&mRefCount, 0);
+    }
 };
-struct ImgPtr {                                        // atomic refcounted pointer, count at +8
-    ImgObj* p;
-    ImgPtr(ImgObj* x);                                 // 0x005725b0
-    ImgPtr& operator=(ImgObj* x);                      // 0x00576650
-    ~ImgPtr();                                         // 0x00576620
+struct cAtomicRefPtr {
+    cAtomicRefObject* mpObject;
+    cAtomicRefPtr(cAtomicRefObject* p);
+    cAtomicRefPtr& operator=(cAtomicRefObject* p);
+    ~cAtomicRefPtr();
 };
+// @ 0x005725b0  (a visible copy; its row is with SPEditors/_at_00570000.cpp)
+inline __declspec(noinline) cAtomicRefPtr::cAtomicRefPtr(cAtomicRefObject* p) : mpObject(p)
+{
+    if (mpObject)
+        mpObject->AddRef();
+}
+// @ 0x00576650 ??4cAtomicRefPtr@@QAEAAU0@PAUcAtomicRefObject@@@Z  (a visible copy; its row is with SPEditors/SPAppModeEditorBase.cpp)
+inline __declspec(noinline) cAtomicRefPtr& cAtomicRefPtr::operator=(cAtomicRefObject* p)
+{
+    cAtomicRefObject* old = mpObject;
+    if (p != old) {
+        if (p)
+            p->AddRef();
+        mpObject = p;
+        if (old)
+            old->Release();
+    }
+    return *this;
+}
+// @ 0x00576620  (a visible copy; its row is with SPEditors/_at_00576140.cpp)
+inline __declspec(noinline) cAtomicRefPtr::~cAtomicRefPtr()
+{
+    if (mpObject)
+        mpObject->Release();
+}
 struct ThumbService {                                  // object returned by 0x0067dd60
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
     virtual void s04(); virtual void s05(); virtual void s06();
-    virtual ImgObj* LoadImage(Key k, int mode);        // +0x1c
+    virtual cAtomicRefObject* LoadImage(Key k, int mode);  // +0x1c
 };
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 struct cImportExport {                                 // SP::Thumbnail::cImportExport singleton
@@ -641,7 +681,6 @@ struct MessageServer {                                 // object returned by SP:
     virtual void PostMessage(uint32_t id, const Key* data, int arg);    // +0x14
 };
 MessageServer* __cdecl GetMessageServer();             // 0x0067dcc0
-int  __cdecl GetModelCategory(const Key* key);         // 0x00552300
 namespace SP { namespace W1G2_55 {
     struct Key;
     unsigned int FindModelPart(Key* key, unsigned int hash);        // 0x00556140
@@ -666,7 +705,6 @@ extern "C" void* g_13ff904[3];                       // 0x013ff904
 extern "C" void* __cdecl FUN_0067de40();                 // 0x0067de40
 namespace SP { void* __cdecl Renderer(); }                 // 0x0067dd50
 struct AssetBrowserExt;
-extern "C" AssetBrowserExt* __cdecl FUN_0067cac0();      // 0x0067cac0 (GetUIHints)
 namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }  // 0x00805070
 // Spui/SPUIHelpers.h and SP/SPUISpaceFuncs.h declare these, but their Msg and GetRecorderState clash with this file's
 namespace SPUIHelpers { bool EndModal(EA::UTFWin::IWindow* w, int result, bool flag); }  // 0x00809c50
@@ -917,10 +955,9 @@ struct AssetHolder {                                                      // 8 b
 };
 struct AssetHolder;
 struct VecIter { void Finish_00645db0(AssetHolder* h); };                  // 0x645db0 (ret 4)
-struct IProp { uint8_t pad[0x12]; uint16_t type; bool* GetBool(); };      // 0x41e920
 struct IPropList {
     S(0) S(1) S(2) S(3) S(4) S(5) S(6) S(7) S(8)
-    virtual bool GetProperty(uint32_t id, IProp** out);                   // slot 9 (+0x24)
+    virtual bool GetProperty(uint32_t id, EA::Variant** out);                   // slot 9 (+0x24)
 };
 struct FeedCategory {
 };
@@ -2039,9 +2076,6 @@ struct cSPUIAssetWebBrowser {
     void FUN_0065b510();                                            // 0x0065b510
     bool Init(void* parent, void* content);                      // 0x0065bac0
 };
-struct cSPUISporeGuidePage {
-    void LoadSporeGuidePage(const wchar_t* name);                // 0x00675080
-};
 void operator delete[](void* p);                                 // 0x00f47380
 struct InsertResult_s0064_c8e0 { uint32_t* it; bool inserted; InsertResult_s0064_c8e0() {} };
 struct IDSet {
@@ -2182,7 +2216,7 @@ public:
     uint32_t pad214[2];
     cSPUIAssetWebBrowser* mpWebBrowserA;     // +0x21c
     cSPUIAssetWebBrowser* mpWebBrowserB;     // +0x220
-    cSPUISporeGuidePage* mpSporeGuide;       // +0x224
+    SP::cSPUISporeGuidePage* mpSporeGuide;       // +0x224
     AutoRefCount<cRefFeedListItem> mpCurrentItem;   // +0x228
     uint32_t pad22c[2];
     bool mbLaunchingEditor;                  // +0x234
@@ -3422,13 +3456,11 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
         return false;
 
     {
-    ImgPtr img(((ThumbService*)SP::TextureManager())->LoadImage(pngKey, 2));
-    ImgObj* pImg = img.p;
-    _ReadWriteBarrier();
-    void* pixels = ((SP::cTextureInstance*)pImg)->GetRasterForRender();
-    if (pImg && pixels) {
+    cAtomicRefPtr img(((ThumbService*)SP::TextureManager())->LoadImage(pngKey, 2));
+    rw::graphics::Raster* pRaster = ((SP::cTextureInstance*)img.mpObject)->GetRasterForRender();
+    if (img.mpObject && pRaster) {
         bool bFlag = !IsBakeableType(key.type, false);
-        bThumb = ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->CreateExportThumb(spModel.mpObject, pixels, pSave, 0, bFlag);
+        bThumb = ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->CreateExportThumb(spModel.mpObject, pRaster, pSave, 0, bFlag);
     }
     img = 0;
     if (bThumb) {
@@ -3439,14 +3471,11 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
             pngKey.group = (pngKey.group & 0xffffff00) | ((i + 1) & 0xff);
             pngNew.group = (pngNew.group & 0xffffff00) | ((i + 1) & 0xff);
             bool opened = pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info);
-            _ReadWriteBarrier();
-            if (!opened) {
-                if (i != 0) continue;
+            if (!opened && i == 0) {
                 pngKey.group &= 0xffffff00;
-                bool opened2 = pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info);
-                _ReadWriteBarrier();
-                if (!opened2) continue;
+                opened = pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info);
             }
+            if (!opened) continue;
             if (info.compressedSize == (uint32_t)-1) continue;
             void* buf = g_pSPMemPool->LockedAlloc(info.compressedSize, 0, 0, 0, 0, 0);
             uint32_t n = FUN_008ddb00(pPngDb, &pngKey, buf, info.compressedSize, 1, 0);
@@ -3460,7 +3489,7 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
     if (!bThumb || !bMetaOK)
         return false;
 
-    if (newKey.type == 0x2b978c46 && GetModelCategory(&key) == 1) {
+    if (newKey.type == 0x2b978c46 && SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)&key) == 1) {
         SummarizePart(&key, &newKey, 0xa426730b);
         SummarizePart(&key, &newKey, 0xad56080c);
         SummarizePart(&key, &newKey, 0xf71fa311);
@@ -4526,9 +4555,8 @@ struct IRenderer_s00649340 {
 };
 __forceinline IRenderer_s00649340* GetRenderer_s00649340() { return (IRenderer_s00649340*)SP::Renderer_0067dd50(); }
 
-struct StyleObj { uint32_t pad[0x80]; float mSize; };  // +0x200
 struct StyleManager {
-    StyleObj* GetStyle(const wchar_t* name, int flags); // 0x00894670
+    EA::Text::TextStyle* GetStyle(const wchar_t* name, int flags); // 0x00894670
 };
 StyleManager* GetStyleManager(bool bCreate); // 0x00885bd0
 
@@ -4688,8 +4716,8 @@ extern "C" void __cdecl FUN_00649340(void* unusedSelf, cSPUILayout* layout, bool
     self->mWinB0 = FindWin(self->mLayout,0xb44ec3db, true);
     if (self->mWinB0.mpObject) {
         const wchar_t* name = self->mWinB0.mpObject->GetCaption();
-        StyleObj* style = GetStyleManager(true)->GetStyle(name, 0);
-        if (style) self->mStyleSize = style->mSize;
+        EA::Text::TextStyle* style = GetStyleManager(true)->GetStyle(name, 0);
+        if (style) self->mStyleSize = style->mfSize;
     }
 
     self->mWinB4 = FindWin(self->mLayout,0x066787d8, true);
@@ -5229,7 +5257,7 @@ void cSPUIAssetBrowser_s0064_9f60::SetVisibility(int param_2, int param_3, int p
     else
         ((cSPUIAssetBrowserR*)this)->FilterGridEntries(0);
     if ((uint8_t)param_4 == 0) {
-        ((cUIHints*)FUN_0067cac0())->SetEnabled((char)(mIsVisible == 0), 1);
+        ((cUIHints*)SP::HintManager())->SetEnabled((char)(mIsVisible == 0), 1);
         if (mIsVisible != 0) {
             void* em = SP::EffectsManager();
             if (em) {
@@ -5836,8 +5864,8 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
     f20 = m->f34;
     bool bl = false;
     {
-        IProp* out;
-        if (props && props->GetProperty(0xb4d1731e, &out) && out->type == 1)
+        EA::Variant* out;
+        if (props && props->GetProperty(0xb4d1731e, &out) && out->mTypeId == 1)
             bl = *out->GetBool();
     }
     if (grid)
@@ -5873,10 +5901,10 @@ void cSPUIAssetBrowser_s0064_acd0::HandleMessage(Msg* m)
             ((cSPUIAssetGrid_s0064_f310*)grid)->Repopulate();
     }
     {
-    IProp* o2;
+    EA::Variant* o2;
     if (r12) {
         bool hide = true;
-        if (props && props->GetProperty(0x5aeeaa2, &o2) && o2->type == 1)
+        if (props && props->GetProperty(0x5aeeaa2, &o2) && o2->mTypeId == 1)
             hide = *o2->GetBool();
         feedList->SetHidden(hide);
         int count = 0;
@@ -6235,7 +6263,6 @@ void __fastcall sub_64c280(cSPUIAssetBrowserLayout* self)
 }
 
 // Declarations the functions below use (from _at_00640000.cpp).
-void* __cdecl FUN_00401010(void);
 
 // ---- support for cSPUIAssetBrowser::Update (0x0064c400) --------------------
 // thiscall callee signatures (no edx filler argument)
@@ -6324,7 +6351,7 @@ void __fastcall sub_64c400(cSPUIAssetBrowserLayout* self, int, int delta) {
                 IEnt* p = (IEnt*)self->mEntries[i].mpObject;
                 if (p) {
                     unsigned int value = p->v40();
-                    if (!((IMgr*)FUN_00401010())->v1c(value, 1) && ((IMgr*)FUN_00401010())->v3c(value)) {
+                    if (!((IMgr*)GetSetting1())->v1c(value, 1) && ((IMgr*)GetSetting1())->v3c(value)) {
                         busy = true;
                         break;
                     }
@@ -6440,7 +6467,7 @@ void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
             out.mInstance = EA::Hash::FNV1_String8("AssetBrowser", 0x811c9dc5, 1);
             out.mType = 0x101;
             out.mGroup = 0;
-            void* tracker = FUN_00401010();
+            void* tracker = (void *)GetSetting1();
             if (!((ITracker*)tracker)->Has(src)) {
                 if (vec->mpEnd < vec->mpCap) {
                     AssetKey* dst = vec->mpEnd;
@@ -6454,9 +6481,9 @@ void __fastcall sub_64c6b0(cSPUIAssetBrowserLayout* self)
                     vec->DoInsertKey(vec->mpEnd, src);
                 }
             }
-            void* tracker2 = FUN_00401010();
+            void* tracker2 = (void *)GetSetting1();
             if (((ITracker*)tracker2)->Find(src, &out)) {
-                void* tracker3 = FUN_00401010();
+                void* tracker3 = (void *)GetSetting1();
                 if (!((ITracker*)tracker3)->Add(src, 1))
                     self->mExpanded = 1;
             }
@@ -6855,7 +6882,7 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
                 if (page) {
                     if (mpSporeGuideView) {
                         mpSporeGuideView->SetVisible(true, true);
-                        mpSporeGuide->LoadSporeGuidePage(page);
+                        mpSporeGuide->LoadSporeGuidePage((unsigned int)page);
                     }
                 } else {
                     if (mpAssetGrid) {
@@ -7050,7 +7077,7 @@ bool cSPUIAssetBrowser_s0064_dbd0::DoMessage(void* window, const cBrowserMessage
             if (mBakeInProgress && key == 0x1b) {
                 tBrowserVector<AssetKey>& pending = mPendingBakes;
                 for (uint32_t i = 0; i < pending.size(); ++i)
-                    ((IBrowserAssetSaver*)FUN_00401010())->Cancel(pending[i]);
+                    ((IBrowserAssetSaver*)GetSetting1())->Cancel(pending[i]);
                 ((cSPUICursorManager*)FUN_0067cab0())->Hide();
                 Self()->Fn_e20(0);
                 ((Vec12*)&pending)->erase((T12*)pending.mpBegin, (T12*)pending.mpEnd);

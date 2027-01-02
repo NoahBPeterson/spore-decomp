@@ -1200,6 +1200,10 @@ static __forceinline Vector3 Rotate(const Vector3& v, const Matrix3& m) {
     return q;
 }
 static __forceinline float Heading(float x, float y) { return FastAtan2(y, x); }
+// Copies a component as its 32 bits, not through a float register.
+static __forceinline void CopyBits(float& to, const float& from) {
+    reinterpret_cast<uint32_t&>(to) = reinterpret_cast<const uint32_t&>(from);
+}
 
 template <int N> struct bitset_s00a82d90 {
     uint32_t mWord;
@@ -1244,16 +1248,17 @@ template <int N> struct bitset_s00a82d90 {
     void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= kRotation; ++mModCount; }
     void ClearRotation() { mRotation = reinterpret_cast<const Matrix3&>(g_identityMatrix3); mFlags &= ~kRotation; ++mModCount; }
     __forceinline void ApplyInline(Vector3& v) const {
+        const Vector3& offset = mOffset;
         if (mFlags & kRotation)
             v = Rotate(v, mRotation);
         const float s = mScale;
         v.y *= s;
         v.z *= s;
         v.x = s * v.x;
-        const float y = mOffset.y + v.y;
-        const float z = mOffset.z + v.z;
+        const float y = offset.y + v.y;
+        const float z = offset.z + v.z;
         float x = v[0];
-        x += mOffset.x;
+        x += offset[0];
         v.x = x;
         v.y = y;
         v.z = z;
@@ -1500,7 +1505,9 @@ void cVisualEffect_s00a82d90::UpdateTransforms() {
     }
 
     const cTransform& rigid = mRigidTransform;
-    mWorldPosition = mSourceTransform.mOffset;
+    CopyBits(mWorldPosition.x, mSourceTransform.mOffset.x);
+    CopyBits(mWorldPosition.y, mSourceTransform.mOffset.y);
+    CopyBits(mWorldPosition.z, mSourceTransform.mOffset.z);
     rigid.ApplyInline(mWorldPosition);
     {
         const uint32_t* s = reinterpret_cast<const uint32_t*>(&mSourceTransform.mRotation.row[2]);

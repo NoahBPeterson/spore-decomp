@@ -1032,7 +1032,6 @@ struct Vec3A {           // user operator=: x87 fld/fstp copies
 struct Model {
     u32 vt;
     u32 pad[0xa8 / 4 - 1];
-    __forceinline void SetAlpha(int idx, float a) { ((EA::Swarm::cDistributeEffect*)this)->SetSampleAlpha(idx, a); }
     void AddRef()  { VCALL0(this, 0x34); }
     void Release() { VCALL0(this, 0x38); }
 };
@@ -1104,9 +1103,8 @@ struct Species {
     float mSize0;        // +0x94
     float mSize1;        // +0x98
     float mSize2;        // +0x9c
-    u32 GetKind();       // 0x00b8f860
 };
-struct SpeciesMgr { __forceinline Species* GetSpecies(float* pos) { return (Species*)((S*)this)->FUN_00b90410(pos); } };   // 0x00b90410 (thiscall, ret 4)
+struct SpeciesMgr;
 struct PlantMgr   { float* Find(SpawnReq* r); };          // 0x00b2b1e0 (thiscall, ret 4)
 struct TableEntry {      // 0x24 bytes
     u32 pad0;
@@ -1195,9 +1193,6 @@ struct Grid {
     void Remove(int slot);                 // 0x00702da0
 };
 struct RecA { u32 pad[3]; u32* arr; };    // value of the rbtree (array at +0xc)
-struct PlanetModel_b3d350 {
-};
-struct PropList { __forceinline bool Has(u32 id) { return ((SP::cDirectPropertyList*)this)->BoolProp(id); } };
 Vec3 g_DefaultPos;     // 0x01687af0
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 SpeciesMgr* GetSpeciesMgr();  // 0x00b3d420
@@ -2317,18 +2312,25 @@ struct E16Vector {
 // ---- items of slice s00b74f80 end
 
 // ---- items of slice s00b78880 begin (TODO(rewrite): local stubs, replace by canonical classes)
+#pragma pack(push, 8)   // natural layout: HullVertex is 0x10 (the packed block above is still open here)
 struct Vector3 {
     float x, y, z;
     Vector3() {}
     Vector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vector3& operator+=(const Vector3& b) { x = b.x + x; y = b.y + y; z = b.z + z; return *this; }
+    Vector3& operator+=(const Vector3& b)
+    {
+        const float nx = x + b.x, ny = y + b.y, nz = z + b.z;
+        x = nx; y = ny; z = nz;
+        return *this;
+    }
     Vector3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
     Vector3& operator*=(const struct Matrix3& r);
 };
 inline Vector3 operator-(const Vector3& a, const Vector3& b)
 {
+    const float x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
     Vector3 r;
-    r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z;
+    r.z = z; r.y = y; r.x = x;
     return r;
 }
 inline Vector3 operator*(float s, const Vector3& v)
@@ -2356,12 +2358,34 @@ struct cSPTransform_s00b7_8880 {                         // 0x38
     float    mScale;                          // +0x10
     Matrix3  mRotation;                       // +0x14
 
-    cSPTransform_s00b7_8880(const cSPTransform_s00b7_8880& t);                  // 0x0040ce80
+    __declspec(noalias) cSPTransform_s00b7_8880(const cSPTransform_s00b7_8880& t);  // 0x0040ce80; writes only *this
     cSPTransform_s00b7_8880& operator=(const cSPTransform_s00b7_8880& t);       // 0x00537dc0
     __forceinline void SetIdentity() { ((mig5a9d40::cXform*)this)->Init(); }
     void SetScale(float s) { mScale = s; mModificationCount++; }
 };
-struct Property_s00b7_8880 { __forceinline float* GetValueFloat() { return ((EA::Variant*)this)->GetFloat(); } };
+inline void RotateBy(Vector3& v, const cSPTransform_s00b7_8880& t)
+{
+    Vector3 r;
+    r.x = t.mRotation.m[0][0] * v.x + t.mRotation.m[1][0] * v.y + t.mRotation.m[2][0] * v.z;
+    r.y = t.mRotation.m[0][1] * v.x + t.mRotation.m[1][1] * v.y + t.mRotation.m[2][1] * v.z;
+    r.z = t.mRotation.m[0][2] * v.x + t.mRotation.m[1][2] * v.y + t.mRotation.m[2][2] * v.z;
+    v.x = r.x;
+    v.y = r.y;
+    v.z = r.z;
+}
+inline void TranslateBy(Vector3& v, const cSPTransform_s00b7_8880& t)
+{
+    v.x += t.mTranslation.x;
+    v.y += t.mTranslation.y;
+    v.z += t.mTranslation.z;
+}
+struct Property_s00b7_8880 {
+    __forceinline void ApplyScale(float& scale)
+    {
+        const float* const value = ((EA::Variant*)this)->GetFloat();
+        scale *= *value;
+    }
+};
 class cPropertyList_s00b7_8880 {
 public:
 virtual void v00();
@@ -2398,9 +2422,10 @@ struct sp_fixed_vector : eastl::vector_s00b7_8880<T> {
 
     sp_fixed_vector()
     {
-        this->mpBegin = this->mpEnd = mBuffer;
-        this->mpCapacity = mBuffer + N;
+        this->mpBegin = mBuffer;
         mPadding = 0;
+        this->mpEnd = this->mpBegin;
+        this->mpCapacity = mBuffer + N;
     }
     ~sp_fixed_vector()
     {
@@ -2412,13 +2437,14 @@ struct HullVertex {          // 0x10
     Vector3 pos;
     bool    bOutside;        // beyond the planet surface
 };
+struct HullTriangle { uint32_t a, b, c, pad0c; };   // 0x10
 struct cMWTransformedHull {
     int mVertStride;         // +0x00
     int mTriStride;          // +0x04
     int mVertCount;          // +0x08
     int mTriCount;           // +0x0c
     Vector3*  mVertArray;    // +0x10
-    uint32_t* mTriArray;     // +0x14 (4 words per triangle)
+    HullTriangle* mTriArray; // +0x14
 };
 struct cModel {
     uint32_t pad00[2];
@@ -2486,7 +2512,6 @@ virtual void vd8();
     virtual void GetTransformedHull(cModel* model, cMWTransformedHull*& hull);    // 0xdc
     virtual void ReleaseTransformedHull(cMWTransformedHull*& hull);               // 0xe0
 };
-class cPlanetModel_s00b7_8880 { public: float GetRadiusAt(const Vector3& pos); };    // 0x00b7ef70
 struct cFootprint {
     uint32_t pad00[14];
     float   mScale;                       // +0x38
@@ -2494,16 +2519,27 @@ struct cFootprint {
     Vector3 mCenter;                      // +0x40
     eastl::vector_s00b7_8880<Vector3> mHull;         // +0x4c
 };
-void AddPlanetEdgePoint(HullVertex* outside, HullVertex* inside, eastl::vector_s00b7_8880<Vector3>* points,
-                        cSPTransform_s00b7_8880* transform);
-void BuildHull(eastl::vector_s00b7_8880<Vector3>* points, eastl::vector_s00b7_8880<Vector3>* hull);
+#pragma pack(pop)
+namespace s004b5690 { namespace eastl {
+struct sp_vector_allocator_s5690;
+template <class T, class A> struct vector_s5690;
+} }
+void __cdecl FUN_00b76b80(const cSPVector3* a, const cSPVector3* b,
+                          s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690>* points,
+                          const cSPTransform* transform);   // the point of edge a-b on the planet surface
+typedef s004b5690::eastl::vector_s5690<cSPVector3, s004b5690::eastl::sp_vector_allocator_s5690> EdgePoints_s00b7_8880;
+inline bool GetVector2Array(cPropertyList_s00b7_8880* list, unsigned int id, int& count, Vector2*& data)
+{
+    count = 0;
+    return SP::GetPropertyAsVector2Array_006a0920(list, id, &count, &data);
+}
 inline void ClipEdge(HullVertex* a, HullVertex* b, eastl::vector_s00b7_8880<Vector3>* points, cSPTransform_s00b7_8880* transform)
 {
     if (a->bOutside != b->bOutside) {
         if (a->bOutside == true && b->bOutside == false)
-            AddPlanetEdgePoint(a, b, points, transform);
+            FUN_00b76b80((const cSPVector3*)a, (const cSPVector3*)b, (EdgePoints_s00b7_8880*)points, (const cSPTransform*)transform);
         else
-            AddPlanetEdgePoint(b, a, points, transform);
+            FUN_00b76b80((const cSPVector3*)b, (const cSPVector3*)a, (EdgePoints_s00b7_8880*)points, (const cSPTransform*)transform);
     }
 }
 
@@ -4025,8 +4061,7 @@ void cObstacle::SetFlag(bool b)
         return;
     }
     typedef void (__thiscall* Notify)(void*, void*, unsigned);
-    if (!m70) return;
-    {
+    if (m70) {
         if (!b) {
             ((Rc*)m70)->f4 |= 1;
             Rc* o = (Rc*)m70;
@@ -4035,8 +4070,10 @@ void cObstacle::SetFlag(bool b)
             ((Rc*)m70)->f4 &= ~1;
             Rc* o = (Rc*)m70;
             ((Notify)o->vt->tbl->fn[0x16c / 4])((void*)o->vt, m70, 0);
+            return;
         }
     }
+    _ReadWriteBarrier();  // Share the return after setting the flag with the no-listener path.
 }
 
 // @ 0x00b73e70
@@ -5816,194 +5853,217 @@ __declspec(noinline) void Mgr::FUN_00b76e00(int items, float k2)
     net->mPending.clear();
 }
 
-// @ 0x00b76f10
-bool Spawner::Spawn(SpawnReq* p, u32 hash)
-{
-    bool result = false;
-    Elem* arr = p->elems;
-    Model* ref = p->ref;
-    u32 extra = p->extra;
-    u32 id = p->id;
-    u32 count = p->count;
-    bool isPlant = (hash == 0x25630b7 || hash == 0x477c00d || hash == 0x2e9977e);
-    bool isOther = (hash == 0x31018b9);
-    Vec3 defPos = g_DefaultPos;
-    u32 kind = 0;
-    if (id == 0) goto done;
-    if (id == 0x2ebcd6a6) goto done;
+namespace s00b2a8d0 {
+struct cPlantHit;
+struct cPlantModelInfo;
+struct cGamePlantManager { const cPlantModelInfo* FindPlantByModel(const cPlantHit* hit); };   // 0x00b2b1e0
+}
+struct PlantModelInfo { Vec3 mDefaultPos; };      // the start of s00b2a8d0::cPlantModelInfo
 
-    float sx, sy, sz;
-    u32 value;
-    u64 key;
+// What the plants of a request have in common: key, size, value and kind; false when the request names no known plant.
+static __forceinline bool GetPlantInfo(SpawnReq* p, u32 id, u32 nModel, u32 nExtra, bool isPlant, bool isOther,
+                                       Vec3& defaultPos, float& sizeX, float& sizeY, float& sizeZ, u32& value, u32& kind, u64& key)
+{
+    if (id == 0 || id == 0x2ebcd6a6)
+        return false;
     if (isPlant) {
-        float* e = ((PlantMgr*)SP::GamePlantManager())->Find(p);
-        if (!e) goto done;
-        Species* sp = GetSpeciesMgr()->GetSpecies(e);
-        if (!sp) goto done;
-        defPos.x = e[0]; defPos.y = e[1]; defPos.z = e[2];
-        u32 hi = sp->GetKind();
-        sx = sp->mSize0;
-        value = sp->mValue;
-        sy = sp->mSize1;
-        key = ((u64)hi << 32) | (u64)extra;
-        sz = sp->mSize2;
-        switch (sp->GetKind()) {
-        case 0x29c388a: kind = 1; break;
+        PlantModelInfo* pInfo = (PlantModelInfo*)((s00b2a8d0::cGamePlantManager*)SP::GamePlantManager())->FindPlantByModel((const s00b2a8d0::cPlantHit*)p);
+        if (!pInfo)
+            return false;
+        Species* pSpecies = (Species*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(pInfo);
+        if (!pSpecies)
+            return false;
+        defaultPos = pInfo->mDefaultPos;
+        const u32 nKind = ((S*)pSpecies)->FUN_00b8f860();
+        key = ((u64)nKind << 32) | (u64)nExtra;
+        sizeX = pSpecies->mSize0;
+        value = pSpecies->mValue;
+        sizeY = pSpecies->mSize1;
+        sizeZ = pSpecies->mSize2;
+        switch (((S*)pSpecies)->FUN_00b8f860()) {
+        case 0x29c388a:  kind = 1; break;
         case 0x3a8be428: kind = 0; break;
         case 0x6d60a1cc: kind = 2; break;
         }
+        return true;
     } else {
-        if (!isOther) goto done;
-        TableMgr* tm = (TableMgr*)SP::GamePlantManager();
-        TableEntry* t = tm->tabBegin;
-        u32 n = (u32)(tm->tabEnd - tm->tabBegin);
+        if (!isOther)
+            return false;
+        TableMgr* pManager = (TableMgr*)SP::GamePlantManager();
+        const TableEntry* const pEntries = pManager->tabBegin;
         u32 i = 0;
-        if (n == 0) goto done;
+        const u32 nEntries = (u32)(pManager->tabEnd - pEntries);
+        if (nEntries == 0)
+            return false;
+        const TableEntry* pEntry = pEntries;
         do {
-            if (t->idA == id || t->idB == id) goto foundEntry;
-            i++;
-            t++;
-        } while (i < n);
-        goto done;
-foundEntry:
-        if (!((u8)t->flags & 1)) goto done;
-        sx = t->s0;
-        sy = t->s1;
-        key = (u64)(int)(u32)ref;
-        sz = t->s2;
-        value = t->val;
-        kind = 3;
+            if (pEntry->idA == id || pEntry->idB == id) {
+                const bool bEnabled = pEntry->IsEnabled();
+                if (bEnabled) {
+                    key = (u64)(int)nModel;
+                    sizeX = pEntry->s0;
+                    sizeY = pEntry->s1;
+                    sizeZ = pEntry->s2;
+                    value = pEntry->val;
+                    kind = 3;
+                }
+                return bEnabled;
+            }
+            ++i;
+            ++pEntry;
+        } while (i < nEntries);
+        return false;
     }
-    if (key == 0) goto done;
+}
+static __forceinline void SetModel(Model*& slot, Model* pModel)
+{
+    Model* const pOld = slot;
+    if (pModel != pOld) {
+        if (pModel)
+            pModel->AddRef();
+        slot = pModel;
+        if (pOld)
+            pOld->Release();
+    }
+}
 
-    HtRange res;
-    res.first.node = 0; res.first.bucket = 0; res.last.node = 0; res.last.bucket = 0;
-    bool bMain = true;
-    result = true;
-    bool found = Find(&res, (u32)key, (u32)(key >> 32), count, false);
-    if (!found && hash == 0x2e9977e) {
-        bMain = false;
-        found = Find(&res, (u32)key, (u32)(key >> 32), count, true);
-    }
-    if (found)
-    {
-        HtNode* node = res.first.node;
-        HtNode** bucket = res.first.bucket;
-        if (node != res.last.node) {
-            Elem* e = arr;
-            do {
-                Obj* o = node->obj;
-                if (o) o->AddRef();
-                float a = (o->mFlags & 1) ? 0.0f : 1.0f;
-                ref->SetAlpha(o->mIndex, a);
-                if (bMain) {
-                    Model* old = o->mpModel;
-                    if (ref != old) {
-                        if (ref) ref->AddRef();
-                        o->mpModel = ref;
-                        if (old) old->Release();
+// Puts the request's model instances on its plants: on those that wait in one of the two tables, or else on new ones.
+// @ 0x00b76f10
+bool Spawner::Spawn(SpawnReq* p, u32 hash)
+{
+    bool handled = false;
+    Model* const pModel = p->ref;
+    Elem* const pElems = p->elems;
+    const u32 nExtra = p->extra;
+    const u32 id = p->id;
+    const u32 nCount = p->count;
+    const bool isPlant = (hash == 0x25630b7 || hash == 0x477c00d || hash == 0x2e9977e);
+    const bool isOther = (hash == 0x31018b9);
+    Vec3 defaultPos;
+    defaultPos = g_DefaultPos;
+    u32 kind = 0;
+    float sizeX, sizeY, sizeZ;
+    u32 value;
+    u64 key;
+    if (GetPlantInfo(p, id, (u32)pModel, nExtra, isPlant, isOther, defaultPos, sizeX, sizeY, sizeZ, value, kind, key) && key != 0) {
+        HtRange range;
+        range.first.node = 0;
+        range.first.bucket = 0;
+        range.last.node = 0;
+        range.last.bucket = 0;
+        handled = true;
+        bool bIdle = true;
+        bool bFound = Find(&range, (u32)key, (u32)(key >> 32), nCount, false);
+        if (!bFound && hash == 0x2e9977e) {
+            bIdle = false;
+            bFound = Find(&range, (u32)key, (u32)(key >> 32), nCount, true);
+        }
+        if (bFound) {
+            const Elem* pElem = pElems;
+            for (HtPos it((HtPos&)range.first); it.node != range.last.node; it.Next()) {
+                Obj* const pObject = it.node->obj;
+                if (pObject)
+                    pObject->AddRef();
+                ((EA::Swarm::cDistributeEffect*)pModel)->SetSampleAlpha(pObject->mIndex, (pObject->mFlags & 1) ? 0.0f : 1.0f);
+                if (bIdle) {
+                    SetModel(pObject->mpModel, pModel);
+                    pObject->mpSource = pElems;
+                    if (hash == 0x2e9977e)
+                        pObject->mFlags |= 4;
+                    else
+                        pObject->mFlags &= ~4u;
+                    float scale = pElem->scale;
+                    if (hash == 0x2e9977e)
+                        scale = 1.0f;
+                    (Vec3A&)pObject->mPos = (const Vec3A&)pElem->pos;
+                    pObject->mSize[0] = scale * sizeX;
+                    pObject->mSize[1] = scale * sizeY;
+                    pObject->mSize[2] = scale * sizeZ;
+                    HtValue entry;
+                    entry.key = key;
+                    entry.obj = pObject;
+                    entry.obj->AddRef();
+                    HtResult result;
+                    mAlt.Insert(&result, (HtEntry*)&entry, TrueTag());
+                    if (entry.obj)
+                        entry.obj->Release();
+                }
+                ++pElem;
+                pObject->Release();
+            }
+            if (bIdle)
+                ((C764e0&)mMain).Advance((It8&)range.first, (It8&)range.last);
+        } else {
+            RecA* pRecord = 0;
+            if (isOther) {
+                RbTree& tree = ((TableMgr*)SP::GamePlantManager())->mTree;
+                u32 nModel = (u32)pModel;
+                void* pNode;
+                ((RbTreeNoAlias&)tree).Find(&pNode, &nModel);
+                if (pNode != (void*)&tree.mAnchor)
+                    pRecord = *(RecA**)((char*)pNode + 0x14);
+            }
+            cPlanetModel_s00b8_32d0* const pPlanet = (cPlanetModel_s00b8_32d0*)SP::PlanetModel();
+            for (u32 i = 0; i < nCount; i++) {
+                Vec3C pos = (const Vec3C&)pElems[i].pos;
+                float scale = pElems[i].scale;
+                if (hash == 0x2e9977e)
+                    scale = 1.0f;
+                Obj* const pObject = (Obj*)FUN_00b74370((int)this);
+                if (pObject)
+                    pObject->AddRef();
+                pObject->Reset();
+                pObject->mPos = (const Vec3&)pos;
+                pObject->mSize[0] = scale * sizeX;
+                pObject->mSize[1] = scale * sizeY;
+                pObject->mSize[2] = scale * sizeZ;
+                pObject->mScale = 1.0f;
+                pObject->mId = id;
+                ReleaseShared(pObject->mpA);
+                pObject->mValue = value;
+                ReleaseShared(pObject->mpB);
+                pObject->mDefPos = defaultPos;
+                pObject->mIndex = i;
+                pObject->mExtra = nExtra;
+                pObject->mpSource = pElems;
+                SetModel(pObject->mpModel, pModel);
+                pObject->mKind = kind;
+                if (hash == 0x2e9977e)
+                    pObject->mFlags |= 4;
+                else
+                    pObject->mFlags &= ~4u;
+                cObstacleManager* const pManager = (cObstacleManager*)this;
+                if (pManager->mpHierGrid->mGrids.empty())
+                    FUN_00b74130(pManager);
+                {
+                    SP::cHierGrid* const pGrid = SP::ObstacleManager()->mpHierGrid;
+                    if (pGrid && pObject->mGridSlot < 0 && pGrid->mGrids.mpBegin != pGrid->mGrids.mpEnd)
+                        pObject->mGridSlot = pGrid->Add(pObject->mSize[1], (const cSPVector3&)pObject->mPos, pObject);
+                }
+                if (pRecord && pRecord->arr[i]) {
+                    HideEffect((EffectRec*)pObject);
+                    SP::cHierGrid* const pGrid = SP::ObstacleManager()->mpHierGrid;
+                    if (pGrid && pObject->mGridSlot >= 0) {
+                        if (pGrid->mGrids.mpBegin != pGrid->mGrids.mpEnd)
+                            pGrid->Remove(pObject->mGridSlot);
+                        pObject->mGridSlot = -1;
                     }
-                    o->mpSource = arr;
-                    if (hash == 0x2e9977e) o->mFlags |= 4; else o->mFlags &= ~4u;
-                    float scale = e->scale;
-                    if (hash == 0x2e9977e) scale = 1.0f;
-                    *(Vec3A*)&o->mPos = *(Vec3A*)&e->pos;
-                    o->mSize[0] = scale * sx;
-                    o->mSize[1] = scale * sy;
-                    o->mSize[2] = scale * sz;
-                    HtEntry ent;
-                    ent.lo = (u32)key; ent.hi = (u32)(key >> 32); ent.obj = o;
-                    o->AddRef();
-                    HtResult r;
-                    mAlt.Insert(&r, &ent, TrueTag());
-                    if (ent.obj) ent.obj->Release();
                 }
-                e++;
-                o->Release();
-                node = node->next;
-                while (!node) node = *++bucket;
-            } while (node != res.last.node);
-        }
-        if (bMain) {
-            HtResult r;
-            mMain.Erase(&r, res.first, res.last);
+                if (kind == 3 && !pRecord && SP::sAppProperties->BoolProp(0x4233e37))
+                    pPlanet->FUN_00b83c40(&pos.x, sqrtf(pos.y * pos.y + pos.z * pos.z + pos.x * pos.x) * 0.00390625f + pObject->mSize[0], 0x10000000, 0);
+                HtValue entry;
+                entry.key = key;
+                entry.obj = pObject;
+                entry.obj->AddRef();
+                HtResult result;
+                mAlt.Insert(&result, (HtEntry*)&entry, TrueTag());
+                if (entry.obj)
+                    entry.obj->Release();
+                pObject->Release();
+            }
         }
     }
-    else
-    {
-        RecA* rec = 0;
-        if (isOther) {
-            TableMgr* tm = (TableMgr*)SP::GamePlantManager();
-            u32 k = (u32)ref;
-            void* it;
-            tm->mTree.Find(&it, &k);
-            if (it != (void*)&tm->mTree.mAnchor) rec = *(RecA**)((char*)it + 0x14);
-        }
-        PlanetModel_b3d350* planet = (PlanetModel_b3d350*)SP::PlanetModel();
-        for (u32 i = 0; i < count; i++) {
-            Vec3C pos = *(Vec3C*)&arr[i].pos;
-            float scale = arr[i].scale;
-            if (hash == 0x2e9977e) scale = 1.0f;
-            Obj* o = (Obj*)FUN_00b74370((int)this);
-            if (o) o->AddRef();
-            o->Reset();
-            o->mPos = *(Vec3*)&pos;
-            o->mSize[0] = scale * sx;
-            o->mSize[2] = scale * sz;
-            o->mSize[1] = scale * sy;
-            o->mScale = 1.0f;
-            o->mId = id;
-            ReleaseShared(o->mpA);
-            o->mValue = value;
-            ReleaseShared(o->mpB);
-            o->mDefPos = defPos;
-            o->mpSource = arr;
-            o->mIndex = i;
-            o->mExtra = extra;
-            {
-                Model* old = o->mpModel;
-                if (ref != old) {
-                    if (ref) ref->AddRef();
-                    o->mpModel = ref;
-                    if (old) old->Release();
-                }
-            }
-            o->mKind = kind;
-            if (hash == 0x2e9977e) o->mFlags |= 4; else o->mFlags &= ~4u;
-            if (mpGrid->mBegin == mpGrid->mEnd) FUN_00b74130((cObstacleManager*)this);
-            {
-                Grid* g = ((Global2*)SP::ObstacleManager())->pGrid;
-                if (g && o->mGridSlot < 0 && g->mBegin != g->mEnd)
-                    o->mGridSlot = g->Add(o->mSize[1], &o->mPos, o);
-            }
-            if (rec && rec->arr[i]) {
-                o->mFlags |= 1;
-                if (o->mpModel) {
-                    o->mpModel->SetAlpha(o->mIndex, 0.0f);
-                } else if (o->mpA) {
-                    o->mpA->mFlags &= ~1u;
-                    VCALL2(o->mpA->mpOwner, 0x16c, o->mpA, 0);
-                }
-                Grid* g = ((Global2*)SP::ObstacleManager())->pGrid;
-                if (g && o->mGridSlot >= 0) {
-                    if (g->mBegin != g->mEnd) g->Remove(o->mGridSlot);
-                    o->mGridSlot = -1;
-                }
-            }
-            if (kind == 3 && !rec && ((PropList*)SP::sAppProperties)->Has(0x4233e37)) {
-                ((cPlanetModel_s00b8_32d0*)planet)->FUN_00b83c40((const float*)&pos, (float)sqrt(pos.x * pos.x + pos.z * pos.z + pos.y * pos.y) * 0.00390625f + o->mSize[0], 0x10000000, 0);
-            }
-            HtEntry ent;
-            ent.lo = (u32)key; ent.hi = (u32)(key >> 32); ent.obj = o;
-            o->AddRef();
-            HtResult r;
-            mAlt.Insert(&r, &ent, TrueTag());
-            if (ent.obj) ent.obj->Release();
-            o->Release();
-        }
-    }
-done:
-    return result;
+    return handled;
 }
 
 // A stateless hash or equality functor; the tables' constructors never read it.
@@ -6577,8 +6637,15 @@ void __fastcall FUN_00b78860(void* param_1)
 }
 
 // @ 0x00b78880
-bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bool bClipToPlanet)
+bool cSPPieMenu::sub_b78880(void* value, void* obj, void* res, int flag)
 {
+    cFootprint* const footprint = (cFootprint*)value;
+    cModel* const model = (cModel*)obj;
+    cModelWorld* const world = (cModelWorld*)res;
+    bool& bClipToPlanet = (bool&)flag;
+    unsigned int pointsID = 0x0637d439;   // footprint outline points (vector2 array)
+    unsigned int scaleID = 0x00fba611;    // extra scale of that outline
+    unsigned int minHullPoints = 3;
     bool result = false;
     if (footprint && model && world) {
         cSPTransform_s00b7_8880* pTransform = &model->mTransform;
@@ -6587,19 +6654,19 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
         pTransform->SetScale(footprint->mScale);
 
         sp_fixed_vector<Vector3, 256> points;
-        int count = 0;
+        int count;
         Vector2* pPoints;
-        if (SP::GetPropertyAsVector2Array_006a0920(model->mpPropList, 0x0637d439, &count, &pPoints) && count > 2) {
+        if (GetVector2Array(model->mpPropList, pointsID, count, pPoints) && count > 2) {
             float scale = footprint->mScale;
             Property_s00b7_8880* prop = 0;
-            if (model->mpPropList->GetProperty(0x00fba611, prop))
-                scale *= *prop->GetValueFloat();
-            points.resize(count);
+            if (model->mpPropList->GetProperty(scaleID, prop))
+                prop->ApplyScale(scale);
+            ((V_00473810*)&points)->FUN_00473810(count);
             for (int i = 0; i < count; i++) {
                 const Vector2& src = pPoints[i];
                 Vector3& p = points[i];
-                p.x = src.x * scale;
-                p.y = src.y * scale;
+                p.x = (src.x * scale);
+                p.y = (src.y * scale);
                 p.z = 0.0f;
             }
         } else {
@@ -6607,38 +6674,40 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
             world->GetTransformedHull(model, hull);
             if (hull) {
                 if (bClipToPlanet) {
-                    cPlanetModel_s00b7_8880* planet = (cPlanetModel_s00b7_8880*)SP::PlanetModel();
+                    cPlanetModel_s00b7_ea80* planet = (cPlanetModel_s00b7_ea80*)SP::PlanetModel();
                     cSPTransform_s00b7_8880 transform(savedTransform);
                     sp_fixed_vector<HullVertex, 128> verts;
-                    verts.resize(hull->mVertCount);
+                    ((QuadVec*)&verts)->resize(hull->mVertCount);
                     int numVerts = hull->mVertCount;
-                    uint16_t hasRotation = transform.mFlags & 2;
+                    const uint16_t flags = transform.mFlags;
                     for (int i = 0; i < numVerts; i++) {
                         HullVertex& v = verts[i];
                         v.pos = hull->mVertArray[i];
-                        if (hasRotation)
-                            v.pos *= transform.mRotation;
-                        v.pos += transform.mTranslation;
-                        float radius = planet->GetRadiusAt(v.pos);
-                        v.bOutside = radius * radius < Dot(v.pos, v.pos);
+                        if (flags & 2)
+                            RotateBy(v.pos, transform);
+                        Vector3& pos = v.pos;
+                        TranslateBy(pos, transform);
+                        const float radius = planet->GetRadiusAt((unsigned int)&pos);
+                        const float radiusSq = (radius * radius);
+                        const float distSq = (Dot(pos, pos));
+                        v.bOutside = radiusSq < distSq;
                     }
                     int numTris = hull->mTriCount;
                     for (int i = 0; i < numTris; i++) {
-                        uint32_t* tri = &hull->mTriArray[i * 4];
-                        HullVertex* a = &verts[tri[0]];
-                        HullVertex* b = &verts[tri[1]];
-                        HullVertex* c = &verts[tri[2]];
+                        HullVertex* a = &verts[hull->mTriArray[i].a];
+                        HullVertex* b = &verts[hull->mTriArray[i].b];
+                        HullVertex* c = &verts[hull->mTriArray[i].c];
                         ClipEdge(a, b, &points, &savedTransform);
                         ClipEdge(b, c, &points, &savedTransform);
                         ClipEdge(a, c, &points, &savedTransform);
                     }
-                    if (points.size() == 0)
+                    const unsigned int numPoints = points.size();
+                    if (numPoints == 0)
                         bClipToPlanet = false;
                 }
                 if (!bClipToPlanet) {
-                    points.resize(hull->mVertCount);
-                    int numVerts = hull->mVertCount;
-                    for (int i = 0; i < numVerts; i++) {
+                    ((V_00473810*)&points)->FUN_00473810(hull->mVertCount);
+                    for (int i = 0, numVerts = hull->mVertCount; i < numVerts; i++) {
                         const Vector3& v = hull->mVertArray[i];
                         // (x, z, y operand order: matches the original's /fp:fast schedule)
                         float d = v.x * (*(const Vector3*)&gProjectionAxis).x + v.z * (*(const Vector3*)&gProjectionAxis).z + v.y * (*(const Vector3*)&gProjectionAxis).y;
@@ -6650,8 +6719,8 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
             }
         }
 
-        BuildHull(&points, &footprint->mHull);
-        result = footprint->mHull.size() >= 3;
+        Sim_s00b7_7db0::FUN_00b780d0((int*)&points, (int*)&footprint->mHull);
+        result = footprint->mHull.size() >= minHullPoints;
         if (result) {
             footprint->mCenter = (*(const Vector3*)&gBoxOrigin);
             int n = footprint->mHull.size();
@@ -6660,8 +6729,12 @@ bool BuildFootprint(cFootprint* footprint, cModel* model, cModelWorld* world, bo
             footprint->mCenter *= 1.0f / n;
             float maxDistSq = 0.0f;
             for (int i = 0; i < n; i++) {
-                Vector3 d = footprint->mHull[i] - footprint->mCenter;
-                float distSq = Dot(d, d);
+                const Vector3& p = footprint->mHull[i];
+                const Vector3& center = footprint->mCenter;
+                const float dx = p.x - center.x;
+                const float dy = p.y - center.y;
+                const float dz = p.z - footprint->mCenter.z;
+                const float distSq = dx * dx + dy * dy + dz * dz;
                 if (distSq > maxDistSq)
                     maxDistSq = distSq;
             }

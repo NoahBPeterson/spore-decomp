@@ -499,6 +499,15 @@ SystemInfoData& SystemInfoData::operator=(const SystemInfoData& x)
     return *this;
 }
 
+// The processor vendor's name ("GenuineIntel", "AuthenticAMD"): cpuid leaf 0 returns its 12 characters in ebx, edx and ecx.
+static __forceinline void GetCpuVendorName(char* vendor)
+{
+    char name[16];
+    memset(name, 0, sizeof(name));
+    CPUID_LEAF0_VENDOR(name);
+    memcpy(vendor, name, 13);
+}
+
 // @ 0x006b8680
 void __cdecl GetSystemInfo(SystemInfoData* out)
 {
@@ -528,30 +537,27 @@ void __cdecl GetSystemInfo(SystemInfoData* out)
         FreeLibrary(hk);
     }
     if (GetVersionExA(&osvi)) {
-        EStr& os = out->mOSName;
-        if (osvi.dwMajorVersion >= 6 || hasProductInfo) SetLit(os, "Windows Vista");
-        else if (osvi.dwMajorVersion < 5) os.assign("Windows 98 or earlier");
-        else if (osvi.dwMinorVersion == 0) os.assign("Windows 2000");
-        else if (osvi.dwMinorVersion == 1) os.assign("Windows XP");
-        else os.assign("Windows Server 2003");
-        os.append(", ", ", " + 2);
-        os.append(osvi.szCSDVersion, osvi.szCSDVersion + strlen(osvi.szCSDVersion));
+        if (osvi.dwMajorVersion < 6 && !hasProductInfo) {
+            if (osvi.dwMajorVersion >= 5) {
+                if (osvi.dwMinorVersion == 0) out->mOSName.assign("Windows 2000");
+                else if (osvi.dwMinorVersion == 1) out->mOSName.assign("Windows XP");
+                else out->mOSName.assign("Windows Server 2003");
+            } else {
+                out->mOSName.assign("Windows 98 or earlier");
+            }
+        } else {
+            SetLit(out->mOSName, "Windows Vista");
+        }
+        out->mOSName.append(", ", ", " + 2);
+        out->mOSName.append(osvi.szCSDVersion, osvi.szCSDVersion + strlen(osvi.szCSDVersion));
         sprintf(host, "%u.%u.%u", osvi.dwMajorVersion, osvi.dwMinorVersion, osvi.dwBuildNumber);
         SetStr(out->mOSVersion, host);
     }
 
-    // CPUID leaf 0: the 12 vendor bytes come back in EBX, EDX, ECX (in that order).
     char vendor[64];
-    int cpuidRegs[4];
-    __cpuid(cpuidRegs, 0);
-    *(int*)(vendor + 0) = cpuidRegs[1];        // EBX
-    *(int*)(vendor + 4) = cpuidRegs[3];        // EDX
-    *(int*)(vendor + 8) = cpuidRegs[2];        // ECX
-    vendor[12] = 0;
+    GetCpuVendorName(vendor);
     bool isAmd = StrIStr((uint8_t*)vendor, (uint8_t*)"AMD") != 0;
-    bool isIntel;
-    if (!isAmd) isIntel = StrIStr((uint8_t*)vendor, (uint8_t*)"INTEL") != 0;
-    else isIntel = false;
+    bool isIntel = !isAmd && StrIStr((uint8_t*)vendor, (uint8_t*)"INTEL") != 0;
     SetStr(out->mCPUVendor, vendor);
 
     SYSINFO si;

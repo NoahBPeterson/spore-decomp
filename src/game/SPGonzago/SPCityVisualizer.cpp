@@ -2082,8 +2082,21 @@ struct Vector3_s00ad12a0 {
     Vector3_s00ad12a0(const Vector3_s00ad12a0& o) : x(o.x), y(o.y), z(o.z) {}
 };
 inline bool operator!=(const Vector3& a, const Vector3& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
-struct Quaternion_s00ad12a0 { float x, y, z, w; };
-struct Matrix3 { Vector3 row[3]; };
+struct Quaternion_s00ad12a0 {
+    float x, y, z, w;
+    Quaternion_s00ad12a0() {}
+    Quaternion_s00ad12a0(const Quaternion_s00ad12a0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct Matrix3 {
+    Vector3 xAxis, yAxis, zAxis;
+    Matrix3() {}
+    Matrix3(const Matrix3& o)
+    {
+        xAxis = Vector3(o.xAxis);
+        yAxis = Vector3(o.yAxis);
+        zAxis = Vector3(o.zAxis);
+    }
+};
 
 extern Matrix3 g_IdentityMatrix3;                         // 0x167a464 (Matrix3::IDENTITY)
 
@@ -2188,7 +2201,7 @@ template <class T> struct SpVector {
 
 struct eastl_string {
     char* mpBegin; char* mpEnd; char* mpCapacity; uint32_t mAllocator;
-    eastl_string() { mpBegin = mpEnd = g_EmptyString; mpCapacity = g_EmptyString + 1; }
+    eastl_string() { mpBegin = g_EmptyString; mpEnd = g_EmptyString; mpCapacity = g_EmptyString + 1; }
     ~eastl_string() { if ((mpCapacity - mpBegin) > 1 && mpBegin) ::operator delete[](mpBegin); }
     eastl_string& sprintf(const char* fmt, ...);
     static char g_EmptyString[];
@@ -2260,7 +2273,7 @@ struct cCreature {
     virtual void Spawn(int a, cTribe* tribe, int b, const Vector3& pos);
     uint32_t pad04[47];
     cSpatialSetter mSpatial;
-    uint32_t padc4[658];
+    uint32_t padc4[674];
     cCreatureData* mpData;
     bool IsIdle();
     int GetAge();
@@ -2340,7 +2353,11 @@ struct cPlanetModel {
 };
 namespace SP { static __forceinline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); } }
 
-struct DistanceCompare { Vector3 mPos; };
+struct DistanceCompare {
+    Vector3 mPos;
+    DistanceCompare() {}
+    DistanceCompare(const Vector3& pos) : mPos(pos) {}
+};
 void __cdecl partial_sort(AutoRefCount<cTribe>* first, AutoRefCount<cTribe>* middle,
                           AutoRefCount<cTribe>* last, DistanceCompare compare);
 
@@ -2353,7 +2370,7 @@ struct cTribeEntry {
     SpVector<AutoRefCount<IRefCounted> > mMembers;
 };
 template <> SpVector<AutoRefCount<IRefCounted> >& SpVector<AutoRefCount<IRefCounted> >::operator=(const SpVector<AutoRefCount<IRefCounted> >& x);
-template <> void SpVector<cTribeEntry>::DoInsertValue(cTribeEntry* pos, const cTribeEntry& v);
+template <> __declspec(noalias) void SpVector<cTribeEntry>::DoInsertValue(cTribeEntry* pos, const cTribeEntry& v);
 
 struct cCastingManager {
     uint32_t pad00[34];
@@ -2361,7 +2378,7 @@ struct cCastingManager {
     uint32_t pad8c[7];
     SpVector<cTribeEntry> mTribes;
     uint32_t padbc[41];
-    cTransformListener* mpListenerVtbl;
+    cTransformListener mListener;
     void AcquireFromPool(cCreaturePool* pool, int index);
     void Update();
 };
@@ -6002,10 +6019,13 @@ struct Waypoint {                                          // SP::tNavigationWay
 struct LocRequest {
     Waypoint* mpBegin;                                     // +0x00 waypoint vector
     Waypoint* mpEnd;                                       // +0x04
-    char      pad08[0x14 - 0x08];
+    Waypoint* mpCapacity;                                  // +0x08
+    char      pad0c[0x14 - 0x0c];
     Vector3      mDst;                                        // +0x14 (start of the current 0x3c-byte waypoint)
     float     mGoalStopDistance;                           // +0x20
-    char      pad24[0x50 - 0x24];
+    int       mWaypointType;                               // +0x24
+    float     mWaypointOther[9];                           // +0x28
+    bool      mWaypointFlag;                               // +0x4c
     Vector3      mField50;                                    // +0x50 (reference direction)
     int       mType;                                       // +0x5c (0 none, 1/3 follow, 2 hold)
     float     mAcceptableStopDistance;                     // +0x60
@@ -6015,7 +6035,25 @@ struct LocRequest {
     int       mField70;                                    // +0x70
 
     LocRequest(const LocRequest& o);                       // 0x00b46d90 (copy ctor, thiscall ret 4)
-    LocRequest() {}
+    LocRequest()
+        : mpBegin(0), mpEnd(0), mpCapacity(0)
+    {
+        mDst.x = gDefaultDstX;
+        mDst.y = gDefaultDstY;
+        mDst.z = gDefaultDstZ;
+        mGoalStopDistance = 1.0f;
+        mWaypointType = 0;
+        mWaypointFlag = false;
+        mField50.x = 0.0f;
+        mField50.y = 0.0f;
+        mField50.z = 0.0f;
+        mType = 0;
+        mAcceptableStopDistance = 2.0f;
+        mField64 = 0.9f;
+        mPrevDistance = FLT_MAX;
+        mElapsed = 0.0f;
+        mField70 = 0;
+    }
     ~LocRequest()                                          // heap block freed through the array cookie check
     {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
@@ -6610,19 +6648,19 @@ void s00ad_12a0::cCastingManager::Update()
 {
     // ---- citizen idle statistics (tribe stage only) ---------------------------
     if (SP::GetSpaceRelationshipTuning()->mbEnabled && GetGameModeInfo()->GetLocation() == &g_LocationTribe) {
-        cGameDataList<cCreature>* citizens = (cGameDataList<cCreature>*)SP::NounManager()->GetGameDataVector(
-            (void (__cdecl*)())CreateGameDataVector, (void (__cdecl*)())Fn_00d3d420, FUN_00accb30, FUN_00b1e500, kCitizenTypeTag);
+        SpVector<AutoRefCount<cCreature> >& citizens = ((cGameDataList<cCreature>*)SP::NounManager()->GetGameDataVector(
+            (void (__cdecl*)())CreateGameDataVector, (void (__cdecl*)())Fn_00d3d420, FUN_00accb30, FUN_00b1e500, kCitizenTypeTag))->mItems;
         int idle = 0;
-        unsigned count = citizens->mItems.size();
+        unsigned count = citizens.size();
         for (unsigned i = 0; i < count; ++i) {
-            if (citizens->mItems[i]->IsIdle())
+            if (citizens[i]->IsIdle())
                 ++idle;
             else
-                citizens->mItems[i]->SetIdleTime(0.2f);
+                citizens[i]->SetIdleTime(0.2f);
         }
         if (idle) {
             g_VarMap.SetVar("idle_citizens", (float)idle);
-            g_VarMap.SetVar("total_citizens", (float)citizens->mItems.size());
+            g_VarMap.SetVar("total_citizens", (float)citizens.size());
             g_VarMap.PushScope("tribe");
             g_HuntingProbability = g_VarMap.GetVar("hunting_probability");
             g_EatingProbability = g_VarMap.GetVar("eating_probability");
@@ -6643,11 +6681,13 @@ void s00ad_12a0::cCastingManager::Update()
     if (tribes.mpBegin != tribes.mpEnd) {
         Vector3 camPos;
         Vector3 camDir;
-        ((const ::SP::cViewer*)SP::App()->GetGameModeManager()->GetViewer())->GetCameraLocationInfo((::cSPVector3*)&camPos, (::cSPVector3*)&camDir, 0, 0);
+        const ::SP::cViewer* viewer = (const ::SP::cViewer*)SP::App()->GetGameModeManager()->GetViewer();
+        viewer->GetCameraLocationInfo((::cSPVector3*)&camPos, (::cSPVector3*)&camDir, 0, 0);
         cTerrainCameraController* controller = GetTerrainCameraController();
         if (controller) {
-            if (controller->GetAnchorDirection0() != (const Vector3_s00ad12a0&)::g_InvalidPos)
-                camPos = SP::PlanetModel()->SnapToSurface(camPos);
+            const Vector3 anchor = controller->GetAnchorDirection0();
+            if (anchor != (const Vector3_s00ad12a0&)::g_InvalidPos)
+                camPos = ((cPlanetModel*)::SP::PlanetModel())->SnapToSurface(camPos);
         } else {
             Vector3 hit = SP::PlanetModel()->Intersect(camPos, camDir);
             if (hit != (const Vector3_s00ad12a0&)::g_InvalidPos)
@@ -6663,8 +6703,7 @@ void s00ad_12a0::cCastingManager::Update()
         unsigned keep = g_MaxActiveTribes;
         if (keep > sActiveTribes.size())
             keep = sActiveTribes.size();
-        DistanceCompare compare;
-        compare.mPos = camPos;
+        DistanceCompare compare(camPos);
         partial_sort(sActiveTribes.mpBegin, sActiveTribes.mpBegin + keep, sActiveTribes.mpEnd, compare);
         sActiveTribes.EraseInline(sActiveTribes.mpBegin + keep, sActiveTribes.mpEnd);
     }
@@ -6689,7 +6728,7 @@ void s00ad_12a0::cCastingManager::Update()
 
     // ---- populate newly active tribes ----------------------------------------------
     for (unsigned i = 0; i < sActiveTribes.size(); ++i) {
-        cTribe* tribe = sActiveTribes[i].mpObject;
+        cTribe* __restrict tribe = sActiveTribes[i].mpObject;
         SpVector<cTribeTool*>* tools = tribe->GetTools();
         unsigned j;
         for (j = 0; j < mTribes.size(); ++j)
@@ -6700,18 +6739,21 @@ void s00ad_12a0::cCastingManager::Update()
 
         cTransform spawn;
         cTransform placed;
-        Matrix3 rotation;
-        spawn.SetRotation(*(Matrix3*)::SP::Matrix3FromQuaternion((::rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
-            (const ::rw::math::fpu::QuaternionTemplate<float, 0>&)tribe->mSpatial.GetOrientation()));
-
-        Vector3 pos;
-        if (tools->size() != 0) {
-            tribe->mSpatial.GetPosition();
-            pos = (*tools)[((RandomLCG&)::SP::sMathRandom).RandomUint32Uniform(tools->size())]->mSpatial.GetPosition();
-        } else {
-            pos = SP::PlanetModel()->MakeRandomWorldPosition(tribe->mSpatial.GetPosition(), 20.0f, 30.0f);
+        {
+            Matrix3 rotation;
+            spawn.SetRotation(*(Matrix3*)::SP::Matrix3FromQuaternion((::rw::math::fpu::Matrix33Template<float, 0>*)&rotation,
+                (const ::rw::math::fpu::QuaternionTemplate<float, 0>&)tribe->mSpatial.GetOrientation()));
         }
-        spawn.SetTranslation(pos);
+
+        SpVector<cTribeTool*>* __restrict destinations = tools;
+        if (destinations->size() > 0) {
+            tribe->mSpatial.GetPosition();
+            spawn.SetTranslation((*tools)[((RandomLCG&)::SP::sMathRandom).RandomUint32Uniform(tools->size())]->mSpatial.GetPosition());
+        } else {
+            spawn.SetTranslation(((cPlanetModel*)::SP::PlanetModel())->MakeRandomWorldPosition(tribe->mSpatial.GetPosition(), 20.0f, 30.0f));
+        }
+        Vector3 pos;
+        pos = spawn.mTranslation;
         placed = spawn;
 
         int adults = tribe->GetAdultPopulation();
@@ -6728,18 +6770,18 @@ void s00ad_12a0::cCastingManager::Update()
         SpVector<cCreature*>* creatures = entry.mpTribe->GetCreatures();
         int have = (int)creatures->size();
         if (have < adults) {
-            int toSpawn = adults - have;
             const void* key = kCitizenTypeTag;
-            do {
+            for (int i = have; i < adults; ++i) {
                 cCreaturePool* pool = mPools.GetPool(&key);
-                int nEntries = (int)pool->mEntries.size();
+                SpVector<cPoolEntry>& entries = pool->mEntries;
+                int nEntries = (int)entries.size();
                 for (int k = 0; k < nEntries; ++k) {
-                    if (!pool->mEntries[k].mbInUse) {
+                    if (!entries[k].mbInUse) {
                         AcquireFromPool(pool, k);
-                        cPoolObject* obj = pool->mEntries[k].mpObject;
+                        cPoolObject* obj = entries[k].mpObject;
                         cCreature* creature;
                         if (obj && (creature = obj->Cast(0x4f176642)) != 0) {
-                            mpListenerVtbl->Transform(spawn, placed, spawn);
+                            mListener.Transform(spawn, placed, spawn);
                             creature->Spawn(0, tribe, 1, placed.mTranslation);
                             creature->mSpatial.SetPosition(placed.mTranslation);
                             Quaternion rotated;
@@ -6756,7 +6798,7 @@ void s00ad_12a0::cCastingManager::Update()
                             tribe->AddCreature(creature);
 
                             unsigned nTools = tools->size();
-                            if (nTools != 0) {
+                            if (nTools > 0) {
                                 float dx = pos.x - spawn.mTranslation.x;
                                 float dy = pos.y - spawn.mTranslation.y;
                                 float dz = pos.z - spawn.mTranslation.z;
@@ -6771,7 +6813,7 @@ void s00ad_12a0::cCastingManager::Update()
                         break;
                     }
                 }
-            } while (--toSpawn);
+            }
         }
     }
 
@@ -8929,208 +8971,175 @@ void* VecHeader::Insert16(Elem16_s00d5_9b00* pos, const Elem16_s00d5_9b00* pValu
         mpBegin = pNew;
     }}
 
+// The vector operators of the steering code. Each keeps the order of its terms: the three lengths differ in it.
+static __forceinline float SteeringLength(const Vector3& v)
+{
+    float sum = v.y * v.y;
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    return sqrtf(sum);
+}
+static __forceinline float Magnitude(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline float Length(const Vector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z + v.y * v.y;
+    return sqrtf(sum);
+}
+static __forceinline cSPVector3 ScaledBy(const Vector3& v, const float& scale)
+{
+    cSPVector3 r(v.x, v.y, v.z);
+    r.x *= scale;
+    r.y *= scale;
+    r.z *= scale;
+    return r;
+}
+static __forceinline cSPVector3 Times(const float& scale, const Vector3& v) { return cSPVector3(scale * v.x, scale * v.y, scale * v.z); }
+static __forceinline cSPVector3 SumOf(const cSPVector3& a, const Vector3& b)
+{
+    cSPVector3 r(a.x, a.y, a.z);
+    r.x += b.x;
+    r.y += b.y;
+    r.z += b.z;
+    return r;
+}
+static __forceinline void DivideBy(Vector3& v, float length)
+{
+    const float inverse = 1.0f / length;
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+}
+static __forceinline cSPVector3 Offset(const Vector3& from, const Vector3& to) { return cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z); }
+static __forceinline float DistanceTo(const Vector3& a, const Vector3& b) { return Magnitude(Offset(b, a)); }
+static __forceinline cSPVector3 ScaledUnit(const Vector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline cSPVector3 UnitOf(const Vector3& v)
+{
+    return ScaledUnit(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f));
+}
+static __forceinline float DotProduct(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline void AddTo(Vector3& v, const Vector3& o) { Assign(v, SumOf(o, v)); }
+
 // @ 0x00d5a260
 void cFollowBehavior::Update(cSteerCtx* ctx)
 {
-    cLocoObj* obj = ctx->obj;
-    obj->funcD0h();
-    obj->GetVelocity();
-    Vector3 dir;
-    obj->GetSteerDirection(&dir);
-    float dirLen = (float)sqrt(dir.y * dir.y + dir.z * dir.z + dir.x * dir.x);
-    if (1.52587890625e-05f <= dirLen) {
-        float inv = 1.0f / dirLen;
-        dir.x = inv * dir.x;
-        dir.y = dir.y * inv;
-        dir.z = dir.z * inv;
+    ctx->obj->funcD0h();
+    ctx->obj->GetVelocity();
+    cSPVector3 dir;
+    ctx->obj->GetSteerDirection(&dir);
+    const float dirLen = SteeringLength(dir);
+    if (dirLen < 1.52587890625e-05f) {
+        Assign(dir, ScaledBy(*ctx->obj->GetDirection(&cSPVector3()), 0.1f));
     } else {
-        Vector3 tmp;
-        const Vector3* d = obj->GetDirection(&tmp);
-        dir.x = d->x * 0.1f;
-        dir.y = d->y * 0.1f;
-        dir.z = d->z * 0.1f;
+        DivideBy(dir, dirLen);
     }
 
-    const Vector3* pp = obj->GetPosition();
-    Vector3 pos;
-    pos.x = pp->x;
-    pos.y = pp->y;
-    pos.z = pp->z;
-    Vector3 fwd;
-    obj->GetDirection(&fwd);
-    float speed = obj->GetDesiredSpeed();
-    float turn = obj->mTurnRate;
-    LocRequest* req = obj->GetRequest();
+    const cSPVector3 pos(*ctx->obj->GetPosition());
+    cSPVector3 fwd;
+    ctx->obj->GetDirection(&fwd);
+    float speed = ctx->obj->GetDesiredSpeed();
+    const float turn = ctx->obj->mTurnRate;
+    LocRequest* const req = ctx->obj->GetRequest();
     PlanetModel();
 
-    int type = req->mType;
-    float dist;
-    if (type == 0) {
-        dist = 0.0f;
-    } else {
-        float dz = pos.z - req->mDst.z, dy = pos.y - req->mDst.y, dx = pos.x - req->mDst.x;
-        dist = (float)sqrt(dz * dz + dy * dy + dx * dx);
-    }
-    bool notHold3 = type != 3;
+    float dist = req->mType == 0 ? 0.0f : DistanceTo(pos, req->mDst);
+    const float stopDistance = req->mGoalStopDistance;
+    bool aligned = req->mType != 3;
     bool stop = false;
-    if (type == 0) {
-        speed = 0.0f;
-    } else if (type != 2) {
-        float prev = req->mPrevDistance;
-        bool progressed = false;
-        if (dist >= prev) {
-            req->mElapsed = ctx->dt + req->mElapsed;
-            progressed = true;
-        }
-        if (req->mGoalStopDistance > dist) {
+    if (req->mType != 0 && req->mType != 2) {
+        const bool progressed = dist >= req->mPrevDistance;
+        if (progressed)
+            req->mElapsed += ctx->dt;
+        if (dist < stopDistance)
             stop = true;
-        } else if (ctx->dt * speed < dist) {
-            if (progressed && req->mAcceptableStopDistance > dist)
-                stop = true;
-        } else {
-            speed = (dist / ctx->dt) * 0.95f;
-        }
+        else if (ctx->dt * speed >= dist)
+            speed = dist / ctx->dt * 0.95f;
+        else if (progressed && dist < req->mAcceptableStopDistance)
+            stop = true;
         req->mPrevDistance = dist;
         if (stop) {
             if (req->mpBegin == req->mpEnd) {
                 speed = 0.0f;
             } else {
+                Waypoint* const first = req->mpBegin;
                 req->mElapsed = 0.0f;
-                Waypoint* first = req->mpBegin;
                 *(Waypoint*)&req->mDst = *first;
                 req->EraseWaypoint(first);
                 stop = false;
-                float dz = pos.z - req->mDst.z, dy = pos.y - req->mDst.y, dx = pos.x - req->mDst.x;
-                dist = (float)sqrt(dz * dz + dy * dy + dx * dx);
+                dist = DistanceTo(pos, req->mDst);
             }
         }
+    } else if (req->mType == 0) {
+        speed = 0.0f;
     }
 
-    if (req->mType != 0 && dist < (speed / turn) * 2.0f) {
-        float dz = req->mDst.z - pos.z, dy = req->mDst.y - pos.y, dx = req->mDst.x - pos.x;
-        float inv = 1.0f / (float)sqrt(dz * dz + dy * dy + dx * dx + 1e-08f);
-        float dot = fwd.z * (dz * inv) + fwd.y * (dy * inv) + (inv * dx) * fwd.x;
-        if (dot < 0.5f) {
-            float cap = (dist * turn) * 0.5f;
-            const float* p = &cap;
-            if (speed <= cap) p = &speed;
-            speed = *p;
+    if (req->mType != 0 && dist < speed / turn * 2.0f) {
+        if (DotProduct(UnitOf(Offset(pos, req->mDst)), fwd) < 0.5f)
+            speed = Smaller(speed, dist * turn * 0.5f);
+    }
+
+    float moved;
+    {
+        cSPVector3 target;
+        Assign(target, SumOf(pos, dir));
+        moved = Approach(ctx->obj, &target, ctx->dt, speed, turn);
+    }
+    if (moved > 0.0f) {
+        mpCreature->mAnimMode = 5;
+        Assign(ctx->out, ScaledBy(dir, speed));
+        const bool wasRunning = mbRun;
+        if (!wasRunning) {
+            if (dist > 6.0f)
+                mbRun = true;
+        } else if (dist < 3.0f) {
+            mbRun = false;
         }
-    }
-
-    Vector3 target;
-    target.z = pos.z + dir.z;
-    target.x = pos.x + dir.x;
-    target.y = pos.y + dir.y;
-    float moved = Approach(ctx->obj, &target, ctx->dt, speed, turn);
-    if (moved <= 0.0f) {
+        const cSPVector3 next(SumOf(Times(ctx->dt, ctx->out), pos));
+        cSPVector3 ground;
+        PlanetModel()->DirectionToSurfacePosition(&ground, &next);
+        if (mbRun) {
+            const float h = Length(next) - Length(ground);
+            if (h < 0.0f)
+                AddTo(ctx->out, ScaledBy(*SP::normalized_safe(&cSPVector3(), &next), (h - 0.1f) / ctx->dt * -1.0f));
+            else
+                AddTo(ctx->out, ScaledBy(*SP::normalized_safe(&cSPVector3(), &next), Smaller(gMaxApproach, (6.0f - h) / ctx->dt)));
+        } else {
+            const float h = Length(next) - Length(ground);
+            if (h < 0.0f)
+                AddTo(ctx->out, Times(h / ctx->dt * -1.0f, *SP::normalized_safe(&cSPVector3(), &next)));
+            else
+                AddTo(ctx->out, ScaledBy(*SP::normalized_safe(&cSPVector3(), &next), Larger(-1.0f, h / ctx->dt * -1.0f)));
+        }
+        if (mbRun != wasRunning) {
+            if (mbRun) {
+                if (mpCreature->mpInfo->mState > 0)
+                    mpCreature->InterruptAnimation(0x77300fb, -1, 0);
+                else
+                    mpCreature->InterruptAnimation(0x5261d78, -1, 0);
+            } else {
+                mpCreature->InterruptAnimation(0x2481db0, -1, 0);
+            }
+        }
+    } else {
         mpCreature->mAnimMode = 0;
         ctx->out.x = 0.0f;
         ctx->out.y = 0.0f;
         ctx->out.z = 0.0f;
-    } else {
-        mpCreature->mAnimMode = 5;
-        ctx->out.x = dir.x * speed;
-        ctx->out.y = dir.y * speed;
-        ctx->out.z = dir.z * speed;
-        bool oldRun = mbRun;
-        if (!oldRun) {
-            if (dist > 6.0f) mbRun = true;
-        } else {
-            if (3.0f > dist) mbRun = false;
-        }
-        float dt = ctx->dt;
-        Vector3 next;
-        next.x = dt * ctx->out.x + pos.x;
-        next.y = dt * ctx->out.y + pos.y;
-        next.z = dt * ctx->out.z + pos.z;
-        Vector3 ground;
-        PlanetModel()->DirectionToSurfacePosition(&ground, &next);
-        float h = (float)sqrt(next.x * next.x + next.z * next.z + next.y * next.y) -
-                  (float)sqrt(ground.x * ground.x + ground.y * ground.y + ground.z * ground.z);
-        Vector3 nbuf;
-        const Vector3* nd;
-        float amount;
-        if (!mbRun) {
-            if (0.0f <= h) {
-                float t = (h / ctx->dt) * -1.0f;
-                float lo = -1.0f;
-                const float* p = &t;
-                if (t <= -1.0f) p = &lo;
-                nd = SP::normalized_safe(&nbuf, &next);
-                amount = *p;
-            } else {
-                float t = (h / ctx->dt) * -1.0f;
-                nd = SP::normalized_safe(&nbuf, &next);
-                amount = t;
-            }
-        } else {
-            if (0.0f <= h) {
-                float t = (6.0f - h) / ctx->dt;
-                const float* p = &t;
-                if (gMaxApproach <= t) p = &gMaxApproach;
-                nd = SP::normalized_safe(&nbuf, &next);
-                amount = *p;
-            } else {
-                float t = ((h - 0.1f) / ctx->dt) * -1.0f;
-                nd = SP::normalized_safe(&nbuf, &next);
-                amount = t;
-            }
-        }
-        ctx->out.x = nd->x * amount + ctx->out.x;
-        ctx->out.z = nd->z * amount + ctx->out.z;
-        ctx->out.y = nd->y * amount + ctx->out.y;
-        if (mbRun != oldRun) {
-            cCreature* c = mpCreature;
-            if (!mbRun)
-                c->InterruptAnimation(0x2481db0, -1, 0);
-            else if (c->mpInfo->mState <= 0)
-                c->InterruptAnimation(0x5261d78, -1, 0);
-            else
-                c->InterruptAnimation(0x77300fb, -1, 0);
-        }
     }
 
-    if (!notHold3) {
-        Vector3 q2;
-        const Vector3* q = obj->GetDirection(&q2);
-        float d = q->z * req->mField50.z + q->y * req->mField50.y + q->x * req->mField50.x;
-        notHold3 = true;
-        if (!(d > req->mField64))
-            notHold3 = false;
-    }
+    if (!aligned)
+        aligned = DotProduct(req->mField50, *ctx->obj->GetDirection(&cSPVector3())) > req->mField64;
 
     if (stop) {
-        if (notHold3) {
-            LocRequest goal;
-            goal.mpBegin = 0;
-            ((int*)&goal)[1] = 0;
-            ((int*)&goal)[2] = 0;
-            goal.mDst.x = gDefaultDstX;
-            goal.mDst.y = gDefaultDstY;
-            goal.mDst.z = gDefaultDstZ;
-            goal.mGoalStopDistance = 1.0f;
-            *(int*)&goal.pad24[0] = 0;
-            *(char*)&goal.pad24[0x28] = 0;
-            goal.mField50.x = 0.0f;
-            goal.mField50.y = 0.0f;
-            goal.mField50.z = 0.0f;
-            goal.mType = 0;
-            goal.mAcceptableStopDistance = 2.0f;
-            goal.mField64 = 0.9f;
-            goal.mPrevDistance = 3.402823466e+38f;
-            goal.mElapsed = 0.0f;
-            goal.mField70 = 0;
-            ctx->obj->SetRequest(goal);
+        if (aligned) {
+            ctx->obj->SetRequest(LocRequest());
             ctx->obj->SetDesiredSpeed(0.0f, 1);
             ctx->out.x = 0.0f;
             ctx->out.y = 0.0f;
             ctx->out.z = 0.0f;
         } else {
             LocRequest goal(*ctx->obj->GetRequest());
-            goal.mDst.x = pos.x;
-            goal.mDst.y = pos.y;
-            goal.mDst.z = pos.z;
+            goal.mDst = pos;
             ctx->obj->SetRequest(goal);
         }
     }

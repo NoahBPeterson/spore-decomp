@@ -1,1 +1,0 @@
-011e0060 646 win32_name_converter; original receives `filename` in EAX (LTCG register ABI) with `dso` on the stack, so the cdecl reconstruction cannot match codegen (187 vs 703 bytes); logic matches the OpenSSL source (strlen, three strstr tests, %s.dll/duplicate); equiv UNSUPPORTED (3 unresolved refs: CRYPTO_malloc, ERR_put_error, sprintf)

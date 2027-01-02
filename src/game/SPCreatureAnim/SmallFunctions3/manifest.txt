@@ -20,6 +20,7 @@
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009da730  009da730  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009da800  009da800  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?CopyPosKeysImpl@@YAPAUGaitPosKey@@PAU1@00@Z  009dc230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?CopyRotKeysImpl@@YAPAUS_009dc270@@PAU1@00@Z  009dc270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?CopyRotKeysImpl@@YAPAUGaitRotKey@@PAU1@00@Z  009dc270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  _FUN_009fc390  009fc390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SmallFunctions3.cpp  ?saUninitCopyImpl@@YAPAUCursorRec@@PAU1@UI00a09560@@1PAUS00a09560@@@Z  00a09560  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SmallFunctions3.cpp  ??4BodyStaticVec@@QAEAAU0@ABU0@@Z  009c0da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

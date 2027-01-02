@@ -15,6 +15,7 @@
 #include <math.h>
 #include <new>
 #include "cSPVector3.h"
+#include "SPEditors/BlockVector.h"
 struct Block2 {  // defined in SPBake/SPEditorBlock.cpp
     void SetF(void* triangle, unsigned char hitHull);  // 0x00451240
     int GetA();  // 0x004511f0
@@ -32,7 +33,6 @@ struct cRefCounted;
 struct RefPtrVec { void DoInsertValue(cRefCounted** position, cRefCounted** value); };  // 0x00454ee0
 namespace SP {
 struct cSPEditorBlock_s0044_8380;
-struct cSPEditorBlock_s004541f0;
 enum eBlockUIState_s0043_a460 {};
 class cSPEditorBlock_s0043_a460 {
  public:
@@ -46,13 +46,6 @@ namespace SP { class IMessageManager { public: void AddChildBlock(IMessageManage
 namespace mig_0044e980 { struct TransformSource { void SetSymmetrySign(int sign); }; }  // 0x0044e980
 namespace mig_0044ede0 { struct Block_s005ab7a0 { void FUN_0044ede0(); }; }             // 0x0044ede0
 namespace mig_0044f240 { struct D_0044f240 { int FUN_0044f240(); }; }                   // 0x0044f240
-namespace eastl {
-struct BlockVector {
-  ~BlockVector();                                                                       // 0x00453eb0
-  EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* erase(EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* first,
-                                                        EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* last);  // 0x00454280
-};
-}
 namespace port_00799320 { float* FUN_00799320(float* out, float* in); }                   // 0x00799320
 void SnapBlockToSocket(SP::cSPEditorBlock_s0044_8380* block, int unused, SP::cSPEditorBlock_s0044_8380* target);  // 0x004a29a0
 void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* block, unsigned int uiState, unsigned char flag);        // 0x004a7f30
@@ -263,11 +256,11 @@ class sp_vector {
   void clear();
 };
 template <> inline void sp_vector<EA::AutoRefCount<RWXform> >::clear() {
-  ((BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mpBegin, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mpEnd);
+  ((BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock>*)mpBegin, (EA::AutoRefCount<SP::cSPEditorBlock>*)mpEnd);
 }
 template <> inline sp_vector<EA::AutoRefCount<RWXform> >::~sp_vector() { ((BlockVector*)this)->~BlockVector(); }
 template <> inline EA::AutoRefCount<RWXform>* sp_vector<EA::AutoRefCount<RWXform> >::erase(EA::AutoRefCount<RWXform>* first, EA::AutoRefCount<RWXform>* last) {
-  return (EA::AutoRefCount<RWXform>*)((BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)first, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
+  return (EA::AutoRefCount<RWXform>*)((BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock>*)first, (EA::AutoRefCount<SP::cSPEditorBlock>*)last);
 }
 }
 namespace eastl {
@@ -460,10 +453,6 @@ template <> inline void vector_s005b_2d90<EA::AutoRefCount<SP::cSPEditorBlock_s0
 }
 }
 namespace SP {
-class cSPEditorModel_s005b_2d90 {
- public:
-  bool UsingSymmetry();  // 0x004adc40
-};
 }
 namespace SP {
 class cSPEditorSkinManager_s005b_2d90 {
@@ -491,7 +480,7 @@ class cSPEditorBlock_s004a_c610 {
   virtual int AddRef();
   virtual int Release();
   uint32_t pad04[(0x28 - 0x04) / 4];
-  cSPEditorModel_s005b_2d90* mpEditorModel;         // +0x28
+  SP::cSPEditorModel* mpEditorModel;         // +0x28
   uint32_t pad2c[(0x3c - 0x2c) / 4];
   int mUIState;                          // +0x3c
   uint32_t pad40[(0x48 - 0x40) / 4];

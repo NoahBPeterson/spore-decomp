@@ -1,4 +1,4 @@
-// @ 0x00d22300  SP::cCreatureCamera::ManageAutoCameraMovement(float dt)  (PDB candidate, caller-scored)
+// Slice s00d22300: SP::cCreatureCamera::ManageAutoCameraMovement(float dt)  (PDB candidate, caller-scored)
 //
 // Creature-stage auto camera: when the avatar moves, swing the camera's target theta (+0x174)
 // toward the avatar's direction of travel, and ease the camera pitch (+0x178) toward the
@@ -12,97 +12,104 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 #include <math.h>
 #include "types.h"
-
-// SSE clamp helper from the original headers (maxss then minss).
-__forceinline float Clamp(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
+#include "sse_helpers.h"
 
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 
-struct Vector3 {
-    float x, y, z;
-    Vector3() {}
-    Vector3(float a, float b, float c) : x(a), y(b), z(c) {}
-    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
-};
-// Math::Vector3 operators (out-of-line copies at 0x0041db10 / 0x0041dca0 / 0x0041dd30, see s0041d490)
-inline Vector3 operator-(const Vector3& a, const Vector3& b)
-{
-    Vector3 r(a.x - b.x, a.y - b.y, a.z - b.z);
-    return r;
-}
-inline Vector3 operator*(const Vector3& a, const float& s)
-{
-    Vector3 r(a.x * s, a.y * s, a.z * s);
-    return r;
-}
-inline bool operator!=(const Vector3& a, const Vector3& b)
-{
-    return !(a.x == b.x && a.y == b.y && a.z == b.z);
-}
-struct Vector2 { float x, y; };
+#include "../../../src/game/include/SP/eGameMode.h"
+#define RW_MATH_CONSTRUCTORS   // vectors are copied component by component, as retail does
+#include "../../../src/game/include/rw/math/fpu/VectorTemplates.h"
 
-// SP-side vector type used by the camera data and SP::normalized_safe; built from Math::Vector3
-// results (that conversion is the temp copy before each normalized_safe call).
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+struct Vector2 { float x, y; };
 struct cSPVector3 : Vector3 {
     cSPVector3() {}
-    cSPVector3(const Vector3& v) : Vector3(v) {}
+    cSPVector3(float ax, float ay, float az) : Vector3(ax, ay, az) {}
+    cSPVector3(const Vector3& v) : Vector3(v.x, v.y, v.z) {}
 };
-inline cSPVector3 Cross(const Vector3& a, const Vector3& b)
+
+inline bool operator!=(const Vector3& a, const Vector3& b) { return !(a.x == b.x && a.y == b.y && a.z == b.z); }
+__forceinline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+__forceinline Vector3 operator-(const cSPVector3& a, const cSPVector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline Vector3 operator+(const cSPVector3& a, const cSPVector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+__forceinline cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+__forceinline Vector3 Scaled(const cSPVector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
+// the direction v without its part along the unit normal n (not normalised)
+__forceinline cSPVector3 ProjectDirection(const cSPVector3& v, const cSPVector3& n) { return v - Scaled(n, Dot(v, n)); }
+
+inline bool InRange(float value, float lo, float hi) { return value <= hi && value >= lo; }
+static inline float Decay(float dt, float time) { return (float)exp((double)(dt / time) * (double)-0.30103f); }
+static inline float Lerp(float a, float b, float t) { return a + (b - a) * t; }
+// the share of the way to its target that a value covers in dt
+static inline float ShareOf(float dt, float time) { return 1.0f - Decay(dt, time); }
+static inline float Approach(float value, float target, float dt, float time) { return Lerp(value, target, ShareOf(dt, time)); }
+
+extern float kSmallRotation;   // 0x01567dbc, 5 degrees
+// Turns the direction `from` towards `to` by the fraction t: along the arc, or straight when the two are close.
+extern "C" __declspec(noinline) inline cSPVector3 RotateTowards_00b0fd00(const cSPVector3& from, const cSPVector3& to, float t) throw(...)   // 0x00b0fd00
 {
-    cSPVector3 r;
-    r.x = a.y * b.z - a.z * b.y;
-    r.y = a.z * b.x - a.x * b.z;
-    r.z = a.x * b.y - a.y * b.x;
-    return r;
+    float cosAngle = Dot(from, to);
+    if (cosAngle > cosf(kSmallRotation)) {
+        cSPVector3 result = to;
+        result = result - from;
+        result = result * t;
+        result = result + from;
+        return result;
+    }
+    float angle = acosf(SseClamp(cosAngle, -1.0f, 1.0f));
+    cSPVector3 fromPart = from * sinf((1.0f - t) * angle) * (1.0f / sinf(angle));
+    cSPVector3 toPart = to * sinf(t * angle) * (1.0f / sinf(angle));
+    return fromPart + toPart;
 }
+static inline float AbsValue(float v) { return v >= 0.0f ? v : -v; }
+// are the two vectors within tolerance?
+__declspec(noinline) inline int FUN_00d21ca0(const Vector3* a, const Vector3* b, float tolerance)   // 0x00d21ca0
+{
+    if (AbsValue(a->x - b->x) <= tolerance) {
+        if (AbsValue(a->y - b->y) <= tolerance) {
+            if (AbsValue(a->z - b->z) <= tolerance)
+                return 1;
+        }
+    }
+    return 0;
+}
+void IsAppWindowActive();                           // 0x00805180, Spui/SPUIHelpers.cpp
+struct ContextInfo { char pad[0x5c]; int field_5c; };
+struct Spatial { ContextInfo* GetContext(); };      // 0x00c41ec0
+struct cRoad;
+int* __fastcall GetApproachPoint(cRoad* road);      // 0x00c421f0, where the locomotion object stands
 
-
-inline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
-// v with its component along the unit vector n removed
-inline Vector3 RemoveComponent(const Vector3& v, const Vector3& n) { return v - n * Dot(v, n); }
+extern Vector3 gCameraZeroVec;   // 0x0169deb0
 
 namespace SP {
-cSPVector3 normalized_safe(const cSPVector3& v);                                       // 0x00449c20
-float Dot3(const cSPVector3& v);                                                     // 0x004885d0 (v.v)
-cSPVector3 RotateTowards(const cSPVector3& from, const cSPVector3& to, float t);          // 0x00b0fd00
-bool FUN_00d21ca0(const Vector3& a, const Vector3& b, float tolerance);          // 0x00d21ca0
-bool FUN_00805180();                                                              // 0x00805180
+__declspec(noinline) inline cSPVector3 normalized_safe(const cSPVector3& v)                 // 0x00449c20
+{
+    float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(v.x * s, v.y * s, v.z * s);
+}
+float Dot3(const Vector3& v);                                // 0x004885d0, v.v
 
-struct cLocomotionState { char pad[0x5c]; int field_5c; };
-struct cAvatarLocomotion {
-    const Vector3& GetPosition();          // 0x00c421f0
-    cLocomotionState* GetState();          // 0x00c41ec0
-};
-struct cCreatureAnimal { char pad[0xc0]; cAvatarLocomotion mLocomotion; };
-class cGameNounManager { public: cCreatureAnimal* GetAvatar(); };   // 0x00b1fdb0
+class cSPCreatureAnimal { public: char pad[0xc0]; Spatial mLocomotion; };
+class cGameNounManager { public: cSPCreatureAnimal* GetAvatar(); };   // 0x00b1fdb0
 cGameNounManager* NounManager();                             // 0x00b3d300
 
 class cGameTimeManager { public: char pad[0x48]; uint8_t mPauseFlags; };
 cGameTimeManager* GameTimeManager();                         // 0x00b3d380
 
-struct ITerrain {
+class cGameViewManager {
+public:
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34();
     virtual void ProjectPosition(Vector3& pos, int mode, Vector3 dir);   // +0x38
 };
-ITerrain* GetTerrain();                                      // 0x00b3d240
+cGameViewManager* GameViewManager();                         // 0x00b3d240
 
-void* GetCurrentGameMode();                                  // 0x00b5b800
-extern char g_1654c10;                                       // a game mode object
+eGameMode GetCurrentGameMode();                              // 0x00b5b800
 
 // statics of this module
-extern Vector3 sCameraDefaultDir;          // 0x0169deb0
 extern bool    sAvatarPosUnchanged;        // 0x0169de85
 extern float   sAutoThetaSpeed;            // 0x0169de8c
 extern Vector3 sLastAvatarPos;             // 0x0169df04
@@ -152,49 +159,49 @@ public:
 // @ 0x00d22300
 void cCreatureCamera::ManageAutoCameraMovement(float dt)
 {
-    cCreatureAnimal* avatar = NounManager()->GetAvatar();
-    if (!FUN_00805180() || !avatar)
+    cSPCreatureAnimal* avatar = NounManager()->GetAvatar();
+    if (!((char (*)())IsAppWindowActive)() || !avatar)
         return;
 
     float pctRotating = 0.0f;
-    cSPVector3 cameraToAvatar(sCameraDefaultDir);
-    cSPVector3 avatarToDest(sCameraDefaultDir);
-    cAvatarLocomotion* loco = &avatar->mLocomotion;
+    cSPVector3 cameraToAvatar(gCameraZeroVec);
+    cSPVector3 avatarToDest(gCameraZeroVec);
+    Spatial* loco = &avatar->mLocomotion;
     {
-    cSPVector3 destination(loco->GetPosition());
+    cSPVector3 destination(*(const Vector3*)GetApproachPoint((cRoad*)loco));
     if (destination != sLastAvatarPos) {
         sLastAvatarPos = destination;
         sAvatarPosUnchanged = false;
     }
 
     if (fabsf(mField134) <= 1.0f && mField2b8 > 2.0f) {
-        GetTerrain()->ProjectPosition(destination, 1, sCameraDefaultDir);
+        GameViewManager()->ProjectPosition(destination, 1, gCameraZeroVec);
         if (destination.z * destination.z + destination.y * destination.y + destination.x * destination.x > 0.0f) {
             cameraToAvatar = normalized_safe(mVec114 - mVec48);
-            cameraToAvatar = normalized_safe(RemoveComponent(cameraToAvatar, normalized_safe(mVec48)));
+            cameraToAvatar = normalized_safe(ProjectDirection(cameraToAvatar, normalized_safe(mVec48)));
             avatarToDest = normalized_safe(destination - mVec114);
-            avatarToDest = normalized_safe(RemoveComponent(avatarToDest, normalized_safe(mVec114)));
+            avatarToDest = normalized_safe(ProjectDirection(avatarToDest, normalized_safe(mVec114)));
             Vector3 off = mVec114 - destination;
             float distance = sqrtf(off.x * off.x + off.y * off.y + off.z * off.z);
-            float angleToDestination = acosf(Clamp(Dot(avatarToDest, cameraToAvatar), -1.0f, 1.0f));
-            if (distance > 1.5258789e-05f && angleToDestination <= g_1582870 && angleToDestination >= g_1582874
-                && loco->GetState()->field_5c != 0)
+            float angleToDestination = acosf(SseClamp(Dot(avatarToDest, cameraToAvatar), -1.0f, 1.0f));
+            if (distance > 1.5258789e-05f && InRange(angleToDestination, g_1582874, g_1582870)
+                && loco->GetContext()->field_5c != 0)
                 pctRotating = Min(distance / g_15827a8, 1.0f);
         }
     } else {
-        if (loco->GetState()->field_5c != 0 && mField1ec != 1 && mField1f0 != 1
+        if (loco->GetContext()->field_5c != 0 && mField1ec != 1 && mField1f0 != 1
             && !(GameTimeManager()->mPauseFlags & 1) && !sAvatarPosUnchanged
-            && destination.x * destination.x + destination.z * destination.z + destination.y * destination.y > 0.0f
+            && (destination.x * destination.x + destination.z * destination.z) + destination.y * destination.y > 0.0f
             && Dot3(mAvatarVelocity) > g_15827b4 * g_15827b4) {
             cameraToAvatar = normalized_safe(mVec114 - mVec48);
-            cameraToAvatar = normalized_safe(RemoveComponent(cameraToAvatar, normalized_safe(mVec114)));
+            cameraToAvatar = normalized_safe(ProjectDirection(cameraToAvatar, normalized_safe(mVec114)));
             avatarToDest = normalized_safe(destination - mVec114);
-            avatarToDest = normalized_safe(RemoveComponent(avatarToDest, normalized_safe(mVec114)));
+            avatarToDest = normalized_safe(ProjectDirection(avatarToDest, normalized_safe(mVec114)));
             Vector3 off = mVec114 - destination;
-            float distance = sqrtf(off.x * off.x + off.y * off.y + off.z * off.z);
-            float angleToDestination = acosf(Clamp(Dot(avatarToDest, cameraToAvatar), -1.0f, 1.0f));
-            if (angleToDestination <= g_1582870 && angleToDestination >= g_1582874
-                && !FUN_00d21ca0(cameraToAvatar, avatarToDest, 1.5258789e-05f) && distance > 1.5258789e-05f)
+            float distance = sqrtf(off.y * off.y + off.z * off.z + off.x * off.x);
+            float angleToDestination = acosf(SseClamp(Dot(avatarToDest, cameraToAvatar), -1.0f, 1.0f));
+            if (InRange(angleToDestination, g_1582874, g_1582870)
+                && !(char)FUN_00d21ca0(&cameraToAvatar, &avatarToDest, 1.5258789e-05f) && distance > 1.5258789e-05f)
                 pctRotating = Min(distance / g_15827a8, 1.0f);
         }
     }
@@ -202,32 +209,33 @@ void cCreatureCamera::ManageAutoCameraMovement(float dt)
 
     if (fabsf(pctRotating) > 1.5258789e-05f && !mbActive) {
         float rate = Min(1.0f, g_15827a4 * dt);
-        sAutoThetaSpeed = Clamp(rate * pctRotating, sAutoThetaSpeed - g_15827e0, g_15827dc + sAutoThetaSpeed);
+        sAutoThetaSpeed = SseClamp(rate * pctRotating, sAutoThetaSpeed - g_15827e0, g_15827dc + sAutoThetaSpeed);
         float angleToDestination;
         {
-            cSPVector3 desiredDir = normalized_safe(RotateTowards(cameraToAvatar, avatarToDest, Clamp(sAutoThetaSpeed, 0.0f, 1.0f)));
-            angleToDestination = acosf(Clamp(Dot(desiredDir, cameraToAvatar), -1.0f, 1.0f));
+            cSPVector3 desiredDir = normalized_safe(RotateTowards_00b0fd00(cameraToAvatar, avatarToDest, SseClamp(sAutoThetaSpeed, 0.0f, 1.0f)));
+            angleToDestination = acosf(SseClamp(Dot(desiredDir, cameraToAvatar), -1.0f, 1.0f));
         }
-        float sign = (Dot(normalized_safe(Cross(cameraToAvatar, normalized_safe(mVec48))), avatarToDest) < 0.0f) ? 1.0f : -1.0f;
-        mTargetTheta += Clamp(sign * angleToDestination, -g_15827ac, g_15827ac);
+        cSPVector3 turnAxis = normalized_safe(Cross(cameraToAvatar, normalized_safe(mVec48)));
+        float sign = (Dot(turnAxis, avatarToDest) < 0.0f) ? 1.0f : -1.0f;
+        mTargetTheta += SseClamp(sign * angleToDestination, -g_15827ac, g_15827ac);
     } else {
         sAutoThetaSpeed = 0.0f;
     }
 
     if (!sAvatarPosUnchanged && !(GameTimeManager()->mPauseFlags & 1)) {
         if (!mbActive && mField1ec != 2 && Dot3(mAvatarVelocity) > g_15827b4 * g_15827b4
-            && (mField2b8 > 2.0f || loco->GetState()->field_5c != 0))
+            && (mField2b8 > 2.0f || loco->GetContext()->field_5c != 0))
             mbAutoPitchActive = true;
     } else {
         mbAutoPitchActive = false;
     }
 
-    if (mbAutoPitchActive && GetCurrentGameMode() != &g_1654c10) {
-        float t = Clamp((mMaxCameraDistance - mCurrentDistance) / mMaxCameraDistance, 0.0f, 1.0f);
+    if (mbAutoPitchActive && GetCurrentGameMode() != (eGameMode)0x1654c10) {
+        float t = SseClamp((mMaxCameraDistance - mCurrentDistance) / mMaxCameraDistance, 0.0f, 1.0f);
         float hi = (mAvatarMovingAutoPitchClose.y - mAvatarMovingAutoPitchFar.y) * t + mAvatarMovingAutoPitchFar.y;
         float lo = (mAvatarMovingAutoPitchClose.x - mAvatarMovingAutoPitchFar.x) * t + mAvatarMovingAutoPitchFar.x;
-        float target = Clamp(mTargetPhi, lo, hi);
-        mTargetPhi = mTargetPhi + (target - mTargetPhi) * (1.0f - expf(dt / mAvatarMovingAutoPitchInterpTime * -0.30103f));
+        float target = SseClamp(mTargetPhi, lo, hi);
+        mTargetPhi = Approach(mTargetPhi, target, dt, mAvatarMovingAutoPitchInterpTime);
     }
 }
 

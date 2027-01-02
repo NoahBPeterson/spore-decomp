@@ -42,6 +42,7 @@ extern const float kDepthBiasStep;
 #include "SP/cJob.h"
 #include "SP/cIApp.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/ResourceMan/Manager.h"
 struct BlobShadowRefCounted;
 namespace SP { class cViewer; }
 void CaptureSceneViews(int, SP::cViewer **, float, float, float, float, unsigned short, char, int, int, int);
@@ -767,7 +768,7 @@ struct cRTTCapture : RefCountV, IHandlerRC {
 
     // 0x0076ba30
     void TakeCubeSnapshot(unsigned resolution, const Vector3* position, bool unused, unsigned message, bool useViewer, bool generateSH, bool outCoeffs, const char* coeffFilename, bool brightenDir, const Vector3* sunDirection, bool flip, bool last);
-    // @ 0x0076bc50  Snapshot/cubemap capture job (7 dwords, mixed inlined EASTL setup).
+    // 0x0076bc50  Snapshot/cubemap capture job (7 dwords, mixed inlined EASTL setup).
     bool TakeSnapshot(const char* name, unsigned resolution, unsigned width, int kind, bool allLayers, bool highQuality, bool offScreen);
     // 0x0076c7c0  IHandlerRC::HandleMessage (ecx = IHandlerRC subobject, i.e. capture+8).
     bool HandleMessage(unsigned int message, void* data);
@@ -1019,10 +1020,6 @@ template <class T> struct ARef {
     ~ARef() { if (mp) mp->Release(); }
     T* operator->() const { return mp; }
 };
-struct CapViewer {
-    bool Copy(CapViewer* src, int a, int b);               // 0x007c50b0 (ret 0xc)
-    __forceinline void SetRaster(const void* key, int n) { ((SP::cViewer*)this)->SetRenderTarget(*(const SP::cRenderTargetRectID*)key, n != 0); }   // 0x007c4be0
-};
 struct CapTarget { PV2 PV virtual void Process(int a, int b, void* s, uint32_t c); };   // +0x0c
 struct EffectsMgr { PV8 PV8 virtual void SetXY(float a, float b); };                     // +0x40
 static __forceinline EffectsMgr* __cdecl EffectsManager() { return (EffectsMgr*)::SP::EffectsManager(); }
@@ -1089,8 +1086,8 @@ struct TileCapture {
     CapTarget* mTarget0;     // +0x0c
     CapTarget* mTarget1;     // +0x10
     CapTarget* mTarget2;     // +0x14
-    CapViewer* mViewer;      // +0x18
-    uint32_t   mRaster[2];   // +0x1c
+    SP::cViewer* mViewer;      // +0x18
+    SP::cRenderTargetRectID mRaster;   // +0x1c
     bool       mSized;       // +0x24
     uint32_t   mTiles;       // +0x28
     int        mW;           // +0x2c
@@ -1102,9 +1099,9 @@ struct TileCapture {
     JobObj*    mJob;         // +0x13c
 
     void SetSize(int h, int w) { mW = w; mH = h; }
-    void Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4);
+    void Capture(int a1, int a2, SP::cViewer** pViewer, uint32_t a4);
 };
-struct ViewState { CapViewer* viewer; int z0, z1, z2; };
+struct ViewState { SP::cViewer* viewer; int z0, z1, z2; };
 #define RENDER_PASS()                                                                 \
     {                                                                                 \
         ViewState vs;                                                                 \
@@ -1244,7 +1241,25 @@ struct HolderRef_s68650 { RefObj_s68650* p; HolderRef_s68650() : p(0) {} ~Holder
 struct EffectRef_s68650 { RefObj_s68650* p; __forceinline void Assign(void* value) { ((AutoRefCountI<IRefCounted>*)this)->operator=((IRefCounted*)value); } };
 struct RCObj_s68650 { virtual void* Delete(unsigned flags); int mRefCount; };
 struct TargetPtr { RCObj_s68650* p; TargetPtr &Assign(BlobShadowRefCounted *value); };
-struct CellArray_s68650 { CellArray_s68650(const void* records, uint32_t count); };
+struct SpCellRecord;
+struct CellArray {                        // a reference-counted copy of the cell records
+    virtual ~CellArray();                 // slot 0: 0x00700450
+    int mRefCount;                        // +0x04
+    SpCellRecord* mData;                  // +0x08
+    unsigned mCount;                      // +0x0c
+    CellArray(const SpCellRecord* src, unsigned n);   // 0x007003a0
+    __forceinline int Release()
+    {
+        const int count = mRefCount;
+        mRefCount = count - 1;
+        if (count - 1 == 0) {
+            mRefCount = 1;
+            delete this;
+            return 0;
+        }
+        return count - 1;
+    }
+};
 struct Rec7c_s68650 { char data[0x74]; EffectRef_s68650 effect; TargetPtr cells; };
 struct V7cB { Rec7c_s68650* mpBegin; Rec7c_s68650* mpEnd; Rec7c_s68650* mpCap; void Resize(uint32_t n); };
 struct VBig2 { void Resize(unsigned int n); };
@@ -1677,57 +1692,77 @@ C68370::~C68370()
 bool __stdcall LoadRecords(void* stream, RecordOwner_s68650* obj, int unused)
 {
     (void)unused;
+    __declspec(align(16)) struct CellRecord { char mData[0xa0]; };
+    struct CellRecordVector {   // eastl::fixed_vector<CellRecord, 32>
+        CellRecord* mpBegin;
+        CellRecord* mpEnd;
+        CellRecord* mpCapacity;
+        uint32_t mAllocator;
+        CellRecord* mpPool;
+        CellRecord mBuffer[32];
+        __forceinline CellRecordVector()
+        {
+            mpPool = mBuffer;
+            mpBegin = mpEnd = mBuffer;
+            mpCapacity = mBuffer + 32;
+        }
+        __forceinline ~CellRecordVector()
+        {
+            for (CellRecord* record = mpBegin; record < mpEnd; ++record)
+                record->~CellRecord();
+            if (mpBegin && mpBegin != mpPool)
+                Deallocate(mpBegin);
+        }
+        __forceinline void Resize(uint32_t n) { ((VBig2*)this)->Resize(n); }   // 0x00767290
+    };
+    EA::IO::IStream* const input = (EA::IO::IStream*)stream;
     uint32_t count;
-    if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &count, 4))
+    if (!EA::IO::ReadBytes(input, &count, 4) || !EA::IO::HasRoom(input, 0x38, count))
         return false;
-    if (!EA::IO::HasRoom((EA::IO::IStream *)stream, 0x38, count))
-        return false;
-    V7cB* records = &obj->mRecords;
-    records->Resize(count);
-    CellRecordVec cellVec;
+    V7cB& records = obj->mRecords;
+    records.Resize(count);
+    CellRecordVector cellRecords;
     for (uint32_t i = 0; i < count; i++) {
-        Rec7c_s68650* rec = (Rec7c_s68650*)((char*)records->mpBegin + i * 0x7c);
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, rec, 0x38)) return false;
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, (char*)rec + 0x38, 0x38)) return false;
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, (char*)rec + 0x70, 4)) return false;
-        int key[3];
-        key[0] = 0; key[1] = 0; key[2] = 0;
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, key, 0xc)) return false;
-        if (key[0] == -1) {
-            RefObj_s68650* old = rec->effect.p;
+        Rec7c_s68650& record = records.mpBegin[i];
+        if (!EA::IO::ReadBytes(input, &record, 0x38)
+            || !EA::IO::ReadBytes(input, (char*)&record + 0x38, 0x38)
+            || !EA::IO::ReadBytes(input, (char*)&record + 0x70, 4))
+            return false;
+        EA::ResourceMan::Key key;
+        if (!EA::IO::ReadBytes(input, &key, sizeof(key)))
+            return false;
+        if (key.mType == -1) {
+            RefObj_s68650* const old = record.effect.p;
             if (old) {
-                rec->effect.p = 0;
+                record.effect.p = 0;
                 old->Release();
             }
         } else {
             HolderRef_s68650 holder;
-            void* mgr = SP::ResourceManager();
-            if (((FnGetResource)(*(void***)mgr)[0xc / 4])(mgr, key, holder.AsPPTypeParam(), 0, 0, 0, 0)) {
-                rec->effect.Assign(FUN_00576790((void**)&holder));
-                if (rec->effect.p == 0) return false;
-                SetCachingType(2, rec->effect.p);
+            if (SP::ResourceManager()->GetResource(key, (EA::ResourceMan::Resource**)((AutoRefCount*)&holder)->AsPPTypeParam(), 0, 0, 0, 0)) {
+                *(AutoRefCountI<IRefCounted>*)&record.effect = (IRefCounted*)FUN_00576790((void**)&holder);
+                if (!record.effect.p)
+                    return false;
+                SetCachingType(2, record.effect.p);
             }
         }
         int hasCells;
-        if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &hasCells, 4)) return false;
-        RCObj_s68650* oldCells = rec->cells.p;
+        if (!EA::IO::ReadBytes(input, &hasCells, 4))
+            return false;
+        CellArray* const oldCells = (CellArray*)record.cells.p;
         if (oldCells) {
-            rec->cells.p = 0;
-            if (--oldCells->mRefCount == 0) {
-                oldCells->mRefCount = 1;
-                oldCells->Delete(1);
-            }
+            record.cells.p = 0;
+            oldCells->Release();
         }
         if (hasCells) {
             uint32_t cellCount;
-            if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, &cellCount, 4)) return false;
-            if (!EA::IO::HasRoom((EA::IO::IStream *)stream, 0xa0, cellCount)) return false;
-            cellVec.Resize(cellCount);
-            if (!EA::IO::ReadBytes((EA::IO::IStream *)stream, cellVec.mpBegin, cellCount * 0xa0)) return false;
-            CellArray_s68650* cells = (CellArray_s68650*)operator new[](0x10, "RenderAsset", 0, 0, 0, 0);
-            if (cells)
-                new (cells) CellArray_s68650(cellVec.mpBegin, cellCount);
-            rec->cells.Assign((BlobShadowRefCounted *)cells);
+            if (!EA::IO::ReadBytes(input, &cellCount, 4) || !EA::IO::HasRoom(input, sizeof(CellRecord), cellCount))
+                return false;
+            cellRecords.Resize(cellCount);
+            const uint32_t size = cellCount * sizeof(CellRecord);
+            if (!EA::IO::ReadBytes(input, cellRecords.mpBegin, size))
+                return false;
+            record.cells.Assign((BlobShadowRefCounted*)new ("RenderAsset", 0, 0, 0, 0) CellArray((const SpCellRecord*)cellRecords.mpBegin, cellCount));
         }
     }
     return true;
@@ -2816,7 +2851,8 @@ bool cRTTCapture::TakeSnapshot(const char* name, unsigned resolution, unsigned w
     const SnapshotPtr<Poly2_s760c00> scene(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
     const SnapshotPtr<Poly2_s760c00> foreground(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
 
-    ((SP::cViewer*)mSnapshotViewer)->CopyFromViewer(((SnapshotApp*)SP::App())->GetContext()->GetViewer());
+    SP::cViewer* const screenViewer = ((SnapshotApp*)SP::App())->GetContext()->GetViewer();
+    ((SP::cViewer*)mSnapshotViewer)->CopyFromViewer(screenViewer);
     ((SnapshotViewer*)mSnapshotViewer)->SetKeepAspect(true);
     ((SP::cViewer*)mSnapshotViewer)->SetAspectRatio(aspect);
     ((SP::cViewer*)mSnapshotViewer)->SetClearColor((const cSPColorRGBA&)(const SnapshotColor&)SnapshotColor(0.0f, 0.0f, 0.0f, 0.0f));
@@ -3130,12 +3166,12 @@ void SnapshotWrap::Update(int unused)
 }
 
 // @ 0x0076ce50
-void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
+void TileCapture::Capture(int a1, int a2, SP::cViewer** pViewer, uint32_t a4)
 {
     CapTarget* t0 = mTarget0;
     if (t0 == 0)
         return;
-    mViewer->Copy(*pViewer, 1, 0);
+    mViewer->Copy(*pViewer, true, false);
     DrvBA22* const rawMsg = new("App", 0, 0, 0, 0) DrvBA22();
     ARef<DrvBA22> msg(rawMsg);
     msg->Set(0, (uint32_t)*pViewer);
@@ -3146,9 +3182,11 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
         ((RasterMgr*)GraphicsSystem_0067dda0())->GetInfo(q[0], q[1], &u0, &v0, &wid, &hei);
         PixFormat* fmt = ((RasterMgr*)GraphicsSystem_0067dda0())->GetFormat(q[0], q[1]);
         const uint32_t bytes = fmt->mBits >> 3;
-        const uint32_t total = wid * hei * bytes;
+        const uint32_t pitch = wid * bytes;
+        const uint32_t total = pitch * hei;
         const uint32_t size = mTiles * mTiles * total;
-        SetSize(mTiles * hei, mTiles * wid);
+        mW = wid * mTiles;
+        mH = hei * mTiles;
         uint8_t* big = new("Graphics", 0, 0, 0, 0) uint8_t[size];
         uint8_t* tile = new("Graphics", 0, 0, 0, 0) uint8_t[total];
         for (uint32_t j = 0; j < mTiles; j++) {
@@ -3157,14 +3195,14 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 GetDevInfo()->GetPair(q);
                 int u1, v1, wid1, hei1;
                 ((RasterMgr*)GraphicsSystem_0067dda0())->GetInfo(q[0], q[1], &u1, &v1, &wid1, &hei1);
-                mViewer->SetRaster(q, 1);
+                mViewer->SetRenderTarget(*(const SP::cRenderTargetRectID*)q, true);
                 float fw, fh;
-                ((SP::cViewer*)mViewer)->GetViewWindow(&fw, &fh);
+                mViewer->GetViewWindow(&fw, &fh);
                 fw *= g_f1470f1c;
                 fh *= g_f1470f1c;
-                ((SP::cViewer*)mViewer)->SetViewOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
-                                   (fh * (float)i) / (float)(mTiles * hei1));
-                ((SP::cViewer*)mViewer)->Clear(7);
+                mViewer->SetViewOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
+                                       (fh * (float)i) / (float)(mTiles * hei1));
+                mViewer->Clear(7);
                 RENDER_PASS()
                 if (mDirect) {
                     uint32_t pr[2] = { 0xffffffff, 0xffffffff };
@@ -3218,16 +3256,18 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
             }
             svc->Create(&mJob);
             mJob->SetFunction((void (__cdecl*)())UpdateViaManager, 0);
-            mJob->mF18 = 4;
-            mJob->FUN_0068f9b0(rawDaf);
+            SP::cJob* scheduled = (SP::cJob*)mJob;
+            scheduled->mThreadAffinity = 4;
+            JobObj* pending = mJob;
+            pending->FUN_0068f9b0(rawDaf);
             ((SP::cJob*)mJob)->Resume();
         } else {
             operator delete(big);
         }
         operator delete(tile);
     } else {
-        mViewer->SetRaster(mRaster, 1);
-        ((SP::cViewer*)mViewer)->Clear(7);
+        mViewer->SetRenderTarget(mRaster, true);
+        mViewer->Clear(7);
         RENDER_PASS()
     }
 }

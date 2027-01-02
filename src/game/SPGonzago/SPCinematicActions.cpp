@@ -108,82 +108,64 @@ Elem24Vec2::~Elem24Vec2()
     Free();
 }
 
-// 0x00405050: Byte-exact port of the /Od lifted body in match/slices/s00405050/s00405050.cpp.
-// The stand-in owner keeps the /Od frame EH-free (the real cArgumentSpec has members whose
-// destructors would make /EHsc emit unwind funclets). The machine-shaped local frame keeps
-// the original's stack slot layout (lift2il il2c_od).
-extern "C" int __cdecl FUN_00f47380(...);
-
-struct ArgSpecDtor { void FUN_00405050(); };
-struct C_00421d70_s00405050 { void FUN_00421d70(); };
-struct C_00421dd0_s00405050 { void FUN_00421dd0(); };
-struct C_00421e30_s00405050 { void FUN_00421e30(); };
-struct C_00837fa0_s00405050 { void FUN_00837fa0(); };
-#pragma pack(push, 1)
-struct Fr0_s00405050 {
-    int v_l140;
-    int v_l136;
-    int v_l132;
-    int v_l128;
-    int v_l124;
-    int v_l120;
-    int v_l116;
-    int v_l112;
-    int v_l108;
-    int v_l104;
-    int v_l100;
-    int dead0[19];
-    int v_l20;
-    int v_l16;
-    int v_l12;
-    int v_l8;
+// EA::ArgScript::cArgumentSpec, whose destructor this is, with the vectors of this file.  In the class of the header the
+// strings have no destructor, and retail frees them on both sides of the other members.
+struct ArgSpecDtor {
+    eastl::string8            mCommandName;       // +0x00
+    eastl::string8            mBriefDescription;  // +0x10
+    eastl::string8            mFullDescription;   // +0x20
+    Elem32Vec                 mDefaultArguments;  // +0x30
+    uint32_t                  mPad3c[2];
+    Elem56Vec                 mOptions;           // +0x44
+    uint32_t                  mPad50[2];
+    Elem24Vec2                mEnumSpecs;         // +0x58
+    uint32_t                  mPad64[4];
+    EA::ArgScript::cArguments mVectorArgs;        // +0x74
+    eastl::string8            mErrorString;       // +0xb8
+    void FUN_00405050();  // 0x00405050
 };
-#pragma pack(pop)
+inline void DoFree(char* p, int n) { if (p) delete[] p; }
+inline void FreeText(eastl::string8& text) { if (text.mpCapacity - text.mpBegin > 1) DoFree(text.mpBegin, text.mpCapacity - text.mpBegin); }
 
 // @ 0x00405050
 void ArgSpecDtor::FUN_00405050()
 {
-    Fr0_s00405050 fb;
-    fb.v_l20 = (int)this + 184;
-    if ((int)((int)*(int*)((char*)fb.v_l20 + 8) - (int)*(int*)(char*)fb.v_l20) > 1) {
-        fb.v_l16 = (int)(int)((int)*(int*)((char*)fb.v_l20 + 8) - (int)*(int*)(char*)fb.v_l20);
-        fb.v_l12 = (int)(int)*(int*)(char*)fb.v_l20;
-        if (fb.v_l12 != 0) {
-            fb.v_l8 = fb.v_l12;
-            FUN_00f47380((unsigned int)fb.v_l8);
-        }
-    }
-    ((C_00837fa0_s00405050*)((int)this + 116))->FUN_00837fa0();
-    ((C_00421e30_s00405050*)((int)this + 88))->FUN_00421e30();
-    ((C_00421dd0_s00405050*)((int)this + 68))->FUN_00421dd0();
-    ((C_00421d70_s00405050*)((int)this + 48))->FUN_00421d70();
-    fb.v_l112 = (int)this + 32;
-    if ((int)((int)*(int*)((char*)fb.v_l112 + 8) - (int)*(int*)(char*)fb.v_l112) > 1) {
-        fb.v_l108 = (int)(int)((int)*(int*)((char*)fb.v_l112 + 8) - (int)*(int*)(char*)fb.v_l112);
-        fb.v_l104 = (int)(int)*(int*)(char*)fb.v_l112;
-        if (fb.v_l104 != 0) {
-            fb.v_l100 = fb.v_l104;
-            FUN_00f47380((unsigned int)fb.v_l100);
-        }
-    }
-    fb.v_l128 = (int)this + 16;
-    if ((int)((int)*(int*)((char*)fb.v_l128 + 8) - (int)*(int*)(char*)fb.v_l128) > 1) {
-        fb.v_l124 = (int)(int)((int)*(int*)((char*)fb.v_l128 + 8) - (int)*(int*)(char*)fb.v_l128);
-        fb.v_l120 = (int)(int)*(int*)(char*)fb.v_l128;
-        if (fb.v_l120 != 0) {
-            fb.v_l116 = fb.v_l120;
-            FUN_00f47380((unsigned int)fb.v_l116);
-        }
-    }
-    if ((int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this) > 1) {
-        fb.v_l140 = (int)(int)((int)*(int*)((char*)(int)this + 8) - (int)*(int*)(char*)(int)this);
-        fb.v_l136 = (int)(int)*(int*)(char*)(int)this;
-        if (fb.v_l136 != 0) {
-            fb.v_l132 = fb.v_l136;
-            FUN_00f47380((unsigned int)fb.v_l132);
-        }
-    }
-    return;
+    FreeText(mErrorString);
+    mVectorArgs.EA::ArgScript::cArguments::~cArguments();
+    mEnumSpecs.Elem24Vec2::~Elem24Vec2();
+    mOptions.Elem56Vec::~Elem56Vec();
+    mDefaultArguments.Elem32Vec::~Elem32Vec();
+    ReserveStackSlots<19>();
+    FreeText(mFullDescription);
+    FreeText(mBriefDescription);
+    FreeText(mCommandName);
+}
+
+// The same under the names of the headers, for the callers that use those.
+template <>
+eastl::vector<EA::ArgScript::cArgInfo, eastl::sp_vector_allocator>::~vector()
+{
+    reinterpret_cast<Elem32Vec*>(this)->Elem32Vec::~Elem32Vec();
+}
+
+template <>
+eastl::vector<EA::ArgScript::cOptionsSpec, eastl::sp_vector_allocator>::~vector()
+{
+    reinterpret_cast<Elem56Vec*>(this)->Elem56Vec::~Elem56Vec();
+}
+
+template <>
+eastl::vector<EA::ArgScript::cEnumSpec, eastl::sp_vector_allocator>::~vector()
+{
+    reinterpret_cast<Elem24Vec2*>(this)->Elem24Vec2::~Elem24Vec2();
+}
+
+EA::ArgScript::cArgumentSpec::~cArgumentSpec()
+{
+    FreeText(mErrorString);
+    FreeText(mFullDescription);
+    FreeText(mBriefDescription);
+    FreeText(mCommandName);
 }
 
 // @ 0x005726e0
@@ -281,7 +263,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
 }
 // The held list is dropped first; the pointer's slot is then filled by the caller.
 static __forceinline SP::cPropertyList** OutParam(EA::AutoRefCount<SP::cPropertyList>& list) { return &list.AsOutParam(); }
-extern float gDefaultPosX, gDefaultPosY, gDefaultPosZ;                             // 0x0167a4bc, the "no position" value
+extern cSPVector3 gDefaultPos;                                                      // 0x0167a4bc, the "no position" value
 
 #define V(n) virtual void v##n()
 struct O_00c70110
@@ -624,7 +606,7 @@ int ResolveActionTarget(cAction* pAction)
         ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(data->mTargetID, (int)&target, ((cCinematicManager*)SP::TribeRelationshipManager())->CurrentScene());
         cSPVector3 position;
         s00ad2ae0::ComputeTargetPosition((s00ad2ae0::Vector3_s0059aed0*)&position, (s00ad2ae0::cActionTarget*)&target, data->mPlacement, data->mPlacementArg1, data->mPlacementArg2, (const s00ad2ae0::Vector3_s0059aed0*)&data->mOffset);
-        if (position.x != gDefaultPosX || position.y != gDefaultPosY || position.z != gDefaultPosZ) {
+        if (position.x != gDefaultPos.x || position.y != gDefaultPos.y || position.z != gDefaultPos.z) {
             cGameObject* const __restrict object = target.mObject.mpObject;
             cGameObjectVtbl* const vtbl = *(cGameObjectVtbl**)object;
             vtbl->SetPositionAndOrientation(object, position, (((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->*(OrientationFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation)(position));

@@ -24,6 +24,7 @@
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "cSPTransform.h"
+#include "EA/Swarm/cBoundingBox.h"
 extern "C" void* ReadIntVector(void* stream, void* vec) throw(...);    // 0x007d27d0
 extern "C" void* ReadVec3Vec(void* stream, void* vec) throw(...);      // 0x007ed920
 extern "C" void* FUN_00a85b00(void* stream, void* curve) throw(...);
@@ -5790,6 +5791,7 @@ struct Vec3f {
     Vec3f() {}
     Vec3f(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     Vec3f(const Vec3f& v) : x(v.x), y(v.y), z(v.z) {}
+    const float& operator[](int i) const { return (&x)[i]; }
 };
 inline Vec3f operator+(const Vec3f& a, const Vec3f& b) { return Vec3f(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline Vec3f operator-(const Vec3f& a, const Vec3f& b) { return Vec3f(a.x - b.x, a.y - b.y, a.z - b.z); }
@@ -6117,6 +6119,34 @@ void Trail_FillVertices(TrailData* self, VertexSink* sink)
     sink->Unlock();
 }
 namespace {
+// The strip builder's own copies of three helpers. Each is the same calculation as the helper named in its comment,
+// written in another order. Trail_FillVertices (0x00ab7720) needs the other spellings; whether the original had two
+// sets of helpers is not known.
+
+// Same as Lerp above, with the terms in another order.
+__forceinline Vec3f StripLerp(const Vec3f& a, const Vec3f& b, float t)
+{
+    Vec3f d = (b - a) * t;
+    Vec3f r;
+    r.x = d.x + a.x;
+    r.y = d.y + a.y;
+    r.z = d.z + a.z;
+    return r;
+}
+// Same as SampleAt above, with the step scaled in the sum.
+__forceinline Vec3f StripSampleAt(const Vec3f* data, float f)
+{
+    int i = SseTruncToInt(f);
+    float frac = f - (float)i;
+    if (frac > 0.0f)
+        return data[i] + (data[i + 1] - data[i]) * frac;
+    return data[i];
+}
+// Same as Normalize above, with the components read by index.
+inline Vec3f StripNormalize(const Vec3f& v)
+{
+    return (1.0f / sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f)) * v;
+}
 __forceinline Vec3f StripRotate(const Vec3f& v, const Matrix3& r)
 {
     return Vec3f((r.m[1][0] * v.y + r.m[2][0] * v.z) + r.m[0][0] * v.x, (r.m[1][1] * v.y + r.m[2][1] * v.z) + r.m[0][1] * v.x, (r.m[1][2] * v.y + r.m[2][2] * v.z) + r.m[0][2] * v.x);
@@ -6188,18 +6218,18 @@ void Trail_FillStrip(TrailData* self, VertexSink* sink)
         float fade;
         if (along < stepA) {
             float f = t * invStepA;
-            cur = Lerp(self->pos, self->path[0], f);
+            cur = StripLerp(self->pos, self->path[0], f);
             fade = (self->fade[0] - 1.0f) * f + 1.0f;
         } else {
             float c = SseClamp01(along - stepA);
             const Vec3f* path = self->path.mpBegin;
-            cur = SampleAt(path, (float)pathN * c);
+            cur = StripSampleAt(path, (float)pathN * c);
             fade = SampleAt(self->fade.mpBegin, (float)pathN * c);
         }
         StripApply(self->xf, cur);
         float halfWidth = size * halfScale;
         uint32_t packed = PackColor(color, fade * alpha);
-        Vec3f normal = Normalize(Cross(up, cur - prev));
+        Vec3f normal = StripNormalize(Cross(up, cur - prev));
         Vec3f curL = cur - normal * halfWidth;
         Vec3f curR = normal * halfWidth + cur;
         float u = (float)i * duStep + self->uStart;
@@ -6225,9 +6255,6 @@ void Trail_FillStrip(TrailData* self, VertexSink* sink)
 
 #include "EA/Swarm/cGlobalParams.h"
 #include "EA/Swarm/cDistributeEffect.h"
-struct S5 {
-    void m95a0(unsigned char* p);               // 0x006e95a0
-};
 extern float g_01565634;                        // 0x01565634 (35 squared)
 namespace EA { namespace Swarm {
 extern "C" float DAT_01565620;                  // 0x01565620 (FLT_MAX)
@@ -6445,7 +6472,7 @@ void cParticlesEffect::ApplyEffect(float fDeltaTime, float fLodFactor, cComponen
     float maxSize = mRigidTransform.mScale * mMaxParticleSize;
     maxSize *= m198;
     maxSize *= m194;
-    ((::S5&)mBoundingBox).m95a0((unsigned char*)&mRigidTransform);
+    ((::EA::Swarm::cBoundingBox&)mBoundingBox).Transform(*(const EA::Swarm::cTransform*)((unsigned char*)&mRigidTransform));
     if (mSoundIndex >= 0)
         mpAudioSource->GetHandle()->UpdateFirst(mSoundIndex, mBoundingBox, maxSize);
     else if (mSoundIndex2 >= 0)

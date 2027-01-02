@@ -36,3 +36,6 @@
 01686af0 s00d42ea0::g_bEditorLaunchedFromPlanet
 0169e294 SP::g_CreatureModeStrategy
 01582e14 gCombatHealthThreshold
+01583008 port_00d43e30::kDefaultSpawnDirection
+0167ecdb port_00d43e30::g_LoadingFlagB
+0167ece0 port_00d43e30::g_LoadingFlagA

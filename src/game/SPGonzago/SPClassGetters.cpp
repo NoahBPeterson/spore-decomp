@@ -159,6 +159,12 @@ unsigned int SP::cCityData::GetCaptureID() const
     return mCaptureID;
 }
 
+// The same code as 0x00fd9410 (cCivData::GetWealth), where the retail linker folded it.
+float SP::cCityData::GetSpiceProduction() const
+{
+    return mSpiceProduction;
+}
+
 // @ 0x00c22dc0
 SP::eTribeToolType SP::cSPCreatureCitizen::GetSpecializedTool() const
 {

@@ -1799,3 +1799,23 @@ Elem29c_s00475da0* Vec29_s00475da0::erase(Elem29c_s00475da0* first, Elem29c_s004
     return (Elem29c_s00475da0*)first;
 }
 #pragma optimize("", on)
+
+// ---------------------------------------------------------------------------
+// vector<PropertyEntry>: relocate into new storage
+// ---------------------------------------------------------------------------
+#include "uninitialized_ranges.h"
+struct cSectionEntry {                         // the 0x8c-byte element as its destructor sees it
+    ~cSectionEntry();                          // 0x0041f940
+    static void operator delete(void* p) { operator delete[](p); }
+};
+namespace b8c_477460 {
+typedef uninitialized_ranges::range<PropertyEntry_s0042c2a0, 4, ::cSectionEntry, 12> PropertyEntryRange;
+
+// @ 0x0047b310
+PropertyEntry_s0042c2a0* UninitCopyPtr(PropertyEntry_s0042c2a0* first, PropertyEntry_s0042c2a0* last, PropertyEntry_s0042c2a0* dest)
+{
+    PropertyEntry_s0042c2a0* result = PropertyEntryRange::MoveStart(first, last, dest);
+    PropertyEntryRange::MoveCommit(first, last, dest);
+    return result;
+}
+}  // namespace b8c_477460

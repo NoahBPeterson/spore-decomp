@@ -31,6 +31,11 @@
 #include "SP/cViewer.h"
 #include "EA/Allocator/ZoneObject.h"
 #include "SP/cPlanetRecord.h"
+#include "SPEngine/LocalePackageCallees.h"
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 void * SP_GetSaveArea(unsigned int);
 namespace SP { unsigned __int64 MakeItemId(unsigned int, unsigned int); }
 void operator delete[](void*);  // 0x00f47380
@@ -1190,7 +1195,7 @@ void __fastcall FUN_00de63e0(void* owner)
     WString path(savePath);
     path = port_00688f00::operator+(path, fileName);
 
-    CDatabasePackedFile* const file = (CDatabasePackedFile*)new ("Simulator", 0, 0, 0, 0) EA::ResourceMan::DatabasePackedFile(0, 0);
+    CDatabasePackedFile* const file = (CDatabasePackedFile*)new ("Simulator", 0, 0, 0, 0) DatabasePackedFile(0, 0);
     if (file)
         file->mSink.AddRef();
     CObjectDatabase* const db = (CObjectDatabase*)new ("Simulator", 0, 0, 0, 0) ObjectDatabase_0069fa60((SourceDatabase_0069fa60*)file);
@@ -1595,7 +1600,6 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     return;
 }
 
-extern "C" int __cdecl FUN_00921580(...);
 extern "C" int __cdecl FUN_00b3d360(...);
 struct C_00b7d4f0_s00de7010 { int FUN_00b7d4f0(unsigned int); };
 struct C_00e5c780_s00de7010 { int FUN_00e5c780(unsigned int, unsigned int); };
@@ -1628,7 +1632,7 @@ void CFeedbackStore::FUN_00de7010()
                             t1011 = t1011 + 1;
                             ((CFeedbackStore*)this)->FUN_00de6f20((unsigned int *)(t1008 + 16), (unsigned int *)t1013);
                         } while (0);
-                        t1008 = (int)FUN_00921580(t1008);
+                        t1008 = (int)RBTreeIncrement((RBNode *)t1008);
                         if (t1008 != ((int)this + 60)) {
                             continue;
                         }
@@ -1931,7 +1935,6 @@ struct il2c_vc16_s00de7eb0 {
 extern "C" unsigned char g_0154df28[];
 extern "C" int __cdecl FUN_0042f530(...);
 struct C_006b6570_s00de7eb0 { int FUN_006b6570(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00921580(...);
 extern "C" int __fastcall FUN_00de5df0(char* self, int edx_unused, int a4, int a8, int a12);
 struct Table_s00de7eb0 {};
 extern "C" int __cdecl FUN_00df5f40(...);
@@ -2000,7 +2003,7 @@ void SimTeardown::Teardown()
             *(unsigned char*)&(t1132) = (unsigned char)((unsigned char)t1009);
             union { int (__fastcall* f)(char*, int, int, int, int); void (Table_s00de7eb0::*m)(int, int, int); } u = { &FUN_00de5df0 };
             (((Table_s00de7eb0*)&v_l32)->*u.m)((int)&v_l44, t1070 + 20, t1132);
-            t1070 = (int)FUN_00921580(t1070);
+            t1070 = (int)RBTreeIncrement((RBNode *)t1070);
         } while (t1070 != t1072);
         t1074 = (v_l32[1]);
     }
@@ -2339,9 +2342,7 @@ struct il2c_vc46_s00de81b0 {
 };
 extern "C" unsigned char g_016a1344[];
 extern "C" int __cdecl FUN_0042f530(...);
-extern "C" int __cdecl FUN_0067cac0(...);
 namespace SP { extern "C" void* Renderer_0067dd50(); }
-extern "C" int __cdecl FUN_00921580(...);
 extern "C" int __cdecl FUN_00df5f40(...);
 struct C_00df6db0_s00de81b0 { void FUN_00df6db0(unsigned int); };
 struct C_00df9510_s00de81b0 { void FUN_00df9510(); };
@@ -2351,13 +2352,13 @@ void __fastcall FUN_00de81b0(GalaxyEntry* self, int /*edx*/)
     int t1005, t1014, t1015, t1025, t1027, t1047, t1053, t1059, t1083, t1086, t1092, t1100, t1106, t1112, t1118, t1124, t1130, t1136, t1148, t1154, t1166, t1172, t1184, t1190, t1191, t1196, t156, t1204, t1205, t1208, t1209, t1210, t1218, t1219, t1221, t1247, t1279, t1284, t1288, t1293, t1297, t1302, t1306, t1311, t1315, t1320, t1324, t1329, t1333, t1338, t1342, t1347, t1351, t1356, t1360, t1365, t1369, t1374, t1380, t1384, t1389, t1395, t1399;
     t1005 = 0;
     *(unsigned char*)&self->mbC8 = (unsigned char)0;
-    ((cUIHints*)((int)FUN_0067cac0()))->Next(774209886, (char)t1005);
+    ((cUIHints*)((int)SP::HintManager()))->Next(774209886, (char)t1005);
     t1014 = *(int*)&self->mpMapFirst;
     t1015 = (int)self + 296;
     if (t1014 != t1015) {
         do {
             ((il2c_vc0_s00de81b0*)*(int*)((char*)t1014 + 20))->s15();
-            t1014 = (int)FUN_00921580((unsigned int)t1014);
+            t1014 = (int)RBTreeIncrement((RBNode *)((unsigned int)t1014));
         } while (t1014 != t1015);
     }
     t1025 = (int)self + 324;

@@ -3199,7 +3199,7 @@ struct ToolData {
 struct ToolSurface { __declspec(noalias) cVec3 FUN_00b81630(const cVec3& position); };  // 0x00b81630
 class cSPSpaceToolData_s0104_e060;
 class cSPToolData;
-class cSPToolManager_s0105_0bb0 { public: unsigned int __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, unsigned int p3); };   // 0x01050bb0
+class cSPToolManager_s0105_0bb0 { public: bool __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, unsigned int p3); };   // 0x01050bb0
 class cSPToolManager { public: void TryDeselectAfterUse(cSPSpaceToolData_s0104_e060* pTool);     // 0x0104e260
     bool CreateToolFromToolID(const Key* pToolKey, cSPSpaceToolData_s0104_e060** ppOut); };           // 0x0104e340
 struct ToolManagerView {
@@ -4951,10 +4951,11 @@ bool __stdcall TurretFlak_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vec
 
         // The shell starts just below the top of the turret, along the planet's normal.
         const float fOffset = pOwner->Slot70() * 0.9f;
-        Vector3 offset = Scaled_s0105_7210(Normalized_s0105_7210(*pOwner->GetPosition()), fOffset);
+        const cSPVector3 offset = Scaled_s0105_7210(Normalized_s0105_7210(*pOwner->GetPosition()), fOffset);
         const cSPVector3 origin = Sum_s0105_7210(*pOwner->GetPosition(), offset);
-        cSPVector3 direction = Difference_s0105_7460(*pTarget, origin);
-        direction = Normalized_s0105_7210(direction);
+        const Vector3& target = *pTarget;
+        const cSPVector3 delta(target.x - origin.x, target.y - origin.y, target.z - origin.z);
+        cSPVector3 direction = Normalized_s0105_7210(delta);
 
         cSPVector3 point = pTargetObject->AsSpatialObject()->GetPosition();
         if (pUfo != 0 && pUfo->mbHasAimPoint)
@@ -4973,8 +4974,8 @@ bool __stdcall TurretFlak_StartTool(cSPToolStrategy_s0105_6f40* pSelf, const Vec
         const cSPVector3 hit = Sum_s0105_7210(travel, origin);
 
         // Its speed makes it arrive when a shell flying straight to the target would.
-        const float fTravel = Length_s0105_7460(travel);
-        const float fDistance = Length_s0105_7460(toPoint);
+        const float fTravel = sqrtf(travel.x * travel.x + travel.y * travel.y + travel.z * travel.z);
+        const float fDistance = sqrtf(toPoint.z * toPoint.z + toPoint.y * toPoint.y + toPoint.x * toPoint.x);
         const float fSpeed = fTravel / (fDistance / ((Ctx_s0104_be50*)pSelf)->GetSpeed());
         const cSPVector3 velocity = Velocity_s0105_7460(direction, fSpeed);
         const float fHitHeight = Length_s0105_7460(hit);

@@ -50,14 +50,14 @@ class cRotationRing : public SP::cGameData /* +0x0 */, public SP::cSpatialObject
   virtual void SetChanged(bool);                                         // slot 23, (no retail slot), inherited from SP::cSpatialObject
   virtual bool HasValidModelKey();                                       // slot 24, (no retail slot), inherited from SP::cSpatialObject
   virtual void SetModelKey(EA::ResourceMan::Key const &);                // slot 25, (no retail slot)
-  virtual EA::ResourceMan::Key & GetModelKey();                          // slot 26, (no retail slot), inherited from SP::cSpatialObject
+  // virtual EA::ResourceMan::Key & GetModelKey(); // inherited from SP::cSpatialObject
   virtual bool LoadModel(SP::cIModelWorld *);                            // slot 27, 0x00c8a550, inherited from SP::cSpatialObject
   virtual void UnloadModel();                                            // slot 28, (no retail slot), inherited from SP::cSpatialObject
   virtual SP::cMWModel * GetModel() const;                               // slot 29, (no retail slot), inherited from SP::cSpatialObject
   virtual void SetModel(SP::cMWModel *, SP::cIModelWorld *);             // slot 30, (no retail slot), inherited from SP::cSpatialObject
   virtual SP::cIModelWorld * GetModelWorld() const;                      // slot 31, (no retail slot), inherited from SP::cSpatialObject
   virtual void GetDebugToolTip(eastl::basic_string<char, eastl::allocator> *); // slot 32, (no retail slot)
-  virtual void AddDebugInfo(eastl::basic_string<char, eastl::allocator> *); // slot 33, (no retail slot)
+  // virtual void AddDebugInfo(eastl::basic_string<char, eastl::allocator> *); // inherited from SP::cSpatialObject
   virtual void * AsInterface(EA::COM::InterfaceId);                      // slot 34, (no retail slot)
   virtual int AddRef();                                                  // slot 35, (no retail slot)
   virtual int Release();                                                 // slot 36, (no retail slot)

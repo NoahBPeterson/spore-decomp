@@ -50,7 +50,7 @@ extern "C" char g_13ef064[];                    // "%ls"
 struct BasicString { BasicString* assign(char const* pBegin, char const* pEnd); };       // 0x00454cb0
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);             // 0x00472fe0
-namespace ns53e120 { struct cPaintVarCtx { char Generate(); void ResetOffset(); }; }    // 0x0053e690, 0x0053eca0
+namespace ns53e120 { struct cPaintVarCtx { bool Generate(); void ResetOffset(); }; }    // 0x0053e690, 0x0053eca0
 namespace lift_0053 { struct D_0053e580 { void FUN_0053e580(); }; }
 class cSPMemPool { public: void* LockedAlloc(unsigned int, int, int, int, int, int); };  // 0x009289f0
 namespace mig_00927be0 { struct cSPMemPool_s00927be0 { void* Realloc(int, int, int); }; }
@@ -84,7 +84,6 @@ void*    FUN_00530c80();                              // @ 0x530c80
 uint32_t gMxcsrBits;               // @ 0x15db058
 
 // default-refcounted object header used at context +0x90 / +0x94
-struct RefCounted_s005400a0 { void* vptr; int mRef; };
 
 struct AppendPair {
     int first;
@@ -99,7 +98,6 @@ struct Obj {
 
     bool         FUN_0053f960(int* out, int a, int b, int c, int d);
     unsigned int FUN_0053fe30(int entry, unsigned char mask);
-    int          FUN_005400a0(int param_2, int param_3, float param_4);
     void         RegisterE();
     void         Widen(int* value);
     unsigned int FUN_00540340(int key);
@@ -117,38 +115,65 @@ extern unsigned char  gFe30TableD[];         // @ 0x15e2928
 extern unsigned char  gFe30TableE[];         // @ 0x15e25f8
 extern unsigned char  gFe30TableF[];         // @ 0x15e2870
 
-// @ 0x005400a0
-int Obj::FUN_005400a0(int param_2, int param_3, float param_4)
-{
-    char* self = (char*)this;
-    *(int*)(self + 0x1c) = 0;
+struct BakeCounted {
+    void* vptr;
+    int mnRefCount;
+    int AddRef() { return mnRefCount++ + 1; }
+    __forceinline int Release() { return ((::EA::RefCountTemplate<int>*)this)->Release(); }    // 0x00453540
+};
+template <class T> struct BakePtr {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    __forceinline BakePtr& operator=(T* pObject) {
+        if (pObject != mpObject) {
+            T* const pTemp = mpObject;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct VectorU32 { bool empty() const; };                       // 0x00526430
+struct BigContainer { void Clear(); };                          // 0x00508400
+struct ClipNode : BakeCounted {};
+struct ClipSkin : BakeCounted { VectorU32 mBricks; };           // +0x08
+struct Solver {
+    char     mPad00[0x14];
+    float    mTime;                                             // +0x14
+    float    mInvTime;                                          // +0x18
+    uint32_t mField1C;                                          // +0x1c
+    char     mPad20[0x70];
+    BakePtr<ClipNode> mpNode;                                   // +0x90
+    BakePtr<ClipSkin> mpSkin;                                   // +0x94
+    bool Run(ClipNode* a, ClipSkin* b, float t);
+    void Finish();                                              // 0x00540210
+};
+inline bool HasSSE() { return true; }
+// Flushes denormals to zero, and adds the exception masks.
+__forceinline void SetFastFloat() { if (HasSSE()) _mm_setcsr((_mm_getcsr() & 0xffffffc0) | 0x8000 | gMxcsrBits); }
 
-    int* p = (int*)(self + 0x90);
-    if (param_2 != *p) {
-        int old = *p;
-        if (param_2 != 0) *(int*)(param_2 + 4) = *(int*)(param_2 + 4) + 1;
-        *p = param_2;
-        if (old != 0) ((::EA::RefCountTemplate<int>*)old)->Release();
-    }
-    p = (int*)(self + 0x94);
-    if (param_3 != *p) {
-        int old = *p;
-        if (param_3 != 0) *(int*)(param_3 + 4) = *(int*)(param_3 + 4) + 1;
-        *p = param_3;
-        if (old != 0) ((::EA::RefCountTemplate<int>*)old)->Release();
-    }
-    *(float*)(self + 0x14) = param_4;
-    *(float*)(self + 0x18) = 1.0f / param_4;
-    _mm_setcsr((_mm_getcsr() & 0xffffffc0) | 0x8000 | gMxcsrBits);
+// @ 0x005400a0
+// Starts on a model and its skin: resets the state and generates the first cells; false when there are none.
+bool Solver::Run(ClipNode* a, ClipSkin* b, float t)
+{
+    mField1C = 0;
+    mpNode = a;
+    mpSkin = b;
+    mTime = t;
+    mInvTime = 1.0f / t;
+    SetFastFloat();
     ((lift_0053::D_0053e580*)this)->FUN_0053e580();
     ((ns53e120::cPaintVarCtx*)this)->ResetOffset();
-    if (((ns53e120::cPaintVarCtx*)this)->Generate() == 0) {
-        RegisterE();
-        return 0;
+    if (!((ns53e120::cPaintVarCtx*)this)->Generate()) {
+        Finish();
+        return false;
     }
-    if (SP_GetResourceTypeFromModelType() == 0)
-        FUN_00508400();
-    return 1;
+    if (!mpSkin->mBricks.empty())
+        ((BigContainer*)mpSkin.operator->())->Clear();
+    return true;
 }
 
 // @ 0x005402c0  (vector of 8-byte pairs: push_back)
@@ -3140,9 +3165,9 @@ struct il2c_pi_4_int_8919c3cc { char pad[4]; int x; __forceinline int f() { retu
 #pragma pack(pop)
 template<class T> __forceinline T il2c_k(T v) { return v; }
 
-struct D_00546f80 { void FUN_00546f80(); };
+struct FeedEntry { ~FeedEntry(); };            // the 0x118-byte feed entry as its destructor sees it
 // @ 0x00546f80 (lifted body, chosen for byte-exactness)
-void D_00546f80::FUN_00546f80()
+FeedEntry::~FeedEntry()
 {
     int v_l24;
     int dead_0_15[3];

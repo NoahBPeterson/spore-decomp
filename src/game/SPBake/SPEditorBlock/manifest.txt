@@ -177,7 +177,7 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetValid@cSPEditorBlock_s0043_f3a0@SP@@QAEX_NPAUSkinMgr_s0043_f3a0@2@@Z  0043f6b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?F5b0@cSPEditorBlock_s0043_f3a0@SP@@QAEPAUVec3@2@HMMMH@Z  0043f5b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?FFa0@cSPEditorBlock_s0043_f3a0@SP@@QAEXUMatrix3_s0043_f3a0@2@@Z  0043ffa0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
-../src/game/SPBake/SPEditorBlock.cpp  ?SetOrientationAndRefresh@cSPEditorBlock_s0044_8fa0@@QAEXABUMatrix3_s0044_8fa0@@_N@Z  00449420  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?SetOrientationAndRefresh@cSPEditorBlock_s0044_8fa0@@QAEXABUcSPMatrix3@@_N@Z  00449420  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?BuildBlock@EditorBlockSetupView@SP@@QAE_NIIPAVIModelWorld_s0044_1440@@PAU12@M_N22@Z  00441440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?CalculateSnapAxes@cSPEditorBlock_s0044c690@SP@mig_0044c690@@QAEXXZ  0044c690  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?CopyPaintFrom@cBlockF40b90@SP@@QAEXPAV12@@Z  00440e00  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

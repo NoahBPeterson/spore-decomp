@@ -1,8 +1,3 @@
-slices/s011dc2c0/s011dc2c0.cpp  ?ec_GFp_simple_point2oct@@YAIPBUEC_GROUP@@PBUEC_POINT@@HPAEIPAUBN_CTX@@@Z  011dc2c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s011dc2c0/s011dc2c0.cpp  ?ec_GFp_simple_make_affine@@YAHPBUEC_GROUP@@PAUEC_POINT@@PAUBN_CTX@@@Z  011dd650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s011dc2c0/s011dc2c0.cpp  ?ec_GFp_simple_points_make_affine@@YAHPBUEC_GROUP@@IPAPAUEC_POINT@@PAUBN_CTX@@@Z  011dd740  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s011dc2c0/s011dc2c0.cpp  ?_init_256_data@@YAXXZ  011de110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s011dc2c0/s011dc2c0.cpp  ?_init_384_data@@YAXXZ  011de5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 # Upstream OpenSSL 0.9.8g byte-exact matches
 slices/s011dc2c0/oss_bn_nist.cpp  _nist_cp_bn_0  011ddc00  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto
 slices/s011dc2c0/oss_bn_nist.cpp  _BN_nist_mod_192  011ddc30  /O2 /arch:SSE /MD /Gy /TC /Iscratch_s011bdbf0_inc /Iwork/third_party/build/openssl-0.9.8g-d2110920/crypto

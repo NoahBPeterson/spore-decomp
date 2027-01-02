@@ -51,6 +51,7 @@ using SP::cSPTimer;
 #include "SP/Accessor.h"
 #include <new>
 #include "EA/Variant.h"
+#include "SPBake/EditorModelSave.h"
 
 // Definitions elsewhere that the local classes below forward to
 struct cEntity; struct RefObj3; struct Owner; struct Src; struct ARCObj; struct ISerializer;
@@ -1062,12 +1063,6 @@ struct MissionStateMap_s00fe_e3d0 {
     }
 
     MapNode** find(MapNode** result, const unsigned* key) const;   // 0x00e5c780
-};
-struct SpVectorF {
-    float* mpBegin;                   // +0x00
-    float* mpEnd;                     // +0x04
-    float* mpCap;                     // +0x08
-    void   resize(int n);             // 0x004afc80
 };
 struct cGameData_s00fe_e3d0 {
     char        mPad00[0x70];         // +0x000
@@ -3223,7 +3218,7 @@ struct WeightVector_00feed30 {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
-    __forceinline void resize(int n) { ((SpVectorF*)this)->resize(n); }
+    __forceinline void resize(int n) { ((AutoRefVector*)this)->Resize4F(n); }
     float& operator[](int i) { return mpBegin[i]; }
 };
 
@@ -3388,7 +3383,6 @@ struct C_00aeb7a0_s00fef140 { int FUN_00aeb7a0(unsigned int, unsigned int, unsig
 struct C_00b21340_s00fef140 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_00b3d300(...);
 struct C_00c31730_s00fef140 { int FUN_00c31730(); };
-struct C_00dd8640_s00fef140 { int FUN_00dd8640(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 extern "C" int __cdecl FUN_01002bd0(...);
 extern "C" int __cdecl FUN_01021300(...);
 struct C_01075500_s00fef140 { int FUN_01075500(); };
@@ -3477,7 +3471,7 @@ void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
                     t1164 = (int)SP::GetActivePlanetRecord();
                     t1004 = (int)GetPlayerHomePlanet();
                     if (t1164 != t1004) {
-                        t1004 = (int)((C_00dd8640_s00fef140*)((int)SP::EventLog()))->FUN_00dd8640((unsigned int)((-415821734)), (unsigned int)320511828, (unsigned int)0, (unsigned int)0, (unsigned int)1, (unsigned int)0);
+                        t1004 = (int)((SP::cSPUIEventLog*)((int)SP::EventLog()))->PostFeedbackEvent((unsigned int)((-415821734)), (unsigned int)320511828, (unsigned int)0, (unsigned int)0, (unsigned int)1, (unsigned int)0);
                     }
                 }
             }

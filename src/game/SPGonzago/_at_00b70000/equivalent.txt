@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPGonzago/_at_00b70000.cpp  ?SetFlag@cObstacle@@QAEX_N@Z  00b73de0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

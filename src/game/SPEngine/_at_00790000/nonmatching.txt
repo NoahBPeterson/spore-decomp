@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00798d30 168 complete equivalence PASS; SSE identity rebuild / call dispatch schedule differs; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00798d30 99 scheduling: same calls, clears and identity rows, now with the vector identity built as in the original (size 252 vs 257). Left: the original spells the six unpacks out of copies of zero; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

@@ -1487,11 +1487,10 @@ struct cMesh_s0052_02f0 {
 
 
 struct cVarValues_s0052_02f0 { float mVars[19]; };
-struct cVarAllocator_s0052_02f0 { void* Allocate(); };  // 0x004fde40 (FixedAllocator pop)
 struct cVarBlock_s0052_02f0 : cVarValues_s0052_02f0 {
     int mRefCount;                  // +0x4c
     cVarBlock_s0052_02f0() { mRefCount = 0; }
-    void* operator new(unsigned int) { void* p = ((cVarAllocator_s0052_02f0*)&gVarBlockAllocator)->Allocate(); return p; }
+    void* operator new(unsigned int) { void* p = ((EA::Allocator::FixedAllocatorBase*)&gVarBlockAllocator)->Malloc(); return p; }
 };
 struct cVarBlockPtr_s0052_02f0 {               // AutoRefCount<cVarBlock>
     cVarBlock_s0052_02f0* mpObject;

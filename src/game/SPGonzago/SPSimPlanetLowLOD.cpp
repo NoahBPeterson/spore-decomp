@@ -270,7 +270,7 @@ extern volatile uint32_t gStubSink;                      // keeps stub calls ali
 namespace SP {
 class cSimPlanetLowLOD_s00c8_29e0 {
 public:
-    __declspec(noinline) void FUN_00c829e0(void* record);  // 0x00c829e0 (SP::cSimPlanetLowLOD::FUN_00c829e0)
+    __declspec(noinline) void UpdateSpicePiles(SP::cPlanetRecord* record);  // 0x00c829e0
     __declspec(noinline) void FUN_00c82d50(cPlanet_s00c8_29e0* pPlanet, bool bValue);
     void FUN_00c82ea0();  // 0x00c82ea0 (SP::cSimPlanetLowLOD::FUN_00c82ea0)
     void FUN_00c82f00();
@@ -1952,6 +1952,7 @@ struct PlanetRecord_s00c80ce0 {
     char pad1[0xbc - 0x30];
     char* mpABegin; char* mpAEnd;
     int PlantCount() const { return (int)((Key_s00c80ce0*)mpAEnd - (Key_s00c80ce0*)mpABegin); }
+    int AnimalCount() const { return (int)((Key_s00c80ce0*)mpBEnd - (Key_s00c80ce0*)mpBBegin); }
     char pad2[0xd0 - 0xc4];
     char* mpBBegin; char* mpBEnd;
     int SortBanners();                                                            // 0x00b8de30
@@ -1981,7 +1982,17 @@ struct SpeciesProfileCe0 {
 };
 struct EditorSpeciesMgr_s00c80ce0 { SpeciesProfileCe0* GetProfile(const Key_s00c80ce0* k); }; // 0x004df550
 
-struct SpaceTokenTranslatorCe0 { char pad[0x34]; int mToken; };
+struct SpaceTokenTranslatorCe0 {
+    char pad0[0xc];
+    PlanetRecord_s00c80ce0* mpRecord;                               // +0xc
+    char pad10[4];
+    int mCount;                                                     // +0x14
+    char pad18[0x24 - 0x18];
+    SpeciesProfileCe0* mpProfile;                                   // +0x24
+    char pad28[0x34 - 0x28];
+    int mToken;                                                     // +0x34
+    void SetProfile(SpeciesProfileCe0* profile) { mCount = 0; mpProfile = profile; }
+};
 struct UISpaceCe0 {
     __forceinline void UpdateCargoSlots(const Key_s00c80ce0* k, cPlanet_s00c80ce0* p) { ((struct TerraformingManager*)this)->CargoSlotsUpdate((int*)k, p); }  // 0x00bbc540
     void UpdateCargoSlots2(const Key_s00c80ce0*, cPlanet_s00c80ce0*);             // 0x00bbcb10
@@ -2004,6 +2015,13 @@ struct DensityList_s00c80ce0 {
     DensityEntryCe0* begin; DensityEntryCe0* end;
     uint32_t size() const { return (uint32_t)(end - begin); }
     DensityEntryCe0* Erase(DensityEntryCe0* position);                            // 0x00c7ff60
+    DensityEntryCe0* erase(DensityEntryCe0* position)      // the same, where retail has it expanded in the caller
+    {
+        if (position + 1 < end)
+            copy_705250(position + 1, end, position);
+        --end;
+        return position;
+    }
 };
 struct CellVector_s00c81ab0 : DensityList_s00c80ce0 {                             // eastl::vector, sp_vector_allocator
     DensityEntryCe0* mpCapacity;
@@ -2071,6 +2089,7 @@ struct cSimPlanetLowLOD_s00c80ce0 {
     void SetSimPlantAt(const Key_s00c80ce0& species, const cSPVector3& position, bool notify);   // 0x00c81ab0
     void SetAnimalDensity(SpeciesTable_s00c80ce0*, const Key_s00c80ce0&, int,
                           DensityList_s00c80ce0*);                                 // 0x00c821b0
+    void SetSimAnimalAt(const Key_s00c80ce0& species, const cSPVector3& position, bool notify);  // 0x00c82400
     void SeedCellPlants(SpeciesTable_s00c80ce0* cell);                             // 0x00c81f40
 };
 int* __cdecl FUN_00ac0d80(int* first, int* last, int* key);                        // 0x00ac0d80
@@ -2837,102 +2856,65 @@ void cSimPlanetLowLOD_s00c80ce0::SetAnimalDensity(SpeciesTable_s00c80ce0* cell, 
 
 // ---- s00c82400: SetSimAnimalAt stand-ins ----
 struct SpMgrT_s00c82400 { void* FUN_004df550(void* key); };   // 0x004df550
-void* __cdecl FUN_00f67d90_Animal(void* self);                // 0x00f67d90
 
+// Puts an animal species into the cell a position falls in, and into a second cell near it when that cell's count is 2
+// or less. A planet whose record has flag 0x800 keeps no cells.
 // @ 0x00c82400
-s32 __fastcall FUN_00c82400(void* self, void* /*edx*/, void* key, float* pos, char flag)
+void cSimPlanetLowLOD_s00c80ce0::SetSimAnimalAt(const Key_s00c80ce0& species, const cSPVector3& position, bool notify)
 {
-  char* p = (char*)self;
-  int* arr = *(int**)(p + 0x4c);
-  int* ents = *(int**)((char*)arr + 0x13c);
+    PlanetRecord_s00c80ce0* const record = mpPlanet->mpRecord;
+    const int oldCount = record->AnimalCount();
 
-  int n = (*(int*)((char*)ents + 0xd4) - *(int*)((char*)ents + 0xd0)) / 12;
-  s32 ret = n;
+    if (!(record->mFlags & 0x800)) {
+        CellPosition_s00c81ab0 coord;
+        FindCell(position, coord);
+        SpeciesTable_s00c80ce0* cell = (SpeciesTable_s00c80ce0*)&mCells.mData[(coord.mFace * 4 + coord.mRow) * 4 + coord.mColumn];
 
-  if ((*(u32*)((char*)ents + 0x2c) & 0x800) == 0) {
-    float x = pos[0];
-    float ax = (float)fabs((double)x);
-    float y = pos[1];
-    float ay = (float)fabs((double)y);
-    float z = pos[2];
-    float az = (float)fabs((double)z);
+        CellVector_s00c81ab0 nearby;
+        CubeSim_s00c81ab0& cells = (CubeSim_s00c81ab0&)mCells;
+        cells.FUN_00c805b0(position, nearby, false);
+        if (nearby.size() < 3)
+            cells.FUN_00c805b0(position, nearby, true);
+        if (nearby.begin != nearby.end && nearby.begin->mPosition.mColumn == coord.mColumn && nearby.begin->mPosition.mRow == coord.mRow
+            && nearby.begin->mPosition.mFace == coord.mFace && nearby.begin->table == cell)
+            nearby.Erase(nearby.begin);
 
-    int l20, l1c, l18;
-    if (az < ax || az < ay) {
-      if (ay < ax) {
-        l20 = (int)((y / x + 1.0) * 2.0);
-        l1c = (int)((z / ax + 1.0) * 2.0);
-        l18 = (x < 0.0f) ? 3 : 2;
-      } else {
-        l20 = (int)((z / y + 1.0) * 2.0);
-        l1c = (int)((x / ay + 1.0) * 2.0);
-        l18 = (y < 0.0f) ? 5 : 4;
-      }
-    } else {
-      l20 = (int)((x / z + 1.0) * 2.0);
-      l1c = (int)((y / az + 1.0) * 2.0);
-      l18 = (z < 0.0f) ? 1 : 0;
-    }
-    if (l20 == 4) l20 = 3;
-    if (l1c == 4) l1c = 3;
-
-    int* base = (int*)((char*)p + 0x50 + (l20 + (l1c + l18 * 4) * 4) * 0x54);
-
-    int* vec = 0;
-    int* vecEnd = 0;
-    int vecCap = 0;
-    FUN_00c805b0(p + 0x50, pos, &vec, 0);
-    if ((u32)(((char*)vecEnd - (char*)vec) >> 4) < 3)
-      FUN_00c805b0(p + 0x50, pos, &vec, 1);
-    if (vec != vecEnd && vec[0] == l20 && vec[1] == l1c &&
-        vec[2] == l18 && vec[3] == (int)base) {
-      ((DensityList_s00c80ce0*)&vec)->Erase((DensityEntryCe0*)vec);
-    }
-    int* first = vec;
-    FUN_00c821b0(p, 0, base, key, 1, &vec);
-    if (base[0] < 3 && first != vecEnd) {
-      int* d2 = (int*)first[3];
-      if (first + 4 < vecEnd)
-        copy_705250(first + 4, vecEnd, first);
-      vecEnd = vecEnd - 4;
-      FUN_00c821b0(p, 0, d2, key, 1, &vec);
-    }
-    if (first != 0 && first[-1] != 0)
-      operator delete[](first);
-    (void)vecCap;
-  }
-
-  if (flag != 0) {
-    s32 e = (s32)((CPlanet*)arr)->FUN_00c71e30();
-    if (e == 0 || e == (s32)SP::GetPlayerEmpire()) {
-      int m = (*(int*)((char*)ents + 0xd4) - *(int*)((char*)ents + 0xd0)) / 12;
-      if (n < m) {
-        if ((*(u32*)((char*)ents + 0x2c) & 0x800) != 0) {
-          u32 prof = (u32)((SpMgrT_s00c82400*)SP::GetSpeciesManagerInstance())->FUN_004df550(key);
-          u32* g = (u32*)g_pTokenTranslator;
-          g[5] = 0;
-          g[9] = prof;
-          g[3] = (u32)ents;
-          return (s32)SP::EventLog()->PostFeedbackEvent(0xb003894, 0x131a9f54, 0, 0, 1, 0);
+        SetAnimalDensity(cell, species, 1, &nearby);
+        if (cell->mCount <= 2 && nearby.begin != nearby.end) {
+            cell = nearby.begin->table;
+            nearby.erase(nearby.begin);
+            SetAnimalDensity(cell, species, 1, &nearby);
         }
-        if (m % 3 == 0) {
-          void* nm = FUN_00b3d300();
-          void* sph = FUN_00f67d90_Animal(nm);
-          if (sph == 0 || ((cHashTableD*)sph)->Contains(0x541a72f)) {
-            SP::EventLog()->PostFeedbackEvent(0x739dc1e3, 0x131a9f54, 0, 0, 1, 0);
-          } else {
-            ((SP::cPlayer_s00c7_7380*)sph)->HasFlagOrInsert(0x541a72f);
-            ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0x73adb79d);
-          }
-          void* nm2 = FUN_00b3d300();
-          void* sph2 = FUN_00f67d90_Animal(nm2);
-          if (!((cHashTableD*)sph2)->Contains(0x9fc86b19))
-            return ((s32 (__cdecl*)())FUN_00c7f390)();
-        }
-      }
     }
-  }
-  return ret;
+
+    if (notify) {
+        cEmpire_s00c8_30f0* const owner = ((cPlanet_s00c8_30f0*)mpPlanet)->GetOwner();
+        if (owner == 0 || owner == ::GetPlayerEmpire()) {
+            const int count = record->AnimalCount();
+            if (count > oldCount) {
+                if (record->mFlags & 0x800) {
+                    SpeciesProfileCe0* const profile = ((EditorSpeciesMgr_s00c80ce0*)SP::GetSpeciesManagerInstance())->GetProfile(&species);
+                    ((SpaceTokenTranslatorCe0*)g_pTokenTranslator)->SetProfile(profile);
+                    ((SpaceTokenTranslatorCe0*)g_pTokenTranslator)->mpRecord = record;
+                    SP::EventLog()->PostFeedbackEvent(0x0b003894, 0x131a9f54, 0, 0, 1, 0);
+                    return;
+                }
+                if (count % 3 == 0) {
+                    cTerrainSphere_s00c8_30f0* sphere = ::NounManager()->GetCurrentTerrainSphere();
+                    if (sphere != 0 && !sphere->HasMusic(0x0541a72f)) {
+                        sphere->PlayMusic(0x0541a72f);
+                        ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0x73adb79d);
+                    } else {
+                        SP::EventLog()->PostFeedbackEvent(0x739dc1e3, 0x131a9f54, 0, 0, 1, 0);
+                    }
+                    // called directly: the id is pushed before the sphere is fetched
+                    if (!((cHashTableD*)((cGameNounManager_s00c8_30f0*)SP::NounManager())->GetCurrentTerrainSphere())
+                             ->Contains(0x9fc86b19))
+                        FUN_00c7f390();
+                }
+            }
+        }
+    }
 }
 
 struct il2c_vc0_s00c82870 {
@@ -3012,11 +2994,129 @@ void __fastcall FUN_00c82900(void* self, void* /*edx*/, void* arg)
   }
 }
 
-// @ 0x00c829e0
-void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c829e0(void* record)
+#include "SP/GameDataListOf.h"
+#include "SP/cCityData.h"
+struct Any;
+struct Any_s00bd_81f0 { Any* Bd81f0(); };                                    // 0x00bd81f0, SP::cCity::GetCityData
+struct NearestObjectTag { bool mUnused; NearestObjectTag() : mUnused(false) {} };
+extern "C" void* FUN_00ac9310(const void* list, const cSPVector3& position, NearestObjectTag tag);   // 0x00ac9310
+struct PlanetData;
+void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id);               // 0x00c71160
+void FUN_00c731a0(void*, char, void*, unsigned short, char, int, int, int, char);                    // 0x00c731a0, SP::AddArtifact
+void FUN_00ad4930(Owner*, Src*);                                                                     // 0x00ad4930
+namespace SP {
+class cCity; class cSPPlanetaryArtifact;
+struct cSpiceCity;
+class cSPSpaceTrading {
+ public:
+    void AddCitySpicePile(SP::cPlanetRecord* planet, const ResourceKey& spice, int amount, cSpiceCity* city);   // 0x0103ad50
+};
+// SP::cSPPlanetaryArtifact with its retail offsets
+struct cPlanetaryArtifact_s00c829e0 {
+    virtual int AddRef();
+    virtual int Release();
+    uint8_t              pad004[0x34 - 4];
+    uint8_t              mSpatial[0xab - 0x34];          // +0x034, a SP::cSpatialObject
+    bool                 mbOnSurface;                    // +0x0ab, part of it
+    uint8_t              pad0ac[0x638 - 0xac];
+    uint32_t             mChargeCount;                   // +0x638
+    uint8_t              pad63c[0x64c - 0x63c];
+    EA::ResourceMan::Key mItemID;                        // +0x64c
+    int                  mItemType;                      // +0x658
+    const SP::cSpatialObject* GetSpatial() const { return (const SP::cSpatialObject*)mSpatial; }
+    EA::ResourceMan::Key GetItemID() const { return mItemID; }
+};
+template <class T> struct NounVector_s00c829e0 {
+    bool mbDirty;
+    T**  mpBegin;
+    T**  mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    T* operator[](int i) const { return mpBegin[i]; }
+};
+typedef NounVector_s00c829e0<cPlanetaryArtifact_s00c829e0> ArtifactVector_s00c829e0;
+typedef NounVector_s00c829e0<cCity>                        CityVector_s00c829e0;
+}
+static __forceinline bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
 {
-    // Not decompiled yet; the volatile read keeps cl from dropping the call in FUN_00c82d50.
-    (void)*(void* volatile*)&record;
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
+}
+// The create and clear callbacks exist once per noun type (see SP/GameDataListOf.h).
+template <class T> static __forceinline void* GetNouns_s00c829e0(void (*filter)(Owner*, Src*), uint32_t typeID)
+{
+    return ::NounManager()->GetGameDataVector((Simulator::tGameDataVectorT* (*)())&SP::GameDataListOf<T>::Create,
+                                              (void (*)())&SP::GameDataListOf<T>::Clear, (void (*)())filter, FUN_00b1e500, typeID);
+}
+static __forceinline SP::ArtifactVector_s00c829e0& GetArtifacts()
+{
+    return *(SP::ArtifactVector_s00c829e0*)GetNouns_s00c829e0<SP::cSPPlanetaryArtifact>(FUN_00ad4930, 0x2dd8c42);
+}
+static __forceinline SP::CityVector_s00c829e0& GetCities()
+{
+    return *(SP::CityVector_s00c829e0*)GetNouns_s00c829e0<SP::cCity>(FUN_00acdff0, 0x18c43e8);
+}
+static __forceinline uint32_t GetSpiceProduction(SP::cCity* city)
+{
+    return (uint32_t)((SP::cCityData*)((Any_s00bd_81f0*)city)->Bd81f0())->GetSpiceProduction();
+}
+struct Vec3_s00c829e0 {
+    float x, y, z;
+    Vec3_s00c829e0(const Vec3_s00c829e0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+typedef void (*AddArtifactFn)(SP::cPlanetRecord* record, int type, const EA::ResourceMan::Key& key, int chargeCount, int hasMoved, Vec3_s00c829e0 position, int);
+static __forceinline void* FindNearest(const SP::CityVector_s00c829e0& cities, const cSPVector3& position)
+{
+    return FUN_00ac9310(&cities.mpBegin, position, NearestObjectTag());
+}
+
+// @ 0x00c829e0
+// Gives every city the spice pile for what it produces, then writes the piles on the planet to its record.
+void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::UpdateSpicePiles(SP::cPlanetRecord* record)
+{
+    const int kSpicePile = 4;
+    ArtifactVector_s00c829e0& artifacts = GetArtifacts();
+    const int artifactCount = artifacts.size();
+    CityVector_s00c829e0& cities = GetCities();
+    for (int i = 0, cityCount = cities.size(); i < cityCount; ++i) {
+        cCity* const city = cities[i];
+        const uint32_t amount = ::GetSpiceProduction(city);
+        const EA::ResourceMan::Key spice = record->GetSpiceGenerated();
+        EA::AutoRefCount<cPlanetaryArtifact_s00c829e0> pile;
+        for (int j = 0; j < artifactCount; ++j) {
+            cPlanetaryArtifact_s00c829e0* const artifact = artifacts[j];
+            if (artifact->mItemType == kSpicePile && spice == artifact->GetItemID()) {
+                CityVector_s00c829e0& nearby = GetCities();
+                if (FindNearest(nearby, artifact->GetSpatial()->GetPosition()) == city)
+                    pile = artifact;
+            }
+        }
+        if (amount != 0 && !pile) {
+            SP::SpaceTrading()->AddCitySpicePile(record, (const ResourceKey&)record->GetSpiceGenerated(), amount, (cSpiceCity*)city);
+        } else if (pile && pile->mbOnSurface) {
+            if (amount != 0) {
+                pile->mChargeCount = amount;
+            } else {
+                const EA::ResourceMan::Key key = pile->GetItemID();
+                RemoveArtifact_00c71160((PlanetData*)record, &key.mInstance, 0);
+                SP::NounManager()->RemoveNoun((SP::cGameData*)(cPlanetaryArtifact_s00c829e0*)pile);
+            }
+        }
+    }
+
+    for (uint32_t i = 0; i < record->toolObjects.size(); ) {
+        if (record->toolObjects[i].mArtifactType == kSpicePile) {
+            record->toolObjects[i] = *(record->toolObjects.mpEnd - 1);
+            --record->toolObjects.mpEnd;
+        } else {
+            ++i;
+        }
+    }
+
+    for (int i = 0; i < artifactCount; ++i) {
+        cPlanetaryArtifact_s00c829e0* const artifact = artifacts[i];
+        if (artifact->mItemType == kSpicePile)
+            ((AddArtifactFn)FUN_00c731a0)(record, kSpicePile, artifact->GetItemID(), artifact->mChargeCount, true,
+                                          (const Vec3_s00c829e0&)artifact->GetSpatial()->GetPosition(), false);
+    }
 }
 
 struct cPlanetModelView_s00c82d50 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual int v10(); };
@@ -3041,7 +3141,7 @@ __declspec(noinline) void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c82d
                 SP::cSPTimer& timer = ((PlanetEffects_s00c82d50*)this)->mTimer;
                 if ((float)timer.GetElapsedTime() * 0.001f > 6.0f) {
                     timer.Restart();
-                    FUN_00c829e0(record);
+                    UpdateSpicePiles((SP::cPlanetRecord*)record);
                 }
             }
         }

@@ -16,6 +16,7 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cViewer.h"
 #include "sse_helpers.h"
+#include "SP/SPEditorManipulationUtilities.h"
 namespace SP {
  }
 using SP::cPropertyList;
@@ -44,7 +45,6 @@ struct MouseCamBaseView : MouseCamIfaces, MouseCamRefCount {
 
 // ---- items of slice s007d9460 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void* EulerFromMatrix(void* out, const float* m) throw(...);          // matrix assignment
-void* Sub_4a9b40(void* out, const float* q);          // quaternion -> transform
 typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
 static float kMaxCameraPitch = 1.5707964f;           // 0x0153e5bc
 static const float kMaxZoomDistance = 10000.0f;      // 0x01412884
@@ -401,7 +401,7 @@ bool cMouseCameraController::SetConfigValue(unsigned id, const void* value)
         return true;
     case 0x479c05b: {
         const tQuat_007d9c40 q = *(const tQuat_007d9c40*)value;
-        self->mBaseOrientation = ((ToMatrixFn_007d9c40)Sub_4a9b40)(q);
+        self->mBaseOrientation = ((ToMatrixFn_007d9c40)SP::QuaternionToMatrix)(q);
         return true;
     }
     case 0x109d1af:

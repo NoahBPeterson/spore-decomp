@@ -549,9 +549,22 @@ struct FixedRuleVector : public RuleVec {
     }
     ~FixedRuleVector()
     {
-        if (mpBegin && mpBegin != mpPoolBegin)
-            operator delete(mpBegin);
+        DestroyElements(mpBegin, mpEnd);
+        FreeElements(mpBegin, mpCapacity - mpBegin);
     }
+
+private:
+    // Rule pointers need no destruction, so the loop leaves no code.
+    static void DestroyElements(Style::Rule** pFirst, Style::Rule** pLast)
+    {
+        for (; pFirst < pLast; ++pFirst) {}
+    }
+    void FreeElements(Style::Rule** p, unsigned int nCount)
+    {
+        if (p && p != mpPoolBegin)
+            FreeMemory(p, nCount * sizeof(Style::Rule*));
+    }
+    static void FreeMemory(void* p, unsigned int) { operator delete(p); }
 };
 
 struct ResourceTableOps : public eastl::fixed_vector<EA::AutoRefCount<EA::COM::IUnknown32>, 127, true> {
@@ -1635,6 +1648,21 @@ void PageView_s008ec970::CreateLayoutItems(EA::XHTML::DOM::Element* pElement, EA
     RuleVecPush_s008ec970(pOut, pRule);
 }
 
+// Two rule lists are equal when they have the same rules in the same order.
+static inline bool RuleRange_Equal(EA::XHTML::Style::Rule* const* pFirst, EA::XHTML::Style::Rule* const* pLast,
+                                   EA::XHTML::Style::Rule* const* pOther)
+{
+    for (; pFirst != pLast; ++pFirst, ++pOther) {
+        if (!(*pFirst == *pOther))
+            return false;
+    }
+    return true;
+}
+static inline bool RuleVec_Equal(const EA::XHTML::Layout::RuleVec& x, const EA::XHTML::Layout::RuleVec& y)
+{
+    return (y.mpEnd - y.mpBegin) == (x.mpEnd - x.mpBegin) && RuleRange_Equal(x.mpBegin, x.mpEnd, y.mpBegin);
+}
+
 // @ 0x008ecc90
 bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
 {
@@ -1675,21 +1703,8 @@ bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
                     e->mHoverState = 1;
                     pSelf->FilterRuleList(e, &rules, &b);
 
-                    if ((a.mpEnd - a.mpBegin) == (b.mpEnd - b.mpBegin)) {
-                        Style::Rule** p = b.mpBegin;
-                        Style::Rule** pEnd = b.mpEnd;
-                        Style::Rule** q = a.mpBegin;
-                        while (p != pEnd) {
-                            if (*p != *q) {
-                                bChanged = true;
-                                break;
-                            }
-                            ++p;
-                            ++q;
-                        }
-                    } else {
+                    if (!RuleVec_Equal(b, a))
                         bChanged = true;
-                    }
                 }
                 n = n->Parent();
             } while (n);

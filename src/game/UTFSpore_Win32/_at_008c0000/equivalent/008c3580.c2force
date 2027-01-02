@@ -1,3 +1,0 @@
-# 0x008c3580: c2's choices that make cl 15.00 build retail's bytes from _at_008c0000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?T2K_WriteToExtHorLCDPixels@@YAXPAUT2KScaler@@G@Z 230

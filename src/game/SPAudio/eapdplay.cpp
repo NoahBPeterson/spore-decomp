@@ -12,6 +12,11 @@
 #include <string.h>
 #include <stdio.h>
 #include <intrin.h>
+namespace EA { namespace Audio { namespace Eapd { struct t_play; }}}
+namespace EA { namespace Audio { namespace Eapd { void artists_play_setpausedf(EA::Audio::Eapd::t_play *, float); }}}
+namespace EA { namespace Audio { namespace Eapd { struct t_play; }}}
+namespace EA { namespace Audio { namespace Eapd { void artists_play_updateplaying(EA::Audio::Eapd::t_play *); }}}
+namespace EA { namespace Audio { namespace Eapd { int artists_play_step(void *); }}}
 struct EapdSystemImpl { static float GetVoiceStartTime(float t); };  // SPAudio/eapdsystem.cpp
 namespace EA { namespace Audio { namespace Eapd { extern t_symbol gBangSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; bool class_addanything(t_class* c, void* fn) throw(...); } } }  // 0x00a47f90
@@ -628,14 +633,12 @@ void  play_startselect(t_play* x, float group, float time);   // 0xa54560
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  play_stop(t_play* x);                                  // 0xa538d0
 }
 }
 }
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  play_pause(t_play* x, int f);                          // 0xa53560
 }
 }
 }
@@ -649,7 +652,6 @@ extern "C" void  artists_play_setname(t_play* x, uint32_t hash, const char* name
 namespace EA {
 namespace Audio {
 namespace Eapd {
-void  play_update(void* x);                                  // 0xa539d0
 }
 }
 }
@@ -926,7 +928,7 @@ void play_start(t_play* x, float time)
     x->play.Start(time);
     if (!x->pUpdateCallback) {
         PlayUpdateManager* mgr = (PlayUpdateManager*)FUN_00a67ce0();
-        x->pUpdateCallback = mgr->AddCallback(x, (void*)play_update);
+        x->pUpdateCallback = mgr->AddCallback(x, (void*)EA::Audio::Eapd::artists_play_step);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -938,7 +940,7 @@ void play_startselect(t_play* x, float group, float time)
     x->play.StartSelect((unsigned)group, time);
     if (!x->pUpdateCallback) {
         PlayUpdateManager* mgr = (PlayUpdateManager*)FUN_00a67ce0();
-        x->pUpdateCallback = mgr->AddCallback(x, (void*)play_update);
+        x->pUpdateCallback = mgr->AddCallback(x, (void*)EA::Audio::Eapd::artists_play_step);
     }
 }
 }}}  // namespace EA::Audio::Eapd
@@ -967,8 +969,8 @@ bool a_play_setup()
     ok &= class_addcreator((void*)play_new, *EA::Audio::Eapd::gensym(&s, "dplay"), 9, 0);
     ok &= class_addmethod(gpPlayClass, (void*)play_start, *EA::Audio::Eapd::gensym(&s, "start"), 5, 0);
     ok &= class_addmethod(gpPlayClass, (void*)play_startselect, *EA::Audio::Eapd::gensym(&s, "startselect"), 1, 5, 0);
-    ok &= class_addmethod(gpPlayClass, (void*)play_stop, *EA::Audio::Eapd::gensym(&s, "stop"), 0);
-    ok &= class_addmethod(gpPlayClass, (void*)play_pause, *EA::Audio::Eapd::gensym(&s, "pause"), 1, 0);
+    ok &= class_addmethod(gpPlayClass, (void*)EA::Audio::Eapd::artists_play_updateplaying, *EA::Audio::Eapd::gensym(&s, "stop"), 0);
+    ok &= class_addmethod(gpPlayClass, (void*)EA::Audio::Eapd::artists_play_setpausedf, *EA::Audio::Eapd::gensym(&s, "pause"), 1, 0);
     ok &= class_addmethod(gpPlayClass, (void*)artists_play_setname, *EA::Audio::Eapd::gensym(&s, "use"), 2, 0);
     ok &= class_addanything((EA::Audio::Eapd::t_class*)gpPlayClass, (void*)play_anything);
     return ok;

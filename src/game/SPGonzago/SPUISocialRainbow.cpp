@@ -120,15 +120,6 @@ struct IViewEffect : public IUnknown32 {
     virtual void Stop(bool bImmediate);      // +0x0c
     virtual void v10();                      // +0x10
 };
-class cSPUILayout_s00e3_3270 : public RefCountVTemplate {
- public:
-    virtual int AddRef();                                        // vtable slot 4
-    virtual int Release();                                       // vtable slot 8
-    void SetReloadCallback(void (__cdecl*)(void*, cSPUILayout_s00e3_3270*, bool), void*);  // 0x00810090
-
-    unsigned char mResourceKey[12];                              // +0x08
-    void** mpObjectCollection;                                   // +0x14
-};
 struct Vec2f {
     float x;
     float y;
@@ -212,7 +203,7 @@ class cSPUISocialRainbow : public IWinProc, public IViewBehavior, public IViewBe
     void StartDrain(int i, float t, float v);                  // 0x00e32460
     void Stop(int i);                                          // 0x00e324f0
 
-    cSPUILayout_s00e3_3270 mLayout;                       // +0x0c
+    cSPUILayout mLayout;                       // +0x0c
     bool  mbRebuild;                           // +0x24
     bool  mbInitialized;                       // +0x25
     bool  mbFull;                              // +0x26
@@ -970,40 +961,53 @@ void __cdecl FUN_00e32580(void* pSelf, cSPUILayout* layout, bool reload)
     self->mbInitialized = reload;
 }
 
+struct RainbowVertex { f32 x, y; u32 colour; f32 u, v; };
+// Draws the image as one quad.
+struct RainbowCanvas {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d();
+    virtual void v0e(); virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void DrawQuads(const RainbowVertex* corners, s32 count, void* image);   // +0x54
+};
+
 // @ 0x00e32b20
+struct RainbowPoint { f32 x, y; RainbowPoint() {} RainbowPoint(f32 px, f32 py) { x = px; y = py; } };
+// Draws `image` upright on a circle: a4 is the radius of its outer edge, a7 the angle. a5 and a6 are the inner and outer colours.
 void __cdecl FUN_00e32b20(void* a1, f32 a2, f32 a3, f32 a4, u32 a5, u32 a6, f32 a7, void* a8)
 {
-    cB20Arg* arg = (cB20Arg*)a8;
-    f32 sn = (f32)sin((f64)a7);
-    f32 cs = (f32)cos((f64)a7);
+    const cB20Arg* const image = (const cB20Arg*)a8;
+    const f32 s = sinf(a7);
+    const f32 c = cosf(a7);
+    const RainbowPoint outer(a2 + c * a4, a3 - s * a4);
+    const f32 inner = a4 - (f32)image->m20;
+    const RainbowPoint inside(a2 + c * inner, a3 - s * inner);
+    const f32 ms = -s;
+    const f32 halfX = ms * (f32)image->m1c * 0.5f;
+    const f32 halfY = c * (f32)image->m1c * 0.5f;
 
-    f32 x = cs * a4 + a2;
-    f32 y = a3 - sn * a4;
-    f32 a4b = a4 - (f32)arg->m20;
-    f32 x2 = cs * a4b + a2;
-    f32 y2 = a3 - sn * a4b;
-    f32 h = ((f32)arg->m1c * cs) * 0.5f;
-    f32 v = (-sn * (f32)arg->m1c) * 0.5f;
-
-    f32 m[16];
-    m[0]  = x - v;
-    m[1]  = y + h;
-    m[2]  = (f32)a6;
-    m[3]  = 1.0f;
-    m[4]  = 0.0f;
-    m[5]  = x + v;
-    m[6]  = y - h;
-    m[7]  = (f32)a6;
-    m[8]  = 0.0f;
-    m[9]  = 0.0f;
-    m[10] = x2 + v;
-    m[11] = y2 - h;
-    m[12] = (f32)a5;
-    m[13] = 0.0f;
-    m[14] = 1.0f;
-    m[15] = x2 - v;
-
-    ((void (__thiscall*)(void*, f32*, s32, void*))VT(a1)[0x54 / 4])(a1, m, 1, a8);
+    RainbowVertex corners[4];
+    const f32 outerX = outer.x, outerY = outer.y, innerX = inside.x, innerY = inside.y;
+    corners[0].x = outerX - halfX;
+    corners[0].y = outerY + halfY;
+    corners[0].colour = a6;
+    corners[0].u = 1.0f;
+    corners[0].v = 0.0f;
+    corners[1].x = outerX + halfX;
+    corners[1].y = outerY - halfY;
+    corners[1].colour = a6;
+    corners[1].u = 0.0f;
+    corners[1].v = 0.0f;
+    corners[2].x = innerX + halfX;
+    corners[2].y = innerY - halfY;
+    corners[2].colour = a5;
+    corners[2].u = 0.0f;
+    corners[2].v = 1.0f;
+    corners[3].x = innerX - halfX;
+    corners[3].y = innerY + halfY;
+    corners[3].colour = a5;
+    corners[3].u = 1.0f;
+    corners[3].v = 1.0f;
+    ((RainbowCanvas*)a1)->DrawQuads(corners, 1, a8);
 }
 
 extern void* g_vtbl_014819b0[];

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d2ee70  0  asm transcription (naked), not decompiled C++; byte-exact verbatim transcription of the 1070-byte retail SSE+x87 camera-vector normaliser (two inline x87 normalisations around the embedded-object slot-0x5c call).  The x87 stack schedule and interleaving cannot be reproduced from any C++ formulation (~894 differing bytes).  docs/matching.md "No assembly transcription"  Closer version, lifted by a tool (90% of its instructions): match/slices/s00d2ee70/s00d2ee70.cpp

@@ -54,7 +54,7 @@
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_00546800@D_00546800@s00546800@s00546160@@QAEXXZ  00546800  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_00546880@D_00546880@s00546880@s00546160@@QAEHH@Z  00546880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_00546b70@D_00546b70@s00546b70@s00546160@@QAEXXZ  00546b70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00540000.cpp  ?FUN_00546f80@D_00546f80@s00546f80_lift@s00546f80@@QAEXXZ  00546f80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00540000.cpp  ??1FeedEntry@s00546f80_lift@s00546f80@@QAE@XZ  00546f80  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ??1?$vector_s00546f80@ULink_s00546f80@Feed@SP@s00546f80@@Usp_vector_allocator_s00546f80@eastl@4@@eastl@s00546f80@@QAE@XZ  005471e0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?reserve@?$vector_s00546f80@UPtrPair16@eastl@s00546f80@@Ucontainer_allocator_s00546f80@23@@eastl@s00546f80@@QAEXI@Z  00547240  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?insert@?$vector_map_s00546f80@PB_WIUchar16less@eastl@s00546f80@@  00547320  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

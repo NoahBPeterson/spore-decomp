@@ -54,7 +54,7 @@ struct EapdAllocator {
 
 // @ 0x00a49610
 namespace EA { namespace Audio { namespace Eapd {
-__declspec(noinline) void* getbytes(int n, const char* tag)
+void* getbytes(int n, const char* tag)
 {
     if ((unsigned)n < 1u)
         n = 1;
@@ -81,29 +81,26 @@ void freebytes(void * p, unsigned int n)
 namespace EA { namespace Audio { namespace Eapd {
 void* resizebytes(void* ptr, uint32_t oldsize, uint32_t newsize, const char* tag)
 {
-    void* newp;
+    void* result;
 
     if (newsize < 1)
         newsize = 1;
     if (oldsize < 1)
         oldsize = 1;
-    if (newsize == oldsize)
-        return ptr;
-    uint32_t n = newsize;
-    if (n < 1)
-        n = 1;
-    newp = FUN_00a67cb0()->alloc((int)n, tag);
-    if (newp)
-        memset(newp, 0, n);
-    if (!newp)
-        return newp;
-    if (newsize > oldsize) {
-        memcpy(newp, ptr, oldsize);
-        memset((char*)newp + oldsize, 0, newsize - oldsize);
+    if (newsize == oldsize) {
+        result = ptr;
     } else {
-        memcpy(newp, ptr, newsize);
+        result = getbytes(newsize, tag);
+        if (result) {
+            if (newsize > oldsize) {
+                memcpy(result, ptr, oldsize);
+                memset((char*)result + oldsize, 0, newsize - oldsize);
+            } else {
+                memcpy(result, ptr, newsize);
+            }
+            freebytes(ptr, oldsize);
+        }
     }
-    FUN_00a67cb0()->freemem(ptr);
-    return newp;
+    return result;
 }
 }}}  // namespace EA::Audio::Eapd

@@ -91,6 +91,7 @@ using eastl::DequeBase;
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "EA/ResourceMan/Manager.h"
 #include <new>
+#include "SPGonzago/CreatureCursorCallees.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct BasicString;
 namespace rw { namespace math { namespace fpu { template <typename T, int N> class Vector3Template; template <typename T, int N> class Matrix33Template; } } }
@@ -521,12 +522,9 @@ struct cSpatialObject_s00bc_e1e0 {
     bool FUN_00bce5f0(u32 param_2);  // 0x00bce5f0 (cSpatialObject::FUN_00bce5f0)
 };
 struct RType { u8 m00; u8 m01; };
-struct F3F950Target {
-    RType* FUN_00f3f950(void* arg);   // 0x00f3f950
-};
 struct GlobalsTable {
     u8              m00[0x74];
-    F3F950Target*   mp74;             // +0x74
+    s00f3ede0::SimGlobals*   mp74;             // +0x74
     void*           mp78;             // +0x78
 };
 extern "C" GlobalsTable* gpGlobalUI;   // 0x016c7aa4
@@ -1141,35 +1139,62 @@ struct C_00bebe40 { float Get(); };                                  // 0x00bebe
 extern "C" void* __cdecl Fn_00d3d420();                           // 0x00d3d420
 extern "C" void* __cdecl FUN_00ae72d0();                           // 0x00ae72d0
 extern "C" void* __cdecl FUN_00b1e500();                           // 0x00b1e500
-                       // plain copies go through integer registers
+// The value the vector operators return is the base class, so assigning it copies the components as floats; a cSPVector3
+// assigned to another one goes through integer registers.
+inline cSPVector3& cSPVector3::operator=(const RwVector3& v)
+{
+    x = v.x;
+    y = v.y;
+    z = v.z;
+    return *this;
+}
+struct Orientation_s00bd2af0 {
+    float x, y, z, w;
+    Orientation_s00bd2af0(const Orientation_s00bd2af0& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct RotationMatrix_s00bd2af0 {
+    cSPVector3 mRows[3];
+
+    RotationMatrix_s00bd2af0() {}
+    RotationMatrix_s00bd2af0(const RotationMatrix_s00bd2af0& m)
+    {
+        mRows[0] = cSPVector3(m.mRows[0]);
+        mRows[1] = cSPVector3(m.mRows[1]);
+        mRows[2] = cSPVector3(m.mRows[2]);
+    }
+};
 struct PickSrc {
     uint16_t mFlags;
     uint16_t mModificationCount;
-    RwVector3 mOffset;
+    cSPVector3 mOffset;
     float mScale;
-    Matrix3 mRotation;
+    RotationMatrix_s00bd2af0 mRotation;
 
     PickSrc() : mFlags(0), mModificationCount(0) {}
-    PickSrc& operator=(const PickSrc& o);      // 0x00537dc0
+    PickSrc(const PickSrc& o)
+        : mFlags(o.mFlags), mModificationCount(o.mModificationCount), mOffset(o.mOffset), mScale(o.mScale), mRotation(o.mRotation) {}
+    PickSrc& operator=(const PickSrc& o)
+    {
+        *(::cSPTransform*)this = *(const ::cSPTransform*)&o;      // 0x00537dc0
+        return *this;
+    }
     void Accumulate(PickSrc const &other);          // 0x0040ccb0
-    void SetOffset(const RwVector3& v) { mOffset = v; mFlags |= 4; mModificationCount++; }
-    void SetScale(float s) { mScale = s; mModificationCount++; }
-    void SetRotation(const Matrix3& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
+    void SetRotation(const RotationMatrix_s00bd2af0& r) { mRotation = r; mFlags |= 2; mModificationCount++; }
 };
 namespace SP {
- rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&);   // 0x0059c190 (cdecl)
+ __declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, rw::math::fpu::QuaternionTemplate<float, 0> const&);   // 0x0059c190 (cdecl)
 }
+typedef RotationMatrix_s00bd2af0 (__cdecl* MatrixFromQuaternionFn_s00bd2af0)(const Orientation_s00bd2af0& q);
 template <class T> struct SpVector {                     // eastl::vector with sp_vector_allocator (0x14 bytes)
     T* mpBegin;
     T* mpEnd;
     T* mpCapacity;
     uint32_t mAllocator[2];
     int size() const { return (int)(mpEnd - mpBegin); }
-    T& operator[](int i) { return mpBegin[i]; }
+    T& at(int i) { return mpBegin[i]; }
+    T& operator[](int i) { return at(i); }
     void resize(int n);
 };
-template <> void SpVector<RwVector3>::resize(int n);       // 0x00473810
-template <> void SpVector<PickSrc>::resize(int n);  // 0x0041e3b0
 class cLocomotiveObject_s00bd_2840 {
 public:
 virtual void _v00();
@@ -1183,14 +1208,20 @@ virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
 virtual void _v28();
-    /* 2ch */ virtual const RwVector3& GetPosition();
-    /* 30h */ virtual const Quaternion& GetOrientation();
+    /* 2ch */ virtual const cSPVector3& GetPosition();
+    /* 30h */ virtual const Orientation_s00bd2af0& GetOrientation();
     /* 34h */ virtual float GetScale();
 };
-struct cPlanetModel_s00bd_2840 {
-    RwVector3* DirectionToSurfacePosition(RwVector3* out, RwVector3* dir);   // 0x00b815a0
+namespace SP {
+struct cPlanetModel_s00b8_15a0__match {  // defined in SPGonzago/SPPlanetModel.cpp
+    cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* direction) const;   // 0x00b815a0
 };
-struct cHelperObject { void Update() { ((cCombatLinks*)this)->BuildLinks(); } };  // 0x00be0020
+}
+struct TransformVec_s0041e090 {  // defined in SPGonzago/_at_00410000.cpp
+    void resize(uint32_t n);  // 0x0041e3b0
+};
+template <> inline void SpVector<cSPVector3>::resize(int n) { ((V_00473810*)this)->FUN_00473810(n); }
+template <> inline void SpVector<PickSrc>::resize(int n) { ((TransformVec_s0041e090*)this)->resize(n); }
 class cPlacedModelBase {
 public:
 virtual void b00();
@@ -1233,12 +1264,12 @@ public:
     char _pad00[0x30];
     cLocomotiveObject_s00bd_2840 mLocomotive;           // +0x34
     char _pad38[0x1f0 - 0x38];
-    cHelperObject* mpHelper;                 // +0x1f0
+    cCombatLinks* mpHelper;                 // +0x1f0
     char _pad1f4[0x2a0 - 0x1f4];
-    SpVector<RwVector3> mLocalPoints;          // +0x2a0
-    SpVector<RwVector3> mLocalNormals;         // +0x2b4
-    SpVector<RwVector3> mWorldPoints;          // +0x2c8
-    SpVector<RwVector3> mWorldNormals;         // +0x2dc
+    SpVector<cSPVector3> mLocalPoints;          // +0x2a0
+    SpVector<cSPVector3> mLocalNormals;         // +0x2b4
+    SpVector<cSPVector3> mWorldPoints;          // +0x2c8
+    SpVector<cSPVector3> mWorldNormals;         // +0x2dc
     uint8_t mWorldDirty;                     // +0x2f0
     char _pad2f1[3];
     SpVector<PickSrc> mLocalTransforms; // +0x2f4
@@ -1246,21 +1277,47 @@ public:
 
     void UpdateWorldGeometry();
 };
-static __forceinline RwVector3 Rotate(const Quaternion& q, const RwVector3& v)
+static __forceinline RwVector3 Translated(const cSPVector3& v, const cSPVector3& offset)
 {
-    float yy = q.y * q.y;
-    float xy = q.y * q.x;
-    float zz = q.z * q.z;
-    float zx = q.z * q.x;
-    float zy = q.z * q.y;
-    float zw = q.z * q.w;
-    float xx = q.x * q.x;
-    float wx = q.w * q.x;
-    float wy = q.w * q.y;
     RwVector3 r;
-    r.x = ((xy - zw) * v.y + (wy + zx) * v.z) * 2.0f + (1.0f - (zz + yy) * 2.0f) * v.x;
-    r.y = ((zw + xy) * v.x + (zy - wx) * v.z) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y;
-    r.z = ((zx - wy) * v.x + (wx + zy) * v.y) * 2.0f + (1.0f - (yy + xx) * 2.0f) * v.z;
+    r.x = v.x + offset.x;
+    r.y = v.y + offset.y;
+    r.z = v.z + offset.z;
+    return r;
+}
+static __forceinline cSPVector3& operator*=(cSPVector3& v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+// v turned by the unit quaternion q.
+static __forceinline RwVector3 Rotate(const Orientation_s00bd2af0& q, const cSPVector3& v)
+{
+    const float qy = q.y;
+    const float qz = q.z;
+    const float qx = q.x;
+    const float qw = q.w;
+    const float xx = qx * qx;
+    const float yy = qy * qy;
+    const float zz = qz * qz;
+    const float xy = qy * qx;
+    const float zx = qz * qx;
+    const float zy = qz * qy;
+    const float wx = qw * qx;
+    const float wy = qw * qy;
+    const float zw = qz * qw;
+    const float m01 = (xy - zw);
+    const float m02 = (wy + zx);
+    const float m10 = (zw + xy);
+    const float m12 = (zy - wx);
+    const float m20 = (zx - wy);
+    const float m21 = (wx + zy);
+    RwVector3 r;
+    r.x = (m01 * v.y + m02 * v.z) * 2.0f + (1.0f - (zz + yy) * 2.0f) * v.x;
+    r.y = (m10 * v.x + m12 * v.z) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y;
+    r.z = (m20 * v.x + m21 * v.y) * 2.0f + (1.0f - (yy + xx) * 2.0f) * v.z;
     return r;
 }
 struct Vec20B {
@@ -3159,7 +3216,7 @@ void cBuilding::SetOwnerCity1(void* param_2)
 // @ 0x00bce970
 void cBuilding::FUN_00bce970()
 {
-    RType* r = gpGlobalUI->mp74->FUN_00f3f950(this);
+    RType* r = (RType *)(gpGlobalUI->mp74->GetTutorialRowOffset((s00f3ede0::SlotRef *)this));
     if (r != 0)
         m120.DoC470(r->m01);
 }
@@ -4901,6 +4958,7 @@ __declspec(noinline) Record* FUN_00bd2a80(Record* begin, Record* end, Record* ds
     return dst;
 }
 
+// Places the model's hull points, normals and part transforms in the world.
 // @ 0x00bd2af0
 void cPlacedModel::UpdateWorldGeometry()
 {
@@ -4909,74 +4967,40 @@ void cPlacedModel::UpdateWorldGeometry()
     mWorldNormals.resize(count);
 
     float scale = mLocomotive.GetScale();
-    Quaternion q = mLocomotive.GetOrientation();
-    const RwVector3* pPosition = &mLocomotive.GetPosition();
+    Orientation_s00bd2af0 orientation = mLocomotive.GetOrientation();
+    const cSPVector3& position = mLocomotive.GetPosition();
 
-    if (count > 0) {
-        float yy = q.y * q.y;
-        float xy = q.y * q.x;
-        float zz = q.z * q.z;
-        float zx = q.z * q.x;
-        float zy = q.z * q.y;
-        float zw = q.z * q.w;
-        float xx = q.x * q.x;
-        float wx = q.w * q.x;
-        float wy = q.w * q.y;
-        float a01 = xy - zw;
-        float a02 = wy + zx;
-        float m00 = 1.0f - (zz + yy) * 2.0f;
-        float a12 = zy - wx;
-        float a10 = zw + xy;
-        float m11 = 1.0f - (zz + xx) * 2.0f;
-        float a21 = wx + zy;
-        float a20 = zx - wy;
-        float m22 = 1.0f - (yy + xx) * 2.0f;
-
-        for (int i = 0; i < count; ++i) {
-            RwVector3 p = mLocalPoints[i];
-            RwVector3 v;
-            v.x = p.x * scale;
-            v.y = p.y * scale;
-            v.z = p.z * scale;
-            RwVector3 r = Rotate(q, v);
-            RwVector3 dir;
-            dir.x = pPosition->x + r.x;
-            dir.y = pPosition->y + r.y;
-            dir.z = pPosition->z + r.z;
-            RwVector3 tmp;
-            dir = *((cPlanetModel_s00bd_2840*)::SP::PlanetModel())->DirectionToSurfacePosition(&tmp, &dir);
-            mWorldPoints[i] = dir;
-
-            float nx = mLocalNormals[i].x;
-            float ny = mLocalNormals[i].y;
-            float nz = mLocalNormals[i].z;
-            RwVector3& out = mWorldNormals[i];
-            out.x = (a02 * nz + a01 * ny) * 2.0f + m00 * nx;
-            out.y = (a10 * nx + a12 * nz) * 2.0f + m11 * ny;
-            out.z = (a20 * nx + a21 * ny) * 2.0f + m22 * nz;
-        }
+    cSPVector3 point;
+    for (int i = 0; i < count; ++i) {
+        point = mLocalPoints[i];
+        point *= scale;
+        point = Rotate(orientation, point);
+        point = Translated(point, position);
+        cSPVector3 surface;
+        point = *((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &point);
+        mWorldPoints[i] = point;
+        mWorldNormals[i] = Rotate(orientation, mLocalNormals[i]);
     }
-
     mWorldDirty = 1;
 
-    Matrix3 rotation;
-    PickSrc xf;
-    xf.SetOffset(*pPosition);
-    xf.SetRotation(*(Matrix3*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, q));
+    PickSrc world;
+    world.SetRotation(((MatrixFromQuaternionFn_s00bd2af0)&SP::Matrix3FromQuaternion)(orientation));
+    world.mOffset = position;
+    world.mFlags |= 4;
+    world.mModificationCount++;
+    world.mScale = scale;
+    world.mModificationCount++;
 
     int numParts = mLocalTransforms.size();
     mWorldTransforms.resize(numParts);
     for (int i = 0; i < numParts; ++i) {
-        PickSrc t;
-        t.SetOffset(xf.mOffset);
-        t.SetScale(scale);
-        t.SetRotation(xf.mRotation);
-        t.Accumulate(*(const PickSrc*)&mLocalTransforms[i]);
-        mWorldTransforms[i] = t;
+        PickSrc part(world);
+        part.Accumulate(mLocalTransforms[i]);
+        mWorldTransforms.at(i) = part;
     }
 
     if (mpHelper)
-        mpHelper->Update();
+        mpHelper->BuildLinks();
 }
 
 // @ 0x00bd3230

@@ -2,3 +2,4 @@
 # Module flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f74180/s00f74180.cpp  ?GroundCoverAddCommands@Swarm@EA@@YAXPAXPAVcCommandManager@12@@Z  00f74480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 slices/s00f74180/s00f74180.cpp  ?v20@cParticlesEffect@Swarm@EA@@UAE_NHPAHH@Z  00f744c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+slices/s00f74180/s00f74180.cpp  ?ApplyLoopBox@Swarm@EA@@YAXPAVcEffectObject@12@PAUcParticlesDescription@12@PAUVector3@12@2PAM@Z  00f74b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

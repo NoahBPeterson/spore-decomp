@@ -178,7 +178,6 @@ float gQueryBlendTime = 0.4f;
 float gMinBlendWeight = 1e-06f;
 extern "C" void  __stdcall  vci(void* dst, int size, int count, void* ctor);
 extern "C" void  __cdecl    animref_ctor();
-extern "C" float __cdecl    f_9b01e0(float a, float b, float c);
 namespace nSPCreatureAnim { void __cdecl FUN_009b3bc0(int obj); }  // 0x009b3bc0
 namespace nSPCreatureAnim { struct creature_instance_data_s009b_c580; void __cdecl FinalizeCreatureGoals(creature_instance_data_s009b_c580* c); }  // 0x009bb910
 float FUN_009a2c90(int a, float b, int c, int d);   // 0x009a2c90
@@ -3495,6 +3494,13 @@ void  __stdcall FUN_00a09810(Rec* first, Rec* last);               // 0x00a09810
 struct Job_s00a0_8b00;
 bool  __cdecl FUN_00a09740(void* obj, Job_s00a0_8b00** out);                   // 0x00a09740
 #include "EA/EAString.h"                                 // ConvertToString16, 0x0093c5a0
+#include "nSPCreatureAnim/dynamics_walking.h"
+struct AnimGoal;
+struct QueuedBlender;
+AnimGoal * FindGoalByHandle(QueuedBlender *, unsigned int);
+namespace rw { namespace audio { namespace core { struct PlugInConfig; }}}
+rw::audio::core::PlugInConfig * CopyPlugInConfigs(rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig const *, rw::audio::core::PlugInConfig *);
+namespace nSPCreatureAnim { float SmoothBlend(float, float, float); }
 struct KFBase {                                                      // 0x14-byte sub-object
     uint32_t w[5];
     void operator=(const KFBase& o);                                 // 0x00a0b110
@@ -4931,7 +4937,7 @@ void anim_qb::Foo(int a, int b)
 // How far `time` is through `duration`; 0 for an empty duration.
 static __forceinline float BlendRatio(float duration, const float& time)
 {
-    return duration > 0.0f ? f_9b01e0(0.0f, duration, time) : 0.0f;
+    return duration > 0.0f ? nSPCreatureAnim::SmoothBlend(0.0f, duration, time) : 0.0f;
 }
 static __forceinline const float& SmallerBlend(const float& a, const float& b) { return b > a ? a : b; }
 static __forceinline const float& LargerBlend(const float& a, const float& b) { return b > a ? b : a; }
@@ -4948,7 +4954,7 @@ void anim_qb::Update(float dt, bool b, int a, int c)
         field_FC4 = SmallerBlend(gBlendFadeTime, field_FC4 + dt);
     if (gBlendFadeTime > 0.0f && dt > 0.0f) {
         const float w = field_FC4;
-        notW = 1.0f - f_9b01e0(0.0f, gBlendFadeTime, w);
+        notW = 1.0f - nSPCreatureAnim::SmoothBlend(0.0f, gBlendFadeTime, w);
         field_FAC = (w > 0.0f);
     } else if (b) {
         notW = 1.0f;
@@ -4964,7 +4970,7 @@ void anim_qb::Update(float dt, bool b, int a, int c)
         field_FC8 = 0.0f;
     else
         field_FC8 = SmallerBlend(gQueryBlendTime, field_FC8 + dt);
-    field_FB0 = f_9b01e0(0.0f, gQueryBlendTime, field_FC8);
+    field_FB0 = nSPCreatureAnim::SmoothBlend(0.0f, gQueryBlendTime, field_FC8);
 
     memset(&field_F8C, 0, 4 * sizeof(int));
 
@@ -5041,14 +5047,13 @@ void anim_qb::Update(float dt, bool b, int a, int c)
 extern "C" int __fastcall FUN_0099d060(uint32_t* self);
 extern "C" int __cdecl FUN_009a4430(...);
 extern "C" int __cdecl FUN_009a4550(...);
-extern "C" int __cdecl FUN_009ff6f0(...);
 // @ 0x00a02440
 bool anim_qb::Bar(int param)
 {
     int v_l4;
     int t1019;
     int t1020;
-    int t1006 = (int)FUN_009ff6f0(this, param);
+    int t1006 = (int)FindGoalByHandle((QueuedBlender *)this, param);
     do {
         int il2c_f1 = 0;
         int il2c_f2 = 0;
@@ -6255,12 +6260,9 @@ int cAnimatingCreature_s00a0_4d20::Release()
 }
 
 // @ 0x00a052e0
-struct AnimClock_s00a0_52e0 {      // 0x009d3530: anim clock, receiver = animObj + 0x15b8
-    float GetTime();
-};
 static float AnimProgress(void* animObj)
 {
-    float frac = ((AnimClock_s00a0_52e0*)((char*)animObj + 0x15b8))->GetTime()
+    float frac = ((nSPCreatureAnim::dynamics_walking*)((char*)animObj + 0x15b8))->GetSpeed()
                / *(float*)(*(char**)animObj + 0x3ec);
     frac = SseClamp(frac, 0.0f, 1.0f);
     float p = (float)pow((double)frac, 0.69999998807907104);
@@ -8599,7 +8601,6 @@ IterV3 InsertUninitCopy(const V3* first, const V3* last, V3* dest, TagV3 tag);  
 extern "C" void FillFloat3N(Vector3* dst, unsigned int count, const Vector3* value) throw(...);  // 0x006e5760
 void InsertCopyBackward(V3* first, V3* last, V3* destEnd);                       // 0x00abced0
 void InsertFill(V3* first, V3* last, const V3* value);                           // 0x00a177f0
-V3* InsertUninitMove(V3* first, V3* last, V3* dest);                             // 0x00a11310
 static __forceinline V3* UninitCopyTail(V3* first, V3* last, V3* dest)
 {
     TagV3 tag;
@@ -8607,7 +8608,7 @@ static __forceinline V3* UninitCopyTail(V3* first, V3* last, V3* dest)
     return i.mpCurrent;
 }
 static __forceinline void UninitFillTail(V3* dest, unsigned n, const V3* value) { FillFloat3N((Vector3*)dest, n, (const Vector3*)value); }
-static __forceinline V3* UninitMoveTail(V3* first, V3* last, V3* dest) { return InsertUninitMove(first, last, dest); }
+static __forceinline V3* UninitMoveTail(V3* first, V3* last, V3* dest) { return (port_00a099e0_fix::V3 *)(CopyPlugInConfigs((const rw::audio::core::PlugInConfig *)first, (const rw::audio::core::PlugInConfig *)last, (rw::audio::core::PlugInConfig *)dest)); }
 static __forceinline void InsertVectors(Vec* v, V3* position, unsigned n, const V3& value)
 {
     if (n <= (unsigned)(v->mCap - v->mEnd)) {

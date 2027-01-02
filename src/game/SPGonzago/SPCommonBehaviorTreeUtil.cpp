@@ -721,12 +721,14 @@ struct RayVector : Vector3 {
     RayVector& operator+=(const Vector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
     RayVector& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
     RayVector operator+(const Vector3& v) const { return RayVector(*this) += v; }
-    // The barrier keeps the three components in registers for the multiplies, as retail has them.
-    RayVector operator*(float s) const {
-        const float px = x, py = y, pz = z;
-        _ReadWriteBarrier();
-        return RayVector(px * s, py * s, pz * s);
+    friend RayVector operator*(const RayVector& v, float s) { return RayVector(v.x * s, v.y * s, v.z * s); }
+    float Length() const {
+        float fSquare = x * x;
+        fSquare += y * y;
+        fSquare += z * z;
+        return sqrtf(fSquare);
     }
+    void Normalize(float fLength) { *this *= 1.0f / fLength; }
 };
 // @ 0x00d99e20
 // A target under the water, seen from a point above it, is pulled back to where the ray between them leaves the water; a
@@ -739,12 +741,10 @@ void ProjectToSurface(const Vector3* pFrom, Vector3* pTo)
         if (pFrom->z * pFrom->z + pFrom->y * pFrom->y + pFrom->x * pFrom->x > fWater * fWater) {
             if (fWater * fWater > pTo->z * pTo->z + pTo->y * pTo->y + pTo->x * pTo->x) {
                 RayVector dir(pTo->x - pFrom->x, pTo->y - pFrom->y, pTo->z - pFrom->z);
-                float fSquare = dir.x * dir.x;
-                fSquare += dir.y * dir.y;
-                fSquare += dir.z * dir.z;
-                const float fLength = sqrtf(fSquare);
-                dir *= 1.0f / fLength;
-                const RayVector hit = dir * RecursiveSurfaceProbe(pFrom, &dir, 0.0f, fLength) + *pFrom;
+                const float fLength = dir.Length();
+                dir.Normalize(fLength);
+                const float fDistance = RecursiveSurfaceProbe(pFrom, &dir, 0.0f, fLength);
+                const RayVector hit = dir * fDistance + *pFrom;
                 pTo->x = hit.x;
                 pTo->y = hit.y;
                 pTo->z = hit.z;
@@ -1127,14 +1127,19 @@ static __forceinline RwVector_d9aa20 Add_d9aa20(const RwVector_d9aa20& a, const 
 static __forceinline RwVector_d9aa20 Rotate_d9aa20(const float* m, const RwVector_d9aa20& v)
 {
     RwVector_d9aa20 r;
-    float x = 0.0f;
-    x += m[6] * v.z;
-    x += m[3] * v.y;
+    // Bind the Y term first so cl can accumulate into the earlier Z product.
+    float xFromY;
+    float& xy = xFromY;
+    const float& xFromZ = m[6] * v.z;
+    xy = m[3] * v.y;
+    float x = xFromZ + xFromY;
     x += m[0] * v.x;
     r.x = x;
     float y = 0.0f;
-    y += m[7] * v.z;
-    y += m[4] * v.y;
+    const float& yFromY = m[4] * v.y;
+    y += yFromY;
+    const float& yFromZ = m[7] * v.z;
+    y += yFromZ;
     y += m[1] * v.x;
     r.y = y;
     float z = 0.0f;

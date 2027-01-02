@@ -31,19 +31,11 @@
 #include "SP/CreatureAbilityStandIns.h"
 #include "nSPSkinner/PaintVarCommands.h"
 extern "C" void* const kRefCountBaseVtbl[];
-extern const float g_zero;
 extern float const kOne;
 extern wchar_t gEmptyString16[];
 namespace eastl { template <typename T> struct vector_s004c_d1b0 { void resize(unsigned int); }; }
 struct FloatVec { FloatVec& operator=(const FloatVec&); };  // 0x0050d4e0 (UTFSpore_Win32/instantiate.cpp)
 struct AutoRefVector { void Resize4F(unsigned int n); };      // 0x004afc80 (SPBake/_at_004a0000.cpp)
-namespace ns535d00 {  // defined in SPBake/SPSkinPaintFloodDescription.cpp
-struct cPaintVarEvalList_s53x { struct Modifier; };
-template <typename T> struct sp_vector { void resize(unsigned int n, const T& value); };  // 0x005370b0
-}
-extern "C" float LengthSquared(float* v);                     // 0x00532f80
-extern "C" void* ScaleInPlace(float* v, float* s);            // 0x0041dba0
-extern "C" float __cdecl FUN_0053c480(int a4, int a8);        // 0x0053c480
 struct D_00455ae0 {  // defined in SPBake/_at_00455ae0.cpp
     int FUN_00455ae0(int, int);  // 0x00455ae0
 };
@@ -60,12 +52,10 @@ extern "C" void __cdecl FUN_0053aea0(int a4, int a8);                         //
 // ---- External retail helpers and globals ----
 extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
-extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
 extern "C" size_t __cdecl strlen(const char*);
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 
 extern const char* kAlphaNames[];                                           // 0x013f2ed0
-extern const char* const kPaintVarNames[14];                                // 0x013f2e44
 extern const char* kParticleKeyword;                                        // 0x013f2ec8
 
 void* operator new[](size_t);
@@ -182,6 +172,16 @@ public:
     virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
 };
 typedef char sizeof_check_EffectBlockCommand[(sizeof(cSPSkinPaintParticleEffectBlockCommand) == 0x54) ? 1 : -1];
+
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned> float Dot(const Vector3Template<T, Aligned>& a, const Vector3Template<T, Aligned>& b);
+} } }
+extern "C" float LengthSquared(const rw::math::fpu::Vector3Template<float, 0>& v) throw(...);  // 0x00532f80, SPSkinPaintDistributeEffect.cpp
+template <>
+struct nSPSkinner::cPaintVarMath<cSPSkinPaintParticleEffectBlockCommand> {
+    static __forceinline float MagnitudeSquared(const cSPVector3& v) { return LengthSquared(v); }
+    static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return rw::math::fpu::Dot<float, 0>(a, b); }
+};
 
 namespace {
 using nSPSkinner::cPaintCommandT;
@@ -964,7 +964,7 @@ void cSPSkinPaintParticleinheritCommand::Execute(EA::ArgScript::cArguments* args
         } else {
             int j;
             for (j = 0; j < 0x13; ++j) {
-                if (_stricmp(argv[i], nSPSkinner::kPaintVariableNames[j]) == 0) {
+                if (_stricmp(argv[i], nSPSkinner::kPaintVarNames[j]) == 0) {
                     brush->mInheritMask |= 1u << j;
                     break;
                 }
@@ -1779,486 +1779,33 @@ extern "C" EA::IO::IStream* WriteUIntVec(EA::IO::IStream* stream, eastl::vector<
     return stream;
 }
 
-namespace ns53b930 { extern float kDefaultColor[3]; }  // 0x015e24bc
-namespace ns53c6f0 {
-using ns53b930::kDefaultColor;
-extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
-extern "C" void* __cdecl memcpy(void*, const void*, size_t);
-extern "C" void* __cdecl memmove(void*, const void*, size_t);
-void* operator new[](size_t); void operator delete(void*); void operator delete[](void*);
-struct cSPVector3_s53x {
-    float x, y, z;
-    cSPVector3_s53x() {}
-    cSPVector3_s53x(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
-    cSPVector3_s53x& operator=(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    float& operator[](uint32_t i) { return (&x)[i]; }
-};
-namespace EA { namespace ArgScript {
-class cIParser_s53x { public:
-#define PV(n) virtual void pv##n();
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-    PV(30) PV(31) PV(32) PV(33) PV(34) PV(35) PV(36) PV(37)
-    virtual float GetFloat(const char*);
-    PV(39) PV(40) PV(41)
-    virtual cSPVector3_s53x GetVector(const char*);
-#undef PV
-};
-class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
-class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
-} }
-struct Entry16 {
-    float x, y, z;
-    uint8_t mByteC;
-    uint8_t mByteD;
-    uint16_t mWord;
-    float& operator[](int i) { return (&x)[i]; }
-};
-struct Entry20 {
-    float m[4];
-    uint8_t mA, mB, mC, mD;
-};
-struct Allocator { void* mpPool; void* mpReserved; };
-template <typename T>
-struct SimpleVector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    Allocator mAllocator;
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    T& operator[](uint32_t i) { return mpBegin[i]; }
-    void resize(uint32_t n, const T& value);
-    void push_back(const T& value);
-    void insert(T* position, uint32_t n, const T& value);
-};
-struct EntryVec {
-    SimpleVector<Entry16> mEntries;
-    SimpleVector<Entry20> mMods;
-    SimpleVector<float> mFloats;
-};
-class cPaintVarCommand : public EA::ArgScript::cCommandBase_s53x {
-public:
-    void* mpState;
-    uint8_t mSlot;
-};
-class cPaintCopyVar : public cPaintVarCommand {
-public:
-    void Execute(::EA::ArgScript::cArguments& args);
-};
-class cPaintAddVary : public cPaintVarCommand {
-public:
-    void Execute(::EA::ArgScript::cArguments& args, const char* const* argv, int count);
-};
-inline EntryVec* PaintState(cPaintVarCommand* self)
-{
-    return *(EntryVec**)((char*)*(void**)((char*)self + 0xc) + 0x50);
-}
-static inline void PadSlots2_53c6f0() { uint32_t unused[2]; }
-static inline void PadSlots6_53c6f0() { uint32_t unused[6]; }
-} // namespace ns53c6f0
-
-namespace ns53b930 {
-void* operator new[](size_t, const char*, int, unsigned, const char*, int);
-extern "C" __declspec(dllimport) int __cdecl _stricmp(const char*, const char*);
-extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, size_t);
-struct cSPVector3_s53x {
-    float x, y, z;
-    cSPVector3_s53x() {}
-    cSPVector3_s53x(float a, float b, float c) : x(a), y(b), z(c) {}
-    float& operator[](int i) { return (&x)[i]; }
-    void Assign(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
-};
-namespace EA { namespace IO { struct IStream_s53x {}; } }
-bool ReadInt32(EA::IO::IStream_s53x*, int32_t*, size_t, int);
-bool WriteUInt32(EA::IO::IStream_s53x*, const uint32_t*, size_t, int);
-namespace EA { namespace ArgScript {
-class cArguments_s53x { public: bool HasArgument(const char* name); };  // 0x00837ee0
-class cIParser_s53x { public:
-#define PV(n) virtual void pv##n();
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
-    PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23) PV(24) PV(25) PV(26) PV(27) PV(28) PV(29)
-    PV(30) PV(31) PV(32) PV(33) PV(34)
-    virtual void PushBlock(void* cmd);
-    PV(36) PV(37)
-    virtual float GetFloat(const char*);
-    PV(39) PV(40) PV(41)
-    virtual cSPVector3_s53x* GetVector(cSPVector3_s53x* out, const char*);
-#undef PV
-};
-class cICommand_s53x { public: virtual void AddRef(); virtual void Release(); virtual void Cast(); };
-class cCommandBase_s53x : public cICommand_s53x { public: cIParser_s53x* mParser; int mRefCount; };
-} }
-namespace EA { namespace Swarm { class cPaintCompat { public: virtual void v0(); virtual void v1(); }; } }
-template <int N> inline void ScratchSlots() { uint32_t slots[N]; }
-void RegisterPaintVar(EA::ArgScript::cCommandBase_s53x* a, const char* name, void* cmd);
-void* PaintCompatCtor(void*);
-void* PaintVarModifierCtor(void*);
-void* EASTL_allocator_allocate(size_t, const char*, int, unsigned, const char*, int);
-void VecResize(void* vec, unsigned n);
-extern float kAxis[3];
-struct PaintModifier {
-    cSPVector3_s53x mVec;
-    uint8_t mModType;
-    uint8_t mVarModIdx;
-    uint16_t mDataIdx;
-};
-struct PaintEntry {
-    float mRangeMin;
-    float mRangeMax;
-    float mValueMin;
-    float mValueMax;
-    uint8_t mVariable;
-    uint8_t mVarModIdx;
-    uint8_t mApplyMode;
-    uint8_t mEdgeMode;
-};
-template <typename T> struct sp_vector {
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    uint32_t mAllocator[2];
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    T& operator[](uint32_t i) { return mpBegin[i]; }
-    void push_back(const T& value);
-    void resize(uint32_t n, const T& value);
-};
-struct cPaintVarEvalList_s53x {
-    sp_vector<PaintModifier> mModifiers;
-    sp_vector<PaintEntry> mEntries;
-    sp_vector<float> mCurveData;
-    void FUN_00537130(const PaintModifier& modifier);
-};
-struct cPaintParticleState {
-    uint8_t pad0[0x4c];
-    int mCurrentModifier;
-    cPaintVarEvalList_s53x* mpEvalList;
-};
-struct cCommandTBase {
-    void* mpVtbl;
-    EA::ArgScript::cIParser_s53x* mParser;
-    int mRefCount;
-    cPaintParticleState* mState;
-    int mVarNum;
-};
-struct cBlockCommandTBase {
-    void* mpVtbl;
-    EA::ArgScript::cIParser_s53x* mParser;
-    int mRefCount;
-    void* mChildState;
-    uint32_t mCommands[8];
-    cPaintParticleState* mState;
-};
-struct PaintVarCommand : cCommandTBase {
-    void Execute(::EA::ArgScript::cArguments& args);
-    };
-struct PaintVarModifierCommand : cBlockCommandTBase {
-    void Execute(::EA::ArgScript::cArguments& args);
-};
-struct PaintAddVar2Command : cCommandTBase {
-    void Execute(::EA::ArgScript::cArguments& args);
-};
 // @ 0x0053bd80
-void PaintVarCommand::Execute(::EA::ArgScript::cArguments& args)
-{
-    ScratchSlots<22>();
-    int count;
-    const char* const* argv = args.MainArguments(&count, 0, 100);
-    int modifier = mState->mCurrentModifier;
-    if (modifier == 0xff) {
-        if (_strnicmp(args[0], "vary", 4) == 0 || count > 1 ||
-            ((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("offset") || ((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("vary") ||
-            ((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("scaleNorm") || ((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("scalePos")) {
-            ((ns53c6f0::cPaintAddVary*)this)->Execute(args, argv, count);
-            return;
-        }
-    }
-    cPaintVarEvalList_s53x* list = mState->mpEvalList;
-    PaintEntry entry;
-    entry.mRangeMin = 0.0f;
-    entry.mRangeMax = 1.0f;
-    entry.mValueMin = 0.0f;
-    entry.mValueMax = 1.0f;
-    entry.mVariable = (uint8_t)mVarNum;
-    entry.mVarModIdx = (uint8_t)modifier;
-    entry.mApplyMode = 0;
-    entry.mEdgeMode = 0;
-    if (((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("add"))
-        entry.mApplyMode = 1;
-    else if (((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("mult"))
-        entry.mApplyMode = 2;
-    else if (((EA::ArgScript::cArguments_s53x*)&args)->HasArgument("div"))
-        entry.mApplyMode = 3;
-    if (modifier == 0xff) {
-        if (count == 1 ||
-            (argv = args.OptionArguments("set", 1)) != 0 ||
-            (argv = args.OptionArguments("add", 1)) != 0 ||
-            (argv = args.OptionArguments("mult", 1)) != 0 ||
-            (argv = args.OptionArguments("div", 1)) != 0) {
-            entry.mValueMin = mParser->GetFloat(argv[0]);
-        } else {
-            do { } while (0);
-        }
-        args.HasFlag("set");
-        args.HasFlag("add");
-        args.HasFlag("mult");
-        args.HasFlag("div");
-    } else {
-        if ((argv = args.OptionArguments("range", 2)) != 0) {
-            entry.mRangeMin = mParser->GetFloat(argv[0]);
-            entry.mRangeMax = mParser->GetFloat(argv[1]);
-        } else {
-            do { } while (0);
-        }
-        if ((argv = args.OptionArguments("set", 2)) != 0 ||
-            (argv = args.OptionArguments("mult", 2)) != 0 ||
-            (argv = args.OptionArguments("add", 2)) != 0 ||
-            (argv = args.OptionArguments("div", 2)) != 0) {
-            entry.mValueMin = mParser->GetFloat(argv[0]);
-            entry.mValueMax = mParser->GetFloat(argv[1]);
-        } else {
-            do { } while (0);
-        }
-        if (args.HasFlag("open"))
-            entry.mEdgeMode = 1;
-        else if (args.HasFlag("clamp"))
-            entry.mEdgeMode = 2;
-        else if (args.HasFlag("wrap"))
-            entry.mEdgeMode = 3;
-        else if (args.HasFlag("mirror"))
-            entry.mEdgeMode = 4;
-        else if (args.HasFlag("clamp2"))
-            entry.mEdgeMode = 5;
-        else if (args.HasFlag("wrap2"))
-            entry.mEdgeMode = 6;
-        else if (args.HasFlag("mirror2"))
-            entry.mEdgeMode = 7;
-    }
-    list->mEntries.push_back(entry);
-}
-// @ 0x0053c190
-void PaintVarModifierCommand::Execute(::EA::ArgScript::cArguments& args)
-{
-    PaintModifier modifier;
-    cPaintVarEvalList_s53x* mod = mState->mpEvalList;
-    modifier.mVec.x = kDefaultColor[0];
-    modifier.mVec.y = kDefaultColor[1];
-    modifier.mVec.z = kDefaultColor[2];
-    modifier.mModType = 0xe;
-    modifier.mVarModIdx = 0x13;
-    modifier.mDataIdx = 0;
-    int count = 0;
-    const char* const* argv = args.MainArguments(&count, 1, 4);
-    if (mState->mCurrentModifier != 0xff) {
-        do { } while (0);
-    }
-    for (int i = 0; i < modifier.mModType; ++i) {
-        if (i != 0xd) {
-            if (_stricmp(argv[0], kPaintVarNames[i]) == 0) {
-                modifier.mModType = (uint8_t)i;
-            }
-        } else {
-            for (int j = 0; j < modifier.mVarModIdx; ++j) {
-                if (_stricmp(argv[0], nSPSkinner::kPaintVariableNames[j]) == 0) {
-                    modifier.mModType = (uint8_t)i;
-                    modifier.mVarModIdx = (uint8_t)j;
-                }
-            }
-        }
-    }
-    switch (modifier.mModType) {
-    case 1: case 6: case 7: case 8: case 9: case 10: case 11: case 12: {
-        if (count > 1) {
-            do { } while (0);
-        }
-        break;
-    }
-    case 0:
-    case 0xd: {
-        if (count > 1) {
-            do { } while (0);
-        }
-        modifier.mVec[0] = 0.0f;
-        if ((argv = args.OptionArguments("scale", 1)) != 0)
-            modifier.mVec[1] = mParser->GetFloat(argv[0]);
-        else
-            modifier.mVec[1] = 1.0f;
-        break;
-    }
-    case 2:
-    case 3:
-    case 4:
-    case 5: {
-        if (count < 2) {
-            do { } while (0);
-        } else if (count > 2) {
-            do { } while (0);
-        }
-        cSPVector3_s53x vec;
-        float s;
-        float t;
-        modifier.mVec.Assign(*mParser->GetVector(&vec, argv[1]));
-        ScratchSlots<2>();
-        if (modifier.mModType != 4) {
-            s = 1.0f / (LengthSquared(&modifier.mVec.x) + 1.0e-8f);
-            ScaleInPlace(&modifier.mVec.x, &s);
-        }
-        if (modifier.mModType == 3) {
-            t = 1.0f / (FUN_0053c480((int)&modifier.mVec.x, (int)kAxis) + 1.0e-8f);
-            ScaleInPlace(&modifier.mVec.x, &t);
-        }
-        break;
-    }
-    default: {
-        do { } while (0);
-        break;
-    }
-    }
-    mod->FUN_00537130(modifier);
-    mState->mCurrentModifier = (int)mod->mModifiers.size() - 1;
-    mParser->PushBlock(this);
-}
-// @ 0x0053c480
-extern "C" float __cdecl FUN_0053c480(int a4, int a8)
-{
-    return (float)((float)((float)((float)*(float*)((char*)a4 + (il2c_k(0) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(0) << 2))) + (float)((float)*(float*)((char*)a4 + (il2c_k(1) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(1) << 2)))) + (float)((float)*(float*)((char*)a4 + (il2c_k(2) << 2)) * (float)*(float*)((char*)a8 + (il2c_k(2) << 2))));
-}
-struct PaintResetModifierCmd : cBlockCommandTBase {
-    void PaintResetModifier(void* unused);
-};
-// @ 0x0053c4e0
-void PaintResetModifierCmd::PaintResetModifier(void*)
-{
-    mState->mCurrentModifier = 0xff;
-}
-struct V3c_53c500 {
-    float x, y, z;
-    V3c_53c500(const cSPVector3_s53x& v) { x = v.x; y = v.y; z = v.z; }
-};
-// @ 0x0053c500
-void PaintAddVar2Command::Execute(::EA::ArgScript::cArguments& args)
-{
-    const char* const* h = args.MainArguments(3);
-    V3c_53c500 p = *mParser->GetVector(&cSPVector3_s53x(), h[0]);
-    float w = mParser->GetFloat(h[1]);
-    float x = mParser->GetFloat(h[2]);
-    cPaintVarEvalList_s53x* n = mState->mpEvalList;
-    if ((n->mModifiers.size() > 0 && n->mModifiers[0].mModType < 0xfd) ||
-        (n->mModifiers.size() > 1 && n->mModifiers[1].mModType < 0xfe))
-        do { return; } while (0);
-    if (n->mModifiers.size() < 2) {
-        PaintModifier def;
-        def.mVec.x = kDefaultColor[0];
-        def.mVec.y = kDefaultColor[1];
-        def.mVec.z = kDefaultColor[2];
-        def.mModType = 0xff;
-        def.mVarModIdx = 0;
-        def.mDataIdx = 0;
-        ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>*)&n->mModifiers)->resize(2, *(const ns535d00::cPaintVarEvalList_s53x::Modifier*)&def);
-    }
-    PaintModifier s;
-    s.mVec.x = p.x;
-    s.mVec.y = p.y;
-    s.mVec.z = p.z;
-    s.mModType = 0xfd;
-    s.mVarModIdx = 2;
-    ScratchSlots<6>();
-    s.mDataIdx = (uint16_t)n->mCurveData.size();
-    n->mModifiers[0] = s;
-    n->mCurveData.push_back(w);
-    n->mCurveData.push_back(x);
-    ScratchSlots<4>();
-}
-} // namespace ns53b930
+template void nSPSkinner::cPaintVariableCommand<cSPSkinPaintParticleEffectBlockCommand>::Execute(EA::ArgScript::cArguments* args);
 
-namespace ns53c6f0 {
+// @ 0x0053c190
+template void nSPSkinner::cPaintVarModifierBlockCommand<cSPSkinPaintParticleEffectBlockCommand>::Execute(EA::ArgScript::cArguments* args);
+
+// @ 0x0053c480
+namespace rw { namespace math { namespace fpu {
+template <class T, int Aligned>
+float Dot(const Vector3Template<T, Aligned>& a, const Vector3Template<T, Aligned>& b)
+{
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+template float Dot<float, 0>(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);
+} } }
+
+// @ 0x0053c4e0
+template void nSPSkinner::cPaintVarModifierBlockCommand<cSPSkinPaintParticleEffectBlockCommand>::OnEndBlock(bool failed);
+
+// @ 0x0053c500
+template void nSPSkinner::cPaintOldCompareNormCommand<cSPSkinPaintParticleEffectBlockCommand>::Execute(EA::ArgScript::cArguments* args);
+
 // @ 0x0053c6f0
-void cPaintCopyVar::Execute(::EA::ArgScript::cArguments& args)
-{
-    const char* const* a = args.MainArguments(2);
-    cSPVector3_s53x q;
-    cSPVector3_s53x p;
-    q = mParser->GetVector(a[0]);
-    p = mParser->GetVector(a[1]);
-    EntryVec* n = PaintState(this);
-    if ((n->mEntries.size() > 0 && n->mEntries[0].mByteC < 0xfd) ||
-        (n->mEntries.size() > 1 && n->mEntries[1].mByteC < 0xfe))
-        do { return; } while (0);
-    if (n->mEntries.size() < 2) {
-        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
-        ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>*)&n->mEntries)->resize(2, *(const ns535d00::cPaintVarEvalList_s53x::Modifier*)&def);
-    }
-    Entry16 s;
-    s.x = q.x;
-    s.y = q.y;
-    s.z = q.z;
-    s.mByteC = 0xfe;
-    s.mByteD = 3;
-    PadSlots2_53c6f0();
-    s.mWord = (uint16_t)n->mFloats.size();
-    n->mEntries[1] = s;
-    n->mFloats.push_back(p[0]);
-    n->mFloats.push_back(p[1]);
-    n->mFloats.push_back(p[2]);
-    PadSlots6_53c6f0();
-}
+template void nSPSkinner::cPaintOldComparePosCommand<cSPSkinPaintParticleEffectBlockCommand>::Execute(EA::ArgScript::cArguments* args);
+
 // @ 0x0053c930
-void cPaintAddVary::Execute(::EA::ArgScript::cArguments& args, const char* const* argv, int count)
-{
-    EntryVec* p = PaintState(this);
-    if ((p->mEntries.size() > 0 && p->mEntries[0].mByteC < 0xfd) ||
-        (p->mEntries.size() > 1 && p->mEntries[1].mByteC < 0xfe))
-        do { return; } while (0);
-    if (p->mEntries.size() < 2) {
-        Entry16 def = { kDefaultColor[0], kDefaultColor[1], kDefaultColor[2], 0xff, 0, 0 };
-        ((ns535d00::sp_vector<ns535d00::cPaintVarEvalList_s53x::Modifier>*)&p->mEntries)->resize(2, *(const ns535d00::cPaintVarEvalList_s53x::Modifier*)&def);
-    }
-    Entry16 a;
-    a.x = kDefaultColor[0];
-    a.y = kDefaultColor[1];
-    a.z = kDefaultColor[2];
-    a.mByteC = 0xff;
-    a.mByteD = (uint8_t)count;
-    PadSlots2_53c6f0();
-    a.mWord = (uint16_t)p->mFloats.size();
-    PadSlots6_53c6f0();
-    for (int i = 0; i < count; ++i) {
-        float f = mParser->GetFloat(argv[i]);
-        p->mFloats.push_back(f);
-    }
-    argv = args.OptionArguments("vary", 1);
-    if (argv)
-        a[0] = mParser->GetFloat(argv[0]);
-    argv = args.OptionArguments("offset", &count, 1, 2);
-    if (argv) {
-        a[1] = mParser->GetFloat(argv[0]);
-        a[2] = (count == 2) ? mParser->GetFloat(argv[1]) : a[1];
-    }
-    int w = (int)p->mEntries.size();
-    p->mEntries.push_back(a);
-    Entry20 h;
-    h.m[0] = g_zero;
-    h.m[1] = g_zero;
-    h.m[2] = g_zero;
-    h.m[3] = g_zero;
-    h.mA = mSlot;
-    h.mB = (uint8_t)w;
-    h.mC = 2;
-    h.mD = 0;
-    if (args.HasFlag("add"))
-        h.mC = 1;
-    if (args.HasFlag("scaleNorm")) {
-        if (!(p->mEntries.size() >= 1 && p->mEntries[0].mByteC == 0xfd))
-            do { } while (0);
-        h.m[0] = kOne;
-    }
-    if (args.HasFlag("scalePos")) {
-        if (!(p->mEntries.size() >= 2 && p->mEntries[1].mByteC == 0xfe))
-            do { } while (0);
-        h.m[1] = kOne;
-    }
-    p->mMods.push_back(h);
-}
-} // namespace ns53c6f0
+template void nSPSkinner::cPaintVariableCommand<cSPSkinPaintParticleEffectBlockCommand>::ExecuteOldStyle(EA::ArgScript::cArguments* args, const char* const* argv, int count);
 
 // @ 0x0053cca0
 nSPSkinner::cPaintBlockCommandBase::cPaintBlockCommandBase()
@@ -2427,7 +1974,5 @@ extern "C" void __cdecl FUN_0053d230(int a4, int a8, int a12)
 }
 
 // Globals this file owns
-namespace ns53b930 {
-float kAxis[3];   // 0x015e21e4
-float kDefaultColor[3];   // 0x015e24bc
-}
+// kSPZero3 is 0x015e24bc, kSPOne3 is 0x015e21e4
+template struct nSPSkinner::cPaintVarConstants<cSPSkinPaintParticleEffectBlockCommand>;

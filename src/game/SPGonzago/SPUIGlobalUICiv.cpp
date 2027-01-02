@@ -2653,9 +2653,7 @@ void Self440::FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount,
     bool bKeep = flag != 0 || b3 || (!b2 && !b1);
     int n = bKeep ? nCount : nAltCount;
     int i = 0;
-    for (; i < n; ++i) {
-        if (vC.empty())
-            break;
+    for (; i < n && !vC.empty(); ++i) {
         Key* const pick = &vC[Rnd(vC.size())];
         ((KeyArray*)out)->push_back(*pick);
         vC.erase(pick);
@@ -2666,9 +2664,7 @@ void Self440::FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount,
     bool bKeep2 = flag != 0 || b2 || (!bFull && !b1);
     int n2 = bKeep2 ? nCount : nAltCount;
     int j = 0;
-    for (; j < n2; ++j) {
-        if (vB.empty())
-            break;
+    for (; j < n2 && !vB.empty(); ++j) {
         Key* const pick = &vB[Rnd(vB.size())];
         ((KeyArray*)out)->push_back(*pick);
         vB.erase(pick);
@@ -2679,9 +2675,7 @@ void Self440::FUN_00bac830(KeyVec_s00ba_c830* inList, int nCount, int nAltCount,
     bool bKeep3 = flag != 0 || b1 || !bFull;
     int n3 = bKeep3 ? nCount : nAltCount;
     int k = 0;
-    for (; k < n3; ++k) {
-        if (vA.empty())
-            break;
+    for (; k < n3 && !vA.empty(); ++k) {
         Key* const pick = &vA[Rnd(vA.size())];
         ((KeyArray*)out)->push_back(*pick);
         vA.erase(pick);

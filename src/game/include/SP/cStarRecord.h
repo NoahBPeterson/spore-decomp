@@ -44,7 +44,7 @@ class cStarRecord : public SP::cISerializableObject /* +0x0 */, public EA::RefCo
   // virtual int Release();                                               // slot 2, (no retail slot) (declared above)
   virtual int GetRefCount() const;                                       // slot 3, (no retail slot), inherited from EA::RefCountVTemplate<int>
 
-  cSPVector3 const & GetPosition() const;                                // dev only
+  cSPVector3 const & GetPosition() const;                                // 0x005c65e0
   unsigned int EmpireID() const;                                         // dev only
   void SetKey(unsigned int);                                             // dev only
   unsigned int GetKey() const;                                           // dev only

@@ -444,27 +444,20 @@ float SP::cCollidable::GetRadius()
     return (*(volatile float*)&local) * mRadiusMultiplier;
 }
 
-static inline void* FindCollisionMesh(SP::cCollidable::Object* object);
-
 // @ 0x00b3d6a0
 void* SP::cCollidable::M_d6a0()
 {
     switch (mType) {
     case 0: {
-        return FindCollisionMesh(pObject);
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360(pObject->fAC(), pObject->fB0());
     }
     case 1: {
-        return FindCollisionMesh(pObject);
+        return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360(pObject->fAC(), pObject->fB0());
     }
     case 2:
         return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c480(pObject);
     }
     return 0;
-}
-
-static inline void* FindCollisionMesh(SP::cCollidable::Object* object)
-{
-    return ((cSPPieMenu*)SP::ObstacleManager())->sub_b7c360(object->fAC(), object->fB0());
 }
 
 namespace SP {

@@ -70,3 +70,4 @@
 ../src/game/SPBake/_at_004f0000.cpp  ?Run@Stepper_s004fcae0@@QAEXPAUForceGrid@@MPAV?$Vector3Template@M$0A@@fpu@math@rw@@MM1MMH@Z  004fcd00  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?Build@ForceGrid_s004f96a0@@QAE_NM@Z  004f96a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?BuildOBB@ForceGrid_s004fa6c0@@QAEXABV?$Vector3Template@M$0A@@fpu@math@rw@@0AAUPickAxes@@AAUPickVector@@PAU7@@Z  004fa6c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Init@ForceGrid@@QAEPAU1@M@Z  004f85b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

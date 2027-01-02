@@ -21,6 +21,9 @@
 #include <new>
 #include <string.h>
 #include "SP/Accessor.h"
+namespace nSPCreatureAnim { struct RetailBodyInstanceData; }
+namespace nSPCreatureAnim { struct RetailCreatureInstanceData; }
+void PlayFootstep(void *, nSPCreatureAnim::RetailCreatureInstanceData *, nSPCreatureAnim::RetailBodyInstanceData *, float);
 namespace EA { namespace Audio { namespace Eapd { extern t_symbol gBangSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { extern t_symbol gListSymbol; } } }
 namespace EA { namespace Audio { namespace Eapd { extern t_symbol s_float; } } }
@@ -436,10 +439,10 @@ uint32_t GetEventDataAs32Bits(int eventType, void* dataPtr, int isFloat, int fla
 float    GetEventDataAsFloat(int eventType, void* dataPtr, int flag,
                              creature_instance_data* creature, uint32_t index,
                              float defaultValue, void* evalCtx);            // 0x009a59a0
-uint32_t ComputeEventLocationData(uint32_t flags, const uint32_t* locArgs, const void* trackData,
-                                  creature_instance_data* owner, int bodyFlags, int boneFilter,
-                                  creature_instance_data** outCreature, int* outBodies,
-                                  uint8_t* outRandom);                      // 0x009a5c70
+// defined in SPCreatureAnim/animation_events.cpp
+__declspec(noalias) uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_t unused, uint32_t* owner,
+                                                      uint32_t targetId, int altTargetId, int* outLoc, int* outLoc2,
+                                                      uint8_t* outByte);      // 0x009a5650
 bool     ContextFilterEventLocationData(uint32_t flags, uint32_t index, const int* bodyIds,
                                         uint32_t filterBidx, uint32_t refBodyId); // 0x009a4890
 bool     ComputeEventLocationState(char randomize, uint32_t eventType, uint32_t flags,
@@ -462,8 +465,6 @@ void AssignCreatureRef(EA::AutoRefCount<nSPCreatureAnim::creature_instance_data>
                        nSPCreatureAnim::creature_instance_data* object);            // 0x0099cab0
 void HitCreatureBody(nSPCreatureAnim::creature_instance_data* creature, uint32_t bodyId,
                      const checkerlib::vector_3& impulse, uint32_t a, bool b, float scale); // 0x009bb680
-void PlayFootstep(void* manager, nSPCreatureAnim::creature_instance_data* creature,
-                  nSPCreatureAnim::creature_body_instance_data* body, float volume); // 0x009a6a00
 bool EffectsSpawnThunk(void* manager, uint32_t id, const float* pos, const float* mat,
                        EA::Swarm::cIVisualEffect** outEffect);                      // 0x009fc050
 extern "C" void AudioSetEvent1(EA::Swarm::cIVisualEffect* event, float maxDistance) throw(...);           // 0x009fbd50
@@ -597,7 +598,7 @@ void __cdecl HandleEventType(void* manager, nSPCreatureAnim::creature_instance_d
             return;
         const float volume = nSPCreatureAnim::GetEventDataAsFloat(
             eventType, &eventData->mEventValue, 0, posCreature, posBodyIdx, 0.0f, evalCtx);
-        PlayFootstep(manager, posCreature, &posCreature->Bodies[posBodyIdx], volume);
+        PlayFootstep(manager, (nSPCreatureAnim::RetailCreatureInstanceData *)posCreature, (nSPCreatureAnim::RetailBodyInstanceData *)&posCreature->Bodies[posBodyIdx], volume);
         return;
     }
 
@@ -815,9 +816,11 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
     uint8_t scaleRandom;
     destCount = nSPCreatureAnim::ComputeEventLocationData(
         eventData->mLocFlagsDest, eventData->mLocDestArgs,
-        reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
-        owner, bodyFlags, boneFilter, &destCreature, &destLoc.count, &scaleRandom);
+        reinterpret_cast<uint32_t>(trackSlot->mpHeader) + 0x88,
+        reinterpret_cast<uint32_t*>(owner), bodyFlags, boneFilter, reinterpret_cast<int*>(&destCreature), &destLoc.count, &scaleRandom);
 
+    uint32_t* const posArgs = eventData->mLocPosArgs;
+    uint32_t* const rotArgs = eventData->mLocRotArgs;
     int rotRelation;
     if (eventData->mLocFlagsPos != eventData->mLocFlagsRot ||
         eventData->mLocPosArgs[0] != eventData->mLocRotArgs[0] ||
@@ -847,6 +850,7 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
     uint8_t rotRandom = 0;
     scaleRandom = 0;
 
+    uint32_t* const scaleArgs = eventData->mLocScaleArgs;
     LocData posLoc;
     posLoc.count = -1;
     memset(posLoc.items, 0, sizeof(posLoc.items));
@@ -858,26 +862,26 @@ void DispatchCreatureEvent(void* manager, nSPCreatureAnim::creature_instance_dat
     memset(scaleLoc.items, 0, sizeof(scaleLoc.items));
 
     uint32_t posCount = nSPCreatureAnim::ComputeEventLocationData(
-        eventData->mLocFlagsPos, eventData->mLocPosArgs,
-        reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
-        owner, bodyFlags, boneFilter, &posCreature, &posLoc.count, &posRandom);
+        eventData->mLocFlagsPos, posArgs,
+        reinterpret_cast<uint32_t>(trackSlot->mpHeader) + 0x88,
+        reinterpret_cast<uint32_t*>(owner), bodyFlags, boneFilter, reinterpret_cast<int*>(&posCreature), &posLoc.count, &posRandom);
     uint32_t rotCount;
     if (rotRelation == 0) {
         rotCount = 1;
     } else {
         rotCount = nSPCreatureAnim::ComputeEventLocationData(
-            eventData->mLocFlagsRot, eventData->mLocRotArgs,
-            reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
-            owner, bodyFlags, boneFilter, &rotCreature, &rotLoc.count, &rotRandom);
+            eventData->mLocFlagsRot, rotArgs,
+            reinterpret_cast<uint32_t>(trackSlot->mpHeader) + 0x88,
+            reinterpret_cast<uint32_t*>(owner), bodyFlags, boneFilter, reinterpret_cast<int*>(&rotCreature), &rotLoc.count, &rotRandom);
     }
     uint32_t scaleCount;
     if (scaleRelation != 2) {
         scaleCount = 1;
     } else {
         scaleCount = nSPCreatureAnim::ComputeEventLocationData(
-            eventData->mLocFlagsScale, eventData->mLocScaleArgs,
-            reinterpret_cast<const uint8_t*>(trackSlot->mpHeader) + 0x88,
-            owner, bodyFlags, boneFilter, &scaleCreature, &scaleLoc.count, &scaleRandom);
+            eventData->mLocFlagsScale, scaleArgs,
+            reinterpret_cast<uint32_t>(trackSlot->mpHeader) + 0x88,
+            reinterpret_cast<uint32_t*>(owner), bodyFlags, boneFilter, reinterpret_cast<int*>(&scaleCreature), &scaleLoc.count, &scaleRandom);
     }
 
     float posOffset[3];

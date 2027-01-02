@@ -48,6 +48,10 @@ using SP::cCameraManager;
 #include "SP/PropertyHelpers.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/EditorAccessors.h"
+#include "SPEditors/VerbIconTrayCallees.h"
+#include "SPGonzago/UpgradeConstraints.h"
+struct KeyVector_s00e4_3270;
+void CollectSpeciesModelKeys(KeyVector_s00e4_3270 *);
 namespace SPUIHelpers { float GetElapsedSeconds(); }   // 0x00805080
 extern "C" const char kAllocNameUI[];
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
@@ -272,42 +276,41 @@ extern const float gkSettleTime;                             // 0x01486374  (0.8
 extern const float gkHoldTime;                               // 0x01481ca8  (0.2f)
 typedef unsigned char uchar;
 extern uchar gPendingUpgrade;                                       // 0x015a5a84
-const int kEqualConstraint = 0;
-struct Constraint {
-    int mKey;                                                // +0x00
-    int mType;                                               // +0x04
-    int mValue;                                              // +0x08
-
-    Constraint(int key, int type, int value);                // 0x00558960
-    ~Constraint();                                           // 0x006066f0
-};
-struct ConstraintNode {
-    Constraint mConstraint;                                  // +0x00
-    char mPad00c[0x24 - 0x0c];
-
-    ConstraintNode(const Constraint& value);                 // 0x00606880
-};
-struct ConstraintVector {
-    Constraint* mpBegin;                                     // +0x00
-    Constraint* mpEnd;                                       // +0x04
-    Constraint* mpCap;                                       // +0x08
-
-    int  Count() const { return (int)(mpEnd - mpBegin); }
-    void PushBack(const Constraint& value);                  // 0x004e18e0
-};
-struct ConstraintNodeVector {
-    ConstraintNode* mpBegin;                                 // +0x00
-    ConstraintNode* mpEnd;                                   // +0x04
-    ConstraintNode* mpCap;                                   // +0x08
-
-    void PushBack(const Constraint& value);                  // 0x004e38d0 / 0x004e39d0
-};
-typedef Constraint TemplateKey;
+typedef EA::ResourceMan::Key TemplateKey;
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10
 struct TemplateKeyVector {
     TemplateKey* mpBegin;                                    // +0x00
     TemplateKey* mpEnd;                                      // +0x04
-    TemplateKey* mpCap;                                      // +0x08
+    TemplateKey* mpCapacity;                                 // +0x08
+    int mAllocator[2];                                       // +0x0c
+
+    TemplateKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~TemplateKeyVector()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
+    void DoDestroyValues(TemplateKey* first, TemplateKey* last)
+    {
+        for (; first < last; ++first)
+            first->~TemplateKey();
+    }
+    TemplateKey* begin() { return mpBegin; }
+    TemplateKey* end() { return mpEnd; }
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    int  Count() const { return (int)(mpEnd - mpBegin); }
+    void push_back(const TemplateKey& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) TemplateKey(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    __forceinline void DoInsertValue(TemplateKey* position, const TemplateKey& value) { ((KeyVector*)this)->DoInsertValue(position, value); }
+    __forceinline TemplateKey* erase(TemplateKey* first, TemplateKey* last) { return (TemplateKey*)((Vec12*)this)->erase((T12*)first, (T12*)last); }
 };
+void sort(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);                     // 0x004f6b70 (eastl::sort)
+EA::ResourceMan::Key* unique(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);  // 0x004f6830 (eastl::unique)
 struct ObjectTemplateDB {
 virtual void v00();
 virtual void v01();
@@ -319,11 +322,10 @@ virtual void v06();
 virtual void v07();
     virtual void v08();
     // vtable +0x24: collect the templates matching one constraint round
-    virtual void QueryMatchingParts(TemplateKeyVector* pOut, int round, ConstraintNodeVector* pPending);
+    virtual void QueryMatchingParts(TemplateKeyVector* pOut, int count, ConstraintVector* pConstraints);
 };
-extern void* gObjectTemplateDB;                              // 0x015fcc74
-extern "C" void __cdecl CollectUpgradeHead(ConstraintVector* pSlots);      // 0x00e434a0
-extern "C" void __cdecl CollectUpgradeLimb(ConstraintVector* pSlots);      // 0x00e3ede0
+namespace SP { extern "C" ObjectTemplateDB* ObjectTemplateDB_0067cb40(); }   // 0x0067cb40
+void FUN_00e3ede0(KeyVector* pKeys);                         // 0x00e3ede0 (SPGonzago/SPUITimeline.cpp): the civilization mode's collector
 struct cUITimedTooltip { bool UpdateA(); bool UpdateB(); bool UpdateC(); };   // 0x00e36cd0, 0x00e36d30, 0x00e36d80
 struct Timeline_s00e3_7f90 { bool Step(); };                                  // 0x00e38c90
 struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); void HandleMessage(int arg1, int arg2, int arg3); };  // 0x00e3b0b0, 0x00e3afb0, 0x00e3b390
@@ -336,12 +338,10 @@ struct EditorValidity {
     float mField450;                                         // +0x450
     uchar mDone;                                             // +0x454
     char mPad455[0x45c - 0x455];
-    int  mCell;                                              // +0x45c
-    ConstraintVector mUpgradeSlots;                          // +0x460
-    char mPad46c[0x474 - 0x46c];
-    TemplateKey* mpOutBegin;                                 // +0x474
-    TemplateKey* mpOutEnd;                                   // +0x478
-    char mPad47c[0x494 - 0x47c];
+    SP::eGameMode mGameMode;                                 // +0x45c
+    TemplateKeyVector mUpgradeSlots;                         // +0x460
+    TemplateKeyVector mShownSlots;                           // +0x474
+    char mPad488[0x494 - 0x488];
     float mField494;                                         // +0x494
     float mField498;                                         // +0x498
     uchar mCancelled;                                        // +0x49c
@@ -360,16 +360,11 @@ struct EditorValidity {
     void ShowValidity();                                     // 0x00e39200
     void RefreshLayout();                                    // 0x00e40420
 
-    void CommitUpgradeSlots();                               // 0x004f6b70.. (slot range commit)
-    void AddCellUpgradeParts(int cell);                      // 0x00e44d20
+    void AddModelKeysForMode(SP::eGameMode mode);            // 0x00e44d20 (the name is made up)
     void Tick();                                             // 0x00e45460
 };
 const int kMaxUpgradeParts = 15;
-const int kCellUpgradeHead     = 0x1654c00;
-const int kCellUpgradeHeadAlt  = 0x1654c01;
-const int kCellUpgradeBody     = 0x1654c02;
-const int kCellUpgradeLimb     = 0x1654c04;
-const int kCellUpgradeCreature = 0x1654c05;
+enum UpgradeRound { kFirstRound, kSecondRound };
 // ---- items of slice s00e44d20 end
 
 // ---- items of slice s00e45760 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1889,44 +1884,49 @@ void cSPUITimelineShutdown::Destroy()
 }
 
 // @ 0x00e44d20
-void EditorValidity::AddCellUpgradeParts(int cell)
+// Collects the model keys the given game mode offers, up to fifteen, and makes them unique.  The name is made up.
+void EditorValidity::AddModelKeysForMode(SP::eGameMode mode)
 {
-    ConstraintNodeVector pending = { 0, 0, 0 };
-    int rounds = 0;
+    // Inferred: retail has two alignment pads at the exit, where the compiler deleted a destroy loop.  A local key
+    // vector that is never filled gives them; what it was for is not known.
+    TemplateKeyVector spareKeys;
+    ConstraintVector constraints;
+    int rounds;
 
-    switch (cell) {
-    case kCellUpgradeHead:
-        CollectUpgradeHead(&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0xdfad9f51));
+    constraints.clear();
+    switch (mode) {
+    case SP::kCellMode:
+        CollectSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0xdfad9f51));
         rounds = 1;
         break;
 
-    case kCellUpgradeHeadAlt:
-        CollectUpgradeHead(&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x9ea3031a));
+    case SP::kCreatureMode:
+        CollectSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x9ea3031a));
         rounds = 1;
         break;
 
-    case kCellUpgradeBody:
+    case SP::kTribeMode:
         CollectAllSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
         rounds = 2;
         break;
 
-    case kCellUpgradeLimb:
-        CollectUpgradeLimb(&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dd90af, kEqualConstraint, 0x24682294));
+    case SP::kCivMode:
+        FUN_00e3ede0((KeyVector*)&mUpgradeSlots);
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x24682294));
         rounds = 3;
         break;
 
-    case kCellUpgradeCreature:
+    case SP::kSpaceMode:
         CollectCivilizationModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
-        if (mUpgradeSlots.Count() < kMaxUpgradeParts)
-            pending.PushBack(Constraint(0x2dd90af, kEqualConstraint, 0x476a98c7));
+        if (mUpgradeSlots.size() < kMaxUpgradeParts)
+            constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x476a98c7));
         rounds = 3;
         break;
 
@@ -1934,33 +1934,52 @@ void EditorValidity::AddCellUpgradeParts(int cell)
         return;
     }
 
-    int missing = kMaxUpgradeParts - mUpgradeSlots.Count();
-    for (int round = 0; round < rounds && round < missing; ++round) {
-        pending.PushBack(Constraint(0x3cc89b1, kEqualConstraint, 0x913b23be));
+    const int missing = kMaxUpgradeParts - mUpgradeSlots.size();
+    if (missing > 0) {
+        for (int round = 0; round < rounds; ++round) {
+            constraints.push_back(Constraint(0x3cc89b1, kEqualConstraint, 0x913b23be));
 
-        TemplateKeyVector keys = { 0, 0, 0 };
-        ((ObjectTemplateDB*)gObjectTemplateDB)->QueryMatchingParts(&keys, round, &pending);
-        for (TemplateKey* pKey = keys.mpBegin; pKey != keys.mpEnd; ++pKey)
-            mUpgradeSlots.PushBack(*pKey);
+            TemplateKeyVector keys;
+            SP::ObjectTemplateDB_0067cb40()->QueryMatchingParts(&keys, missing, &constraints);
+            for (TemplateKey* it = keys.begin(), * last = keys.end(); it != last; ++it) {
+                TemplateKey key = *it;
+                mUpgradeSlots.push_back(key);
+            }
 
-        // the cell's own fallback constraint is repeated on the first two rounds
-        if (cell == kCellUpgradeBody) {
-            if (round == 0)
-                pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
-        } else if (cell == kCellUpgradeLimb) {
-            if (round == 0)
-                pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0xccc35c46));
-            else if (round == 1)
-                pending.PushBack(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
-        } else if (cell == kCellUpgradeCreature) {
-            if (round == 0)
-                pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x65672ade));
-            else if (round == 1)
-                pending.PushBack(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
+            // each later round asks with the mode's next wider constraint; the tribe mode's test stands alone
+            if (mode == SP::kTribeMode) {
+                constraints.clear();
+                if (round == 0)
+                    constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
+            }
+            if (mode == SP::kCivMode) {
+                constraints.clear();
+                switch (round) {
+                case kFirstRound:
+                    constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0xccc35c46));
+                    break;
+                case kSecondRound:
+                    constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
+                    break;
+                }
+            } else if (mode == SP::kSpaceMode) {
+                constraints.clear();
+                switch (round) {
+                case kFirstRound:
+                    constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x65672ade));
+                    break;
+                case kSecondRound:
+                    constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
+                    break;
+                }
+            }
         }
     }
 
-    CommitUpgradeSlots();
+    sort(mUpgradeSlots.begin(), mUpgradeSlots.end());
+    TemplateKey* const newEnd = unique(mUpgradeSlots.begin(), mUpgradeSlots.end());
+    mUpgradeSlots.erase(newEnd, mUpgradeSlots.end());
+    mShownSlots.erase(mShownSlots.begin(), mShownSlots.end());
 }
 
 // @ 0x00e45460
@@ -2015,7 +2034,7 @@ void EditorValidity::Tick()
 
     case 8:
         if (gPendingUpgrade != 0) {
-            AddCellUpgradeParts(mCell);
+            AddModelKeysForMode(mGameMode);
             gPendingUpgrade = 0;
         }
         if (Tooltip()->UpdateC()) {
@@ -2042,7 +2061,7 @@ void EditorValidity::Tick()
             return;
         }
         if (mUpgradeSlots.Count() == 0)
-            AddCellUpgradeParts(mCell);
+            AddModelKeysForMode(mGameMode);
         if (Tooltip()->UpdateB()) {
             mField450 = gkHoldTime;
             if (StepBack())
@@ -2212,7 +2231,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(EA::UTFWin::IWindow* pWindow, const Tim
 
     case EA::UTFWin::Message::kTypeTick:
         if (pWindow == mpWindow1) {
-            if ((int)SP::GetCurrentGameMode() == kCellUpgradeHead) {
+            if (SP::GetCurrentGameMode() == SP::kCellMode) {
                 BASE(this)->FUN_00e423a0(0x14);
                 return false;
             }
@@ -2627,7 +2646,6 @@ struct il2c_vc8_s00e46600 {
     virtual int s14();
 };
 extern "C" int __cdecl FUN_006a0ae0(...);
-extern "C" int __cdecl FUN_00b3d410(...);
 // @ 0x00e46600
 void Timeline::FUN_00e46600(void* p2, int p3, u32 p4, u32 p5)
 {
@@ -2711,9 +2729,9 @@ void Timeline::FUN_00e46600(void* p2, int p3, u32 p4, u32 p5)
     if ((unsigned char)t1110 != (unsigned char)0 || (t1113 = (int)(*(int*)t1007), t1114 = (int)((int)&v_l20), t1115 = (int)GetPropertyAsText((void*)t1113, (uint32_t)(-714977750), (void*)t1114), (unsigned char)t1115 != (unsigned char)0)) {
         b109 = (unsigned char)((unsigned char)1);
     }
-    f74 = (float)(*(float*)((int)((EntryPanel_s00e3_f970*)((int)FUN_00b3d410()))->GetAnimVec2((Vec2_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this)));
-    f70 = (float)(*(float*)((char*)((int)((EntryPanel_s00e3_f970*)((int)FUN_00b3d410()))->GetAnimVec2((Vec2_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this)) + 4));
-    t1139 = (int)((EntryPanel_s00e3_f970*)((int)FUN_00b3d410()))->GetAnimVec4((Vec4_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this);
+    f74 = (float)(*(float*)((int)((EntryPanel_s00e3_f970*)((int)SP::Adjectives()))->GetAnimVec2((Vec2_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this)));
+    f70 = (float)(*(float*)((char*)((int)((EntryPanel_s00e3_f970*)((int)SP::Adjectives()))->GetAnimVec2((Vec2_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this)) + 4));
+    t1139 = (int)((EntryPanel_s00e3_f970*)((int)SP::Adjectives()))->GetAnimVec4((Vec4_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this);
     f78 = (float)(*(float*)t1139);
     f7c = (float)(*(float*)((char*)t1139 + 4));
     f80 = (float)(*(float*)((char*)t1139 + 8));
@@ -3139,8 +3157,6 @@ struct C_006b5060_s00e47520 { void FUN_006b5060(); };
 struct C_006b5240_s00e47520 { int FUN_006b5240(); };
 extern "C" void __cdecl FUN_00808b20(...);
 struct C_00828740_s00e47520 { void FUN_00828740(); };
-struct C_00828c30_s00e47520 { void FUN_00828c30(unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d410(...);
 struct C_00e3cf60_s00e47520 { void FUN_00e3cf60(unsigned int); };
 // @ 0x00e47520
 void PL::FUN_00e47520(int flag, PL* t)
@@ -3168,7 +3184,7 @@ void PL::FUN_00e47520(int flag, PL* t)
                 int t1021 = (int)((cSPUITimeline_s00e4_5760*)t1004)->FUN_00e46140((void *)t1008);
                 unsigned char t1024 = (unsigned char)((unsigned char)t1021);
                 if (!(*(int*)((char*)t + 212) <= 1 || (t1025 = (int)((int)&v_l40), t1026 = (int)t, t1027 = (int)((cSPUITimeline_s00e4_5760*)t1026)->FUN_00e46180((void *)t1025), (unsigned char)t1027 == (unsigned char)0)) || t1024 != (unsigned char)0) {
-                    ((C_00e3cf60_s00e47520*)((int)FUN_00b3d410()))->FUN_00e3cf60((unsigned int)t);
+                    ((C_00e3cf60_s00e47520*)((int)SP::Adjectives()))->FUN_00e3cf60((unsigned int)t);
                     t1008 = (int)&v_l40;
                     t1004 = (int)((SP::cString*)t1008)->c_str();
                     t1021 = (int)&v_l56;
@@ -3181,7 +3197,7 @@ void PL::FUN_00e47520(int flag, PL* t)
                     ((PropVal_5a74d0*)t1004)->PropVal_5a74d0::PropVal_5a74d0(*(cWString const*)t1008);
                     t1021 = (int)&v_l20;
                     t1008 = t1002;
-                    ((C_00828c30_s00e47520*)t1008)->FUN_00828c30(101478072, t1021, 1, 0);
+                    ((cEntryMap*)t1008)->Set(101478072, (const Variant_s0082_8c30 *)t1021, 1, 0);
                     if ((unsigned char)((*(unsigned char*)&v_l20[4]) & 4) != 0) {
                         t1004 = (int)&v_l20;
                         ((EA::Variant*)t1004)->Destruct(false);

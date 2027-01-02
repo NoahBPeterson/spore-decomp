@@ -115,11 +115,12 @@ void Clear8(float* p)
 // @ 0x01173730
 void OnePole(float* state, int n, const float* in, float* out)
 {
-    float y = state[0] * state[1];
-    for (int i = n; i-- > 0; ) {
-        y = state[2] * in[i] + y;
+    float y = state[0];
+    int i = 0;
+    do {
+        y = y * state[1] + state[2] * in[i];
         out[i] = y;
-    }
+    } while (++i < n);
     state[0] = y;
 }
 

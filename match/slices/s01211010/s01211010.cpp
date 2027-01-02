@@ -273,7 +273,7 @@ void* __cdecl s01211e10_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x01211e50
+// @ 0x01211e50 (source in src/game/SPEngine/SPGraphicsModelManager.cpp)
 void* __cdecl s01211e50_cleanup(Frame fp)
 {
     ((T_4a9b10*)((char*)fp - 0x18))->d();
@@ -293,7 +293,7 @@ void* __cdecl s01211f40_cleanup(Frame fp)
 }
 
 // ============================================================================================================
-// @ 0x012120a0
+// @ 0x012120a0 (source in src/game/SPEngine/SPGraphicsModelManager.cpp)
 void* __cdecl s012120a0_cleanup(Frame fp)
 {
     ((T_74a910*)((char*)fp - 0x3a4))->d();

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0091f520 0 data: complete; all 665 bytes are retail's, but the fingerprints list the function as two (608 bytes here, and 57 bytes at 0x0091f780 that are its exception filter and handler), so the size check refuses it; flags: /O2 /MD /Gy /TP /GS-

@@ -76,3 +76,4 @@
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4d600@@YAXPAHPAPAMHH@Z  00e4d600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?BuildLayerTree@@YAXPAPAULayerNode@@PAU1@PAXPAUQuadrantBoxProvider@@PAMH@Z  00e4d2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4d550@@YAIPAX00@Z  00e4d550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellData.cpp  ?FUN_00e4d1d0@@YAXPAM0@Z  00e4d1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

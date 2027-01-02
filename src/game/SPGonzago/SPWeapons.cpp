@@ -121,6 +121,16 @@ inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Temp
     ++mModificationCount;
 }
 #include "EA/IO/StreamAdapter.h"
+#include "cSPQuaternion.h"
+#include "SPGonzago/StarNameMapCallees.h"
+#include "SPGonzago/SaveGameCallees.h"
+struct cSPSpaceToolData;
+int SP_PathPrefsForTool(cSPSpaceToolData *);
+// Globals of this module. Retail's start-up code sets the direction and the angle to these values.
+cSPVector3 gWeaponZeroVector;          // 0x0169a414
+cSPVector3 gWeaponReferenceDirection(0.0f, 1.0f, 0.0f);  // 0x0169a9e8
+float gWeaponTwoPi = 6.2831855f;       // 0x0169aa28
+
 // Helpers defined in other files.
 struct cSPVector3;
 extern "C" float VectorLength(const cSPVector3*);                          // 0x0040ae50
@@ -353,7 +363,7 @@ struct cLocomotionObjDC {
     void* mTarget;                           // +0xdc
     bool HasLiveTargetDC();                  // 0x00cb5560
 };
-struct cOutStream;
+class cOutStream;
 void cVarListSerializer_ctor(void* p, void* obj, void* list, uint sig);      // 0x00692f90
 bool cVarListSerializer_Serialize(void* p, cOutStream* s);                   // 0x00692900
 bool  EA_IO_WriteUint32(void* st, const void* buf, int n, int flag);         // 0x0093aa70
@@ -577,7 +587,7 @@ int   FUN_00cb6570(void*, void*, float, void*, void*, void*, void*, void*); // 0
 u8 FUN_00cb64c0(void*);                        // 0x00cb64c0 default callback
 void  FUN_00cb64e0();                        // 0x00cb64e0 alt callback
 u8 FUN_00cb63c0(void*);                        // 0x00cb63c0 default callback
-void  FUN_00cb63e0();                        // 0x00cb63e0 alt callback
+void  FUN_00cb63e0(void*);                   // 0x00cb63e0 alt callback
 void  FUN_00c421b0();                        // 0x00c421b0 thiscall
 
 char     g_169a408;   // 0x0169a408  byte flag store
@@ -1323,7 +1333,7 @@ static inline float RingAngle(int i) { return (float)i * kTwoPi / -12.0f; }
 // ---- items of slice s00cbf120 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" float sinf(float);
 extern "C" float cosf(float);
-extern float g_0157e904, g_0157e900, g_0169aa28, g_013ec4b8, g_013ec480;
+extern float g_0157e904, g_0157e900, g_013ec4b8, g_013ec480;
 extern char  g_desc_pos[], g_desc_type[];
 extern char  g_game_mode[];
 extern "C" float  FUN_00b7e4d0();
@@ -1525,7 +1535,7 @@ cEffectsManager* EffectsManager();
 cPlanetModel_s00cc_22c0* PlanetModel(Vec3_s00cc_22c0* pOut, const Vec3_s00cc_22c0* pPosition);
 void* Matrix3FromFacingAndUp(Matrix33* pOut, const Vec3_s00cc_22c0* pDirection);
 void* BuildOrientationMatrix(Matrix33* pOut, const void* pOrientation);
-void* GetUniverseContext();
+
 cEmpire* GetPlayerEmpire(Vec3_s00cc_22c0* pOut);
 cGameNounManager_s00cc_22c0* NounManager_s00cc_22c0();
 void* NounManager_s00cc_22c0(uint32_t id);
@@ -1563,12 +1573,10 @@ extern const float g0169a410;   // effect argument
 extern const float g0147515c;   // effect argument
 
 
-extern "C" int   __cdecl cSPLivingUniverse_GetUniverseContext();                           // 0x01021080
 Vector3*    Vec3Normalize(Vector3* out, const Vector3* in);                           // 0x00436ce0
 Vector3*    QuaternionRotate(Vector3* out, const Vector3* v, const Quaternion* q);   // 0x0059aed0
 Vector3*    RotateTowards(Vector3* out, const Vector3* from, const Vector3* to, float t); // 0x00b0fd00
 Quaternion* QuaternionFromDirections_s00cb_7e50(Quaternion* out, const Vector3* from, const Vector3* to); // 0x00698180
-extern const Vector3 kForward;     // 0x0169a9e8
 extern const float   kTwoPi_s00cb_7e50;       // 0x0169aa28
 inline float MaxSS(float a, float b) { return (a > b) ? a : b; }
 inline float MinSS(float a, float b) { return (a < b) ? a : b; }
@@ -1925,7 +1933,6 @@ typedef void* (__thiscall *Fn_p_p)(void*);
 typedef void* (__thiscall *Fn_p_pi)(void*, int);
 extern "C" void* DAT_013f94d4 = 0;             // 0x013f94d4  space-tool interface key
 extern "C" void* gRandom = 0;                  // 0x01601760  EA::Random global (this)
-struct Obj_s00cb_a050;
 void*   __cdecl SP_EffectsManagerPtr();                         // 0x0067ddd0
 
 
@@ -1934,15 +1941,6 @@ Matrix3Rows* __cdecl Matrix3FromFacingAndUp(Matrix3Rows* pOut, Vector3* pFacing,
                                             Vector3* pUp);      // 0x0069b440
 int     __cdecl GetPlayerEmpireOrMinus1();                      // 0x00b1f9d0
 unsigned __cdecl RandomUint32Uniform(unsigned range);           // 0x00a68fb0 (this=gRandom)
-struct Obj_s00cb_a050 {
-    int      m_8e7f80();                     // 0x008e7f80  damage state (this+0x34)
-    void     m_b225d0(void* pNoun);          // 0x00b225d0  cGameNounManager::RemoveNoun
-    void*    m_b25f40(void* pOwner);         // 0x00b25f40  noun lookup by owner
-    bool     m_b81f90(Vector3* p);           // 0x00b81f90  IsPositionBelowSurface
-    void     m_bfc460(int a);                // 0x00bfc460  store a at this+0x34
-    Vector3* m_position();                   // vftable slot 0x2c
-    void     m_setPosition(Vector3* p);      // vftable slot 0x38
-};
 struct cWorldXform {
     void*    mpVtable;                       // +0x00
 };
@@ -1975,9 +1973,9 @@ struct cSPSpaceToolData_s00cb_a050 {
     float    GetDamageRadius(float a, float b, int c, int d, int e, int f);  // 0x0104be40
 };
 struct cSPObjectList {
-    Obj_s00cb_a050**  mpBegin;
-    Obj_s00cb_a050**  mpEnd;
-    Obj_s00cb_a050**  mpCapacity;
+    SP::cPlanetModel**  mpBegin;
+    SP::cPlanetModel**  mpEnd;
+    SP::cPlanetModel**  mpCapacity;
     uint32_t mAllocator;
 };
 struct Vector3Vector_s00cb_a050 {
@@ -2102,7 +2100,7 @@ struct cResourceProjectile_s00cb_a050 {
 namespace SP {
 struct cICBM {
     uint32_t mPad000[0x1c / 4];
-    Obj_s00cb_a050*     mpGuidance_1c;                  // +0x01c
+    SP::cPlanetModel*     mpGuidance_1c;                  // +0x01c
     bool Update();
 };
 }
@@ -2155,7 +2153,6 @@ extern "C" int PTR_FUN_013f94d4[];                                   // 0x013f94
 void __fastcall SP_cGameData_ctor(void* self);            // 0x00b18660
 void __fastcall FUN_00c43860(void* self);                 // 0x00c43860
 void __fastcall cGonzagoTimer_ctor(void* self);           // 0x00b63890
-int  __fastcall FUN_01021300_ret();                       // 0x01021300
 int  __fastcall FUN_00c30c80(void* self);                 // 0x00c30c80
 void __fastcall FUN_00bdbc20(void* self, int dummy, int a); // 0x00bdbc20
 void* __cdecl do_copy(void* first, void* last, void* dst); // 0x006782c0
@@ -2609,7 +2606,6 @@ struct cSpaceToolData_s00cc_0700 {
 };
 struct VectorV3 { cSPVector3_s00cc_0700* mpBegin; cSPVector3_s00cc_0700* mpEnd; cSPVector3_s00cc_0700* mpCapacity;
     cSPVector3_s00cc_0700& back() { return *(mpEnd - 1); } };
-int  PathPrefsForTool(cSpaceToolData_s00cc_0700* tool);                           // 0x00cb36e0
 void FindProjectilePath(IObj_s00cc_0700* owner, IObj_s00cc_0700* target, VectorV3* path, cSPVector3_s00cc_0700 to, int prefs, float spread);  // 0x00cbf120
 #define K_DIST_EPS   (*(const float*)0x013EC4B8)   // 1e-8f, ray/sphere epsilon
 #define K_FLOAT_ZERO (*(const float*)0x01485378)   // _HK_REAL_ZERO
@@ -2922,10 +2918,10 @@ struct ResourceKey {
         return instanceID == o.instanceID && typeID == o.typeID && groupID == o.groupID;
     }
 };
-extern const ResourceKey kGravitationWaveTool;    // 0x0169a8f0
-extern const ResourceKey kPeaceBombTool;          // 0x0169a8e4
-extern const ResourceKey kCashInfusionTool;       // 0x0169a89c
-extern const ResourceKey kPlanetConversionTool;   // 0x0169a908
+ResourceKey kGravitationWaveTool = { 0xa43b6f38, 0, 0 };    // 0x0169a8f0
+ResourceKey kPeaceBombTool = { 0x431f65e5, 0, 0 };          // 0x0169a8e4
+ResourceKey kCashInfusionTool = { 0xdcbe1bc9, 0, 0 };       // 0x0169a89c
+ResourceKey kPlanetConversionTool = { 0x1cc65fa3, 0, 0 };   // 0x0169a908
 bool __cdecl IsToolKey(const ResourceKey* key, const ResourceKey* ref);   // 0x004eb930
 struct cSpaceToolData_s00cc_15b0 {
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5)
@@ -3607,7 +3603,6 @@ struct VertLoco {
     Vector3* GetVelocity() { return SpCast<Vector3>(SpCast<Loco_s00d2_0610>(this)->GetVelocity()); }                      // 0x00d20610
 };
 
-extern Vector3 gVertDir; // 0x0169a9e8
 
 // @ 0x00cb4cc0
 struct VerticalLocoState {
@@ -3626,7 +3621,7 @@ void __stdcall f00cb4cc0(VerticalLocoState* self)
     self->mDir = v;
     Quaternion q;
     self->mpLoco->SetOrientation(
-        QuaternionFromDirections_s00cb_7e50(&q, &gVertDir, &v));
+        QuaternionFromDirections_s00cb_7e50(&q, &(*(Vector3*)&::gWeaponReferenceDirection), &v));
 }
 
 // types for 0x00cb4d40
@@ -3742,7 +3737,6 @@ struct StraightLoco {
     Vector3* GetVelocity() { return SpCast<Vector3>(SpCast<Loco_s00d2_0610>(this)->GetVelocity()); }                      // 0x00d20610
 };
 
-extern Vector3 gVertDir; // 0x0169a9e8
 
 // @ 0x00cb5090
 void __stdcall f00cb5090(Vector3* __restrict self)
@@ -3759,7 +3753,7 @@ void __stdcall f00cb5090(Vector3* __restrict self)
     if (len > kMilli) {
         Quaternion q;
         (*(StraightLoco**)((char*)self + 0x14))->SetOrientation(
-            QuaternionFromDirections_s00cb_7e50(&q, &gVertDir, &v));
+            QuaternionFromDirections_s00cb_7e50(&q, &(*(Vector3*)&::gWeaponReferenceDirection), &v));
     }
 }
 
@@ -4830,8 +4824,6 @@ struct il2c_vc0_s00cb6500 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual int s4();
 };
-extern "C" unsigned char g_00cb63c0[];           // address of the FUN_00cb63c0 callback
-extern "C" unsigned char g_00cb63e0[];           // address of the FUN_00cb63e0 callback
 struct C_00b35d30_s00cb6500 { int FUN_00b35d30(); };
 struct C_00b3d240_s00cb6500 { int FUN_00b3d240(unsigned int, float, unsigned int, unsigned int); };
 
@@ -4852,13 +4844,13 @@ extern "C" int __cdecl FUN_00cb6500(int a4, float a8, int a12, int a16)
     int t1023;
     t1003 = (int)((int)(a16));
     t1004 = (unsigned char)((int)0);
-    t1006 = (int)((int)g_00cb63c0);
+    t1006 = (int)((int)&::FUN_00cb63c0);
     if (t1003 != (int)0) {
         t1004 = (unsigned char)(*(unsigned char*)((char*)(t1003) + 8));
         *(unsigned char*)((char*)(t1003) + 8) = (unsigned char)((int)1);
         if ((unsigned char)*(unsigned char*)((char*)(t1003) + 9) != (unsigned char)0) {
             t1009 = (int)(t1003);
-            t1006 = (int)((int)g_00cb63e0);
+            t1006 = (int)((int)(void (__cdecl*)(void*))&::FUN_00cb63e0);
             t1012 = (int)((il2c_vc0_s00cb6500*)(t1009))->s4();
             gU_0169a40c = (unsigned int)(t1012);
         }
@@ -4912,7 +4904,6 @@ struct cSpatialModel {
 
 static inline bool RayCastModels(const V3& from, const V3& to, void* pFilter, cHitRef& hit, V3& point, void* pIgnored) { return ((cSpatialModel*)::SP::GameViewManager())->RayCast(from, to, pFilter, hit, point, pIgnored); }
 static inline float GroundDistance(const V3& a, const V3& b) { float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; float d = dx * dx; d += dz * dz; d += dy * dy; return (float)sqrt(d); }
-extern const V3 g_169a414;   // 0x0169a414 zero
 struct cPlanetModel { __forceinline float FUN_00b7e390() { return ((const ::SP::cPlanetModel*)this)->GetWaterHeight(); } V3 FUN_00b82060(const V3& p, const V3& dir); };   // 0x00b7e390 GetWaterHeight, 0x00b82060
 
 inline bool __cdecl IntersectRaySphere(const V3& origin, const V3& direction, const V3& center, float radius, float* pDistance)
@@ -4952,10 +4943,10 @@ int __cdecl FUN_00cb6570(void* pFrom, void* pDirection, float maxLength, void* p
         pHit = hit.mp;
         hitT = Distance(hitPoint, from);
     }
-    V3 water(g_169a414);
+    V3 water((*(const V3*)&::gWeaponZeroVector));
     float waterT = missT;
     float radius = ((N_cb6570::cPlanetModel*)::SP::PlanetModel())->FUN_00b7e390();
-    if (from.SquaredLength() >= radius * radius && IntersectRaySphere(from, direction, g_169a414, radius, &waterT)) {
+    if (from.SquaredLength() >= radius * radius && IntersectRaySphere(from, direction, (*(const V3*)&::gWeaponZeroVector), radius, &waterT)) {
         if (waterT > maxLength)
             waterT = missT;
         else
@@ -4963,7 +4954,7 @@ int __cdecl FUN_00cb6570(void* pFrom, void* pDirection, float maxLength, void* p
     }
     V3 ground = ((N_cb6570::cPlanetModel*)::SP::PlanetModel())->FUN_00b82060(from, direction);
     float groundT = missT;
-    if (ground != g_169a414)
+    if (ground != (*(const V3*)&::gWeaponZeroVector))
         groundT = GroundDistance(ground, from);
     V3& out = *(V3*)pOut;
     int type;
@@ -5059,7 +5050,6 @@ struct V3 {
 };
 static inline float Distance(const V3& a, const V3& b) { float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; return (float)sqrt(dx * dx + dy * dy + dz * dz); }
 static inline void Set(V3& o, const V3& v) { o.x = v.x; o.y = v.y; o.z = v.z; }
-extern const V3 g_169a414;   // 0x0169a414 zero
 struct cPlanetModel { __forceinline float FUN_00b7e390() { return ((const ::SP::cPlanetModel*)this)->GetWaterHeight(); } V3 FUN_00b82060(const V3& p, const V3& dir); };   // 0x00b7e390 GetWaterHeight, 0x00b82060
 
 // 0x005a9c40: inline in the original's header, so the compiler knows the call leaves p alone
@@ -5089,11 +5079,11 @@ inline bool __cdecl IntersectRaySphere(const V3& origin, const V3& direction, co
 int __cdecl FUN_00cb6a50(const N_cb6a50::V3& p, const N_cb6a50::V3& dir, float maxLength, N_cb6a50::V3* out)
 {
     using namespace N_cb6a50;
-    V3 water(g_169a414);
+    V3 water((*(const V3*)&::gWeaponZeroVector));
     float groundT = maxLength + 1.0f;
     float waterT = groundT;
     float radius = ((N_cb6a50::cPlanetModel*)::SP::PlanetModel())->FUN_00b7e390();
-    if (p.SquaredLength() >= radius * radius && IntersectRaySphere(p, dir, g_169a414, radius, &waterT)) {
+    if (p.SquaredLength() >= radius * radius && IntersectRaySphere(p, dir, (*(const V3*)&::gWeaponZeroVector), radius, &waterT)) {
         if (waterT > maxLength)
             waterT = groundT;
         else
@@ -5101,7 +5091,7 @@ int __cdecl FUN_00cb6a50(const N_cb6a50::V3& p, const N_cb6a50::V3& dir, float m
     }
     V3 ground = ((N_cb6a50::cPlanetModel*)::SP::PlanetModel())->FUN_00b82060(p, dir);
     float hitT = groundT;
-    if (ground != g_169a414)
+    if (ground != (*(const V3*)&::gWeaponZeroVector))
         hitT = Distance(ground, p);
     int type;
     if (waterT > hitT) {
@@ -5204,7 +5194,6 @@ static inline V3 Scale(float a, float b, float c, float s) { return V3(a * s, b 
 inline V3 V3::Normalized() const { float s = 1.0f / (float)sqrt(x * x + y * y + z * z + 1e-8f); float a = x, b = y, c = z; return V3(a * s, b * s, c * s); }
 struct Quat { float x, y, z, w; Quat() {} };
 Quat __cdecl FUN_00698180(const V3& from, const V3& to);   // 0x00698180 QuaternionFromDirections
-extern const V3 g_169a9e8;   // 0x0169a9e8 reference up
 struct cSpatial {
     virtual void v00();
     virtual void v04();
@@ -5265,7 +5254,7 @@ struct cToolProjectile {
 // @ 0x00cb6dc0
 void N_cb6dc0::cToolProjectile::SetTarget(cTarget* pTarget)
 {
-    mLoco.SetOrientation(FUN_00698180(g_169a9e8, mLoco.GetPosition().Normalized()));
+    mLoco.SetOrientation(FUN_00698180((*(const V3*)&::gWeaponReferenceDirection), mLoco.GetPosition().Normalized()));
     mpTarget.set(pTarget);
     mMode = 5;
 }
@@ -5517,14 +5506,12 @@ static inline V_cb76f0_R operator-(const V_cb76f0_R& a, const V_cb76f0_R& b) { V
 static inline V_cb76f0_R operator+(const V_cb76f0_R& a, const V_cb76f0_R& b) { V_cb76f0_R r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
 static inline V_cb76f0_R operator*(const V_cb76f0_R& a, float s) { V_cb76f0_R r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
 static inline V_cb76f0_R operator/(const V_cb76f0_R& a, float s) { float inv = 1.0f / s; return a * inv; }
-struct Q_cb76f0 { float x, y, z, w; Q_cb76f0() {} Q_cb76f0(const Q_cb76f0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} };
 __declspec(noalias) V_cb76f0 __cdecl CatmullRom_cb76f0(const V_cb76f0& p0, const V_cb76f0& p1, const V_cb76f0& p2, const V_cb76f0& p3, float t);   // 0x00cb7310
-__declspec(noalias) Q_cb76f0 __cdecl QuaternionFromDirections_cb76f0(const V_cb76f0& from, const V_cb76f0& to);                          // 0x00698180
-extern V_cb76f0 g_forward_0169a9e8;   // 0x0169a9e8
+__declspec(noalias) cSPQuaternion __cdecl QuaternionFromDirections_cb76f0(const V_cb76f0& from, const V_cb76f0& to);                          // 0x00698180
 struct cLocomotive_cb76f0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual const V_cb76f0& GetPosition(); virtual void v30(); virtual void v34(); virtual void v38();
-    virtual void SetOrientation(const Q_cb76f0& q);   // 0x3c
+    virtual void SetOrientation(const cSPQuaternion& q);   // 0x3c
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
     virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
     virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
@@ -5605,7 +5592,7 @@ void cPathFollowingLocomotion_cb76f0::Execute(cStepArgs_cb76f0* pArgs)
         pArgs->mVelocity = delta / pArgs->mDeltaTime;
     }
     if (pArgs->mVelocity.SquaredLength() > 0.001f)
-        pArgs->mpObject->SetOrientation(QuaternionFromDirections_cb76f0(g_forward_0169a9e8, pArgs->mVelocity));
+        pArgs->mpObject->SetOrientation(QuaternionFromDirections_cb76f0((*(V_cb76f0*)&::gWeaponReferenceDirection), pArgs->mVelocity));
 }
 
 extern void* g_vft_1475650[];             // 0x01475650  cFlakProjectile vtable 0
@@ -5753,7 +5740,6 @@ void FlakProjectile::SetStraightLine(const uint32_t* src, char flag)
 namespace Weapons_cb7ce0 {
 typedef SP::cIObjectDatabaseIStream Stream;
 bool __cdecl ReadInt32(EA::IO::IStream* pRecord, int* pValues, int nCount, int nEndian);                                // 0x0093a780
-bool __cdecl ReadBool(EA::IO::IStream* pRecord, bool* pValue);                 // 0x0093ac80
 struct __declspec(novtable) Object {
     virtual void AddRef();
     virtual void Release();
@@ -5823,7 +5809,7 @@ bool WeaponOwner::Read(Stream* pStream)
     const bool bResult = serializer.Serialize(*pStream);
     if (pStream->GetGameSerializationVersion() > 0x1f0000) {
         bool bHasWeapon;
-        ReadBool(pStream->GetRecord()->GetStream(), &bHasWeapon);
+        EA::IO::ReadBool8(pStream->GetRecord()->GetStream(), &bHasWeapon);
         if (bHasWeapon) {
             mpWeapon = new ("Simulator/cPathFollowingLocomotion", 0, 0, 0, 0) Weapon;
             SP::cVarListSerializer weaponSerializer(mpWeapon, gToolProjectilePathSerializerList, 0x1a80d26);
@@ -5865,16 +5851,15 @@ static inline V_cb7e50 NormD_cb7e50(const V_cb7e50& a) { float r = a.x * a.x; r 
 static inline V_cb7e50 Cross_cb7e50(const V_cb7e50& a, const V_cb7e50& b) { return V_cb7e50(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 static inline V_cb7e50 CrossC(const V_cb7e50& a, const V_cb7e50& b) { return V_cb7e50(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 struct Q_cb7e50 { float x, y, z, w; Q_cb7e50(const V_cb7e50& axis, float angle) { V_cb7e50 v = axis * (float)sin(angle * 0.5f); x = v.x; y = v.y; z = v.z; w = (float)cos(angle * 0.5f); } };
-struct QR_cb7e50 { float x, y, z, w; QR_cb7e50() {} };
 __declspec(noinline) inline V_cb7e50 __cdecl FUN_00436ce0(const V_cb7e50& v) { return v / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 __declspec(noalias) V_cb7e50 __cdecl FUN_0059aed0(const V_cb7e50& v, const Q_cb7e50& q);
 __declspec(noalias) V_cb7e50 __cdecl FUN_00b0fd00(const V_cb7e50& from, const V_cb7e50& to, float t);
-QR_cb7e50 __cdecl FUN_00698180(const V_cb7e50& from, const V_cb7e50& to);
+cSPQuaternion __cdecl FUN_00698180(const V_cb7e50& from, const V_cb7e50& to);
 struct cLocoV_cb7e50 { const P_cb7e50& GetVelocity() { return *SpCast<P_cb7e50>(SpCast<Loco_s00d2_0610>(this)->GetVelocity()); } };
 struct cLocoD_cb7e50 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28(); virtual const P_cb7e50& GetPosition(); virtual void v30(); virtual void v34(); virtual void v38();
-    virtual void SetOrientation(const QR_cb7e50& q);
+    virtual void SetOrientation(const cSPQuaternion& q);
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
     virtual V_cb7e50 GetDirection();
 };
@@ -5904,10 +5889,10 @@ void Steering::Update(StepArgs* args)
         float angle = (float)acos(cosine);
         float amount = angle > 0.0f ? Fraction_cb7e50(args->mDt * mWobbleRate, angle) : 1.0f;
         V_cb7e50 result = FUN_00b0fd00(forward, dir, amount); result *= mRadius; args->mVelocity.x = result.x; args->mVelocity.y = result.y; args->mVelocity.z = result.z;
-        ((cLocoD_cb7e50*)args->mpLoco)->SetOrientation(FUN_00698180(*(const V_cb7e50*)&kForward, velocity));
+        ((cLocoD_cb7e50*)args->mpLoco)->SetOrientation(FUN_00698180(*(const V_cb7e50*)&(*(const Vector3*)&::gWeaponReferenceDirection), velocity));
     } else {
         *(P_cb7e50*)&args->mVelocity = velocity;
-        ((cLocoD_cb7e50*)args->mpLoco)->SetOrientation(FUN_00698180(*(const V_cb7e50*)&kForward, velocity));
+        ((cLocoD_cb7e50*)args->mpLoco)->SetOrientation(FUN_00698180(*(const V_cb7e50*)&(*(const Vector3*)&::gWeaponReferenceDirection), velocity));
     }
 }
 // @ 0x00cb84b0
@@ -5994,7 +5979,7 @@ void cSpaceDefenseMissile::FUN_00cb8760(const Vector3* pos, IVtblObject* target)
     mLoco.FUN_00c421b0(locomotion);
     *(Vector3*)&mProjSuper.mTargetPosX = *pos;     // copied as a struct (three dwords)
     mLifeTimer.Restart();
-    if (cSPLivingUniverse_GetUniverseContext() == 0) {
+    if (GetUniverseContext() == 0) {
         SP::cGameNounManager* manager = ::SP::NounManager();
         SP::cGameData* noun = manager->CreateNoun(kHitSphereClassId);
         cInteractableObject* hitSphere;
@@ -7386,9 +7371,9 @@ void SP::cCombatant_s00cb_a050::TakeHit(float f, int a, int b, int c, int d)
 }
 
 struct Vec20_00cba560 {
-    Obj_s00cb_a050** mpBegin;
-    Obj_s00cb_a050** mpEnd;
-    Obj_s00cb_a050** mpCapacity;
+    SP::cPlanetModel** mpBegin;
+    SP::cPlanetModel** mpEnd;
+    SP::cPlanetModel** mpCapacity;
     uint32_t m0c;
     uint32_t m10;
 };
@@ -7401,13 +7386,13 @@ static __declspec(noinline) void FUN_00cba560(void* pos, float radius, float f1,
     vec.mpEnd = 0;
     vec.mpCapacity = 0;
 
-    Obj_s00cb_a050* pManager = (Obj_s00cb_a050*)((void*)::SP::GameViewManager());
+    SP::cPlanetModel* pManager = (SP::cPlanetModel*)((void*)::SP::GameViewManager());
     ((void (__thiscall*)(void*, void*, float, void*, int, int, int))VTSLOT(pManager, 0x48))(
         pManager, pos, radius, &vec, 1, 0, 0);
 
     int n = (int)(vec.mpEnd - vec.mpBegin);
     for (int i = 0; i < n; ++i) {
-        Obj_s00cb_a050* p = vec.mpBegin[i];
+        SP::cPlanetModel* p = vec.mpBegin[i];
         if (!p)
             continue;
         void* pHit = ((void* (__thiscall*)(void*, uint32_t))VTSLOT(p, 0xb8))(p, 0x013f94d4u);
@@ -7421,9 +7406,9 @@ static __declspec(noinline) void FUN_00cba560(void* pos, float radius, float f1,
         FUN_00cb59b0(pos, a6, f1, f2, a3, a4, a5, a6, a7);
     }
 
-    Obj_s00cb_a050** end = vec.mpEnd;
-    for (Obj_s00cb_a050** it = vec.mpBegin; it < end; ++it) {
-        Obj_s00cb_a050* el = *it;
+    SP::cPlanetModel** end = vec.mpEnd;
+    for (SP::cPlanetModel** it = vec.mpBegin; it < end; ++it) {
+        SP::cPlanetModel* el = *it;
         if (el) {
             ((void (__thiscall*)(void*))VTSLOT(el, 0xc0))(el);
         }
@@ -7720,7 +7705,7 @@ bool SP::cResourceProjectile_s00cb_a050::Update()
         if (e2 > 1000u)
             return false;
     } else {
-        Obj_s00cb_a050* loco = (Obj_s00cb_a050*)((char*)this - 0x4d0);
+        SP::cPlanetModel* loco = (SP::cPlanetModel*)((char*)this - 0x4d0);
         Vector3* p = (Vector3*)((Fn_p_p)VTSLOT(loco, 0x2c))(loco);
         float dx = mEndPoint.x - p->x;
         float dy = mEndPoint.y - p->y;
@@ -7736,8 +7721,8 @@ bool SP::cResourceProjectile_s00cb_a050::Update()
 // @ 0x00cbad00
 bool SP::cICBM::Update()
 {
-    Obj_s00cb_a050* pGuide = (Obj_s00cb_a050*)((Fn_p_p)VTSLOT(mpGuidance_1c, 0x08))(mpGuidance_1c);
-    Obj_s00cb_a050* loco = (Obj_s00cb_a050*)((char*)this - 0x4d0);
+    SP::cPlanetModel* pGuide = (SP::cPlanetModel*)((Fn_p_p)VTSLOT(mpGuidance_1c, 0x08))(mpGuidance_1c);
+    SP::cPlanetModel* loco = (SP::cPlanetModel*)((char*)this - 0x4d0);
     Vector3* pa = (Vector3*)((Fn_p_p)VTSLOT(loco, 0x2c))(loco);
     Vector3* pb = (Vector3*)((Fn_p_p)VTSLOT(pGuide, 0x2c))(pGuide);
 
@@ -7750,7 +7735,7 @@ bool SP::cICBM::Update()
         return false;
     }
     Vector3* p2 = (Vector3*)((Fn_p_p)VTSLOT(loco, 0x2c))(loco);
-    if (!((Obj_s00cb_a050*)SP::PlanetModel())->m_b81f90(p2))
+    if (!((SP::cPlanetModel*)SP::PlanetModel())->IsPositionBelowSurface(*(const cSPVector3*)p2))
         return true;
     ((cProjectileBase*)((char*)this - 0x504))->ExplodeICBM();
     return false;
@@ -8393,7 +8378,6 @@ cTargetSpatial* __cdecl FUN_00ae3330(const cRefT<cObject>& p);   // 0x00ae3330
 int __cdecl FUN_00cb6a50(const V3& from, const V3& dir, float distance, V3& hit);   // 0x00cb6a50
 int __cdecl FUN_00cb69e0(const V3& from, const V3& dir, float distance, cHitRef& object, V3& hit, cCombatant* pIgnore, int flags);   // 0x00cb69e0
 
-int __cdecl FUN_01021080();        // 0x01021080 GetUniverseContext
 struct cTool;
 struct cToolStrategy {
     virtual void v00();
@@ -8476,7 +8460,7 @@ bool N_cbb840::cToolProjectile::UpdateFlight()
             if (pTarget && (pTarget->GetOwner()->IsDestroyed() || pTarget->GetDamageState() == 2))
                 return false;
             float range;
-            if (((uint32_t)::SP::GetCurrentGameMode()) == 0x1654c05 && FUN_01021080() == 2) {
+            if (((uint32_t)::SP::GetCurrentGameMode()) == 0x1654c05 && GetUniverseContext() == 2) {
                 range = 0.01f;
                 if (pTarget) {
                     cUfo* pUfo = (cUfo*)pTarget->Cast(0xb033b403);
@@ -8656,27 +8640,25 @@ struct cObjectList {
     ~cObjectList() { cObject** e = mpEnd; for (cObject** p = mpBegin; p < e; ++p) { cObject* o = *p; if (o) o->Release(); } if (mpBegin) { int* header = (int*)mpBegin - 1; if (*header) operator delete[](mpBegin); } }
     int size() const { return (int)(mpEnd - mpBegin); }
 };
-struct cNodeBase { cNodeBase* mpRight; cNodeBase* mpLeft; cNodeBase* mpParent; uint32_t mColor; };
-struct cHitNode : cNodeBase { cObjectRef mValue; };
-struct cIterator { cNodeBase* mpNode; cIterator(cNodeBase* p) : mpNode(p) {} };
+struct cHitNode : eastl::rbtree_node_base { cObjectRef mValue; };
+struct cIterator { eastl::rbtree_node_base* mpNode; cIterator(eastl::rbtree_node_base* p) : mpNode(p) {} };
 static inline bool operator==(const cIterator& a, const cIterator& b) { return a.mpNode == b.mpNode; }
-cNodeBase* __cdecl FUN_009215c0(const cNodeBase* p);   // 0x009215c0 eastl::RBTreeDecrement
 struct cHitSet {
     struct tTrue {};
-    struct tInsertResult { cNodeBase* mpNode; bool mbInserted; tInsertResult(cNodeBase* p, bool b) : mpNode(p), mbInserted(b) {} };
-    uint32_t mCompare; cNodeBase mAnchor; uint32_t mSize; uint32_t mAllocator;
+    struct tInsertResult { eastl::rbtree_node_base* mpNode; bool mbInserted; tInsertResult(eastl::rbtree_node_base* p, bool b) : mpNode(p), mbInserted(b) {} };
+    uint32_t mCompare; eastl::rbtree_node_base mAnchor; uint32_t mSize; uint32_t mAllocator;
     cIterator end() { return cIterator(&mAnchor); }
     static bool Less(const cObjectRef& a, const cObjectRef& b) { return a.mp < b.mp; }
     cIterator find(const cObjectRef& key)
     {
-        cNodeBase* pCurrent = mAnchor.mpParent;
-        cNodeBase* pRangeEnd = &mAnchor;
+        eastl::rbtree_node_base* pCurrent = mAnchor.mpNodeParent;
+        eastl::rbtree_node_base* pRangeEnd = &mAnchor;
         while (pCurrent) {
             if (!Less(((cHitNode*)pCurrent)->mValue, key)) {
                 pRangeEnd = pCurrent;
-                pCurrent = pCurrent->mpLeft;
+                pCurrent = pCurrent->mpNodeLeft;
             } else
-                pCurrent = pCurrent->mpRight;
+                pCurrent = pCurrent->mpNodeRight;
         }
         if (pRangeEnd != &mAnchor && !Less(key, ((cHitNode*)pRangeEnd)->mValue))
             return cIterator(pRangeEnd);
@@ -8688,23 +8670,23 @@ struct cHitSet {
 };
 cHitSet::tInsertResult cHitSet::FUN_00cbae70(const cObjectRef& value, tTrue)
 {
-    cNodeBase* pCurrent = mAnchor.mpParent;
-    cNodeBase* pLowerBound = &mAnchor;
+    eastl::rbtree_node_base* pCurrent = mAnchor.mpNodeParent;
+    eastl::rbtree_node_base* pLowerBound = &mAnchor;
     bool less = true;
     while (pCurrent) {
         less = Less(value, ((cHitNode*)pCurrent)->mValue);
         pLowerBound = pCurrent;
-        pCurrent = less ? pCurrent->mpLeft : pCurrent->mpRight;
+        pCurrent = less ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
     }
-    cNodeBase* pParent = pLowerBound;
+    eastl::rbtree_node_base* pParent = pLowerBound;
     if (less) {
-        if (pLowerBound != mAnchor.mpLeft)
-            pLowerBound = FUN_009215c0(pLowerBound);
+        if (pLowerBound != mAnchor.mpNodeLeft)
+            pLowerBound = eastl::RBTreeDecrement(pLowerBound);
         else
-            return tInsertResult((cNodeBase*)((TObj*)this)->FUN_00cb9780(pLowerBound, (void**)&value, 0).mpNode, true);
+            return tInsertResult((eastl::rbtree_node_base*)((TObj*)this)->FUN_00cb9780(pLowerBound, (void**)&value, 0).mpNode, true);
     }
     if (Less(((cHitNode*)pLowerBound)->mValue, value))
-        return tInsertResult((cNodeBase*)((TObj*)this)->FUN_00cb9780(pParent, (void**)&value, 0).mpNode, true);
+        return tInsertResult((eastl::rbtree_node_base*)((TObj*)this)->FUN_00cb9780(pParent, (void**)&value, 0).mpNode, true);
     return tInsertResult(pLowerBound, false);
 }
 struct cGameView {
@@ -9160,7 +9142,7 @@ void Tool_cbc7f0::FirePlanetConversion(V_cbc7f0 pos, V_cbc7f0 dir)
         City_cbc7f0* obj = *it;
         V_cbc7f0 delta = (obj->mLoco.GetPosition() - pos).Normalized();
         if (dir.Dot(delta) > 0.0f) {
-            int r = FUN_00c30c80((void*)FUN_01021300_ret());
+            int r = FUN_00c30c80((void*)SP::GetPlayerEmpire());
             obj->FUN_00bdbc20(r + 0x504);
             mCities.erase(it);
         } else {
@@ -9366,9 +9348,7 @@ struct cPath_cbd620 {
     void FUN_004b5ad0(V_cbd620* pos, const V_cbd620& v);   // 0x004b5ad0
     void push_back(const V_cbd620& v) { if (mpEnd < mpCapacity) ::new((void*)mpEnd++) V_cbd620(v.x, v.y, v.z); else FUN_004b5ad0(mpEnd, v); }
 };
-struct cPlanetModel_cbd620 { float FUN_00b81470(const V_cbd620& a, const V_cbd620& b); };   // 0x00b81470
 static const float s_twoPi_cbd620 = 6.2831855f;
-extern const float g_twoPi_cbd620;
 extern const float kWeaponPi;   // 0x0157d364
 // @ 0x00cbd620
 bool BuildEllipticOrbit_00cbd620(cPositioned_cbd620* pA, cPositioned_cbd620* pB, cPath_cbd620& out, V_cbd620 offset)
@@ -9376,7 +9356,7 @@ bool BuildEllipticOrbit_00cbd620(cPositioned_cbd620* pA, cPositioned_cbd620* pB,
     static float s_piOver8 = kPiOver4 * 0.5f;
     V_cbd620 start = pA->GetPosition();
     V_cbd620 end = pB ? pB->GetPosition() + offset : V_cbd620(offset);
-    if (((cPlanetModel_cbd620*)((PlanetModel_s00cb_cde0*)::SP::PlanetModel()))->FUN_00b81470(start, end) < 200.0f)
+    if (((SP::cPlanetModel*)((PlanetModel_s00cb_cde0*)::SP::PlanetModel()))->DistanceBetweenPoints((const cSPVector3 &)start, (const cSPVector3 &)end) < 200.0f)
         return false;
     V_cbd620 d = end - start;
     V_cbd620 mid = start + d * 0.5f; V_cbd620 dir = NormalizedA_cbd620(end - start); V_cbd620 normal = Normalized_cbd620(mid);
@@ -9391,7 +9371,7 @@ bool BuildEllipticOrbit_00cbd620(cPositioned_cbd620* pA, cPositioned_cbd620* pB,
         float f2 = (float)sin(angle) * sinScale;
         V_cbd620 p = dir * f1 + center + normal * f2;
         out.push_back(p);
-        angle -= step; if (angle < 0.0f) angle = g_twoPi_cbd620 + angle;
+        angle -= step; if (angle < 0.0f) angle = ::gWeaponTwoPi + angle;
     }
     return true;
 }
@@ -9410,7 +9390,6 @@ struct V_cbda10 : P_cbda10 {
     P_cbda10 operator*(float s) const { P_cbda10 r; r.x = x * s; r.y = y * s; r.z = z * s; return r; }
     inline void Normalize();
     inline void Rotate(const struct Matrix3_cbda10& r);
-    static const P_cbda10 ZERO;     // 0x0169a414
     static const V_cbda10 Z_AXIS;   // 0x0157d380 (0, 0, 1)
     V_cbda10& operator+=(const P_cbda10& b) { x += b.x; y += b.y; z += b.z; return *this; }
     V_cbda10& operator-=(const P_cbda10& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
@@ -9441,7 +9420,7 @@ struct Transform_cbda10 {
     float   mfScale;
     Matrix3_cbda10 mRotation;
 
-    Transform_cbda10() : mOffset(V_cbda10::ZERO), mnFlags(0), mnTransformCount(0), mfScale(1.0f)
+    Transform_cbda10() : mOffset((*(const P_cbda10*)&::gWeaponZeroVector)), mnFlags(0), mnTransformCount(0), mfScale(1.0f)
     {
         mRotation = Matrix3_cbda10::IDENTITY;
     }
@@ -10343,7 +10322,7 @@ void __cdecl FindProjectilePath(Object_cbf120* owner, Object_cbf120* target, Pat
     }
 
     if (spread > 0.0f) {
-        float angle = (float)((float)SP::sMathRandom.RandomDoubleUniform() * g_0169aa28);
+        float angle = (float)((float)SP::sMathRandom.RandomDoubleUniform() * ::gWeaponTwoPi);
         bool clockwise = 0.5f > (float)(float)SP::sMathRandom.RandomDoubleUniform();
         float amount = spread;
         float step = spread * 0.5f;
@@ -10354,7 +10333,7 @@ void __cdecl FindProjectilePath(Object_cbf120* owner, Object_cbf120* target, Pat
             V_cbf120 offset = Cross_cbf120(axis, UnitP_cbf120(p)); offset *= amount;
             (*path)[i].Add0(q.Rotate(offset));
             double turn = ((float)SP::sMathRandom.RandomDoubleUniform() + 1.0f) * 0.2f;
-            if (clockwise) { angle += turn; if (angle > g_0169aa28) angle -= g_0169aa28; } else { angle -= turn; if (angle < 0.0f) angle += g_0169aa28; }
+            if (clockwise) { angle += turn; if (angle > ::gWeaponTwoPi) angle -= ::gWeaponTwoPi; } else { angle -= turn; if (angle < 0.0f) angle += ::gWeaponTwoPi; }
             if (i > 16) amount -= step; else amount += step;
         }
     }
@@ -10382,7 +10361,7 @@ static inline V_s0b40 operator*(const V_cc0b40_R& a, const float& s) { return V_
 static inline V_s0b40 operator/(const V_cc0b40_R& a, float s) { return a * (1.0f / s); }
 inline V_s0b40 V_cc0b40_R::Normalized() const { return *this / Length(); }
 struct Q_s0b40 { float x, y, z, w; Q_s0b40() {} Q_s0b40(const Q_s0b40& o) { x = o.x; y = o.y; z = o.z; w = o.w; } };
-static inline int Prefs_s0b40(cSpaceToolData_s00cc_0700* t) { return PathPrefsForTool(t); }
+static inline int Prefs_s0b40(cSpaceToolData_s00cc_0700* t) { return SP_PathPrefsForTool((cSPSpaceToolData *)t); }
 struct Path_s0b40 { V_s0b40* mpBegin; V_s0b40* mpEnd; V_s0b40* mpCapacity; V_s0b40& back() { return *(mpEnd - 1); } };
 struct Ptr_s0b40 { IObj_s00cc_0700* mpObject; IObj_s00cc_0700* get() const { return mpObject; } operator IObj_s00cc_0700*() const { return mpObject; } };
 static inline IObj_s00cc_0700* CastR_s0b40(IObj_s00cc_0700* const& p) { return p ? p->Cast((void*)&g_013f94d4) : 0; }
@@ -10417,7 +10396,6 @@ struct AutoRefCount_s0b40 {
     AutoRefCount_s0b40& operator=(IObj_s00cc_0700* p);      // 0x00b5f950
     void Clear() { IObj_s00cc_0700* p = mpObject; if (p) { mpObject = 0; p->Release(); } }
 };
-struct cSPTimer_s0b40 { uint32_t data[8]; uint64_t GetElapsedTime(); }; // 0x00bc3190
 struct cCollisionMgr_s0b40 {
     bool LineHits(IObj_s00cc_0700* target, const V_cc0b40_R& from,
                   const V_cc0b40_R& to, V_cc0b40_R* hit); // 0x00b35bf0
@@ -10471,7 +10449,7 @@ struct cBeamUpdate_s0b40 : cBeamOwner_s0b40, cBeamSpatial_s0b40, cBeamInterface_
     V_cc0b40_R mTargetAimOffset;         // 0x90
     V_cc0b40_R mCurrentOffset;           // 0x9c
     Q_s0b40 mGroundHitOrientation;            // 0xa8
-    cSPTimer_s0b40 mLifeTimer;              // 0xb8
+    SP::cSPTimer mLifeTimer;              // 0xb8
     AutoRefCount_s0b40 mpTargetedCombatant; // 0xd8 (0x1e0)
     Path_s0b40 mPath;                              // 0xdc (0x1e4)
 
@@ -10561,7 +10539,7 @@ bool cBeamUpdate_s0b40::Update()
                 BuildR_s0b40(start, mHitPosition, path);
             } else {
                 FindR_s0b40(GetOwner(), DataR_s0b40(mpTargetedCombatant), mPath, end,
-                             PathPrefsForTool(GetTool()), 0.0f);
+                             SP_PathPrefsForTool((cSPSpaceToolData *)GetTool()), 0.0f);
             }
             (V_cc0b40_R&)mHitPosition = mPath.back();
         }
@@ -10790,7 +10768,6 @@ struct cTool {
 };
 struct cTimer { uint32_t mData[8]; __forceinline void Restart() { ((::SP::cSPTimer*)this)->Restart(); } };   // 0x00bc3130 Restart
 static inline void Set(V3& out, const V3& a) { out.x = a.x; out.y = a.y; out.z = a.z; }
-int __cdecl FUN_00cb36e0(cTool* pTool);   // 0x00cb36e0
 __declspec(noalias) void __cdecl FUN_00cbf120(cSpatialObject* pOwner, cSpatialObject* pTarget, cPath& path, V3 aim, int preferences, float spread);   // 0x00cbf120
 struct cPathFollowingLocomotion : cLocomotion { uint32_t mPad004[0x4c / 4]; __declspec(noalias) cPathFollowingLocomotion(int path, int motion); };   // 0x00cbaf00; only reads the path: as an int, so the caller keeps path.mpBegin in a register across the call
 struct cToolProjectile {
@@ -10832,7 +10809,7 @@ void N_cc0870::cToolProjectile::SetupPathFollowing(float deltaTime, cSpatialObje
     cPath path;
     cSpatialObject* pOwner = (GetTool()->mpOwner.get() ? GetTool()->mpOwner : cRef<cSpatialObject>(&mLocomotive)).get();
     cTool* pTool = mpTool;
-    FUN_00cbf120(pOwner, pTarget, path, aim, N_cc0870::FUN_00cb36e0(pTool), pTool->GetSpread());
+    FUN_00cbf120(pOwner, pTarget, path, aim, SP_PathPrefsForTool((cSPSpaceToolData *)pTool), pTool->GetSpread());
     mLocomotive.SetPosition(path.front());
     mpLocomotion = new ("Simulator/cPathFollowingLocomotion", 0, 0, 0, 0) cPathFollowingLocomotion((int)&path, mpTool->FUN_0104bd90());
     mLocomotive.SetLocomotion(mpLocomotion.get());
@@ -11106,7 +11083,6 @@ struct cPlanet_cc22c0 { Q_cc22c0 FUN_00b7f190(const cSPVector3& p); };          
 
 struct cEmpire_cc22c0 { void FUN_00c32cd0(cSPVector3* out); };
 cEmpire_cc22c0* FUN_01021300();
-int FUN_01021080();
 struct cTerrain_cc22c0 { void FUN_00ac8530(const cSPVector3& p); };
 
 struct cStrategy_cc22c0 { void FUN_00f315a0(const cSPVector3& p, float radius, int own, int id); };
@@ -11174,7 +11150,7 @@ void cProjectile_cc22c0::Explode(int kind, cHitObject_cc22c0* pHit)
             xf.SetRotation(mRotation);
         else
             { MR_cc22c0 r; xf.SetRotation(*(const MR_cc22c0*)::SP::Matrix3FromFacingAndUp((::rw::math::fpu::Matrix33Template<float, 0>*)&r, *(const ::rw::math::fpu::Vector3Template<float, 0>*)&mLoco.GetDirection(), *(const ::rw::math::fpu::Vector3Template<float, 0>*)&mLoco.GetPosition())); }
-        if (FUN_01021080())
+        if (GetUniverseContext())
             xf.SetScale(mpTool->mpAttr->GetScale());
         if (mpTool->FUN_0104c100() == 0xec439b3f) {
             cSPVector3 color;
@@ -11321,6 +11297,17 @@ typedef eastl::string8_s01359ed0 string8_s01359ed0;
 // Attribute table callbacks, defined in other files.
 namespace eastl { class allocator; template <typename T, typename Allocator> class basic_string; }
 namespace SP { class cDataSerializerGeneric; }
+// Callbacks defined with these signatures in other files.
+class cOutStream;
+bool WriteUint64Value(cOutStream*, unsigned __int64 const*);              // 0x00aff870
+struct SpVec3;
+struct SpVecSP3;
+void Read_00c41210(void*, SpVec3*);
+extern "C" void FUN_00c40e80(void*, SpVecSP3*) throw(...);
+class cSpaceInventoryItem;
+extern "C" bool WriteSingleItem(void*, cSpaceInventoryItem**) throw(...);
+bool CallSlot1cForEach(void*, void*);
+extern "C" unsigned char FUN_00c6c390(void**, int, void**) throw(...);
 struct ISerializer;
 bool WriteUint32Value(ISerializer*, const unsigned int*);                // 0x00572840
 void* Info_AddOffset(SP::cDataSerializerGeneric*);                        // 0x00692ca0
@@ -11420,11 +11407,14 @@ class cWeapon_s01359ed0;
 class cGameData_s01359ed0;
 class cSpatialObject_s01359ed0;
 
-template<typename T> bool AlwaysValid();
-template<typename T> bool Read4(ISerializerReadStream_s01359ed0* pStream, void* pData);
-template<typename T> void ReadTextInt(const string8_s01359ed0& text, void* pData);
-template<typename T> void WriteTextInt(char* pBuffer, void* pData);
-template<typename T> bool ToXmlIntT(void*, const char*, int);
+// One instance per attribute type; retail's linker folded the instances into one function each.
+template<typename T> bool AlwaysValid() { return true; }                                   // 0x00b1fbf0
+template<typename T> bool Read4(ISerializerReadStream_s01359ed0* pStream, void* pData)     // 0x00572810
+{ return ::Simulator::ReadInt32((ISerializerReadStream*)pStream, pData); }
+template<typename T> void ReadTextInt(eastl::basic_string<char, eastl::allocator>& source, void* pData) { ::ParseLong(source, pData); }   // 0x00692ff0
+template<typename T> void WriteTextInt(eastl::basic_string<char, eastl::allocator>& dest, void* pData) { ::FormatUInt32(dest, pData); }   // 0x00694ee0
+template<typename T> bool ToXmlIntT(void* pData, const char* pName, int flags)             // 0x0057cde0
+{ return ::Simulator::ToXmlInt32(pData, pName, flags); }
 
 struct Int_mMaxDamage; struct Int_mMinDamage; struct Int_mBombPhase;
 struct Int_mDamageType; struct Int_mTargetDamagePointId; struct Int_mStrikeType;
@@ -11438,37 +11428,31 @@ struct PathVector_s01359ed0;
 
 
 bool Read_00bf3ea0(ISerializerReadStream_s01359ed0*, void*);
-bool Read_00c41210(ISerializerReadStream_s01359ed0*, void*);
-
-
-
-bool Write_00aff870(ISerializerWriteStream_s01359ed0*, void*);
 
 
 
 
-bool Write_00c40e80(ISerializerWriteStream_s01359ed0*, void*);
-
-
-void ReadText_00c2e4e0(const string8_s01359ed0&, void*);
 
 
 
-bool Validate_00bf2670(); bool Validate_00c87090();
 
-bool ToXml_00c6c390(void*, const char*, int);
-bool ToXml_00cbb590(void*, const char*, int);
+
+inline void ReadText_00c2e4e0(const string8_s01359ed0&, void*) {}
+
+
+
+
 bool ToXml_00c41b00(void*, const char*, int);
 
 
-#define INTX_ATTR_S(T) Read4<T>, (WriteFunction_t_s01359ed0)&::WriteUint32Value, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, ToXmlIntT<T>
-#define INT_ATTR_S(T) Read4<T>, (WriteFunction_t_s01359ed0)&::WriteUint32Value, ReadTextInt<T>, WriteTextInt<T>, AlwaysValid<T>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlInt32
+#define INTX_ATTR_S(T) Read4<T>, (WriteFunction_t_s01359ed0)&::WriteUint32Value, (ReadTextFunction_t_s01359ed0)&ReadTextInt<T>, (WriteTextFunction_t_s01359ed0)&WriteTextInt<T>, AlwaysValid<T>, ToXmlIntT<T>
+#define INT_ATTR_S(T) Read4<T>, (WriteFunction_t_s01359ed0)&::WriteUint32Value, (ReadTextFunction_t_s01359ed0)&ReadTextInt<T>, (WriteTextFunction_t_s01359ed0)&WriteTextInt<T>, AlwaysValid<T>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlInt32
 #define FLOAT_ATTR_S Read4<float>, (WriteFunction_t_s01359ed0)&::FUN_00ac88f0, (ReadTextFunction_t_s01359ed0)&::ParseFloat, (WriteTextFunction_t_s01359ed0)&::FormatFloat, AlwaysValid<float>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlFloat
 #define VEC3_ATTR_S (ReadFunction_t_s01359ed0)&::Simulator::ReadInt32x3, (WriteFunction_t_s01359ed0)&::Simulator::WriteInt32x3, (ReadTextFunction_t_s01359ed0)&::ParseVector3, (WriteTextFunction_t_s01359ed0)&::FormatVector3, AlwaysValid<Vector3_s01359ed0>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlInt32x3
-#define UINT64_ATTR_S (ReadFunction_t_s01359ed0)&::Simulator::ReadUint64, Write_00aff870, (ReadTextFunction_t_s01359ed0)&::ParseInt64_00692fd0, (WriteTextFunction_t_s01359ed0)&::FormatUInt64, AlwaysValid<uint64_t>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlInt64
+#define UINT64_ATTR_S (ReadFunction_t_s01359ed0)&::Simulator::ReadUint64, (WriteFunction_t_s01359ed0)&::WriteUint64Value, (ReadTextFunction_t_s01359ed0)&::ParseInt64_00692fd0, (WriteTextFunction_t_s01359ed0)&::FormatUInt64, AlwaysValid<uint64_t>, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlInt64
 #define PTR_ATTR_S(T, R, W, V) R, W, ReadText_00c2e4e0, (WriteTextFunction_t_s01359ed0)&::ClearBuffer, V, (ToXmlFunction_t_s01359ed0)&::Simulator::ToXmlObjectPtr
 #define PTRX_ATTR_S(R, W, V, X) R, W, ReadText_00c2e4e0, (WriteTextFunction_t_s01359ed0)&::ClearBuffer, V, X
-#define PATH_ATTR_S Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, (WriteTextFunction_t_s01359ed0)&::ClearBuffer, AlwaysValid<PathVector_s01359ed0>, ToXml_00c41b00
+#define PATH_ATTR_S (ReadFunction_t_s01359ed0)&::Read_00c41210, (WriteFunction_t_s01359ed0)&::FUN_00c40e80, ReadText_00c2e4e0, (WriteTextFunction_t_s01359ed0)&::ClearBuffer, AlwaysValid<PathVector_s01359ed0>, ToXml_00c41b00
 
 #define ADD_S(IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&gDefaultToolProjectileSerializerList[IDX] = a; }
 #define ADD_TO_S(TABLE, IDX, ...) { Attribute_s01359ed0 a(__VA_ARGS__); *(Attribute_s01359ed0*)&TABLE[IDX] = a; }
@@ -11478,7 +11462,7 @@ void InitDefaultToolProjectileAttributes()
 {
     ADD_S(0,  "mMaxDamage", 0x03212e08, 0x530, INT_ATTR_S(Int_mMaxDamage))
     ADD_S(1,  "mMinDamage", 0x03212e09, 0x52c, INT_ATTR_S(Int_mMinDamage))
-    ADD_S(2,  "mTool", 0x03212e0a, 0x518, PTR_ATTR_S(cWeapon_s01359ed0, (ReadFunction_t_s01359ed0)&::Simulator::ReadToolPtr, (WriteFunction_t_s01359ed0)&::Simulator::WriteObjectId_lookup, Validate_00c87090))
+    ADD_S(2,  "mTool", 0x03212e0a, 0x518, PTR_ATTR_S(cWeapon_s01359ed0, (ReadFunction_t_s01359ed0)&::Simulator::ReadToolPtr, (WriteFunction_t_s01359ed0)&::Simulator::WriteObjectId_lookup, (ValidateFunction_t_s01359ed0)&::WriteSingleItem))
     ADD_S(3,  "mPrevPosition", 0x03212e0b, 0x520, VEC3_ATTR_S)
     ADD_S(4,  "mExplosionPoint", 0x03212e0c, 0x58c, VEC3_ATTR_S)
     ADD_S(5,  "mTargetOffset", 0x03212e0d, 0x508, VEC3_ATTR_S)
@@ -11494,8 +11478,8 @@ void InitDefaultToolProjectileAttributes()
     ADD_S(15, "mStrikeType", 0x0679c1b3, 0x5d0, INTX_ATTR_S(Int_mStrikeType))
     ADD_S(16, "mTargetStruck", 0x0679c1e6, 0x5d4, PTR_ATTR_S(cGameData_s01359ed0, (ReadFunction_t_s01359ed0)&::Simulator::ReadGameDataPtr, (WriteFunction_t_s01359ed0)&::FUN_00bca960, (ValidateFunction_t_s01359ed0)&::Simulator::Valid_00b6f550))
     ADD_S(17, "mpTarget", 0x0679c218, 0x5d8, PTR_ATTR_S(cSpatialObject_s01359ed0, (ReadFunction_t_s01359ed0)&::FUN_00bdc650, (WriteFunction_t_s01359ed0)&::FUN_00bdd350, (ValidateFunction_t_s01359ed0)&::Simulator::Valid_00b6f550))
-    ADD_S(18, "mWaveFrontTargetCities", 0x0679c258, 0x5dc, PTRX_ATTR_S(Read_00bf3ea0, (WriteFunction_t_s01359ed0)&::FUN_00aca730, (ValidateFunction_t_s01359ed0)&::Simulator::Valid_00b6f860, ToXml_00c6c390))
-    ADD_S(19, "mDamagedObjects", 0x0679c2c1, 0x570, PTRX_ATTR_S(::ReadDamagedObjects, ::WriteDamagedObjects, Validate_00bf2670, ToXml_00cbb590))
+    ADD_S(18, "mWaveFrontTargetCities", 0x0679c258, 0x5dc, PTRX_ATTR_S(Read_00bf3ea0, (WriteFunction_t_s01359ed0)&::FUN_00aca730, (ValidateFunction_t_s01359ed0)&::Simulator::Valid_00b6f860, (ToXmlFunction_t_s01359ed0)&::FUN_00c6c390))
+    ADD_S(19, "mDamagedObjects", 0x0679c2c1, 0x570, PTRX_ATTR_S(::ReadDamagedObjects, ::WriteDamagedObjects, (ValidateFunction_t_s01359ed0)&::CallSlot1cForEach, (ToXmlFunction_t_s01359ed0)&::ContainerWriter::WriteTree<ContainerWriter::Set<ContainerWriter::Object<ContainerWriter::Record<4> > > >))
 }
 
 // @ 0x01359ed0
@@ -11506,7 +11490,7 @@ void InitToolBaseAttributes()
     ADD_TO_S(gArtilleryProjectileSerializerList, 2, "mMinDamage", 0x032128da, 0x528, INT_ATTR_S(Int_mMinDamage))
     ADD_TO_S(gArtilleryProjectileSerializerList, 3, "mMaxDamage", 0x032128db, 0x52c, INT_ATTR_S(Int_mMaxDamage))
     ADD_TO_S(gArtilleryProjectileSerializerList, 4, "mDamageType", 0x032128dc, 0x530, INT_ATTR_S(Int_mDamageType))
-    ADD_TO_S(gArtilleryProjectileSerializerList, 5, "mTool", 0x032128dd, 0x534, PTR_ATTR_S(cWeapon_s01359ed0, (ReadFunction_t_s01359ed0)&::Simulator::ReadToolPtr, (WriteFunction_t_s01359ed0)&::Simulator::WriteObjectId_lookup, Validate_00c87090))
+    ADD_TO_S(gArtilleryProjectileSerializerList, 5, "mTool", 0x032128dd, 0x534, PTR_ATTR_S(cWeapon_s01359ed0, (ReadFunction_t_s01359ed0)&::Simulator::ReadToolPtr, (WriteFunction_t_s01359ed0)&::Simulator::WriteObjectId_lookup, (ValidateFunction_t_s01359ed0)&::WriteSingleItem))
 }
 
 }  // namespace Simulator
@@ -11573,39 +11557,35 @@ struct Attribute
 
 
 
-template<int kType> bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData);   // 0x00b6e3a0
+template<int kType> bool Read_00b6e3a0(ISerializerReadStream* pStream, void* pData) { return ::Simulator::ReadInt32x3(pStream, pData); }   // 0x00b6e3a0
 
 
-bool Read_00c41210(ISerializerReadStream* pStream, void* pData);   // 0x00c41210
-void ReadText_00c2e4e0(const string8& text, void* pData);   // 0x00c2e4e0
+inline void ReadText_00c2e4e0(const string8&, void*) {}   // 0x00c2e4e0
 
 bool ToXml_00c41b00(void* pData, const char* pName, int depth);   // 0x00c41b00
-template<int kType> bool Validate_00b1fbf0();   // 0x00b1fbf0
-
-
-bool Validate_00c87090();   // 0x00c87090
-
-
-bool Write_00aff870(ISerializerWriteStream* pStream, void* pData);   // 0x00aff870
+template<int kType> bool Validate_00b1fbf0() { return true; }   // 0x00b1fbf0
 
 
 
-bool Write_00c40e80(ISerializerWriteStream* pStream, void* pData);   // 0x00c40e80
-template<int kType> bool ToXml_00ac8050(void* pData, const char* pName, int depth);   // 0x00ac8050
-template<int kType> bool ToXml_00acbba0(void* pData, const char* pName, int depth);   // 0x00acbba0
-template<int kType> bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData);   // 0x00ac88c0
-template<int kType> void WriteText_00695010(char* pBuffer, void* pData);   // 0x00695010
+
+
+
+
+template<int kType> bool ToXml_00ac8050(void* pData, const char* pName, int depth) { return ::Simulator::ToXmlObjectPtr(pData, pName, depth); }   // 0x00ac8050
+template<int kType> bool ToXml_00acbba0(void* pData, const char* pName, int depth) { return ::Simulator::ToXmlInt32x3(pData, pName, depth); }   // 0x00acbba0
+template<int kType> bool Write_00ac88c0(ISerializerWriteStream* pStream, void* pData) { return ::Simulator::WriteInt32x3(pStream, pData); }   // 0x00ac88c0
+template<int kType> void WriteText_00695010(::eastl::basic_string<char, ::eastl::allocator>& dest, void* pData) { ::FormatVector3(dest, pData); }   // 0x00695010
 #define ATTR_BEAM_0 &::Simulator::ReadCombatantPtr, &::Simulator::WriteObjectId_direct, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, (ValidateFunction_t)&::FUN_00bcd450, ToXml_00ac8050<0>
-#define ATTR_BEAM_1 Read_00b6e3a0<1>, Write_00ac88c0<1>, (ReadTextFunction_t)&::ParseVector3, WriteText_00695010<1>, Validate_00b1fbf0<1>, ToXml_00acbba0<1>
-#define ATTR_BEAM_1B Read_00b6e3a0<10>, Write_00ac88c0<10>, (ReadTextFunction_t)&::ParseVector3, WriteText_00695010<10>, Validate_00b1fbf0<1>, ToXml_00acbba0<10>
+#define ATTR_BEAM_1 Read_00b6e3a0<1>, Write_00ac88c0<1>, (ReadTextFunction_t)&::ParseVector3, (WriteTextFunction_t)&WriteText_00695010<1>, Validate_00b1fbf0<1>, ToXml_00acbba0<1>
+#define ATTR_BEAM_1B Read_00b6e3a0<10>, Write_00ac88c0<10>, (ReadTextFunction_t)&::ParseVector3, (WriteTextFunction_t)&WriteText_00695010<10>, Validate_00b1fbf0<1>, ToXml_00acbba0<10>
 #define ATTR_BEAM_2 (ReadFunction_t)&::FUN_00ac8750, (WriteFunction_t)&::FUN_00ac8780, (ReadTextFunction_t)&::ParseULong, (WriteTextFunction_t)&::FormatBool8, Validate_00b1fbf0<2>, &::Simulator::ToXmlBool
 #define ATTR_BEAM_3 &::Simulator::ReadInt32, (WriteFunction_t)&::FUN_00ac88f0, (ReadTextFunction_t)&::ParseFloat, (WriteTextFunction_t)&::FormatFloat, Validate_00b1fbf0<3>, &::Simulator::ToXmlFloat
-#define ATTR_BEAM_4 &::Simulator::ReadUint64, Write_00aff870, (ReadTextFunction_t)&::ParseInt64_00692fd0, (WriteTextFunction_t)&::FormatUInt64, Validate_00b1fbf0<4>, &::Simulator::ToXmlInt64
+#define ATTR_BEAM_4 &::Simulator::ReadUint64, (WriteFunction_t)&::WriteUint64Value, (ReadTextFunction_t)&::ParseInt64_00692fd0, (WriteTextFunction_t)&::FormatUInt64, Validate_00b1fbf0<4>, &::Simulator::ToXmlInt64
 #define ATTR_BEAM_5 &::Simulator::ReadTimer, &::Simulator::WriteTimer, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, (ValidateFunction_t)&::FUN_00ae3310_00ae3310, ToXml_00ac8050<5>
 #define ATTR_BEAM_6 &::Simulator::ReadInt32x4, &::Simulator::WriteInt32x4, (ReadTextFunction_t)&::ParseVector4, (WriteTextFunction_t)&::FormatVector4, Validate_00b1fbf0<6>, &::Simulator::ToXmlKeyList
 #define ATTR_BEAM_7 &::Simulator::ReadGameDataPtr, (WriteFunction_t)&::FUN_00bca960, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, (ValidateFunction_t)&::Simulator::Valid_00b6f550, ToXml_00ac8050<7>
-#define ATTR_BEAM_8 &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, Validate_00c87090, ToXml_00ac8050<8>
-#define ATTR_BEAM_9 Read_00c41210, Write_00c40e80, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, Validate_00b1fbf0<9>, ToXml_00c41b00
+#define ATTR_BEAM_8 &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, (ValidateFunction_t)&::WriteSingleItem, ToXml_00ac8050<8>
+#define ATTR_BEAM_9 (ReadFunction_t)&::Read_00c41210, (WriteFunction_t)&::FUN_00c40e80, ReadText_00c2e4e0, (WriteTextFunction_t)&::ClearBuffer, Validate_00b1fbf0<9>, ToXml_00c41b00
 #define ADD_BEAM(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&gResourceProjectileSerializerList[IDX] = a; }
 
 // @ 0x0135ae10
@@ -11700,18 +11680,16 @@ struct Attribute
 
 
 
-bool Write_00aff870(ISerializerWriteStream* pStream, void* pData);   // 0x00aff870
 
-template<int kType> void ReadText_00c2e4e0(const string8& text, void* pData);   // 0x00c2e4e0 (2 instances folded by the linker)
-template<int kType> bool Validate_00b1fbf0();   // 0x00b1fbf0 (4 instances folded by the linker)
-bool Validate_00c87090();   // 0x00c87090
+template<int kType> void ReadText_00c2e4e0(const string8&, void*) {}   // 0x00c2e4e0 (2 instances folded by the linker)
+template<int kType> bool Validate_00b1fbf0() { return true; }   // 0x00b1fbf0 (4 instances folded by the linker)
 // One macro per attribute type: its read, write, readText, writeText, validate and toXml callbacks.
-#define ATTR_TYPE_0 &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, ReadText_00c2e4e0<0>, (WriteTextFunction_t)&::ClearBuffer, Validate_00c87090, &::Simulator::ToXmlObjectPtr
+#define ATTR_TYPE_0 &::Simulator::ReadToolPtr, &::Simulator::WriteObjectId_lookup, ReadText_00c2e4e0<0>, (WriteTextFunction_t)&::ClearBuffer, (ValidateFunction_t)&::WriteSingleItem, &::Simulator::ToXmlObjectPtr
 #define ATTR_TYPE_1 &::Simulator::ReadInt32x3, &::Simulator::WriteInt32x3, (ReadTextFunction_t)&::ParseVector3, (WriteTextFunction_t)&::FormatVector3, Validate_00b1fbf0<0>, &::Simulator::ToXmlInt32x3
 #define ATTR_TYPE_2 &::Simulator::ReadInt32, (WriteFunction_t)&::FUN_00ac88f0, (ReadTextFunction_t)&::ParseFloat, (WriteTextFunction_t)&::FormatFloat, Validate_00b1fbf0<1>, &::Simulator::ToXmlFloat
 #define ATTR_TYPE_3 (ReadFunction_t)&::FUN_00ac8750, (WriteFunction_t)&::FUN_00ac8780, (ReadTextFunction_t)&::ParseULong, (WriteTextFunction_t)&::FormatBool8, Validate_00b1fbf0<2>, &::Simulator::ToXmlBool
 #define ATTR_TYPE_4 &::Simulator::ReadTimer, &::Simulator::WriteTimer, ReadText_00c2e4e0<1>, (WriteTextFunction_t)&::ClearBuffer, (ValidateFunction_t)&::FUN_00ae3310_00ae3310, &::Simulator::ToXmlObjectPtr
-#define ATTR_TYPE_5 &::Simulator::ReadUint64, Write_00aff870, (ReadTextFunction_t)&::ParseInt64_00692fd0, (WriteTextFunction_t)&::FormatUInt64, Validate_00b1fbf0<3>, &::Simulator::ToXmlInt64
+#define ATTR_TYPE_5 &::Simulator::ReadUint64, (WriteFunction_t)&::WriteUint64Value, (ReadTextFunction_t)&::ParseInt64_00692fd0, (WriteTextFunction_t)&::FormatUInt64, Validate_00b1fbf0<3>, &::Simulator::ToXmlInt64
 #define ADD_TO(TABLE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&(TABLE)[IDX] = a; }
 
 // @ 0x0135b6f0
@@ -11731,8 +11709,6 @@ void InitAttributes_0135b6f0()
 
 // Seven cultural projectile attributes use the same 0x3c layout
 // as the beam attributes above.
-extern const char g_01476798[], g_014669f8[], g_0147678c[], g_01476784[];
-extern const char g_01476660[], g_0147677c[], g_01469c50[];
 bool FUN_00bfeca0(Simulator::ISerializerReadStream*, void*);
 
 // @ 0x0135ba30
@@ -11741,43 +11717,43 @@ void E431()
     using namespace Weapons_35ae10::Simulator;
     typedef char CheckSize[sizeof(Attribute) == sizeof(SP::cDataSerializerGeneric) ? 1 : -1];
     {
-        const Attribute entry(g_01476798, 0x04fd0320, 0x51c,
+        const Attribute entry("mpVehicle", 0x04fd0320, 0x51c,
             FUN_00bfeca0, (WriteFunction_t)&FUN_00bca960, ReadText_00c2e4e0,
             (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&::Simulator::Valid_00b6f550, ::Simulator::ToXmlObjectPtr);
         memcpy(&gCulturalProjectileWSerializerList[0], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_014669f8, 0x04fd0321, 0x520,
+        const Attribute entry("mpTarget", 0x04fd0321, 0x520,
             ::Simulator::ReadCombatantPtr, ::Simulator::WriteObjectId_direct, ReadText_00c2e4e0,
             (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00bcd450, ::Simulator::ToXmlObjectPtr);
         memcpy(&gCulturalProjectileWSerializerList[1], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_0147678c, 0x04f90c02, 0x52c,
+        const Attribute entry("mTargetPos", 0x04f90c02, 0x52c,
             ::Simulator::ReadInt32x3, ::Simulator::WriteInt32x3, (ReadTextFunction_t)&ParseVector3,
             (WriteTextFunction_t)&FormatVector3, SP::AlwaysTrue, ::Simulator::ToXmlInt32x3);
         memcpy(&gCulturalProjectileWSerializerList[2], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_01476784, 0x04f90c03, 0x539,
+        const Attribute entry("mbSpin", 0x04f90c03, 0x539,
             (ReadFunction_t)&FUN_00ac8750, (WriteFunction_t)&FUN_00ac8780, (ReadTextFunction_t)&ParseULong,
             (WriteTextFunction_t)&FormatBool8, SP::AlwaysTrue, ::Simulator::ToXmlBool);
         memcpy(&gCulturalProjectileWSerializerList[3], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_01476660, 0x04f90c04, 0x540,
+        const Attribute entry("mLifeTimer", 0x04f90c04, 0x540,
             ::Simulator::ReadTimer, ::Simulator::WriteTimer, ReadText_00c2e4e0,
             (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&FUN_00ae3310_00ae3310, ::Simulator::ToXmlObjectPtr);
         memcpy(&gCulturalProjectileWSerializerList[4], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_0147677c, 0x04fd0322, 0x524,
+        const Attribute entry("mpTool", 0x04fd0322, 0x524,
             ::Simulator::ReadToolPtr, ::Simulator::WriteObjectId_lookup, ReadText_00c2e4e0,
-            (WriteTextFunction_t)&ClearBuffer, Validate_00c87090, ::Simulator::ToXmlObjectPtr);
+            (WriteTextFunction_t)&ClearBuffer, (ValidateFunction_t)&::WriteSingleItem, ::Simulator::ToXmlObjectPtr);
         memcpy(&gCulturalProjectileWSerializerList[5], &entry, sizeof(entry));
     }
     {
-        const Attribute entry(g_01469c50, 0x05777340, 0x560,
+        const Attribute entry("mOwner", 0x05777340, 0x560,
             ::Simulator::ReadInt32, (WriteFunction_t)&WriteUint32Value, (ReadTextFunction_t)&ParseULong,
             (WriteTextFunction_t)&FormatInt32, SP::AlwaysTrue, ::Simulator::ToXmlUint32);
         memcpy(&gCulturalProjectileWSerializerList[6], &entry, sizeof(entry));

@@ -72,6 +72,20 @@ bool GetPropertyAsUint32Array(cPropertyList const * list, unsigned int id, unsig
 }
 }  // namespace SP
 
+// @ 0x006a0ae0
+namespace SP {
+bool GetPropertyAsKeyArray(cPropertyList const * list, unsigned int id, int* count, EA::ResourceMan::Key** values)
+{
+    EA::Variant const * p;
+    if (list && list->GetProperty(id, &p) && p->mTypeId == 0x20 && (p->mFlags & kFlagArray)) {
+        *count = (p->mFlags & 0x30) ? p->mPointer.mElementCount : 1;
+        *values = (p->mFlags & 0x30) ? (EA::ResourceMan::Key*)p->mPointer.mpData : (p->mTypeId ? (EA::ResourceMan::Key*)p : 0);
+        return true;
+    }
+    return false;
+}
+}  // namespace SP
+
 // @ 0x006a0920
 namespace SP {
 extern "C" bool GetPropertyAsVector2Array_006a0920(cPropertyList const * list, unsigned int id, int * count, cSPVector2 ** data) throw(...)

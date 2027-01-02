@@ -4,4 +4,3 @@
 # Slice s0105d790.  0/3 byte-exact.  All three functions are complete reconstructions (no stubs, no
 # naked/asm bodies) but the retail float/matrix order and stack-slot reuse are not reproduced.
 #
-0105e290  FUN_0105e290: reseat the steered body on the radius from the 0x303154cc property, blend its up vector, spin its facing and rebuild the aim quaternion; complete but the x87/SSE evaluation order, the two clamp shapes and the FUN_0059aed0 argument roles are approximated.  Closer version, lifted by a tool (93% of its instructions): match/slices/s0105e290/s0105e290.cpp

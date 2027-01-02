@@ -343,9 +343,9 @@ def work(job):
 
 
 LIBS = {        # symbols/lib_names.txt's library -> (source directories, flags)
-    "lib_png": (["src/libpng-1.2.25"], ["/Iwork/third_party/src/zlib-1.2.3"]),
-    "lib_zlib": (["src/zlib-1.2.3"], []),
-    "lib_jpeg": (["build/jpeg-6a-retail"], ["/Iwork/third_party/build/jpeg-6a-inc"]),
+    "lib_png": (["src/libpng-1.2.25"], ["/fp:fast", "/Iwork/third_party/src/zlib-1.2.3"]),
+    "lib_zlib": (["src/zlib-1.2.3"], ["/fp:fast"]),
+    "lib_jpeg": (["build/jpeg-6a-retail"], ["/fp:fast", "/Iwork/third_party/build/jpeg-6a-inc"]),
     "lib_openssl": (["build/openssl-0.9.8g-d2110920/crypto", "build/openssl-0.9.8g-d2110920/crypto/*",
                      "build/openssl-0.9.8g-d2110920/ssl"],
                     ["/Iwork/third_party/build/openssl-0.9.8g-d2110920/include",
@@ -362,14 +362,16 @@ def libraries(missing):
         if len(p) > 1 and re.fullmatch("[0-9a-f]{8}", p[0]) and "::" in p[1]:
             lib, name = p[1].split("::", 1)
             if lib in LIBS and int(p[0], 16) in missing:
-                want[lib][name] = int(p[0], 16)
+                obj = re.search(r"# lib (\S+)\.obj", line)       # two files can each have a static function of one name
+                want[lib][name, obj.group(1) if obj and lib != "lib_openssl" else ""] = int(p[0], 16)
     out, e = [], Emitter(fingerprints())
     for lib, names in want.items():
         dirs, flags = LIBS[lib]
         base = ["/O2", "/arch:SSE", "/MD", "/Gy", "/TC", "/GS-"] + flags
         files = [f for d in dirs for f in sorted(glob.glob(os.path.join(ROOT, "work/third_party", d, "*.c")))]
         for f in files:
-            here = [n for n in names if re.search(r"\b%s\b" % re.escape(n), open(f, errors="replace").read())]
+            text, stem = open(f, errors="replace").read(), os.path.basename(f)[:-2]
+            here = [(n, o) for n, o in names if o in ("", stem) and re.search(r"\b%s\b" % re.escape(n), text)]
             if not here:
                 continue
             obj, _log = build(f, base + ["/I" + os.path.relpath(os.path.dirname(f), ROOT)])
@@ -377,12 +379,12 @@ def libraries(missing):
                 continue
             c = Coff(obj)
             c.path = obj
-            for n in here:
+            for n, o in here:
                 fs = c.by_name.get("_" + n)
-                if n in names and fs is not None and fs.defined and fs.is_func:
-                    va = names.pop(n)
+                if (n, o) in names and fs is not None and fs.defined and fs.is_func:
+                    va = names.pop((n, o))
                     out.append(e.pack(va, c, fs, {}, set(), None, "library", os.path.relpath(f, ROOT)))
-        print("%s: no source found for %d functions: %s" % (lib, len(names), " ".join(sorted(names)[:12])))
+        print("%s: no source found for %d functions: %s" % (lib, len(names), " ".join(sorted(n for n, _ in names)[:12])))
     return out
 
 

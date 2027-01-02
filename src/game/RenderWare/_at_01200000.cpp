@@ -429,18 +429,31 @@ int FUN_012010e0(int* aIn, int* bIn, int ctlIn, int* outIn)
 
         const BonePose world = Multiply(local, parent);
         const BonePose skin = Multiply(inverseBind[i], world);
-        out->right.x = PoseLanes(skin.right.mV)[0];
-        out->up.x = PoseLanes(skin.right.mV)[1];
-        out->at.x = PoseLanes(skin.right.mV)[2];
-        out->right.y = PoseLanes(skin.up.mV)[0];
-        out->up.y = PoseLanes(skin.up.mV)[1];
-        out->at.y = PoseLanes(skin.up.mV)[2];
-        out->right.z = PoseLanes(skin.at.mV)[0];
-        out->up.z = PoseLanes(skin.at.mV)[1];
-        out->at.z = PoseLanes(skin.at.mV)[2];
-        out->right.w = PoseLanes(skin.pos.mV)[0];
-        out->up.w = PoseLanes(skin.pos.mV)[1];
-        out->at.w = PoseLanes(skin.pos.mV)[2];
+        // Each float is read from its own copy of the row, as the vector class's conversion to float does.
+        const PoseLanes rightX(skin.right.mV);
+        out->right.x = rightX.mV.m128_f32[0];
+        const PoseLanes rightY(skin.right.mV);
+        out->up.x = rightY.mV.m128_f32[1];
+        const PoseLanes rightZ(skin.right.mV);
+        out->at.x = rightZ.mV.m128_f32[2];
+        const PoseLanes upX(skin.up.mV);
+        out->right.y = upX.mV.m128_f32[0];
+        const PoseLanes upY(skin.up.mV);
+        out->up.y = upY.mV.m128_f32[1];
+        const PoseLanes upZ(skin.up.mV);
+        out->at.y = upZ.mV.m128_f32[2];
+        const PoseLanes atX(skin.at.mV);
+        out->right.z = atX.mV.m128_f32[0];
+        const PoseLanes atY(skin.at.mV);
+        out->up.z = atY.mV.m128_f32[1];
+        const PoseLanes atZ(skin.at.mV);
+        out->at.z = atZ.mV.m128_f32[2];
+        const PoseLanes posX(skin.pos.mV);
+        out->right.w = posX.mV.m128_f32[0];
+        const PoseLanes posY(skin.pos.mV);
+        out->up.w = posY.mV.m128_f32[1];
+        const PoseLanes posZ(skin.pos.mV);
+        out->at.w = posZ.mV.m128_f32[2];
 
         switch (modes[i] & 3)
         {

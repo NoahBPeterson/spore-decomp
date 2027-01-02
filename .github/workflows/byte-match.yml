@@ -213,14 +213,18 @@ jobs:
               f.write("".join("%s %s\n" % p for p in eq))
           # A match whose every source has a goto may be dropped: nothing with a goto lands (goto_check.py), so a
           # pull request that removes the goto and finds no goto-free form that matches records it as non-matching.
-          import goto_check
+          # So may our own version of a published library's function (license_check.py --handwritten, 2027-01-02).
+          import goto_check, license_check
           srcs = {}
           for m in gate.all_manifests():
               for r in run_all.read_rows([m], ""):
                   srcs.setdefault(r[2], []).append(os.path.normpath(os.path.join("match", r[0])))   # rows are match/-relative
+          ours = license_check.handwritten(
+              [(r[0], r[2]) for m in gate.all_manifests() for r in run_all.read_rows([m], "")],
+              lambda p: open(p, encoding="utf-8", errors="replace").read() if os.path.isfile(p) else None)
           with open(os.path.join(os.path.dirname(sys.argv[1]), "may_drop.txt"), "w") as f:
               f.write("".join("%08x\n" % v for v, ps in sorted(srcs.items())
-                              if all(goto_check.function_has_goto(p, v) for p in ps)))
+                              if all(goto_check.function_has_goto(p, v) for p in ps) or v in ours))
           # A row whose address has no fingerprint was never a match (the gate fails it: "no fingerprint for this
           # address"), so removing it drops nothing: 0x011ecba5 was the middle of 0x011ecb20 (#2478).
           import json
@@ -638,6 +642,21 @@ jobs:
           fi
           python3 tools/site/credit_check.py --base "${{ steps.refs.outputs.base }}" --head "${{ steps.refs.outputs.head }}" \
             --pr "$PR" --prs "$RUNNER_TEMP/prs.json" --cache "$RUNNER_TEMP/credit-facts.json" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # A published library's function is not Spore's: no version of it written here is added (decision 2027-01-02).
+      # No label overrides it; the link builds these functions from the published source.
+      - name: No handwritten versions of published library functions
+        if: always() && steps.refs.outcome == 'success'
+        run: |
+          if python3 tools/ci/license_check.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" --handwritten > "$RUNNER_TEMP/handwritten.txt"; then
+            echo "No handwritten versions of OpenSSL, libpng, zlib or libjpeg functions added." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            { echo "This pull request adds our own version of $(wc -l < "$RUNNER_TEMP/handwritten.txt") published library function(s) (first 20):"
+              head -20 "$RUNNER_TEMP/handwritten.txt" | sed 's/^/    /'
+              echo "They are not Spore's code, and the library's own license applies to them. Please take out their source, rows and"
+              echo "notes: the game links them from the published source (THIRD_PARTY.md). The rest of the pull request is fine."; } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       # Matches of open-source library functions add nothing to Spore's own code and are counted apart from it; a
       # maintainer checks that each one compiles the published source unchanged, then adds the oss-reviewed label.

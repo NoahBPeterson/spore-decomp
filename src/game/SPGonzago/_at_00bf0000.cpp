@@ -37,6 +37,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "SP/cTerrainSphere.h"
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlanetModel.h"
+#include "SP/tVehicleOrders.h"
 #include <float.h>
 #include <new>
 #include "SP/cCivilization.h"
@@ -148,6 +149,7 @@ struct CommMgrStub {
 struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };   // 0x00ce6950
 __forceinline void* GetPlanetCommContext(void* planet) { return (*(cStarRecordRef_s00ce_6950**)((char*)planet + 0x13c))->GetCommContext(); }
 struct RelBook {
+    bool AreHostile(unsigned int a, unsigned int b);   // 0x00ae2e20
     int GetRelLevel(unsigned int a, unsigned int b, int flag);       // 0x00d00a70
 };
 struct RelMgrStub {
@@ -1024,11 +1026,6 @@ virtual void s20();
     virtual Entity* GetOwnerObject();  // slot 21 (+0x54)
     virtual bool IsActive();           // slot 22 (+0x58)
 };
-struct Inter {
-    Entity* target;
-    char pad[0xc];
-    int type;
-};
 struct Civ {
     char pad0[0x89];
     bool b89;
@@ -1036,13 +1033,26 @@ struct Civ {
     char pad1[3];
     bool b8e;
     bool b8f;
+    bool Is89() const { return b89; }
+    bool Is8a() const { return b8a; }
+    bool Is8e() const { return b8e; }
+    bool Is8f() const { return b8f; }
 };
 struct IRefV_s00cab550;
-struct Vec3_s00cab550 { float x, y, z; };
+struct Vec3_s00cab550 {
+    float x, y, z;
+    Vec3_s00cab550(const Vec3_s00cab550& v) { x = v.x; y = v.y; z = v.z; }
+};
 struct VehicleExt_s00cab550 {
     void FUN_00cac000(IRefV_s00cab550* p2, int p3, int p4);                  // 0x00cac000 cVehicle::SetOrders
     void MoveOrder(Vec3_s00cab550 position, unsigned int p5);             // 0x00cac0e0 cVehicle::MoveOrder
 };
+#include "SPGonzago/TribeUpdateCallees.h"
+#define GAME_STANDIN_RELATIONSHIP
+#include "SPGonzago/StandInCallees.h"
+int __fastcall FUN_00bd8960(cCity* city, void*);   // SPCity.cpp
+struct PairVec { Entity** begin; Entity** end; };
+struct Range { Entity** it; Entity** end; Range(const PairVec& v) : it(v.begin), end(v.end) {} };
 struct Entity {
 virtual void s0();
 virtual void s1();
@@ -1072,59 +1082,52 @@ virtual void s22();
     char pad04[0x34 - 4];
     Pos pos34;                                // +0x34
     char pad38[0xb0 - 0x34 - 4];
-    Entity** vecBegin;                        // +0xb0 (sub-entity list)
-    Entity** vecEnd;                          // +0xb4
+    PairVec mVehicles;                        // +0xb0
     char padb8[0x120 - 0xb8];
     Pos pos120;                               // +0x120
     char pad124[0x508 - 0x124];
     Pos pos508;                               // +0x508
     char pad50c[0xb1c - 0x50c];
-    unsigned mId;                             // +0xb1c
+    unsigned mLocomotion;                     // +0xb1c, SP::eVehicleLocomotion
     int mState;                               // +0xb20
 
-    __forceinline Inter* GetInter() { return (Inter*)::FUN_00ca71d0(this); }                        // 0xca71d0
     __forceinline void Order(Entity* target, int type, int z) { ((VehicleExt_s00cab550*)this)->FUN_00cac000((IRefV_s00cab550*)target, type, z); }   // 0x00cac000
-    Entity** GetHostiles();                   // 0xc9e860 (vector begin/end at +0/+4)
-    bool CanOccupyTerrain(Vec3* p);           // 0xc9e960
+    __forceinline PairVec* GetHostiles() { return (PairVec*)((cVehicle_s00c9_e860*)this)->GetHostiles(); }   // 0x00c9e860
+    inline SP::eVehicleLocomotion GetLocomotion() const { return (SP::eVehicleLocomotion)mLocomotion; }
     __forceinline bool CanReach() { return ((CStub_s00c9_ef20*)this)->FUN_00c9f410() != 0; }                          // 0xc9f410
-    bool CanTarget(Entity* t);                 // 0x00ca8340
+    __forceinline bool CanTarget(Entity* t) { return ((Simulator::cVehicle_s00ca_75e0*)this)->FUN_00ca8340((cCity_s00ca_75e0*)t); }   // 0x00ca8340
     __forceinline bool CanTargetCity(Entity* c) { return ((CStub*)this)->CanTargetCity((VehicleFields*)c) != 0; }            // 0xc9fe40
-    void SetCount(int n);                     // 0xc9ee30
-    __forceinline void MoveTo(Vec3 p, int z) { ((VehicleExt_s00cab550*)this)->MoveOrder(*(Vec3_s00cab550*)&p, z); }   // 0x00cac0e0
-    Civ* GetCivilization();                   // 0xbd9bf0
+    __forceinline void SetTimer(int n) { ((::cVehicle*)this)->SetTimer(n); }   // 0x00c9ee30
+    __forceinline Civ* GetCivilization() { return (Civ*)((SP::cCity*)this)->GetCivilization(); }   // 0x00bd9bf0
     __forceinline Civ* GetCivOf();                          // 0xbfdf80
-    __forceinline Entity* GetCityOf() { void* edx; return (Entity*)FUN_00bd84e0((IObj*)this, edx); }                      // 0xbd84e0
-    int GetCapacity();                        // 0xbd9b70
-    float GetFactor();                        // 0xbd7d00
-    int GetBase();                            // 0xbd8960
-    void GetPoint(Vec3* out, unsigned id);    // 0xbdca30
+    __forceinline Entity* GetCityOf() { return (Entity*)reinterpret_cast<int (__fastcall*)(IObj*)>(&FUN_00bd84e0)((IObj*)this); }                      // 0xbd84e0
+    __forceinline int CountEmptyTurrets() { return ((cCity_s00bd_91e0*)this)->CountEmptyTurrets(); }   // 0x00bd9b70
+    __forceinline float GetHappiness() { return ((City_s00bd_7d00*)this)->GetHappiness(); }   // 0x00bd7d00
+    __forceinline int GetBase() { return reinterpret_cast<int (__fastcall*)(cCity*)>(&FUN_00bd8960)((cCity*)this); }   // 0x00bd8960
 };
 struct RelMgr_s00bf_5cb0 {
     __forceinline int GetRelation(int a, int b, int c) { return ((RelBook*)this)->GetRelLevel(a, b, c); }   // 0xd00a70
-    bool IsAllied(int a, int b);              // 0xae2e20
 };
 struct Timer {
-    unsigned long long GetElapsedTime();      // 0xbc3190
-    void Restart();                           // 0xbc3130
+    __forceinline unsigned long long GetElapsedTime() { return ((SP::cSPTimer*)this)->GetElapsedTime(); }   // 0x00bc3190
+    __forceinline void Restart() { ((SP::cSPTimer*)this)->Restart(); }                                      // 0x00bc3130
 };
-struct VecHolder { int pad; Entity** begin; Entity** end; };
-struct PairVec { Entity** begin; Entity** end; };
+struct VecHolder { int pad; PairVec vec; };
+namespace GameDataLookup { extern "C" int __fastcall FUN_00b21340(char* self, int edx_unused, int a4, int a8, int a12, int a16, int a20); }   // 0x00b21340
 struct NounMgr_s00bf_5cb0 {
-    PairVec* GetEmpires();                    // 0xb25ca0
+    __forceinline PairVec* GetCivilizationList() { return ((PairVec* (__thiscall*)(void*))::FUN_00b25ca0)(this); }   // 0x00b25ca0
     __forceinline int GetPlayerEmpireOrMinus1() { return ((SP::cGameNounManager*)this)->GetPlayerPoliticalID(); }            // 0xb1f9d0
-    VecHolder* GetGameDataVector(void* a, void* b, void* c, void* d, unsigned int typeTag);  // 0xb21340
+    __forceinline VecHolder* GetGameDataVector(void* a, void* b, void* c, void* d, unsigned int typeTag)
+    {
+        return ((VecHolder* (__thiscall*)(void*, void*, void*, void*, void*, unsigned int))GameDataLookup::FUN_00b21340)(this, a, b, c, d, typeTag);
+    }
     __forceinline struct Sphere* GetCurrentTerrainSphere() { return (struct Sphere*)TerrainSphereOf(this); } // 0xf67d90
 };
 struct Sphere { __forceinline int GetKind() { return ((cTerrainSphere_s00c7_5420*)this)->GetIndex(); } };             // 0xc75420
-struct PlanetMdl_s00bf_5cb0 {
-    float DistanceBetweenPoints(Vec3* a, Vec3* b);   // 0xb81470
-    __forceinline float GetRadius() { return ((SP::cPlanetModel*)this)->GetMinAltitude(); }                        // 0xb7e4d0
-};
-struct Rand { __forceinline unsigned RandomUint32Uniform(unsigned n) { return ((EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(n); } };  // 0xa68fb0
-struct Seed { int GetValue(); };              // 0xac15e0
+int __fastcall FUN_00ac15e0(char* pathManager);   // 0x00ac15e0, a new group id
+struct Seed { __forceinline int GetValue() { return FUN_00ac15e0((char*)this); } };
 __forceinline RelMgr_s00bf_5cb0* RelationshipManager_s00bf_5cb0() { return (RelMgr_s00bf_5cb0*)SP::RelationshipManager(); }  // 0xb3d2c0
 __forceinline NounMgr_s00bf_5cb0* NounManager_s00bf_5cb0() { return (NounMgr_s00bf_5cb0*)SP::NounManager(); }  // 0xb3d300
-__forceinline PlanetMdl_s00bf_5cb0* PlanetModel_s00bf_5cb0() { return (PlanetMdl_s00bf_5cb0*)SP::PlanetModel(); }  // 0xb3d350
 __forceinline Seed* GetSeed() { return (Seed*)SP::GamePathManager(); }  // 0xb3d290
 struct Obj;
 char IsValidFireTarget(Obj* a, Obj* b);                                           // 0x00dc4e20
@@ -1135,6 +1138,7 @@ void FnB();   // 0xacdff0
 extern "C" void Fn_00d3d420(class cLogHolder* p);   // 0xd3d420
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();   // 0xcd7d10
+typedef EA::AutoRefCount<Entity> EntityRef;
 struct TribeAI {
 virtual void t0();
 virtual void t1();
@@ -1161,23 +1165,41 @@ virtual void t18();
     char pad8b[0x92 - 0x8b];
     bool mFlag92;
     char pad93[0x9c - 0x93];
-    Entity** mListBegin;                      // +0x9c
-    Entity** mListEnd;                        // +0xa0
+    EntityRef* mListBegin;                      // +0x9c
+    EntityRef* mListEnd;                        // +0xa0
     char pada4[0xb0 - 0xa4];
-    Entity** mVehBegin;                       // +0xb0
-    Entity** mVehEnd;                         // +0xb4
+    EntityRef* mVehBegin;                       // +0xb0
+    EntityRef* mVehEnd;                         // +0xb4
     char padb8[0xe8 - 0xb8];
     Timer mTimer;                             // +0xe8
     char pad_e9[0x458 - 0xe9];
-    Entity* mCityA;                           // +0x458
-    Entity* mCityB;                           // +0x45c
+    EntityRef mCityA;                           // +0x458
+    EntityRef mCityB;                           // +0x45c
     char pad460[4];
-    Entity* mCityC;                           // +0x464 (field index 0x119)
+    EntityRef mCityC;                           // +0x464 (field index 0x119)
 
     __forceinline int GetLimit(int a) { return ((cCivilization_s00bf_1ba0*)this)->FUN_00bf1fd0(a); }                      // 0xbf1fd0
+    inline int GetRelationTo(int other) { int self = GetPlayerID(); return RelationshipManager_s00bf_5cb0()->GetRelation(self, other, 1); }
+    inline bool IsOurs(Entity* e) { return e && e->GetPlayerID() == GetPlayerID(); }
     void Update();
 };
 static inline bool Active(Entity* v) { return v && (v->mState == 0 || v->mState == 1); }
+namespace VehicleOrders { extern "C" const SP::tVehicleOrders* __fastcall FUN_00ca71d0(void* vehicle); }   // 0x00ca71d0, the vehicle's first orders
+inline SP::eVehicleActionOnTarget ActionOf(Entity* v) { return VehicleOrders::FUN_00ca71d0(v)->mAction; }
+inline Entity* TargetOf(Entity* v) { return (Entity*)(SP::cGameData*)VehicleOrders::FUN_00ca71d0(v)->mpTarget; }
+inline Entity* CastCommunity(Entity* e) { return e ? e->Cast(0x403df5f) : 0; }
+inline Entity* CastCity(Entity* e) { return e ? e->Cast(0xee9b2232) : 0; }
+inline Entity* CastBuilding(Entity* e) { return e ? e->Cast(0x3d5c477) : 0; }
+// The upcast of a vehicle that may be null to its combatant base at +0x508, a base that Entity does not have here.
+__forceinline Pos* AsCombatant(Entity* e) { return e ? &e->pos508 : 0; }
+inline int MaxVehiclesPerTarget(int planetScale)
+{
+    switch (planetScale) {
+    case 1: return 0xb;
+    case 2: return 0xf;
+    default: return 6;
+    }
+}
 // ---- items of slice s00bf5cb0 end
 
 // ---- items of slice s00bf6cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3308,8 +3330,6 @@ void __fastcall FUN_00bf30b0(int self, int dummy, int key, Tri* out)
 	*out = t;
 }
 
-#define GAME_STANDIN_RELATIONSHIP
-#include "SPGonzago/StandInCallees.h"
 struct SimView_s00bf3180 {
     char pad_0[176];
     int f_b0;
@@ -5141,180 +5161,123 @@ extern "C" bool __fastcall FUN_00bf5be0(char* self, int edx_unused, int a4, int 
 // @ 0x00bf5cb0
 void TribeAI::Update()
 {
-    // 1. re-check orders aimed at allied / non-hostile targets
-    for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+    // 1. cancel orders aimed at friendly communities, cities and their buildings
+    for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
         Entity* v = *it;
         if (!Active(v)) continue;
-        bool go = false;
-        if (v->GetInter()->type == 1) {
-            Entity* t = v->GetInter()->target;
-            if (!t) continue;
-            Entity* c = t->Cast(0x403df5f);
-            if (!c) continue;
-            int other = c->GetPlayerID();
-            int self = GetPlayerID();
-            if (RelationshipManager_s00bf_5cb0()->GetRelation(self, other, 1) < 2) continue;
-            if (!c->GetCivOf()) continue;
-            if (c->GetCivOf()->b8a == 0) v->Order(0, 0, 0);
-            continue;
-        }
-        if (v->GetInter()->type == 2) {
-            if (v->GetInter()->target) go = true;
-        }
-        if (!go) {
-            if (v->GetInter()->type != 3) continue;
-            if (!v->GetInter()->target) continue;
-        }
-        Entity* t = v->GetInter()->target;
-        if (t) {
-            Entity* city = t->Cast(0xee9b2232);
-            if (city) {
-                if (!city->IsDestroyed()) {
-                    int other = city->GetPlayerID();
-                    int self = GetPlayerID();
-                    if (RelationshipManager_s00bf_5cb0()->GetRelation(self, other, 1) >= 2) {
-                        if (city->GetCivilization()->b8a == 0) v->Order(0, 0, 0);
-                    }
+        if (ActionOf(v) == 1) {
+            Entity* c = CastCommunity(TargetOf(v));
+            if (c) {
+                if (GetRelationTo(c->GetPlayerID()) > 1) {
+                    if (c->GetCivOf() && !c->GetCivOf()->Is8a())
+                        v->Order(0, 0, 0);
+                }
+            }
+        } else if ((ActionOf(v) == 2 && VehicleOrders::FUN_00ca71d0(v)->mpTarget) || (ActionOf(v) == 3 && VehicleOrders::FUN_00ca71d0(v)->mpTarget)) {
+            Entity* city = CastCity(TargetOf(v));
+            if (city && !city->IsDestroyed()) {
+                if (GetRelationTo(city->GetPlayerID()) > 1) {
+                    if (!city->GetCivilization()->Is8a())
+                        v->Order(0, 0, 0);
+                }
+            }
+            Entity* u = CastBuilding(TargetOf(v));
+            if (u && CastCity(u->GetLinked()) && !CastCity(u->GetLinked())->IsDestroyed()) {
+                if (!((RelBook*)SP::RelationshipManager())->AreHostile(GetPlayerID(), u->GetCityOf()->GetPlayerID())) {
+                    if (!u->GetCityOf()->GetCivilization()->Is8a())
+                        v->Order(0, 0, 0);
                 }
             }
         }
-        Entity* t2 = v->GetInter()->target;
-        if (!t2) continue;
-        Entity* u = t2->Cast(0x3d5c477);
-        if (!u) continue;
-        Entity* o = u->GetLinked();
-        if (!o) continue;
-        if (!o->Cast(0xee9b2232)) continue;
-        Entity* o2 = u->GetLinked();
-        Entity* c3 = o2 ? o2->Cast(0xee9b2232) : 0;
-        if (c3->IsDestroyed()) continue;
-        Entity* cc = u->GetCityOf();
-        int aid = cc->GetPlayerID();
-        int self = GetPlayerID();
-        if (RelationshipManager_s00bf_5cb0()->IsAllied(self, aid)) continue;
-        if (u->GetCityOf()->GetCivilization()->b8a == 0) v->Order(0, 0, 0);
     }
 
     // 2. idle vehicles: fire at hostiles that target our owner
-    for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+    for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
         Entity* v = *it;
-        if (!Active(v)) continue;
-        if (v->GetInter()->type != 0) continue;
-        Entity** h = v->GetHostiles();
-        Entity** hb = (Entity**)((int*)h)[0];
-        Entity** he = (Entity**)((int*)h)[1];
-        for (Entity** p = hb; p != he; ++p) {
-            Entity* e = *p;
-            if (!e) continue;
-            Entity* ev = e->Cast2(0x137e8e0);
-            if (!ev) continue;
-            Entity* tgt = ev->pos508.GetOwnerObject();
-            if (!tgt) continue;
-            Entity* owner = tgt->Cast2(0x17f243b);
-            if (!owner) continue;
-            if (owner->GetPlayerID() == GetPlayerID() && IsValidFireTarget(&v->pos508, &ev->pos508)) {
-                v->Order(ev, 1, 0);
-                break;
+        if (Active(v) && ActionOf(v) == 0) {
+            Range hostiles(*v->GetHostiles());
+            for (; hostiles.it != hostiles.end; ++hostiles.it) {
+                Entity* ev = *hostiles.it ? (*hostiles.it)->Cast2(0x137e8e0) : 0;
+                if (!ev) continue;
+                Entity* tgt = ev->pos508.GetOwnerObject();
+                Entity* owner = tgt ? tgt->Cast2(0x17f243b) : 0;
+                if (IsOurs(owner) && IsValidFireTarget(AsCombatant(v), AsCombatant(ev))) {
+                    v->Order(ev, 1, 0);
+                    break;
+                }
             }
         }
     }
 
     // 3. occasionally pick the nearest enemy vehicle to attack
     bool lucky = SP::sMathRandom.RandomUint32Uniform(20) == 0;
-    for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+    for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
         Entity* v = *it;
-        if (!Active(v)) continue;
-        if (v->GetInter()->type != 0) continue;
-        if (!lucky && !v->CanReach()) continue;
-        Entity* best = 0;
-        float bestD = FLT_MAX;
-        PairVec* empires = NounManager_s00bf_5cb0()->GetEmpires();
-        for (Entity** pe = empires->begin; pe != empires->end; ++pe) {
-            Entity* emp = *pe;
-            for (Entity** q = emp->vecBegin; q != emp->vecEnd; ++q) {
-                Entity* e = *q;
-                if (!e) continue;
-                Entity* tgt = e->pos508.GetOwnerObject();
-                if (!tgt) continue;
-                Entity* owner = tgt->Cast2(0x17f243b);
-                if (!owner) continue;
-                if (owner->GetPlayerID() != GetPlayerID()) continue;
-                if (!IsValidFireTarget(&v->pos508, &e->pos508)) continue;
-                if (!v->CanOccupyTerrain(e->pos34.GetPos())) continue;
-                Vec3* a = e->pos34.GetPos();
-                Vec3* b = v->pos34.GetPos();
-                float dx = b->x - a->x, dy = b->y - a->y, dz = b->z - a->z;
-                float d = sqrtf(dz * dz + dy * dy + dx * dx);
-                if (d < bestD) { best = e; bestD = d; }
+        if (Active(v) && ActionOf(v) == 0 && (lucky || v->CanReach())) {
+            Entity* best = 0;
+            float bestD = FLT_MAX;
+            PairVec* empires = NounManager_s00bf_5cb0()->GetCivilizationList();
+            for (Entity **pe = empires->begin, **peEnd = empires->end; pe != peEnd; ++pe) {
+                Entity* emp = *pe;
+                Range vehicles(emp->mVehicles);
+                for (; vehicles.it != vehicles.end; ++vehicles.it) {
+                    Entity* e = *vehicles.it;
+                    if (!e) continue;
+                    Entity* tgt = e->pos508.GetOwnerObject();
+                    Entity* owner = tgt ? tgt->Cast2(0x17f243b) : 0;
+                    if (IsOurs(owner) && IsValidFireTarget(AsCombatant(v), AsCombatant(e))
+                        && ((::cVehicle*)v)->CanOccupyTerrain((int)e->pos34.GetPos())) {
+                        Vec3* a = e->pos34.GetPos();
+                        Vec3* b = v->pos34.GetPos();
+                        float dx = b->x - a->x, dy = b->y - a->y, dz = b->z - a->z;
+                        float d = sqrtf(dz * dz + dy * dy + dx * dx);
+                        if (d < bestD) { best = e; bestD = d; }
+                    }
+                }
             }
-        }
-        if (best) {
-            v->Order(best, 1, 0);
-            break;
+            if (best) {
+                v->Order(best, 1, 0);
+                break;
+            }
         }
     }
 
-    // 4. now and then send a vehicle to a city of the player's empire if nothing is defending
-    if (!mFlag8a) {
-        if (SP::sMathRandom.RandomUint32Uniform(3) == 0) {
-            unsigned long long el = mTimer.GetElapsedTime();
-            if (el > 120000) {
-                int pe = NounManager_s00bf_5cb0()->GetPlayerEmpireOrMinus1();
-                int self = GetPlayerID();
-                if (RelationshipManager_s00bf_5cb0()->GetRelation(self, pe, 1) <= 1) {
-                    bool defended = false;
-                    int idle = 0;
-                    for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+    // 4. now and then send a vehicle to a city of the player's empire if nothing is attacking one
+    if (!mFlag8a && SP::sMathRandom.RandomUint32Uniform(3) == 0 && mTimer.GetElapsedTime() > 120000) {
+        int player = NounManager_s00bf_5cb0()->GetPlayerEmpireOrMinus1();
+        if (GetRelationTo(player) <= 1) {
+            bool attacking = false;
+            int idle = 0;
+            for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
+                Entity* v = *it;
+                if (!Active(v)) continue;
+                if (ActionOf(v) == 0) ++idle;
+                if (ActionOf(v) == 2 || ActionOf(v) == 3) {
+                    Entity* city = CastCity(TargetOf(v));
+                    if (city && city->pos120.IsActive()) attacking = true;
+                    Entity* u = CastBuilding(TargetOf(v));
+                    if (u && CastCity(u->GetLinked()) && CastCity(u->GetLinked())->pos120.IsActive()) attacking = true;
+                }
+            }
+            if (!attacking && idle > 0) {
+                Entity* best = 0;
+                int bestR = 0;
+                PairVec& cities = NounManager_s00bf_5cb0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FnB, (void*)FnA, 0x18c43e8)->vec;
+                int n = (int)(cities.end - cities.begin);
+                for (int i = 0; i < n; ++i) {
+                    Entity* e = cities.begin[i];
+                    if (e->pos120.IsActive()) {
+                        int r = (int)SP::sMathRandom.RandomUint32Uniform(100) + 1;
+                        if (r > bestR) { best = e; bestR = r; }
+                    }
+                }
+                if (best) {
+                    for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
                         Entity* v = *it;
-                        if (!Active(v)) continue;
-                        if (v->GetInter()->type == 0) ++idle;
-                        if (v->GetInter()->type != 2 && v->GetInter()->type != 3) continue;
-                        Entity* t = v->GetInter()->target;
-                        if (t) {
-                            Entity* c = t->Cast(0xee9b2232);
-                            if (c) {
-                                if (c->pos120.IsActive()) defended = true;
-                            }
-                        }
-                        Entity* t2 = v->GetInter()->target;
-                        if (t2) {
-                            Entity* u = t2->Cast(0x3d5c477);
-                            if (u) {
-                                Entity* o = u->GetLinked();
-                                if (o) {
-                                    if (o->Cast(0xee9b2232)) {
-                                        Entity* o2 = u->GetLinked();
-                                        Entity* c3 = o2 ? o2->Cast(0xee9b2232) : 0;
-                                        if (c3->pos120.IsActive()) defended = true;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (!defended && idle > 0) {
-                        Entity* best = 0;
-                        int bestR = 0;
-                        VecHolder* gd = NounManager_s00bf_5cb0()->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FnB, (void*)FnA, 0x18c43e8);
-                        int n = gd->end - gd->begin;
-                        if (n > 0) {
-                            for (int i = 0; i < n; ++i) {
-                                Entity* e = gd->begin[i];
-                                if (e->pos120.IsActive()) {
-                                    int r = (int)SP::sMathRandom.RandomUint32Uniform(100);
-                                    if (bestR < r + 1) { best = e; bestR = r + 1; }
-                                }
-                            }
-                            if (best) {
-                                for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
-                                    Entity* v = *it;
-                                    if (!Active(v)) continue;
-                                    if (!v->CanTarget(best)) continue;
-                                    if (v->GetInter()->type != 0) continue;
-                                    mTimer.Restart();
-                                    v->Order(best, (v->mState != 0) + 2, 0);
-                                    break;
-                                }
-                            }
+                        if (Active(v) && v->CanTarget(best) && ActionOf(v) == 0) {
+                            mTimer.Restart();
+                            v->Order(best, (v->mState != 0) + 2, 0);
+                            break;
                         }
                     }
                 }
@@ -5322,103 +5285,55 @@ void TribeAI::Update()
         }
     }
 
-    // 5. city C: keep two idle vehicles on it
-    if (mCityC) {
-        bool skip = false;
-        if (mCityA) {
-            if (!mFlag92) skip = true;
-            else if (mCityC->GetCivOf()->b8a == 0) {
-                if (mCityA->GetCivilization()->b8a != 0) skip = true;
-            }
+    // 5. city C: keep two vehicles on it
+    if (mCityC && (!mCityA || (mFlag92 && (mCityC->GetCivOf()->Is8a() || !mCityA->GetCivilization()->Is8a())))) {
+        int n = 0;
+        for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
+            Entity* v = *it;
+            if (Active(v) && ActionOf(v) == 1 && TargetOf(v) == mCityC) ++n;
         }
-        if (!skip) {
-            int n = 0;
-            bool done = false;
-            if (mVehBegin != mVehEnd) {
-                for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
-                    Entity* v = *it;
-                    if (!Active(v)) continue;
-                    if (v->GetInter()->type == 1) {
-                        if (v->GetInter()->target == mCityC) ++n;
-                    }
-                }
-                if (n > 1) done = true;
-            }
-            if (!done) {
-                for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
-                    Entity* v = *it;
-                    if (!Active(v)) continue;
-                    if (!v->CanTargetCity(mCityC)) continue;
-                    if (v->GetInter()->type != 0) continue;
+        if (n < 2) {
+            for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
+                Entity* v = *it;
+                if (Active(v) && v->CanTargetCity(mCityC) && ActionOf(v) == 0) {
                     v->Order(mCityC, 1, 0);
                     ++n;
                     if (n == 2) break;
                 }
             }
         }
-    } else {
-        for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+    } else if (!mCityC) {
+        for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
             Entity* v = *it;
-            if (!Active(v)) continue;
-            if (v->GetInter()->type != 1) continue;
-            Entity* t = v->GetInter()->target;
-            if (!t) continue;
-            if (t->Cast(0x403df5f)) v->Order(0, 0, 0);
+            if (Active(v) && ActionOf(v) == 1 && CastCommunity(TargetOf(v)))
+                v->Order(0, 0, 0);
         }
     }
 
     // 6. city A
     if (mCityA) {
-        int cntA = 0, cntB = 0;
-        for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+        int assigned = 0;
+        int available = 0;
+        for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
             Entity* v = *it;
-            if (!v || v->mState != 0) continue;
-            if (!v->CanTarget(mCityA)) continue;
-            if (v->GetInter()->type == 0) ++cntA;
-            else if (!mFlag92) {
-                if (v->GetInter()->type == 1) {
-                    Entity* t = v->GetInter()->target;
-                    if (t && t->Cast(0x403df5f)) ++cntA;
-                }
-            }
-            if (v->GetInter()->type == 2) {
-                if (v->GetInter()->target == mCityA) ++cntB;
+            if (v && v->mState == 0 && v->CanTarget(mCityA)) {
+                if (ActionOf(v) == 0 || (!mFlag92 && ActionOf(v) == 1 && CastCommunity(TargetOf(v)))) ++available;
+                if (ActionOf(v) == 2 && TargetOf(v) == mCityA) ++assigned;
             }
         }
         int size = (int)(mListEnd - mListBegin);
-        int x = GetLimit(0) - size;
-        int lim = mCityA->GetCapacity() + 3;
-        x = (x < lim) ? x : lim;
-        int k = NounManager_s00bf_5cb0()->GetCurrentTerrainSphere()->GetKind();
-        int vmax = (k == 1) ? 0xb : (k == 2) ? 0xf : 6;
-        int y = vmax - 1;
-        x = (y < x) ? y : x;
+        int needed = eastl::min(mCityA->CountEmptyTurrets() + 3, GetLimit(0) - size);
+        const int most = MaxVehiclesPerTarget(NounManager_s00bf_5cb0()->GetCurrentTerrainSphere()->GetKind());
+        needed = eastl::min(needed, most - 1);
         int r = GetSeed()->GetValue();
-        bool assign;
-        if (cntA + cntB < x) {
-            assign = false;
-            if (mCityA->GetCivilization()->b89 != 0) {
-                if (mCityA->GetCivilization()->b8e == 0) assign = true;
-            }
-        } else {
-            assign = true;
-        }
-        if (assign && cntB < vmax) {
-            for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+        if ((available + assigned >= needed || (mCityA->GetCivilization()->Is89() && !mCityA->GetCivilization()->Is8e())) && assigned < most) {
+            for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
                 Entity* v = *it;
-                if (!v || v->mState != 0) continue;
-                if (!v->CanTarget(mCityA)) continue;
-                bool ok = false;
-                if (v->GetInter()->type == 0) ok = true;
-                else if (!mFlag92) {
-                    if (v->GetInter()->type == 1) {
-                        Entity* t = v->GetInter()->target;
-                        if (t && t->Cast(0x403df5f)) ok = true;
+                if (v && v->mState == 0 && v->CanTarget(mCityA)) {
+                    if (ActionOf(v) == 0 || (!mFlag92 && ActionOf(v) == 1 && CastCommunity(TargetOf(v)))) {
+                        v->Order(mCityA, 2, 0);
+                        v->SetTimer(r);
                     }
-                }
-                if (ok) {
-                    v->Order(mCityA, 2, 0);
-                    v->SetCount(r);
                 }
             }
         }
@@ -5426,84 +5341,59 @@ void TribeAI::Update()
 
     // 7. city B
     if (mCityB) {
-        int cntA = 0, cntB = 0;
-        for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+        int assigned = 0;
+        int available = 0;
+        for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
             Entity* v = *it;
-            if (!v || v->mState != 1) continue;
-            if (!v->CanTarget(mCityB)) continue;
-            if (v->GetInter()->type == 0) ++cntA;
-            if (v->GetInter()->type == 3) {
-                bool match = false;
-                Entity* t = v->GetInter()->target;
-                if (t) {
-                    Entity* u = t->Cast(0x3d5c477);
-                    if (u) {
-                        Entity* o = u->GetLinked();
-                        if (o && o->Cast(0xee9b2232)) {
-                            Entity* o2 = u->GetLinked();
-                            Entity* c3 = o2 ? o2->Cast(0xee9b2232) : 0;
-                            if (c3 == mCityB) match = true;
-                        }
-                    }
+            if (v && v->mState == 1 && v->CanTarget(mCityB)) {
+                if (ActionOf(v) == 0) ++available;
+                if (ActionOf(v) == 3) {
+                    Entity* u = CastBuilding(TargetOf(v));
+                    if (u && CastCity(u->GetLinked()) && CastCity(u->GetLinked()) == mCityB) ++assigned;
+                    else if (TargetOf(v) == mCityB) ++assigned;
                 }
-                if (!match) match = (v->GetInter()->target == mCityB);
-                if (match) ++cntB;
             }
         }
         int size = (int)(mListEnd - mListBegin);
-        int x = GetLimit(1) - size;
-        int ft = (int)mCityB->GetFactor();
-        int base = mCityB->GetBase();
-        int lim = (base + ft) / 0x29 + 2;
-        x = (x < lim) ? x : lim;
-        int k = NounManager_s00bf_5cb0()->GetCurrentTerrainSphere()->GetKind();
-        int vmax = (k == 1) ? 0xb : (k == 2) ? 0xf : 6;
-        int y = vmax - 1;
-        x = (y < x) ? y : x;
+        int limit = GetLimit(1) - size;
+        Entity* city = mCityB;
+        int happiness = (int)city->GetHappiness();
+        int needed = eastl::min((city->GetBase() + happiness) / 0x29 + 2, limit);
+        const int most = MaxVehiclesPerTarget(NounManager_s00bf_5cb0()->GetCurrentTerrainSphere()->GetKind());
+        needed = eastl::min(needed, most - 1);
         int r = GetSeed()->GetValue();
-        bool skip = false;
-        if (cntA + cntB < x) {
-            if (mCityB->GetCivilization()->b89 == 0) skip = true;
-            else if (mCityB->GetCivilization()->b8f != 0) skip = true;
-        }
-        if (!skip && cntB < vmax) {
-            for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+        if ((available + assigned >= needed || (mCityB->GetCivilization()->Is89() && !mCityB->GetCivilization()->Is8f())) && assigned < most) {
+            for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
                 Entity* v = *it;
-                if (!v || v->mState != 1) continue;
-                if (!v->CanTarget(mCityB)) continue;
-                if (v->GetInter()->type != 0) continue;
-                v->Order(mCityB, 3, 0);
-                v->SetCount(r);
+                if (v && v->mState == 1 && v->CanTarget(mCityB) && ActionOf(v) == 0) {
+                    v->Order(mCityB, 3, 0);
+                    v->SetTimer(r);
+                }
             }
         }
     }
 
-    // 8. idle vehicles: head for the best-scoring target in the list
-    for (Entity** it = mVehBegin; it != mVehEnd; ++it) {
+    // 8. idle vehicles: head for the best-scoring city in the list
+    for (EntityRef *it = mVehBegin, *end = mVehEnd; it != end; ++it) {
         Entity* v = *it;
-        if (!Active(v)) continue;
-        if (v->GetInter()->type != 0) continue;
-        int n = (int)(mListEnd - mListBegin);
-        Entity* best = 0;
-        float bestScore = 0.0f;
-        for (int i = 0; i < n; ++i) {
-            Entity* o = mListBegin[i];
-            if (!v->CanTarget(o)) continue;
-            Vec3* pv = v->pos34.GetPos();
-            Vec3* po = o->pos120.GetPos();
-            float dist = PlanetModel_s00bf_5cb0()->DistanceBetweenPoints(po, pv);
-            float score = (2.0f - dist / (PlanetModel_s00bf_5cb0()->GetRadius() * kRadiusScale)) * 100.0f;
-            if (bestScore < score) { best = o; bestScore = score; }
-        }
-        if (best) {
-            Vec3* a = best->pos120.GetPos();
-            Vec3* b = v->pos34.GetPos();
-            float dx = b->x - a->x, dy = b->y - a->y, dz = b->z - a->z;
-            float d = sqrtf(dz * dz + dy * dy + dx * dx);
-            if (120.0f < d) {
-                Vec3 p;
-                best->GetPoint(&p, v->mId);
-                v->MoveTo(p, 0);
+        if (Active(v) && ActionOf(v) == 0) {
+            Entity* best = 0;
+            float bestScore = 0.0f;
+            int n = (int)(mListEnd - mListBegin);
+            for (int i = 0; i < n; ++i) {
+                Entity* city = mListBegin[i];
+                if (!v->CanTarget(city)) continue;
+                float dist = ((SP::cPlanetModel*)SP::PlanetModel())->DistanceBetweenPoints(*(const cSPVector3*)city->pos120.GetPos(), *(const cSPVector3*)v->pos34.GetPos());
+                float score = (2.0f - dist / (((SP::cPlanetModel*)SP::PlanetModel())->GetMinAltitude() * 3.14159274f)) * 100.0f;
+                if (score > bestScore) { best = city; bestScore = score; }
+            }
+            if (best) {
+                Vec3* a = best->pos120.GetPos();
+                Vec3* b = v->pos34.GetPos();
+                float dx = b->x - a->x, dy = b->y - a->y, dz = b->z - a->z;
+                float d = sqrtf(dz * dz + dy * dy + dx * dx);
+                if (d > 120.0f)
+                    (((VehicleExt_s00cab550*)v)->*(void (VehicleExt_s00cab550::*)(cSPVector3, unsigned int))&VehicleExt_s00cab550::MoveOrder)(((SP::cCity*)best)->GetVehicleSpawnPoint(v->GetLocomotion()), 0);
             }
         }
     }
@@ -5513,7 +5403,6 @@ extern "C" void __cdecl FUN_00cd7d10(...);
 extern "C" void __cdecl FUN_00d3d420(...);
 extern "C" unsigned char g_018c43e8[];
 struct C_00b21340_s00bf6cb0 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
 // @ 0x00bf6cb0
 float AI::FUN_00bf6cb0(int param_2)
 {
@@ -5530,7 +5419,7 @@ float AI::FUN_00bf6cb0(int param_2)
       case 2:
       case 5:
       case 8:
-        t1008 = (int)FUN_00b3d300();
+        t1008 = (int)SP::NounManager();
         t1009 = (int)((C_00b21340_s00bf6cb0*)t1008)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00acdff0, (unsigned int)&FUN_00b1e500, (unsigned int)g_018c43e8);
         t1016 = t1009 + 4;
         t1019 = ((*(int*)((char*)t1016 + 4) - *(int*)t1016) >> 2) - (((*(int*)&mListEnd) - (int)mListBegin) >> 2);
@@ -5645,7 +5534,6 @@ void AI::FUN_00bf6ee0()
 extern "C" void FUN_00ae5ea0();                                   // 0x00ae5ea0
 extern "C" void FUN_00b1e500();                                   // 0x00b1e500
 struct R_s00bf6fa0 {
-    static int __cdecl FUN_00b3d300(...);
 };
 struct C_00b21340_s00bf6fa0 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 // @ 0x00bf6fa0
@@ -5661,7 +5549,7 @@ float AI::FUN_00bf6fa0(u8_s00bf_6cb0 param_2)
             v_l4 = (float)(((float)(((float)t1011) + v_l4)));
         } while (t1007 != t1009);
     }
-    int t1016 = (int)R_s00bf6fa0::FUN_00b3d300();
+    int t1016 = (int)SP::NounManager();
     int t1020 = (int)((C_00b21340_s00bf6fa0*)t1016)->FUN_00b21340((unsigned int)((int)&CreateGameDataVector), (unsigned int)((int)&Fn_00d3d420), (unsigned int)((int)&FUN_00ae5ea0), (unsigned int)((int)&FUN_00b1e500), 67362652);
     int t1025 = t1020 + 4;
     int t1023 = *(int*)t1025;
@@ -5697,7 +5585,6 @@ struct ThPlan_s00bf70b0 {
 };
 
 struct R_s00bf70b0 {
-    static int __cdecl FUN_00b3d300(...);
     static int __cdecl FUN_00b3d350(...);
 };
 struct il2c_vc0_s00bf70b0 {
@@ -5714,7 +5601,7 @@ u8 AI::FUN_00bf70b0(u32 param_2)
 {
     int t1014, t17, t1024, t1032, t1039;
     bool t1050;
-    int t1009 = (int)R_s00bf70b0::FUN_00b3d300();
+    int t1009 = (int)SP::NounManager();
     int t1010 = (int)((C_00b21340_s00bf70b0*)t1009)->FUN_00b21340((unsigned int)((int)&CreateGameDataVector), (unsigned int)((int)&Fn_00d3d420), (unsigned int)((int)&FUN_00ae5ea0), (unsigned int)((int)&FUN_00b1e500), 67362652);
     int t1015 = t1010 + 4;
     int t1013 = *(int*)t1015;
@@ -6101,7 +5988,6 @@ struct il2c_vc4_s00bf8710 {
 };
 struct C_00a68fb0_s00bf8710 { __forceinline int FUN_00a68fb0(unsigned int n) { return ((EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(n); } };
 struct C_00b21340_s00bf8710 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl Bf8710PlanetModel();  // 0x00b3d350
 struct C_00b88590_s00bf8710 { int FUN_00b88590(unsigned int); };
 struct C_00bf00a0_s00bf8710 { int FUN_00bf00a0(unsigned int); };
 struct C_00bfdf80_s00bf8710 { __forceinline int FUN_00bfdf80() { return (int)((cCommunity_s00bf_d9f0*)this)->GetNoun(); } };
@@ -6146,7 +6032,7 @@ extern "C" void __fastcall FUN_00bf8710(char* self, int edx_unused)
                 t1027 = (int)((il2c_vc0_s00bf8710*)(t1026))->s22();
                 if ((unsigned char)*(unsigned char*)((char*)(t1027) + 1367) == (unsigned char)0) {
                     t1033 = (int)((il2c_vc1_s00bf8710*)((t1023 + (int)(52))))->s11((int)((int)(-1)));
-                    t1040 = (int)((C_00b88590_s00bf8710*)(((int)Bf8710PlanetModel())))->FUN_00b88590((unsigned int)(t1033));
+                    t1040 = (int)((C_00b88590_s00bf8710*)(((int)SP::PlanetModel())))->FUN_00b88590((unsigned int)(t1033));
                     t1043 = (int)(t1125);
                     t1044 = (int)((C_00bf00a0_s00bf8710*)(t1043))->FUN_00bf00a0((unsigned int)(t1040));
                     if ((unsigned char)(t1044) != (unsigned char)0) {
@@ -7771,7 +7657,6 @@ struct il2c_vc0_s00bfe5d0 {
     virtual int s19();
 };
 struct C_00b183f0_s00bfe5d0 { bool FUN_00b183f0(unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
 // @ 0x00bfe5d0
 unsigned char cCommunity_s00bf_d9f0::Read(void* arg)
 {
@@ -7782,7 +7667,7 @@ unsigned char cCommunity_s00bf_d9f0::Read(void* arg)
     if (t1008 != 0) {
         if ((int)mD0 != 0) {
             int t1013 = (int)((il2c_vc0_s00bfe5d0*)this)->s19();
-            int t1021 = (int)((SP::cGameNounManager*)(((int)FUN_00b3d300())))->GetCivilizationById((unsigned int)t1013);
+            int t1021 = (int)((SP::cGameNounManager*)(((int)SP::NounManager())))->GetCivilizationById((unsigned int)t1013);
             do {
                 if (t1013 != (-1)) {
                     if (t1021 != 0) {
@@ -7964,7 +7849,6 @@ struct il2c_vc3_s00bfe900 {
     virtual int s11();
 };
 struct C_00b20c60_s00bfe900 { int FUN_00b20c60(unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
 struct C_00b3d350_s00bfe900 { int FUN_00b3d350(); };
 extern "C" int __cdecl FUN_00b3d350(...);
 struct C_00b7e3e0_s00bfe900 { int FUN_00b7e3e0(unsigned int); };
@@ -7999,7 +7883,7 @@ void cCommunity_s00bf_d9f0::SpawnAt(float* pos)
         v_l24[2] = *(int*)((char*)t1022 + 8);
     }
     if ((int)m1a4 == 0) {
-        t1031 = (int)FUN_00b3d300();
+        t1031 = (int)SP::NounManager();
         t1032 = (int)((C_00b20c60_s00bfe900*)t1031)->FUN_00b20c60((unsigned int)48704686);
         if (t1032 != 0) {
             t1041 = ((int)((il2c_vc0_s00bfe900*)t1032)->s3(48699994));

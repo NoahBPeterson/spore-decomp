@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (equivalent, not byte-exact: proved by tools/contrib/prove.py, or reproduced with forced choices by tools/c2force/c2force.py)
-../src/game/SPGonzago/SPViewObjectPlanet.cpp  ?Update@cCreatureCameraEffects_s00e9_7bf0@@QAEXHH@Z  00e97bf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -543,6 +543,8 @@ public:
 #include "EA/IO/PositionType.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "SP/cObjectDatabase.h"
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
 class memorystream { public: memorystream* Init(char* pData, unsigned int nSize); };   // 0x0093ba40, UTFSpore_Win32/EAStreamfixedmemory.cpp
 struct SourceDatabase_0069fa60;
 struct IAlloc;
@@ -1115,7 +1117,6 @@ struct HintTag {};
 }
 
 namespace hint_00b8fdd0 {
-HintNode* __cdecl TreeIncrement(const HintNode* pNode);
 }
 
 namespace hint_00b8fdd0 {
@@ -1131,7 +1132,7 @@ struct HintIter {
     HintNode* mpNode;
     explicit HintIter(HintNode* p) : mpNode(p) {}
     HintIter(const HintIter& x) : mpNode(x.mpNode) {}
-    HintIter& operator++() { mpNode = TreeIncrement(mpNode); return *this; }
+    HintIter& operator++() { mpNode = (hint_00b8fdd0::HintNode *)(RBTreeIncrement((RBNode *)mpNode)); return *this; }
 };
 }
 

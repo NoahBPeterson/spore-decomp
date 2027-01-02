@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/Manager.cpp  ?ReloadResource@ManagerImpl@@QAE_NABVKey@ResourceMan@EA@@PAVResource@34@PAXPAVDatabase@34@PAVFactory@34@@Z  008df7a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

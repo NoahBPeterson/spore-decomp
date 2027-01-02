@@ -528,7 +528,7 @@ static __forceinline Vec3_s00d626d0* normalized_safe(Vec3_s00d626d0* out, const 
 
 }  // namespace s00d626d0_sp
 
-struct Iter_s00d61ce0 { void* node; Iter_s00d61ce0(const Iter_s00d61ce0& x) : node(x.node) {} 
+struct Iter_s00d61ce0 { void* node; explicit Iter_s00d61ce0(void* n) : node(n) {} Iter_s00d61ce0& operator--() { node = ((void**)node)[1]; return *this; } u32& operator*() const { return ((u32*)node)[2]; } Iter_s00d61ce0(const Iter_s00d61ce0& x) : node(x.node) {} 
   Iter_s00d61ce0& operator++() { node = *(void**)node; return *this; } };
 
 #pragma warning(disable: 4700)   // "uninitialized local": the verbatim bodies model retail's fixed offsets
@@ -997,6 +997,10 @@ inline rw::math::fpu::Vector3Template<float, 0> Scaled(const cSPVector3& v, floa
 inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
 inline float InverseLength(const cSPVector3& v) { return 1.0f / sqrtf(LengthSquared(v) + 1e-8f); }
 inline float Length(const cSPVector3& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z) + 1e-8f); }
+// The same operations returning the game's own vector class. Two stack temporaries of these may share a slot without
+// counting as address-taken, which the order of the loads in BABY_IDLE_Tick depends on.
+inline cSPVector3 ScaledVector(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+inline cSPVector3 OffsetBetweenPoints(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 // The same unit vector in two forms: they compile differently, and the function below needs both.
 inline cSPVector3 UnitVector(const cSPVector3& v) { return Scaled(v, InverseLength(v)); }
 inline cSPVector3 UnitVectorByLength(const cSPVector3& v) { return Scaled(v, 1.0f / Length(v)); }
@@ -1018,13 +1022,13 @@ bool BABY_IDLE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behavio
     {
         // far: a random point `reach` away from the avatar, facing it
         const cSPVector3 point = ((SP::cPlanetModel*)SP::PlanetModel())->MakeRandomWorldPosition(*(const cSPVector3*)avatar->mLoco.GetPosition(), reach, reach);
-        const cSPVector3 facing = UnitVectorByLength(Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), point));
+        const cSPVector3 facing = UnitVectorByLength(OffsetBetweenPoints(*(const cSPVector3*)avatar->mLoco.GetPosition(), point));
         ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&point), (Vec3f*)(&facing), 1.0f, 2.0f);
     }
     else
     {
         // near: stand `reach` in front of the avatar on the surface, facing it
-        const cSPVector3 point = ((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), Scaled(dir, reach)));
+        const cSPVector3 point = ((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(Difference(*(const cSPVector3*)avatar->mLoco.GetPosition(), ScaledVector(dir, reach)));
         ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&point), (Vec3f*)(&dir), 1.0f, 2.0f);
     }
 
@@ -1032,144 +1036,101 @@ bool BABY_IDLE_Tick(cSPCreatureBase_s00d626d0* self, int, int, int, int, Behavio
     return true;
 }
 
-// @ 0x00d63560
 namespace SP {
-bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowState* st, int, float lookahead)
+static __forceinline Vector3 VectorOf(float x, float y, float z) { Vector3 v; v.x = x; v.y = y; v.z = z; return v; }
+static __forceinline Vector3 Sum(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b) { return VectorOf(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vector3 Scaled(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline Vector3 ScaledBy(float s, const Vector3& v) { return VectorOf(s * v.x, s * v.y, s * v.z); }
+static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float SpeedSquared(const Vector3& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+static __forceinline float Square(float f) { return f * f; }
+static __forceinline cSPVector3 Unit(const Vector3& v) { return Scaled(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+static __forceinline cSpatialObject* BodyOf(cSPCreatureBase_s00d6_3560* creature) { return (cSpatialObject*)&static_cast<Loco_s00d6_3560&>(*creature); }
+struct GoalFlags { uint32_t mBits; __forceinline GoalFlags& operator|=(uint32_t mask) { mBits |= mask; return *this; } };
+static __forceinline bool KeepsGoal(Loco_s00d6_3560* loco) { *(GoalFlags*)&loco->GetState()->mMoveFlags |= 1; return true; }
+}  // namespace SP
+
+// @ 0x00d63560
+// A baby follows the herd's leader: behind the herd member in front of it while the leader walks, behind the
+// leader itself when it stands (state->mAnchor remembers where the leader stopped).
+namespace SP {
+bool FUN_00d63560(cSPCreatureBase_s00d6_3560* self, int, int, int, int, FollowState* state, int, float lookahead)
 {
-    cSPCreatureBase_s00d6_3560* me = self;
-    Herd* herd = ((Herd*)((COps_s00c0_4590*)self)->FUN_00c04590());
-    cSPCreatureBase_s00d6_3560* leader = herd->mpLeader;
+    FollowState* const follow = (FollowState*)state;
+    cSPCreatureBase_s00d6_3560* key = self;
+    Herd* const herd = (Herd*)((COps_s00c0_4590*)self)->FUN_00c04590();
+    cSPCreatureBase_s00d6_3560* const leader = herd->mpLeader;
     if (!BuildingTarget(leader))
         return false;
 
-    float dist = FUN_00d99ac0(leader, self, 1);
-    Vector3* leaderPos = leader->GetPosition();
-    const Vector3& lv = leader->GetVelocity();
+    const float distance = FUN_00d99ac0(leader, self, 1);
+    const Vector3& leaderPosition = *leader->GetPosition();
 
-    bool following = lv.x * lv.x + lv.y * lv.y + lv.z * lv.z > 0.1f && ((Simulator_cCreatureBase*)leader)->ApplyCombatTarget() != self;
-    if (following) {
-        if (st->mActive == 0) {
-            float dx = leaderPos->x - st->mAnchor.x;
-            float dy = leaderPos->y - st->mAnchor.y;
-            float dz = leaderPos->z - st->mAnchor.z;
-            float distSq = dx * dx + dy * dy + dz * dz;
-            float r = leader->GetRadius();
-            if (!(distSq > r * r) && dist < kOffsetBase)
-                following = false;
+    if (SpeedSquared(leader->GetVelocity()) > 0.1f
+        && ((Simulator_cCreatureBase*)leader)->ApplyCombatTarget() != self
+        && (follow->mActive || LengthSquared(Difference(leaderPosition, follow->mAnchor)) > Square(leader->GetRadius())
+            || distance >= kOffsetBase)) {
+        // the leader is walking: go behind the member in front of this one (the leader for the first)
+        follow->mActive = 1;
+        if (!self->PrepareMove())
+            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
+
+        cSPCreatureBase_s00d6_3560* target = leader;
+        Iter_s00d61ce0 found = ::FUN_00d61ce0(Iter_s00d61ce0(herd->mMembers.mpNext), Iter_s00d61ce0(&herd->mMembers), (const u32&)key);
+        if (found.node != &herd->mMembers && found.node != herd->mMembers.mpNext)
+            target = (cSPCreatureBase_s00d6_3560*)*--found;
+
+        int speed = 2;
+        if (FUN_00d99ac0(target, self, 1) >= kOffsetBase)
+            speed = 3;
+
+        const cSPVector3 ahead = ::SP::PlanetModel()->DirectionToSurfacePosition(Sum(*target->GetPosition(), Scaled(target->GetVelocity(), lookahead)));
+        cSPVector3 goal;
+        if (target == leader) {
+            const float back = target->GetRadius() * 2.0f;
+            goal = ::SP::PlanetModel()->DirectionToSurfacePosition(Difference(ahead, Scaled(((cSPVector3 (*)(const Vector3&))&::SP::normalized_safe)(target->GetVelocity()), back)));
+        } else {
+            const float back = target->GetRadius();
+            goal = ::SP::PlanetModel()->DirectionToSurfacePosition(Difference(ahead, ScaledBy(back, ((cSPVector3 (*)(const Vector3&))&::SP::normalized_safe)(target->GetVelocity()))));
         }
-    }
-    if (following) {
-        {
-            st->mActive = 1;
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)speed, (Vec3f*)&goal, 1.0f, 2.0f);
+        return KeepsGoal(self);
+    } else if (!follow->mActive && !(distance >= kOffsetBase)) {
+        // the leader stands and this one is close: stay, unless the leader turned its back on it
+        if (self->GetState()->mHasPath != 0 && !(self->mFlags330 & 1))
+            return true;
+        if (Dot(BodyOf(leader)->GetFacing(), Difference(*self->GetPosition(), *leader->GetPosition())) > 0.0f
+            && ((Simulator_cCreatureBase*)leader)->ApplyCombatTarget() != self) {
+            follow->mAnchor = *leader->GetPosition();
             if (!self->PrepareMove())
                 ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
-
-            cSPCreatureBase_s00d6_3560* target = leader;
-            ListNode* sentinel = &herd->mMembers;
-            ListIter found;
-            FindInList(&found, ListIter(sentinel->mpNext), ListIter(sentinel), &me);
-            if (found.mpNode != sentinel && found.mpNode != sentinel->mpNext)
-                target = found.mpNode->mpPrev->mValue;
-
-            int mode = 2;
-            if (FUN_00d99ac0(target, self, 1) >= kOffsetBase)
-                mode = 3;
-
-            const Vector3& tv = target->GetVelocity();
-            Vector3 off;
-            off.x = tv.x * lookahead;
-            off.y = tv.y * lookahead;
-            off.z = tv.z * lookahead;
-            Vector3* tp = target->GetPosition();
-            Vector3 pred;
-            pred.x = tp->x + off.x;
-            pred.y = tp->y + off.y;
-            pred.z = tp->z + off.z;
-            Vector3 surf;
-            GetPlanetModel()->DirectionToSurfacePosition(&surf, &pred);
-
-            float radius = target->GetRadius();
-            Vector3 res;
-            if (target == leader) {
-                float k = radius + radius;
-                Vector3 tmp;
-                Vector3* n = ::SP::normalized_safe(&tmp, &target->GetVelocity());
-                res.x = surf.x - n->x * k;
-                res.y = surf.y - n->y * k;
-                res.z = surf.z - n->z * k;
-            } else {
-                float k = radius;
-                Vector3 tmp;
-                Vector3* n = ::SP::normalized_safe(&tmp, &target->GetVelocity());
-                res.x = surf.x - n->x * k;
-                res.y = surf.y - n->y * k;
-                res.z = surf.z - n->z * k;
-            }
-            Vector3 buf;
-            Vector3 dest = *GetPlanetModel()->DirectionToSurfacePosition(&buf, &res);
-            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(mode), (Vec3f*)(&dest), 1.0f, 2.0f);
+            const float back = leader->GetRadius() * 2.0f;
+            const cSPVector3 goal = ::SP::PlanetModel()->DirectionToSurfacePosition(Difference(leaderPosition, Scaled(((cSPVector3 (*)(const Vector3&))&::SP::normalized_safe)(BodyOf(leader)->GetFacing()), back)));
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (Vec3f*)&goal, (Vec3f*)&BodyOf(leader)->GetFacing(), 1.0f, 2.0f);
+            return KeepsGoal(self);
         }
-    } else if (st->mActive == 0 && dist < kOffsetBase) {
-        if (self->GetState()->mHasPath != 0 && (self->mFlags330 & 1) == 0)
-            return true;
-        Vector3* lp = leader->GetPosition();
-        Vector3* sp = self->GetPosition();
-        Vector3 d;
-        d.x = sp->x - lp->x;
-        d.y = sp->y - lp->y;
-        d.z = sp->z - lp->z;
-        Vector3 fb;
-        Vector3* f = leader->GetFacing(&fb);
-        if (!(f->z * d.z + f->y * d.y + f->x * d.x > 0.0f))
-            return true;
-        if (((Simulator_cCreatureBase*)leader)->ApplyCombatTarget() == self)
-            return true;
-        st->mAnchor = *leader->GetPosition();
-        if (!self->PrepareMove())
-            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
-        float lr = leader->GetRadius();
-        float twoR = lr + lr;
-        Vector3 fb2;
-        Vector3* n = ::SP::normalized_safe(&fb2, leader->GetFacing(&fb));
-        Vector3 t0;
-        t0.x = leaderPos->x - n->x * twoR;
-        t0.y = leaderPos->y - n->y * twoR;
-        t0.z = leaderPos->z - n->z * twoR;
-        Vector3 surf;
-        GetPlanetModel()->DirectionToSurfacePosition(&surf, &t0);
-        Vector3 fb3;
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&surf), (Vec3f*)(leader->GetFacing(&fb3)), 1.0f, 2.0f);
+        return true;
     } else {
-        st->mActive = 0;
-        st->mAnchor = *leader->GetPosition();
+        // the leader stopped: remember where, and go two radii behind it
+        follow->mActive = 0;
+        follow->mAnchor = *leader->GetPosition();
         if (!self->PrepareMove())
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(1);
-        int mode = 2;
-        if (dist >= kOffsetBase)
-            mode = 3;
-        float lr = leader->GetRadius();
-        float twoR = lr + lr;
-        Vector3 fb;
-        Vector3* f = leader->GetFacing(&fb);
-        float inv = 1.0f / sqrtf(f->x * f->x + f->y * f->y + f->z * f->z + 1e-8f);
-        Vector3 t0;
-        t0.x = leaderPos->x - f->x * inv * twoR;
-        t0.y = leaderPos->y - f->y * inv * twoR;
-        t0.z = leaderPos->z - f->z * inv * twoR;
-        Vector3 surf;
-        GetPlanetModel()->DirectionToSurfacePosition(&surf, &t0);
-        if (self->GetState()->mHasPath != 0) {
-            Vector3* g = self->GetGoalPosition();
-            float gx = g->x - surf.x;
-            float gy = g->y - surf.y;
-            float gz = g->z - surf.z;
-            if (gz * gz + gy * gy + gx * gx <= kOffsetBase * kOffsetBase)
-                return true;
-        }
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(mode), (Vec3f*)(&surf), 1.0f, 2.0f);
+        int speed = 2;
+        if (distance >= kOffsetBase)
+            speed = 3;
+        // The doubled parentheses are not noise: each pair is one more value number in cl, and those numbers
+        // decide which operand of the two multiplies in Unit() is loaded first.
+        const float back = ((leader->GetRadius() * 2.0f));
+        const Vector3 direction = Unit(BodyOf(leader)->GetFacing());
+        const cSPVector3 goal = ::SP::PlanetModel()->DirectionToSurfacePosition(Difference(leaderPosition, Scaled(direction, back)));
+        if (self->GetState()->mHasPath != 0 && !(LengthSquared(Difference(*self->GetGoalPosition(), goal)) > Square(kOffsetBase)))
+            return true;
+        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)speed, (Vec3f*)&goal, 1.0f, 2.0f);
+        return KeepsGoal(self);
     }
-    self->GetState()->mMoveFlags |= 1;
-    return true;
 }
 }  // namespace SP
 

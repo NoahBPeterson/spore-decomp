@@ -723,6 +723,7 @@ static inline Vector3 Negated(const Vector3& v)
     r.z = z;
     return r;
 }
+static inline void SetComponents(Vector3& r, float x, float y, float z) { r.x = x; r.y = y; r.z = z; }
 static inline void* SpeciesKeyOf(cSPCreatureBase* creature)
 {
     char* species = (char*)creature->mpField1f4;
@@ -736,10 +737,25 @@ static inline bool IsPlayerControlled(cSPCreatureBase* creature) { return (creat
 // ---------------------------------------------------------------------------
 // 00d71780 : SP::EAT_EGG_Tick
 // ---------------------------------------------------------------------------
+namespace SP {
+// 0x00449c20, a header function in the original. Its body has to be visible here: the compiler then knows that it keeps
+// neither argument, so the vectors EAT_EGG_Tick passes to it share their stack slots with later ones.
+__declspec(noinline) inline rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v)
+{
+    const float length = sqrtf(v->x * v->x + v->y * v->y + v->z * v->z + 1e-8f);
+    const float scale = 1.0f / length;
+    out->x = v->x * scale;
+    out->y = v->y * scale;
+    out->z = v->z * scale;
+    return out;
+}
+}
+
 // @ 0x00d71780
 bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, float dt)
 {
     ::cSPVector3 target;
+    ::cSPVector3 offset;
     cSPCreatureBase* food = ctx->mpFood;
     if (!food || food->v2c())
         return false;
@@ -758,17 +774,17 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 // an animal is close: back away from the egg, still facing it
                 const ::cSPVector3& from = SpatialOf(food)->GetPosition();
                 const ::cSPVector3& to = LocomotionOf(self)->GetPosition();
-                ::cSPVector3 facing;
-                Set(facing, Difference(to, from));
-                Normalize(&target, facing);
-                Set(facing, Negated(target));
-                ::cSPVector3 offset(target.x * 10.0f, target.y * 10.0f, target.z * 10.0f);
-                const ::cSPVector3& position = LocomotionOf(self)->GetPosition();
-                Set(target, Sum(position, offset));
-                ::cSPVector3 surface;
-                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2,
-                    (Vec3f*)((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &target),
-                    (Vec3f*)&facing, 1.0f, 2.0f);
+                Normalize(&target, Difference(to, from));
+                {
+                    ::cSPVector3 facing = Negated(target);
+                    SetComponents(offset, target.x * 10.0f, target.y * 10.0f, target.z * 10.0f);
+                    const ::cSPVector3& position = LocomotionOf(self)->GetPosition();
+                    Set(target, Sum(position, offset));
+                    ::cSPVector3 surface;
+                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2,
+                        (Vec3f*)((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &target),
+                        (Vec3f*)&facing, 1.0f, 2.0f);
+                }
                 ctx->mTimer = 0.0f;
             }
         }
@@ -784,13 +800,14 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
         ::cSPVector3 facing;
         const ::cSPVector3& from = LocomotionOf(self)->GetPosition();
         const ::cSPVector3& to = SpatialOf(food)->GetPosition();
-        {
-            ::cSPVector3 direction = Difference(to, from);
-            Normalize(&facing, direction);
-        }
+        Set(offset, Difference(to, from));
+        Normalize(&facing, offset);
         const float reach = LocomotionOf(self)->SpatialSlot29();
         float distance = SpatialOf(food)->SpatialSlot29() + reach;
-        ::cSPVector3 offset = Product(facing, LocomotionOf(self)->SpatialSlot29());
+        const float gap = LocomotionOf(self)->SpatialSlot29();
+        offset.x = facing.x * gap;
+        offset.y = facing.y * gap;
+        offset.z = facing.z * gap;
         const ::cSPVector3& position = SpatialOf(food)->GetPosition();
         Set(target, Difference(position, offset));
         ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (Vec3f*)&target, (Vec3f*)&facing,
@@ -836,8 +853,7 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
                 ((cNotificationMgr*)SP::SpeciesRelationshipManager())->Send(7, SpeciesKeyOf(food), 0);
 
             SP::EatFood((Citizen*)self, g_f01687a48, 0x133b8599, true);
-            cKillInfo eaten(self, food);
-            ((CreatureEventView*)SP::g_CreatureModeStrategy)->FUN_00d39360(0xd335362e, &eaten);
+            ((CreatureEventView*)SP::g_CreatureModeStrategy)->FUN_00d39360(0xd335362e, &cKillInfo(self, food));
             return true;
         }
         break;

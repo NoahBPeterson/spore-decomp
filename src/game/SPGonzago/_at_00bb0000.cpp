@@ -42,6 +42,7 @@ extern char g_0156c61c[];   // 0x0156c61c  global rbtree object (SPGonzago/_at_0
 #define SPECIESMANAGERTYPES_NO_GLOBALS   // this file has its own Key and sMathRandom
 #include "SP/SpeciesManagerTypes.h"
 #include "SPGonzago/PlantMaskCallees.h"
+void StarGridSiftListUp(int const *, int, int, char);
 extern "C" int __cdecl wcscmp(const wchar_t*, const wchar_t*);
 #pragma intrinsic(wcscmp)
 #pragma intrinsic(_ReadWriteBarrier)
@@ -7380,7 +7381,6 @@ struct SweepAndPrune {
     int          mNumEndpoints;
     SapEndpoint* mpEndpoints[3];
 };
-extern "C" void FUN_00bbbaf0(SweepAndPrune* s, int axis, int box, int flag);  // 0x00bbbaf0
 extern "C" void FUN_00bbbc10(SweepAndPrune* s, int axis, int box, int flag);  // 0x00bbbc10
 
 // @ 0x00bbc210
@@ -7392,7 +7392,7 @@ extern "C" void __cdecl FUN_00bbc210(SweepAndPrune* s, int handle)
         int lo = box->mMin[axis];
         ep[box->mMax[axis]].mValue = 3.402823466e38f;
         ep[lo].mValue = 3.402823466e38f;
-        FUN_00bbbaf0(s, axis, handle, 0);
+        StarGridSiftListUp((const int *)s, axis, handle, 0);
         FUN_00bbbc10(s, axis, handle, 0);
     }
     for (int i = 0; i < s->mNumPairs; i++) {

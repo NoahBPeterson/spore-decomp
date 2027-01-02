@@ -525,7 +525,7 @@ typedef int (*ShapeBuilderFn)(void* owner, float scale, void* source);
 struct cModelInstance {
     __forceinline bool GetMeshes(void* out) { return ((SP::cModelInstanceRetail*)this)->GetMeshes(out); }   // 0x0073EB90 (fills a RefVec3)
 };
-void FUN_00734d00(const cSPTransform_s00b6_4470* xf, MeshGroup* group);  // 0x00734d00
+void FUN_00734d00(const cSPTransform* xf, MeshGroup* group);  // 0x00734d00
 // ---- items of slice s00b64470 end
 
 // ---- items of slice s00b65b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -641,6 +641,7 @@ struct hkWorldRayCastOutput : hkShapeRayCastOutput {
     const class hkCollidable_s00b6_5b10* m_rootCollidable;
     hkWorldRayCastOutput() : m_rootCollidable(0) {}
     void reset() { m_rootCollidable = 0; m_hitFraction = 1.0f; }
+    hkBool_s00b6_5b10 hasHit() const { return m_rootCollidable != 0; }
 };
 class hkRayHitCollector { public:
     virtual void addRayHit(const hkShapeRayCastOutput& hitInfo) = 0;
@@ -653,6 +654,8 @@ class hkClosestRayHitCollector : public hkRayHitCollector { public:
     hkWorldRayCastOutput m_rayHit;
     hkClosestRayHitCollector() { reset(); }
     void reset() { m_rayHit.reset(); hkRayHitCollector::reset(); }
+    hkBool_s00b6_5b10 hasHit() const { return m_rayHit.hasHit(); }
+    const hkWorldRayCastOutput& getHit() const { return m_rayHit; }
 };
 // Array with room for N elements inside the object; heap storage is returned to the thread's allocator.
 template <class T, int N> class hkHitArray { public:
@@ -916,7 +919,7 @@ struct TribeModeObj
 };
 struct EmpireObj
 {
-	Vec3 GetColor();                                  // 0x00c32cd0  (sret)
+	cSPColorRGB GetColor();                           // 0x00c32cd0  (sret)
 };
 struct PropObj
 {
@@ -1762,8 +1765,11 @@ static void ReleaseRefSlot(RefObj*& pSlot)
 
 // ---- items of slice s00b6d3c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t kEmptyString16[];                          // 0x013ec468
-uint32_t g_slot01687968;                                        // 0x01687968 (last handed out slot id)
-bool g_used[12];                                                // 0x0168795c (occupied flags, 12 entries)
+struct IDColorSlots {                                           // the twelve identity colours that are handed out in turn
+    bool     mUsed[12];
+    uint32_t mLastID;                                           // +0x0c the colour handed out last
+};
+IDColorSlots gIDColorSlots;                                     // 0x0168795c
 extern int g_flag0156b0cc;                                      // 0x0156b0cc
 extern SP::cDataSerializerGeneric g_dataset0156b0d8;            // 0x0156b0d8 (cSPIdentity's serialized fields)
 #undef PV
@@ -1926,25 +1932,6 @@ struct SimState_s00b6_d3c0 {                                               // th
     int mField30;                                               // +0x30
 };
 extern SimState_s00b6_d3c0* g_pSimState;                                   // 0x01687978
-#define NEXT_SLOT(cur)                                                   \
-    do {                                                                 \
-        ++(cur);                                                         \
-        g_slot01687968 = (cur);                                          \
-        int index;                                                       \
-        if ((cur) > 0x53dbcfe) {                                         \
-            (cur) = 0x53dbcf3;                                           \
-            g_slot01687968 = (cur);                                      \
-            index = (int)((cur) - 0x53dbcf3);                            \
-        }                                                                \
-        else if ((cur) >= 0x53dbcf3) {                                   \
-            index = (int)((cur) - 0x53dbcf3);                            \
-        }                                                                \
-        else {                                                           \
-            index = 0;                                                   \
-        }                                                                \
-        if (g_used[index] == 0)                                 \
-            return;                                                      \
-    } while (0)
 struct cSimUIObject {
     void* GetInterface(uint32_t id);                            // 0x00b6e210
 };
@@ -1952,7 +1939,6 @@ struct cSimUIObject {
 
 // ---- items of slice s00b6e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned int g_x156b018;  // @ 0x156b018
-extern bool g_used[12];          // @ 0x168795c
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vec3F {
   float x, y, z;
@@ -4501,7 +4487,7 @@ bool BuildMeshGroup(Mesh* model, int index, const cSPTransform_s00b6_4470* xf, M
         return false;
     }
     ((MGRef*)out)->AssignRefPtr(meshes.mpBegin[index]);
-    FUN_00734d00(xf, out->p);
+    FUN_00734d00((const cSPTransform*)xf, out->p);
     FUN_00b64390(out->p, numVerts, numTris);
     return true;
 }
@@ -5436,8 +5422,8 @@ void __cdecl FUN_00b66ed0(const float* rayData, void* world, u32 filterInfo, C10
     hkWorldRayCastInput input;
     input.m_enableShapeCollectionFilter = false;
     input.m_filterInfo = filterInfo;
-    input.m_from = ray.m_origin;
     input.m_to = ray.m_origin;
+    input.m_from = ray.m_origin;
     input.m_to.addMul4(ray.m_length, ray.m_direction);
 
     if (ray.m_filter) {
@@ -5459,8 +5445,8 @@ void __cdecl FUN_00b66ed0(const float* rayData, void* world, u32 filterInfo, C10
     } else {
         hkClosestRayHitCollector collector;
         ((hkWorld_s00b6_5b10*)world)->castRay(input, collector);
-        if (collector.m_rayHit.m_rootCollidable)
-            StoreRayHit(ray, input, collector.m_rayHit, result);
+        if (collector.hasHit())
+            StoreRayHit(ray, input, collector.getHit(), result);
         else
             result.m_status = 0;
     }
@@ -5650,67 +5636,65 @@ u32 __cdecl FUN_00b677a0(u32 key)
 }
 
 // @ 0x00b677e0
-Vec3 FUN_00b677e0(Obj* o)
+cSPColorRGB FUN_00b677e0(Obj* o)
 {
-	Vec3 out;
-
 	if (SP::GetCurrentGameMode() == 0x1654c10)
 	{
 		switch ((int)FUN_00eec990(o))
 		{
 		case 2:
-			out.x = DAT_01687910[0]; out.y = DAT_01687910[1]; out.z = DAT_01687910[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_01687910);
 		case 3:
-			out.x = DAT_0168791c[0]; out.y = DAT_0168791c[1]; out.z = DAT_0168791c[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_0168791c);
 		case 4:
-			out.x = DAT_01687928[0]; out.y = DAT_01687928[1]; out.z = DAT_01687928[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_01687928);
 		case 5:
-			out.x = DAT_01687934[0]; out.y = DAT_01687934[1]; out.z = DAT_01687934[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_01687934);
 		default:
-			out.x = DAT_0156b008[0]; out.y = DAT_0156b008[1]; out.z = DAT_0156b008[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_0156b008);
 		}
 	}
 
+	void* tribe = 0;   // the tribe that owns a hut or is the object itself; its identity colour is looked up once, below
 	switch (o->vt->type(o))
 	{
-	case 0x436f315:
-	case 0xee9b2232:
-	case 0x137e8e0:
-	case 0x1a55e4d:
-	case 0xff10521:
-	case 0x70704db:
-	case 0xecade42:
-	case 0x1007ae63:
+	case 0x436f315:  // cTurret
+	case 0xee9b2232:  // cCity
+	case 0x137e8e0:  // cVehicle
+	case 0x1a55e4d:  // cBuildingEntertainment
+	case 0xff10521:  // cBuildingHouse
+	case 0x70704db:  // cBuildingScenario
+	case 0xecade42:  // cBuildingIndustry
+	case 0x1007ae63:  // cBuildingCityHall
 		{
 			void* v = ((SP::cGameNounManager*)((void*)SP::NounManager()))->GetCivilizationById(o->vt->m4c(o));
 			if (v != 0)
-				return *(Vec3*)((char*)v + 0xc4);
+				return cSPColorRGB(*(const cSPColorRGB*)((char*)v + 0xc4));
 		}
 		break;
 
-	case 0x116d858:
+	// One more type returns the default colour here: retail's compare tree has sixteen keys, with one above
+	// cBuildingEntertainment and below cTurret whose compare is gone. Which one is not known: cPlanet's key is a guess.
+	case 0x3275872:
+		return cSPColorRGB(*(const cSPColorRGB*)DAT_0156b008);
+
+	case 0x116d858:  // cTribeTool
 		{
 			void* v = ((ObjC9d9e0*)FUN_00b18700(o))->Func_c9d9e0();
 			if (v != 0)
-				return *(const Vec3*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234));
+				return cSPColorRGB(SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234)));
 		}
 		break;
 
-	case 0xb033b403:
+	case 0xb033b403:  // cGameDataUFO
 		{
-			int id = o->vt->m4c(o);
-			EmpireObj* e = (EmpireObj*)((StarMgr*)SP::StarManager())->Func_ba9370(id);
+			EmpireObj* e = (EmpireObj*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(o->vt->m4c(o));
 			if (e != 0)
 				return e->GetColor();
 		}
 		break;
 
-	case 0xd0036e08:
+	case 0xd0036e08:  // cCreatureAnimal
 		if (FUN_00b18760(o) != 0)
 		{
 			if ((DAT_01687958 & 1) == 0)
@@ -5720,52 +5704,46 @@ Vec3 FUN_00b677e0(Obj* o)
 				DAT_01687950 = DAT_013f6b64;
 				DAT_01687954 = DAT_01464988;
 			}
-			out.x = DAT_0168794c; out.y = DAT_01687950; out.z = DAT_01687954;
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)&DAT_0168794c);
 		}
 		break;
 
-	case 0xee02c7:
+	case 0xee02c7:  // cTribeHut
 		{
-			Obj* p = (Obj*)FUN_00b676e0((VObj*)o);
-			if (p != 0)
-			{
-				Obj* q = (Obj*)p->vt->m5c(p);
-				if (q != 0)
-					return *(const Vec3*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)q + 0x234));
-			}
+			Obj* hut = (Obj*)FUN_00b676e0((VObj*)o);
+			if (hut != 0)
+				tribe = (void*)hut->vt->m5c(hut);
 		}
 		break;
 
-	case 0x629baec:
+	case 0x629baec:  // cTribeFoodMat
 		{
 			void* v = (void*)*(int*)((char*)FUN_00b676c0(o) + 0x10c);
 			if (v != 0)
-				return *(const Vec3*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234));
+				return cSPColorRGB(SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234)));
 		}
 		break;
 
-	case 0x4f176642:
+	case 0x4f176642:  // cCreatureCitizen
 		{
 			Obj* p = (Obj*)FUN_00c0c380(o);
-			return *(Vec3*)p->vt->me0(p);
+			return cSPColorRGB(*(const cSPColorRGB*)p->vt->me0(p));
 		}
 
-	case 0x4f396a66:
-		{
-			void* v = FUN_00ac80d0_00ac80d0((VObj*)o, 0x18c6d19);
-			if (v != 0)
-				return *(const Vec3*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234));
-		}
+	case 0x4f396a66:  // cTribe
+		tribe = FUN_00ac80d0_00ac80d0((VObj*)o, 0x18c6d19);
 		break;
 
 	default:
 		break;
 	}
 
-	out.x = DAT_0156b008[0]; out.y = DAT_0156b008[1]; out.z = DAT_0156b008[2];
-	return out;
+	if (tribe != 0)
+		return cSPColorRGB(SP::cSPIdentity::GetIDColor(*(int*)((char*)tribe + 0x234)));
+
+	return cSPColorRGB(*(const cSPColorRGB*)DAT_0156b008);
 }
+
 
 // @ 0x00b67b90
 int FUN_00b67b90(Obj* o)
@@ -9234,28 +9212,28 @@ void FUN_00b6dbd0(float dt)
     }
 }
 
+static inline int IDColorSlot(uint32_t id) { return id >= 0x53dbcf3 ? id - 0x53dbcf3 : 0; }
+
 // @ 0x00b6e050
-void FUN_00b6e050()
+// The next identity colour that is not marked as used; the ids run from 0x53dbcf3 to 0x53dbcfe.
+int FUN_00b6e050()
 {
-    uint32_t cur = g_slot01687968;
-    if (cur < 0x53dbcf3)
-        cur = 0x53dbcf2;
-    int remaining = 12;
-    do {
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        remaining -= 6;
-    } while (remaining > 0);
+    if (gIDColorSlots.mLastID < 0x53dbcf3)
+        gIDColorSlots.mLastID = 0x53dbcf2;
+    for (int i = 12; i > 0; --i) {
+        ++gIDColorSlots.mLastID;
+        if (gIDColorSlots.mLastID > 0x53dbcfe)
+            gIDColorSlots.mLastID = 0x53dbcf3;
+        if (!gIDColorSlots.mUsed[IDColorSlot(gIDColorSlots.mLastID)])
+            break;
+    }
+    return gIDColorSlots.mLastID;
 }
 
 // @ 0x00b6e1e0
 char FUN_00b6e1e0(int index)
 {
-    return g_used[index];
+    return gIDColorSlots.mUsed[index];
 }
 
 // @ 0x00b6e210
@@ -9522,7 +9500,7 @@ __declspec(noinline) void InitColorManager()
         *(ColorArrayItem*)&g_colorMap.Index(k) = v;
       }
     }
-    g_slot01687968 = 0x53dbcf2;
+    gIDColorSlots.mLastID = 0x53dbcf2;
     g_x156b018 = 0x53dbcf3;
     SP::cString nm(0xcdf005ab, 0x53dbcf2, L"!!!Color 0");
     ColorTranslator* t = new ("Simulator", 0, 0, 0, 0) ColorTranslator;
@@ -9571,14 +9549,14 @@ static const unsigned int kFirstColorKey = 0x53dbcf3;
 // @ 0x00b6f180
 void MarkNearestColors()
 {
-  memset(g_used, 0, sizeof(g_used));
+  memset(gIDColorSlots.mUsed, 0, sizeof(gIDColorSlots.mUsed));
   unsigned int baseKey = kBaseColorKey;
   const cSPColorRGB& base = g_colorMap.Index(baseKey);
   for (int n = 0; n < 2; n++) {
     unsigned int found = 0xffffffff;
     float best = 0.25f;
     for (int i = 0; i < 12; i++) {
-      if (!g_used[i]) {
+      if (!gIDColorSlots.mUsed[i]) {
         unsigned int color = (unsigned int)i < 12 ? kFirstColorKey + i : kFirstColorKey;
         const cSPColorRGB& c = g_colorMap.Index(color);
         float dr = c.x - base.x;
@@ -9593,7 +9571,7 @@ void MarkNearestColors()
         }
       }
     }
-    if (found != 0xffffffff) g_used[found] = true;
+    if (found != 0xffffffff) gIDColorSlots.mUsed[found] = true;
   }
 }
 

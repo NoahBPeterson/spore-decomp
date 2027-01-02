@@ -17,6 +17,7 @@
 #include "EA/AutoRefCount.h"
 #include <new>
 #include "SPEditors/PlanarInterpenetrationCallees.h"
+#include "SPEditors/BlockVector.h"
 struct TransformSource;
 struct cSPEditorBlock_s004a_6f10;
 namespace SP { namespace EditorUtils { void DeleteInvalidBlocks(cSPEditorBlock_s004a_6f10* block, void* pileList); } }   // 0x004a6f10
@@ -97,7 +98,7 @@ struct PileList {  // eastl::sp_vector<AutoRefCount<cSPEditorBlock> >: three poi
   RefA** mpCapacity;
   uint32_t mAllocator[2];
   PileList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-  __forceinline void erase(RefA** first, RefA** last) { ((eastl::BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)first, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last); }
+  __forceinline void erase(RefA** first, RefA** last) { ((eastl::BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock>*)first, (EA::AutoRefCount<SP::cSPEditorBlock>*)last); }
   __forceinline void DoInsertValue(RefA** position, RefA* const& value) { ((RefPtrVec*)this)->DoInsertValue((cRefCounted**)position, (cRefCounted**)&value); }
   __forceinline void push_back(const EA::AutoRefCount<RefA>& block) {
     if (mpEnd < mpCapacity)
@@ -516,7 +517,7 @@ bool PlanarInter::DoOnMouseDown(int button, float x, float y, int mods)
 {
   using namespace PM;
   using PM::TransformSource;
-  typedef EA::AutoRefCount<SP::cSPEditorBlock_s004541f0> PileRef;
+  typedef EA::AutoRefCount<SP::cSPEditorBlock> PileRef;
   (void)button; (void)mods;
   BlockHolder& block = (BlockHolder&)m1c;
   Model* const model = block->model;

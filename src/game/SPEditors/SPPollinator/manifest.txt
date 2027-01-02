@@ -1,5 +1,5 @@
 # source  symbol  va  flags
-../src/game/SPEditors/SPPollinator.cpp  ??0UploadEntry@SP@@QAE@ABUResourceKey@1@_N1@Z  0060ccc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ??0UploadEntry@SP@@QAE@ABVKey@ResourceMan@EA@@_N1@Z  0060ccc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?GetTypeFromName@SP@@YA_NPBDPAI@Z  0060ccf0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?ClassifyCommand@SP@@YAHFPAUcAchievementSource@1@@Z  0060ce10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?SetEnabledState@cPollinator_s0060_c780@SP@@QAEXH@Z  0060cec0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -15409,13 +15409,15 @@ static __forceinline bool MayDrop_s00e771d0(const LootTable_s00e771d0* table, co
     const int part = UnlockedPart_s00e771d0(entry.mCell);
     if (part == 0)
         return true;
-    if (((const int*)((const char*)gspCellGame->mpSerializableData + 0x34))[part] != 0)
+    const int* const dropped = (const int*)((const char*)gspCellGame->mpSerializableData + 0x34);
+    if (dropped[part] != 0)
         return false;
     if (table->mbOnlyFromOwners && !FUN_00e699b0((int*)key, part))
         return false;
     if (FUN_00e5d340())
         return false;
-    return InView_s00e771d0(*(const Vector3*)pos, 0.75f) || gspCellGame->mField_518c;
+    const Vector3& point = *(const Vector3*)pos;
+    return InView_s00e771d0(point, 0.75f) || gspCellGame->mField_518c;
 }
 
 static __forceinline int RandomCount(int n){ return (int)SP::sMathRandom.RandomUint32Uniform(n);}
@@ -15471,7 +15473,8 @@ void sDropLoot(int type, void* key, int effectGroup, float* pos, float radius, i
                     pMade = &gspCellGame->mCameraCell;
                 }
                 for (int i = 0; i < count; i++) {
-                    const float distance = (float)(SP::sMathRandom.RandomDoubleUniform() * (maxDistance - minDistance) + minDistance);
+                    const float range = maxDistance - minDistance;
+                    const float distance = (float)(SP::sMathRandom.RandomDoubleUniform() * range + minDistance);
                     LootPoint_s00e771d0 position;
                     position = Plus(*(const LootPoint_s00e771d0*)pos, TimesL(distance, AsLootPoint_s00e771d0(SP::sRandomDirection2())));
                     const LootPoint_s00e771d0 velocity = HeadingTimes_s00e771d0(AsLootPoint_s00e771d0(SP::sRandomDirection2()), table->mSpeed);
@@ -15599,7 +15602,15 @@ struct ExpelPoint_s00e76540 {
     ExpelPoint_s00e76540(const ExpelPoint_s00e76540& v) : x(v.x), y(v.y), z(v.z) {}
     ExpelPoint_s00e76540& operator=(const ExpelPoint_s00e76540& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
-static __forceinline ExpelPoint_s00e76540 operator*(const ExpelPoint_s00e76540& v, float s) { return ExpelPoint_s00e76540(v.x * s, v.y * s, v.z * s); }
+// The products go through a named vector: building the result from them directly gives other registers.
+static __forceinline ExpelPoint_s00e76540 operator*(const ExpelPoint_s00e76540& v, float s)
+{
+    Vector3 scaled;
+    scaled.x = v.x * s;
+    scaled.y = v.y * s;
+    scaled.z = v.z * s;
+    return ExpelPoint_s00e76540(scaled.x, scaled.y, scaled.z);
+}
 static __forceinline ExpelPoint_s00e76540 operator+(const ExpelPoint_s00e76540& a, const ExpelPoint_s00e76540& b) { return ExpelPoint_s00e76540(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline void operator+=(ExpelPoint_s00e76540& a, const ExpelPoint_s00e76540& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
 
@@ -23654,6 +23665,12 @@ void treeRemove(EffTree* tree, struct EffRec* rec, const float* center, float ra
 // @ 0x00e7c080
 void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
 {
+    struct CellPlacement {
+        short mFlags;
+        short mModCount;
+        Vector3f mOffset;
+        void SetOffset(const Vector3f& v) { mOffset = v; mFlags |= 4; mModCount++; }
+    };
     p->mPrevPosition = p->mPosition;
     Vector3f position(p->mPrevPosition.x, p->mPrevPosition.y, p->mPrevPosition.z);
 
@@ -23665,12 +23682,19 @@ void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
             node.x += push.x; node.y += push.y; node.z += push.z;
         }
         Vector3f center;
-        sAverageNodes((Vector3&)center, (Vector3&)p->mVelocity, ((const cCell*)gspCellGame->mCellPool.Get(p->mHandle))->mAnimCount, p->mNodes);
+        struct NodeArgs { const SP::FluidIndex* mpNodes; const cCell* mpCell; Vector3* mpVelocity; int mCount; };
+        NodeArgs args;
+        args.mpCell = (const cCell*)gspCellGame->mCellPool.Get(p->mHandle);
+        args.mpVelocity = (Vector3*)&p->mVelocity;
+        args.mpNodes = p->mNodes;
+        if (def) {
+            args.mCount = args.mpCell->mAnimCount;
+            sAverageNodes((Vector3&)center, *args.mpVelocity, args.mCount, args.mpNodes);
+        } else
+            sAverageNodes((Vector3&)center, *args.mpVelocity, args.mpCell->mAnimCount, args.mpNodes);
         p->mVelocity.z = 0.0f;
         center.z = 0.0f;
-        p->mPosition = center;
-        p->mFlags |= 4;
-        p->mModCount++;
+        ((CellPlacement*)&p->mFlags)->SetOffset(center);
     } else if (def->cellType != 0) {
         position.z = 0.0f;
         p->mVelocity.z = 0.0f;
@@ -23678,6 +23702,7 @@ void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
         if (p->mPoolHandle != 0) {
             Vector3f flow;
             SP_FluidParticlesSampleVelocity(&flow.x, gspCellGame->mpFluidParticles, &p->mPosition.x);
+            int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0;
             const float blend = 1.0f - (float)exp(-(double)dt);
             flow.z = 0.0f;
             const Vector3f velocity = (const Vector3f&)p->mVelocity + (flow - (const Vector3f&)p->mVelocity) * blend;
@@ -23686,12 +23711,15 @@ void SP_sUpdateCellPosition(cCell* p, SP::cSPCellData* def, float dt)
             p->mVelocity.z = velocity.z;
         }
         cSPVector3 push(p->mGoalVelocity.x * dt, p->mGoalVelocity.y * dt, p->mGoalVelocity.z * dt);
-        sAccumulateNode((Vector3&)p->mVelocity, push);
+        Vector3& sum = (Vector3&)p->mVelocity;
+        const float sumX = sum.x + push.x;
+        sum.y = sum.y + push.y;
+        sum.z = sum.z + push.z;
+        _ReadWriteBarrier();
+        sum.x = sumX;
         cSPVector3 step(p->mVelocity.x * dt, p->mVelocity.y * dt, p->mVelocity.z * dt);
         sAccumulateNode((Vector3&)position, step);
-        p->mPosition = position;
-        p->mFlags |= 4;
-        p->mModCount++;
+        ((CellPlacement*)&p->mFlags)->SetOffset(position);
     }
 
     Vector3f center;

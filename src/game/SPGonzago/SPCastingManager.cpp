@@ -51,6 +51,7 @@ using eastl::sp_vector_allocator;
 #include "types.h"
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
+#include "SP/cSPEditorModel.h"
 extern wchar_t gEmptyString16[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
@@ -192,9 +193,6 @@ class hkRigidBody_s0044_8fa0 { public: void setPosition(const hkVector4& p); }; 
 struct XformRec {
     uint16_t flags; uint16_t version; Vector3 pos;
 };
-struct cSPEditorModel {
-    bool IsSymmetryEnabled();                                      // 0x004adc40
-};
 struct cSPBoundingBox_s0044_8fa0 {  // 0x00409c00
     cSPBoundingBox_s0044_8fa0();
     Vector3 mMin, mMax;
@@ -207,7 +205,7 @@ struct cSPEditorBlock {
     char pad14[0x04];
     AutoRefCount<cIModelWorld> mModelWorld;                        // +0x18
     char pad1c[0x28 - 0x1c];
-    cSPEditorModel* mEditorModel;                                  // +0x28
+    SP::cSPEditorModel* mEditorModel;                                  // +0x28
     char pad2c[0x48 - 0x2c];
     Vector3 mPosition;                                             // +0x48
     char pad54[0x60 - 0x54];
@@ -712,7 +710,7 @@ cSPMatrix3_s0044_8fa0 cSPEditorBlock::A494b0(Vector3 dir)
     if (mFlags.test(0xb))
         return *(cSPMatrix3_s0044_8fa0*)&mMat60;
     cSPMatrix3_s0044_8fa0 q;
-    bool ok = (mEditorModel ? mEditorModel->IsSymmetryEnabled() : true) && mFlags.test(0xf);
+    bool ok = (mEditorModel ? mEditorModel->UsingSymmetry() : true) && mFlags.test(0xf);
     bool last = mFlags.test(0x22) || ok;
     Vector3 v18 = Vector3(-dir);
     if (last) {

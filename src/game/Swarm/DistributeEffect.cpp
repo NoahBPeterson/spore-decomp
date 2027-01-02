@@ -2,6 +2,7 @@
 // Object file: Swarm/DistributeEffect.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "assign_vector_range.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -153,25 +154,6 @@ static inline void FastSinCos(float a, float& s, float& c)
     float c0 = gSinCosTable[i + 1];
     c = c0 - (c0 * r * 0.5f + s0) * r;
     s = (c0 - s0 * r * 0.5f) * r + s0;
-}
-
-struct SinCosWrap_r {
-    float s, c;
-    __forceinline SinCosWrap_r(float s_, float c_) : s(s_), c(c_) {}
-};
-
-static inline void FastSinCosR(float a, float& s, float& c)
-{
-    float t = a * gSinCosInvStep + 12582912.0f;
-    union { float f; int i; } bits;
-    bits.f = t;
-    int i = (bits.i & 0xf) * 2;
-    float r = a - static_cast<float>(bits.i - 0x4b400000) * gSinCosStep;
-    float s0 = gSinCosTable[i];
-    float c0 = gSinCosTable[i + 1];
-    SinCosWrap_r sc(s0 * r * 0.5f, (c0 * r * 0.5f + s0) * r);
-    c = c0 - sc.c;
-    s = (c0 - sc.s) * r + s0;
 }
 
 static __forceinline Vec3f RotateByMatrix(const Vec3f& v, const Mat33f& m)
@@ -403,11 +385,6 @@ static inline float SampleCurveRange(const float* begin, const float* end, float
 __declspec(noalias) void MulVec3_00705290(Vec3f* a, const Vec3f* b);                                     // 0x00705290
 struct MatX { void Rotate(float angle); };                                                             // 0x006b9050
 struct GroundCoverTransform { void TransformVectorByMatrix(float* v); };                               // 0x007cdee0
-struct Vec3fPass {
-    float x, y, z;
-    Vec3fPass(const Vec3f& o) : x(o.x), y(o.y), z(o.z) {}
-};
-typedef Vec3f (*CubeToSphereFn)(Vec3fPass v);
 cSPVector3 CubeToSphere(cSPVector3 v);                                                               // 0x00a7c860, in SampleUtilities.cpp
 
 namespace EA {
@@ -1717,29 +1694,20 @@ cSPTransform_s00a8_9f70* __cdecl CopyTransforms(const cSPTransform_s00a8_9f70* f
 }
 }
 
-// The iterator and tag types of the EASTL copy: both are passed by value.
-namespace port_00a89f70 {
-struct CopyTransformIter {
-    CopyTransform* mIterator;
-    explicit CopyTransformIter(CopyTransform* p) : mIterator(p) {}
-    CopyTransformIter(const CopyTransformIter& x) : mIterator(x.mIterator) {}
-    CopyTransform& operator*() const { return *mIterator; }
-    CopyTransformIter& operator++() { ++mIterator; return *this; }
-};
-inline bool operator!=(const CopyTransformIter& a, const CopyTransformIter& b) { return a.mIterator != b.mIterator; }
-struct NotTrivialTag {};
-}
-
-namespace port_00a89f70 {
 // @ 0x00a89e40
-CopyTransformIter UninitCopyDistributeSamples(CopyTransformIter first, CopyTransformIter last, CopyTransformIter dest, NotTrivialTag)
+namespace EA { namespace Swarm {
+typedef VectorCopy::CopyIterator<cDistributeSample> SampleCopyIterator;
+SampleCopyIterator ConstructDistributeSamples(SampleCopyIterator first, SampleCopyIterator last, SampleCopyIterator dest, VectorCopy::Tag)
 {
-    CopyTransformIter currentDest(dest);
-    for (; first != last; ++first, ++currentDest)
-        ::new (&*currentDest) CopyTransform(*first);
+    using port_00a89f70::CopyTransform;
+    SampleCopyIterator currentDest(dest);
+    for (; first.current != last.current; ++first.current, ++currentDest.current) {
+        const CopyTransform& source = *(const CopyTransform*)first.current;
+        ::new ((CopyTransform*)currentDest.current) CopyTransform(source);
+    }
     return currentDest;
 }
-}
+}}  // namespace EA::Swarm
 
 // @ 0x00a8a0a0
 namespace EA { namespace Swarm {
@@ -2509,13 +2477,12 @@ cDistributeSampleVector* cDistributeSampleVector::CopyInit(const cDistributeSamp
 {
     cDistributeSampleVector* self = this;
     ((VecDoAllocateFn_a8c480)VectorDoAllocate)(self, src.size(), &src.mAllocatorSlot);
-    struct Tag { Tag() {} };
-    struct It { cDistributeSample* p; It(cDistributeSample* p) : p(p) {} };
-    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
-    Fn fn = (Fn)(void*)&port_00a89f70::UninitCopyDistributeSamples;
-    void* out;
-    fn(&out, It(src.mpBegin), It(src.mpEnd), It(self->mpBegin), Tag());
-    self->mpEnd = (cDistributeSample*)out;
+    VectorCopy::Tag tag;
+    SampleCopyIterator dest(self->mpBegin);
+    SampleCopyIterator last(src.mpEnd);
+    SampleCopyIterator first(src.mpBegin);
+    const SampleCopyIterator end = ConstructDistributeSamples(first, last, dest, tag);
+    self->mpEnd = end.current;
     return self;
 }
 }}  // namespace EA::Swarm
@@ -2769,63 +2736,173 @@ extern "C" int __fastcall FUN_00a8d020(char* self, int edx_unused, int a4, int a
 }
 
 // @ 0x00a8d450
+static inline void FastSinCos2(float a, float& s, float& c);
+struct cSPMatrix3NoAlias : public cSPMatrix3 {
+    __declspec(noalias) cSPMatrix3NoAlias& Assign_0041cb40(const Mat33f& src); // 0x0041cb40
+};
+struct cTransformNoAlias : public EA::Swarm::cTransform {
+    __declspec(noalias) cTransformNoAlias& Assign_00537dc0(const EA::Swarm::cTransform& src); // 0x00537dc0
+};
+
+#pragma pack(push, 8)
+struct cTransformBuf {
+    unsigned short mFlags;
+    unsigned short mModificationCount;
+    Vec3f mTranslation;
+    float mScale;
+    Mat33f mRotation;
+    cTransform& Ref() { return *reinterpret_cast<cTransform*>(this); }
+};
+#pragma pack(pop)
+
+static __forceinline void CopyTransformInit(cTransform& dst, const cTransform& src)
+{
+    dst.mFlags = src.mFlags;
+    dst.mModificationCount = src.mModificationCount;
+    dst.mTranslation.x = src.mTranslation.x;
+    dst.mTranslation.y = src.mTranslation.y;
+    dst.mTranslation.z = src.mTranslation.z;
+    dst.mScale = src.mScale;
+    static_cast<cSPMatrix3NoAlias&>(static_cast<cSPMatrix3&>(dst.mRotation)).Assign_0041cb40(src.mRotation);
+}
+
+// The rotation assignment as the loop of CreateSamples2D inlines it: row by row through a temporary.
+static __forceinline void AssignRows_d450(Mat33f& dst, const Mat33f& src)
+{
+    dst.xAxis = MakeVec3(src.xAxis.x, src.xAxis.y, src.xAxis.z);
+    dst.yAxis = MakeVec3(src.yAxis.x, src.yAxis.y, src.yAxis.z);
+    dst.zAxis = MakeVec3(src.zAxis.x, src.zAxis.y, src.zAxis.z);
+}
+static __forceinline void CopyTransform_d450(cTransform& dst, const cTransform& src)
+{
+    dst.mFlags = src.mFlags;
+    dst.mModificationCount = src.mModificationCount;
+    dst.mTranslation.x = src.mTranslation.x;
+    dst.mTranslation.y = src.mTranslation.y;
+    dst.mTranslation.z = src.mTranslation.z;
+    dst.mScale = src.mScale;
+    AssignRows_d450(dst.mRotation, src.mRotation);
+}
+struct cSampleStorage_d450 {
+    int mRaw[sizeof(cDistributeSample) / 4];
+    cDistributeSample& Get() { return *reinterpret_cast<cDistributeSample*>(mRaw); }
+};
+static __forceinline void InitTransform_d450(cTransform& t)
+{
+    t.mFlags = 0;
+    t.mModificationCount = 0;
+    static_cast<cSPMatrix3NoAlias&>(t.mRotation).Assign_0041cb40(kMatrix3Identity_1678328);
+    t.mTranslation.x = gSwarmVectorOrigin.x;
+    t.mTranslation.y = gSwarmVectorOrigin.y;
+    t.mTranslation.z = gSwarmVectorOrigin.z;
+    t.mScale = 1.0f;
+}
+static __forceinline void InitSample_d450(cDistributeSample& sample, const cTransform& tf, int number)
+{
+    CopyTransform_d450(sample.mTransform, tf);
+    sample.mColorAlpha.x = gDefaultSampleColor.x;
+    sample.mColorAlpha.y = gDefaultSampleColor.y;
+    sample.mColorAlpha.z = gDefaultSampleColor.z;
+    sample.mColorAlpha.w = gDefaultSampleColor.w;
+    sample.mNumber = number;
+}
+static __forceinline bool HasBit_d450(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
+static __forceinline bool IsIdentityTransform(const cTransform& t)
+{
+    if (t.mScale != 1.0f)
+        return false;
+    if (t.mFlags & (cTransform::kHasRotation | cTransform::kHasTranslation))
+        return false;
+    return true;
+}
+static __forceinline void AddSample_d450(cDistributeEffect* eff, cTransform& sampleTransform, Vec3f& pos, int index, int count)
+{
+    if (eff->mEmitMap && eff->ProjectSample(&pos, index, count))
+        return;
+    if (eff->mPinMap)
+        eff->MapSample(&pos);
+    const cDistributeDescription* desc = eff->mDesc;
+    sampleTransform.SetTranslation(pos);
+    if (!IsIdentityTransform(desc->mTransform)) {
+        cTransformBuf t;
+        CopyTransform_d450(t.Ref(), sampleTransform);
+        t.Ref().PreTransformBy(desc->mTransform);
+        cSampleStorage_d450 sample;
+        InitSample_d450(sample.Get(), t.Ref(), index);
+        eff->mSamples.push_back(sample.Get());
+    } else {
+        cSampleStorage_d450 sample;
+        InitSample_d450(sample.Get(), sampleTransform, index);
+        eff->mSamples.push_back(sample.Get());
+    }
+}
 void cDistributeEffect::CreateSamples2D(int count, int first, int last)
 {
-    cTransform tf(mSourceTransform);
+    cTransformBuf tf;
+    CopyTransformInit(tf.Ref(), mSourceTransform);
     if (mSubdivOwner)
-        tf = *mSubdivOwner->mpTransform;
+        static_cast<cTransformNoAlias&>(tf.Ref()).Assign_00537dc0(*mSubdivOwner->mpTransform);
 
-    cTransform sampleTransform;
-    sampleTransform.SetRotation(tf.mRotation);
-    sampleTransform.SetScale(mSizeScale);
+    cTransformBuf sampleStorage;
+    cTransform& sampleTransform = sampleStorage.Ref();
+    InitTransform_d450(sampleTransform);
+    AssignRows_d450(sampleTransform.mRotation, tf.mRotation);
+    sampleTransform.mFlags |= cTransform::kHasRotation;
+    ++sampleTransform.mModificationCount;
+    sampleStorage.mScale = mSizeScale;
+    ++sampleStorage.mModificationCount;
 
-    cHalton2D gen;
+    cHalton2D gen(0);
     gen.Seed(mDesc->mSeed + first);
     bool bReseed = ((mDesc->mFlags >> 13) & 1) != 0;
     for (int i = first; i < last; ++i) {
         gen.Next();
-        if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
+        const uint8_t low = gen.mIndex;
+        if (bReseed && low == 0)
             gen.Seed(mDesc->mSeed + i + 1);
 
         Vec2f p = gen.mValue;
         switch (mDesc->mSourceType) {
         case 0:
-            p = MakeVec2(gen.mValue.x * 2.0f - kVector2One.x, gen.mValue.y * 2.0f - kVector2One.y);
+            p = p * 2.0f - kVector2One;
             break;
         case 1:
-            p = EA::Swarm::SquareToCircle(gen.mValue);
+            p = EA::Swarm::SquareToCircleRet(EA::Swarm::Vec2Sret(p.x, p.y));
             break;
-        case 2: {
-            p = EA::Swarm::SquareToRing(Vec2Sret(gen.mValue.x, gen.mValue.y), mDesc->mRingInnerRadius);
+        case 2:
+            p = EA::Swarm::SquareToRing(EA::Swarm::Vec2Sret(p.x, p.y), mDesc->mRingInnerRadius);
             break;
         }
-        }
 
-        Vec3f pos = MakeVec3(mSubdivScale.x * p.x + mSubdivOffset.x,
-                             mSubdivScale.y * p.y + mSubdivOffset.y,
-                             mSubdivScale.z * 0.0f + mSubdivOffset.z);
+        Vec3f pos = MakeVec3(mSubdivScale.x * p.x, mSubdivScale.y * p.y, mSubdivScale.z * 0.0f);
+        pos.x = mSubdivOffset.x + pos.x;
+        const float scale = tf.mScale;
+        pos.y = mSubdivOffset.y + pos.y;
+        pos.z = mSubdivOffset.z + pos.z;
 
-        if (mFlags & 0x10) {
+        if (HasBit_d450(mFlags, 4)) {
             float z = pos.x;
             float angle = pos.y * 3.14159265f;
             float radius = sqrtf(1.0f - z * z);
-            float s, c;
-            FastSinCos(angle, s, c);
-            pos = MakeVec3(c * radius, s * radius, z);
-        } else if (mFlags & 0x20) {
-            float out[3];
-            float in[3] = { pos.x, pos.y, pos.z };
-            EA::Swarm::CubeToSphereSurface(out, in);
-            pos = MakeVec3(out[0], out[1], out[2]);
+            float sinAngle, cosAngle;
+            FastSinCos2(angle, sinAngle, cosAngle);
+            pos = MakeVec3(cosAngle * radius, sinAngle * radius, z);
+        } else if (HasBit_d450(mFlags, 5)) {
+            pos = EA::Swarm::CubeToSphereSurfaceRet(pos);
         }
 
-        if (tf.mFlags & cTransform::kHasRotation)
-            pos = RotateByMatrix(pos, tf.mRotation);
-        pos.x = tf.mTranslation.x + tf.mScale * pos.x;
-        pos.y = tf.mTranslation.y + pos.y * tf.mScale;
-        pos.z = tf.mTranslation.z + pos.z * tf.mScale;
+        if (tf.mFlags & cTransform::kHasRotation) {
+            const float diagX = tf.mRotation.xAxis.x * pos.x;
+            const float diagY = tf.mRotation.yAxis.y * pos.y;
+            const float diagZ = tf.mRotation.zAxis.z * pos.z;
+            pos = MakeVec3(diagX + tf.mRotation.yAxis.x * pos.y + tf.mRotation.zAxis.x * pos.z,
+                           diagY + tf.mRotation.xAxis.y * pos.x + tf.mRotation.zAxis.y * pos.z,
+                           diagZ + tf.mRotation.xAxis.z * pos.x + tf.mRotation.yAxis.z * pos.y);
+        }
+        SetVec3(pos, pos.x * scale, pos.y * scale, pos.z * scale);
+        SetVec3(pos, tf.mTranslation.x + pos.x, tf.mTranslation.y + pos.y, tf.mTranslation.z + pos.z);
 
-        AddSample(sampleTransform, pos, i, count);
+        AddSample_d450(this, sampleTransform, pos, i, count);
     }
 }
 
@@ -2876,42 +2953,66 @@ static __forceinline void FinishClusteredSample(cDistributeEffect* eff, const cT
                                                 float descScale, const cTransform& descTransform, int i)
 {
     if (!IsTransformId(descScale, descTransform)) {
-        cTransform t(sampleTransform);
+        cTransformBuf tb;
+        CopyTransformInit(tb.Ref(), sampleTransform);
+        cTransform& t = tb.Ref();
         t.PreTransformBy(descTransform);
         EA::Swarm::cSampleBuf sb;
         eff->mSamples.push_back(*sb.Init(t, i));
     } else {
-        EA::Swarm::cSampleBuf sb;
-        PushBackSimple(eff, *sb.Init(sampleTransform, i));
+        EA::Swarm::cDistributeSampleStorage sb;
+        PushBackSimple(eff, *sb.Construct(sampleTransform, i));
     }
+}
+
+static __forceinline Vec3f RotateSample(const Vec3f& src, const Mat33f& m)
+{
+    const Vec3f v = src;
+    const float x0 = m.xAxis.x * v.x;
+    const float y0 = m.xAxis.y * v.x;
+    return MakeVec3(x0 + m.zAxis.x * v.z + m.yAxis.x * v.y,
+                    y0 + m.zAxis.y * v.z + m.yAxis.y * v.y,
+                    (m.zAxis.z * v.z + m.yAxis.z * v.y) + m.xAxis.z * v.x);
 }
 
 // @ 0x00a8dea0
 void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
 {
-    cTransform tf(mSourceTransform);
+    cTransformBuf tfBuf;
+    CopyTransformInit(tfBuf.Ref(), mSourceTransform);
     if (mSubdivOwner)
-        tf = *mSubdivOwner->mpTransform;
+        static_cast<cTransformNoAlias&>(tfBuf.Ref()).Assign_00537dc0(*mSubdivOwner->mpTransform);
 
-    cTransform sampleTransform;
-    sampleTransform.SetRotation(tf.mRotation);
-    sampleTransform.SetScale(mSizeScale);
-
-    const cDistributeDescription* __restrict desc0 = mDesc;
+    cTransformBuf stBuf;
+    cTransform& sampleTransform = stBuf.Ref();
+    stBuf.mFlags = 0;
+    stBuf.mModificationCount = 0;
+    stBuf.mTranslation.x = gSwarmVectorOrigin.x;
+    stBuf.mTranslation.y = gSwarmVectorOrigin.y;
+    stBuf.mTranslation.z = gSwarmVectorOrigin.z;
+    static_cast<cSPMatrix3NoAlias&>(static_cast<cSPMatrix3&>(stBuf.mRotation)).Assign_0041cb40(kMatrix3Identity_1678328);
+    stBuf.mScale = 1.0f;
+    sampleTransform.mRotation = tfBuf.mRotation;
+    sampleTransform.mFlags |= cTransform::kHasRotation;
+    ++sampleTransform.mModificationCount;
+    sampleTransform.mScale = mSizeScale;
+    ++sampleTransform.mModificationCount;
+    const cDistributeDescription* desc0 = mDesc;
     int n = desc0->mNumClusters;
     int seedIndex = desc0->mSeed + first;
     cHalton2D cellGen(0);
     cHalton2D subGen(0);
     int base = desc0->mClusterStart;
     int cell = seedIndex / n;
-    cellGen.Seed(base + seedIndex % n);
+    int start = base + seedIndex % n;
+    cellGen.Seed(start);
     unsigned step = 0x50000000 / n;
     unsigned phase = (seedIndex - cell * n) * step;
     unsigned subIdx = (phase >> 24) + cell * 5;
     phase &= 0xfffffff;
     subGen.Seed(subIdx);
-    bool bReseed = ((mDesc->mFlags >> 13) & 1) != 0;
     float invN = 1.0f / static_cast<float>(n);
+    bool bReseed = ((mDesc->mFlags >> 13) & 1) != 0;
 
     for (int i = first; i < last; ++i) {
         cellGen.Next();
@@ -2936,7 +3037,7 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
 
         float t = static_cast<float>(static_cast<unsigned>(cellGen.mIndex - base)) * invN;
         float radius = SampleCurve1P(mDesc->mClusterSizeCurve, t) * 0.5f;
-        if (((dx * dx)) + ((dy * dy)) > ((radius * radius)))
+        if (dx * dx + dy * dy > radius * radius)
             continue;
 
         cDistributeDescription* __restrict desc = mDesc;
@@ -2946,9 +3047,10 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
         Vec2Sret p(tx + cx, 0.0f);
         float py = cellGen.mValue.y + dyScaled;
         p.y = py;
+        const Vec3f& offs = mSubdivOffset;
         switch (desc->mSourceType) {
         case 0:
-            static_cast<Vec2f&>(p) = MakeVec2(p.x * 2.0f - kVector2One.x, py * 2.0f - kVector2One.y);
+            static_cast<Vec2f&>(p) = p * 2.0f - kVector2One;
             break;
         case 1:
             p = EA::Swarm::SquareToCircleRet(Vec2Sret(p.x, py));
@@ -2958,13 +3060,12 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
             break;
         }
 
-        Vec3f pos = MakeVec3(p.x * mSubdivScale.x,
-                             mSubdivScale.y * p.y,
-                             mSubdivScale.z * 0.0f);
-        pos.x += mSubdivOffset.x;
-        pos.y += mSubdivOffset.y;
-        pos.z += mSubdivOffset.z;
-
+        const Vec3f& scl = mSubdivScale;
+        Vec3f pos = MakeVec3(p.x * scl.x, scl.y * p.y, scl.z * 0.0f);
+        pos.x = pos.x + offs.x;
+        const float scale0 = tfBuf.mScale;
+        pos.y = offs.y + pos.y;
+        pos.z = offs.z + pos.z;
         uint32_t flags = mFlags;
         if (static_cast<unsigned char>((flags >> 4) & 1)) {
             float z = pos.x;
@@ -2977,14 +3078,10 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
             pos = EA::Swarm::CubeToSphereSurfaceRet(pos);
         }
 
-        if (tf.mFlags & cTransform::kHasRotation)
-            pos = RotateByMatrix2(pos, tf.mRotation);
-        pos.y *= tf.mScale;
-        pos.x *= tf.mScale;
-        pos.z *= tf.mScale;
-        pos.y += tf.mTranslation.y;
-        pos.x += tf.mTranslation.x;
-        pos.z += tf.mTranslation.z;
+        if (tfBuf.mFlags & cTransform::kHasRotation)
+            pos = RotateSample(pos, tfBuf.mRotation);
+        ScaleVec3(pos, tfBuf.mScale);
+        SetVec3(pos, tfBuf.mTranslation.x + pos.x, tfBuf.mTranslation.y + pos.y, tfBuf.mTranslation.z + pos.z);
         if (mEmitMap && ProjectSample(&pos, i, count))
             continue;
         if (mPinMap)
@@ -3038,14 +3135,9 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
         } \
     }
 
-// @ 0x00a8e7c0
 struct Vec3Wrap_r {
     float x, y, z;
     __forceinline Vec3Wrap_r(float c, float b, float a) : z(c), y(b), x(a) {}
-};
-struct Vec2WrapVal_r {
-    float zterm;
-    float xyterm;
 };
 struct Wrap8_r {
     float x;
@@ -3053,165 +3145,143 @@ struct Wrap8_r {
     __forceinline Wrap8_r(const float& f) : x(f), pad(0) {}
 };
 
+static inline void FastSinCos2D(float a, float& s, float& c);
+
+// Vector helpers of CreateRandomSamples, all inlined; their names are ours.
+static __forceinline Vec2f MultiplyVec(const Vec2f& a, const Vec2f& b)
+{
+    float x = a.x * b.x;
+    float y = a.y * b.y;
+    return MakeVec2(x, y);
+}
+static __forceinline Vec3f MultiplyVec(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f v;
+    v.x = a.x * b.x;
+    v.y = a.y * b.y;
+    v.z = a.z * b.z;
+    return v;
+}
+static __forceinline Vec2f ScaledVec(const Vec2f& a, const float& s)
+{
+    Vec2f v;
+    v.x = a.x * s;
+    v.y = a.y * s;
+    return v;
+}
+static __forceinline Vec3f ScaledVec(const Vec3f& a, const float& s)
+{
+    Vec3f v;
+    v.x = a.x * s;
+    v.y = a.y * s;
+    v.z = a.z * s;
+    return v;
+}
+static __forceinline void AddTo(Vec2f& v, const Vec2f& b) { v.x += b.x; v.y += b.y; }
+static __forceinline void AddTo(Vec3f& v, const Vec3f& b) { v.x += b.x; v.y += b.y; v.z += b.z; }
+static __forceinline void ScaleBy(Vec3f& v, const float& s) { v.x *= s; v.y *= s; v.z *= s; }
+static __forceinline const Vec2f& XY(const Vec3f& v) { return reinterpret_cast<const Vec2f&>(v); }
+
+static __forceinline Vec3f RotateVec(const Vec3f& v, const Mat33f& m)
+{
+    Vec3f r;
+    r.x = v.z * m.zAxis.x + v.x * m.xAxis.x + v.y * m.yAxis.x;
+    r.y = v.z * m.zAxis.y + v.x * m.xAxis.y + v.y * m.yAxis.y;
+    r.z = v.z * m.zAxis.z + v.x * m.xAxis.z + v.y * m.yAxis.z;
+    return r;
+}
+
+// Inline form of cTransform::TransformPoint.
+static __forceinline void TransformPointInline(const EA::Swarm::cTransform& t, Vec3f& v)
+{
+    if (t.mFlags & EA::Swarm::cTransform::kHasRotation) {
+        Vec3f rotated = RotateVec(v, t.mRotation);
+        v = rotated;
+    }
+    ScaleBy(v, t.mScale);
+    AddTo(v, t.mTranslation);
+}
+
+// A point of the square [-1, 1] x [-1, 1] on the unit sphere: x is the height, y the angle around the axis.
+static __forceinline Vec3f SquareToSphere(const Vec2f& p)
+{
+    float z = p.x;
+    float angle = p.y * 3.14159265f;
+    float radius = sqrtf(1.0f - z * z);
+    float s, c;
+    FastSinCos2D(angle, s, c);
+    return MakeVec3(c * radius, s * radius, z);
+}
+
 #pragma warning(push)
 #pragma warning(disable : 4701)
 // @ 0x00a8e7c0
 void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
 {
-    cTransform tf(mSourceTransform);
+    cTransformBuf tfStorage;
+    CopyTransformInit(tfStorage.Ref(), mSourceTransform);
     if (mSubdivOwner)
-        tf = *mSubdivOwner->mpTransform;
+        static_cast<cTransformNoAlias&>(tfStorage.Ref()).Assign_00537dc0(*mSubdivOwner->mpTransform);
+    cTransform& tf = tfStorage.Ref();
     Vec3f pos;
-    if (0) {
-        float t0 = tf.mRotation.xAxis.x;
-        t0 = tf.mRotation.xAxis.y;
-        t0 = tf.mRotation.xAxis.z;
-        t0 = pos.x;
-        (void)t0;
-    }
     tf.mScale = mDesc->mScale * tf.mScale;
     tf.mFlags |= cTransform::kHasScale;
 
     cTransform sampleTransform;
     sampleTransform.SetRotation(tf.mRotation);
     sampleTransform.SetScale(mSizeScale);
-    const cDistributeDescription* __restrict dFlags = mDesc;
 
-    bool bReseed = ((dFlags->mFlags >> 13) & 1) != 0;
-    uint8_t sourceType = dFlags->mSourceType;
+    const cDistributeDescription* __restrict desc0 = mDesc;
+    bool bReseed = ((desc0->mFlags >> 13) & 1) != 0;
+    uint8_t sourceType = desc0->mSourceType;
     if (sourceType == 3) {
         cHalton2D gen(0);
         gen.Seed(mDesc->mSeed + first);
-        int i = first;
-        if (i < last) {
-            unsigned short rot = tf.mFlags & cTransform::kHasRotation;
-            do {
-                gen.Next();
-                if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
-                    gen.Seed(mDesc->mSeed + i + 1);
-                Vec2f q = gen.mValue * 2.0f - kVector2One;
-                Vec2f p = MakeVec2(((mSubdivScale.x * q.x)), ((q.y * mSubdivScale.y)));
-                Vec2f* pp = &p;
-                pp->x = (((mSubdivOffset.x + pp->x)));
-                float z = pp->x;
-                float angle = (pp->y + mSubdivOffset.y) * 3.14159265f;
-                float radius = sqrtf(1.0f - z * z);
-                float s, c;
-                FastSinCosR(angle, s, c);
-                pos = MakeVec3(c * radius, s * radius, z);
-                if (rot) {
-                    Vec3f tmp;
-                    Vec2WrapVal_r zvx;
-                    zvx.zterm = z;
-                    float rx_sum = (c * radius) * tf.mRotation.xAxis.x + (s * radius) * tf.mRotation.yAxis.x;
-                    zvx.xyterm = rx_sum;
-                    zvx.zterm = zvx.zterm * tf.mRotation.zAxis.x;
-                    tmp.x = zvx.xyterm + zvx.zterm;
-                    Vec2WrapVal_r zvy, zvz;
-                    zvy.zterm = z;
-                    zvz.zterm = z;
-                    float ry_sum = (c * radius) * tf.mRotation.xAxis.y + (s * radius) * tf.mRotation.yAxis.y;
-                    float rz_sum = (c * radius) * tf.mRotation.xAxis.z + (s * radius) * tf.mRotation.yAxis.z;
-                    zvy.xyterm = ry_sum;
-                    zvz.xyterm = rz_sum;
-                    zvy.zterm = zvy.zterm * tf.mRotation.zAxis.y;
-                    zvz.zterm = zvz.zterm * tf.mRotation.zAxis.z;
-                    tmp.y = zvy.xyterm + zvy.zterm;
-                    tmp.z = zvz.xyterm + zvz.zterm;
-                    pos = tmp;
-                }
-                Vec3Wrap_r sv(pos.z * tf.mScale + tf.mTranslation.z, pos.y * tf.mScale + tf.mTranslation.y, tf.mScale * pos.x);
-                Wrap8_r tx(tf.mTranslation.x);
-                pos.x = tx.x + sv.x;
-                pos.y = sv.y;
-                pos.z = sv.z;
-                ADD_SAMPLE_R(sampleTransform, pos, i, count);
-            } while (++i < last);
+        for (int i = first; i < last; ++i) {
+            gen.Next();
+            if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
+                gen.Seed(mDesc->mSeed + i + 1);
+            Vec2f p = ScaledVec(gen.mValue, 2.0f) - kVector2One;
+            p = MultiplyVec(XY(mSubdivScale), p);
+            AddTo(p, XY(mSubdivOffset));
+            pos = SquareToSphere(p);
+            TransformPointInline(tf, pos);
+            ADD_SAMPLE_R(sampleTransform, pos, i, count);
         }
     } else if (sourceType == 6) {
         cHalton2D gen(0);
         gen.Seed(mDesc->mSeed + first);
-        int i = first;
-        if (i < last) {
-            unsigned short rot = tf.mFlags & cTransform::kHasRotation;
-            do {
-                gen.Next();
-                if (bReseed && (gen.mIndex & 0xff) == 0)
-                    gen.Seed(mDesc->mSeed + i + 1);
-                Vec2f q = gen.mValue * 2.0f - kVector2One;
-                Vec2f p = MakeVec2(mSubdivScale.x * q.x, q.y * mSubdivScale.y);
-                Vec2f* pp = &p;
-                pp->x = mSubdivOffset.x + pp->x;
-                float z = pp->x;
-                float angle = (pp->y + mSubdivOffset.y) * 3.14159265f;
-                float radius = sqrtf(1.0f - z * z);
-                float s, c;
-                FastSinCosR(angle, s, c);
-                pos = MakeVec3(c * radius, s * radius, z);
-                if (rot) {
-                    Vec3f tmp;
-                    Vec2WrapVal_r zvx;
-                    zvx.zterm = z;
-                    float rx_sum = (c * radius) * tf.mRotation.xAxis.x + (s * radius) * tf.mRotation.yAxis.x;
-                    zvx.xyterm = rx_sum;
-                    zvx.zterm = zvx.zterm * tf.mRotation.zAxis.x;
-                    tmp.x = zvx.xyterm + zvx.zterm;
-                    Vec2WrapVal_r zvy, zvz;
-                    zvy.zterm = z;
-                    zvz.zterm = z;
-                    float ry_sum = (c * radius) * tf.mRotation.xAxis.y + (s * radius) * tf.mRotation.yAxis.y;
-                    float rz_sum = (c * radius) * tf.mRotation.xAxis.z + (s * radius) * tf.mRotation.yAxis.z;
-                    zvy.xyterm = ry_sum;
-                    zvz.xyterm = rz_sum;
-                    zvy.zterm = zvy.zterm * tf.mRotation.zAxis.y;
-                    zvz.zterm = zvz.zterm * tf.mRotation.zAxis.z;
-                    tmp.y = zvy.xyterm + zvy.zterm;
-                    tmp.z = zvz.xyterm + zvz.zterm;
-                    pos = tmp;
-                }
-                Vec3Wrap_r sv(pos.z * tf.mScale + tf.mTranslation.z, pos.y * tf.mScale + tf.mTranslation.y, tf.mScale * pos.x);
-                Wrap8_r tx(tf.mTranslation.x);
-                pos.x = tx.x + sv.x;
-                pos.y = sv.y;
-                pos.z = sv.z;
-                ADD_SAMPLE_R(sampleTransform, pos, i, count);
-            } while (++i < last);
+        for (int i = first; i < last; ++i) {
+            gen.Next();
+            if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
+                gen.Seed(mDesc->mSeed + i + 1);
+            Vec2f p = ScaledVec(gen.mValue, 2.0f) - kVector2One;
+            p = MultiplyVec(XY(mSubdivScale), p);
+            AddTo(p, XY(mSubdivOffset));
+            pos = SquareToSphere(p);
+            TransformPointInline(tf, pos);
+            ADD_SAMPLE_R(sampleTransform, pos, i, count);
         }
     } else {
         cHalton3D gen(0);
         gen.Seed(mDesc->mSeed + first);
-        int i = first;
-        if (i < last) {
-            unsigned short rot = tf.mFlags & cTransform::kHasRotation;
-            do {
-                gen.Next();
-                if (bReseed && (gen.mIndex & 0xff) == 0)
-                    gen.Seed(mDesc->mSeed + i + 1);
-                switch (mDesc->mSourceType) {
-                case 4:
-                    pos = gen.mValue * 2.0f - kVector3One;
-                    break;
-                case 5:
-                    pos = ((CubeToSphereFn)CubeToSphere)(gen.mValue);
-                    break;
-                }
-                pos = MakeVec3(mSubdivScale.x * pos.x, (pos.y * mSubdivScale.y), ((pos.z * mSubdivScale.z)));
-                pos.x += mSubdivOffset.x;
-                pos.y += mSubdivOffset.y;
-                pos.z += mSubdivOffset.z;
-                if (rot) {
-                    pos = MakeVec3(
-                        pos.x * tf.mRotation.xAxis.x + pos.y * tf.mRotation.yAxis.x + pos.z * tf.mRotation.zAxis.x,
-                        pos.x * tf.mRotation.xAxis.y + pos.y * tf.mRotation.yAxis.y + pos.z * tf.mRotation.zAxis.y,
-                        pos.x * tf.mRotation.xAxis.z + pos.y * tf.mRotation.yAxis.z + pos.z * tf.mRotation.zAxis.z);
-                }
-                Vec3Wrap_r sv(pos.z * tf.mScale + tf.mTranslation.z, pos.y * tf.mScale + tf.mTranslation.y, tf.mScale * pos.x);
-                Wrap8_r tx(tf.mTranslation.x);
-                pos.x = tx.x + sv.x;
-                pos.y = sv.y;
-                pos.z = sv.z;
-                ADD_SAMPLE_R3(sampleTransform, pos, i, count);
-            } while (++i < last);
+        for (int i = first; i < last; ++i) {
+            gen.Next();
+            if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
+                gen.Seed(mDesc->mSeed + i + 1);
+            switch (mDesc->mSourceType) {
+            case 4:
+                pos = ScaledVec(gen.mValue, 2.0f) - kVector3One;
+                break;
+            case 5:
+                pos = CubeToSphere(gen.mValue);
+                break;
+            }
+            Vec3f& p = pos;
+            p = MultiplyVec(p, mSubdivScale);
+            AddTo(p, mSubdivOffset);
+            TransformPointInline(tf, pos);
+            ADD_SAMPLE_R3(sampleTransform, pos, i, count);
         }
     }
 }
@@ -3221,13 +3291,6 @@ namespace EA { namespace Swarm {
 extern "C" cTransform* CopyElem38(cTransform* out, const cTransform* a, const cTransform* b) throw(...);                 // 0x007d5590
 }}  // namespace EA::Swarm
 
-
-struct cSPMatrix3NoAlias : public cSPMatrix3 {
-    __declspec(noalias) cSPMatrix3NoAlias& Assign_0041cb40(const Mat33f& src); // 0x0041cb40
-};
-struct cTransformNoAlias : public EA::Swarm::cTransform {
-    __declspec(noalias) cTransformNoAlias& Assign_00537dc0(const EA::Swarm::cTransform& src); // 0x00537dc0
-};
 
 static inline void FastSinCos2D(float a, float& s, float& c)
 {
@@ -3911,28 +3974,6 @@ __declspec(align(4)) struct cClusteredSampleBuf {
         return ::new (static_cast<void*>(mRaw)) cDistributeSample(t, number);
     }
 };
-
-#pragma pack(push, 8)
-struct cTransformBuf {
-    unsigned short mFlags;
-    unsigned short mModificationCount;
-    Vec3f mTranslation;
-    float mScale;
-    Mat33f mRotation;
-    cTransform& Ref() { return *reinterpret_cast<cTransform*>(this); }
-};
-#pragma pack(pop)
-
-static __forceinline void CopyTransformInit(cTransform& dst, const cTransform& src)
-{
-    dst.mFlags = src.mFlags;
-    dst.mModificationCount = src.mModificationCount;
-    dst.mTranslation.x = src.mTranslation.x;
-    dst.mTranslation.y = src.mTranslation.y;
-    dst.mTranslation.z = src.mTranslation.z;
-    dst.mScale = src.mScale;
-    static_cast<cSPMatrix3NoAlias&>(static_cast<cSPMatrix3&>(dst.mRotation)).Assign_0041cb40(src.mRotation);
-}
 
 static __forceinline void XfCopy(cTransform& dst, const cTransform& src)
 {
@@ -5460,10 +5501,9 @@ int cDistributeEffect::UpdateSamples(int target)
         cSubdivBounds* mpEnd;
         cSubdivBounds* mpCapacity;
         int mAllocPad[2];
+        LocalSubdivBoundsVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+        ~LocalSubdivBoundsVec() { FreeBlock(mpBegin); }
     } tmp;
-    tmp.mpBegin = 0;
-    tmp.mpEnd = 0;
-    tmp.mpCapacity = 0;
 
     int newRender = mTargetSampleCount;
     int oldCount = static_cast<int>(mSamples.size());
@@ -5561,63 +5601,66 @@ int cDistributeEffect::UpdateSamples(int target)
                 dataOff2 = mSeqID * mTargetSampleCount;
             }
 
-            while (have < want) {
-                cIComponent** slot = &mEffects[have];
-                cIComponent* fx = reinterpret_cast<cDistributeWorldExt_00a92d90*>(mWorld)->ResolveEffect(
-                    mDesc->mEffectType, mDesc->mEffectIndex, mCollectionIndex, mChildParams);
-                cIComponent* old = *slot;
-                if (fx != old) {
-                    if (fx) fx->AddRef();
-                    *slot = fx;
-                    if (old) old->Release();
-                }
-                (*slot)->SetIsVisible(static_cast<unsigned char>((mFlags >> 1) & 1));
-                if (static_cast<unsigned char>((mDesc->mFlags >> 0xe) & 1))
-                    static_cast<cDistributeEffect*>(*slot)->mFlags |= 0x800;
-                if (mDesc->mEffectType >= 1 && mChildParams)
-                    EA::Swarm::EffectPropagateParams(mChildParams, *slot);
-
-                if (tmp.mpEnd != tmp.mpBegin) {
-                    (*slot)->SetFloatParams(0x11, &tmp.mpBegin[have].mOffset.x, 6);
-                    cSubdivOwner* rec = mSubdivOwner;
-                    if (!rec) {
-                        cSubdivOwner* alloc = static_cast<cSubdivOwner*>(EAAllocate(sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
-                        if (alloc) {
-                            int srcType = mDesc->mSourceType;
-                            alloc->mpSecondaryVtbl = sVtblRefCountBase;
-                            alloc->mRefCount = 0;
-                            _ReadWriteBarrier();
-                            *static_cast<void**>(static_cast<void*>(alloc)) = sVtblSubdivOwnerPrimary;
-                            alloc->mpSecondaryVtbl = sVtblSubdivOwnerSecondary;
-                            alloc->mSourceType = srcType;
-                            alloc->mpTransform = &mSourceTransform;
-                            rec = alloc;
-                        } else {
-                            rec = 0;
-                        }
+            if (have < want) {
+                const cSubdivBounds* subdiv = tmp.mpBegin + have;
+                do {
+                    cIComponent** slot = &mEffects[have];
+                    cIComponent* fx = reinterpret_cast<cDistributeWorldExt_00a92d90*>(mWorld)->ResolveEffect(
+                        mDesc->mEffectType, mDesc->mEffectIndex, mCollectionIndex, mChildParams);
+                    cIComponent* old = *slot;
+                    if (fx != old) {
+                        if (fx) fx->AddRef();
+                        *slot = fx;
+                        if (old) old->Release();
                     }
-                    (*slot)->SetUnknownParam(4, rec);
-                }
+                    (*slot)->SetIsVisible(static_cast<unsigned char>((mFlags >> 1) & 1));
+                    if (static_cast<unsigned char>((mDesc->mFlags >> 0xe) & 1))
+                        static_cast<cDistributeEffect*>(*slot)->mFlags |= 0x800;
+                    if (mDesc->mEffectType >= 1 && mChildParams)
+                        EA::Swarm::EffectPropagateParams(mChildParams, *slot);
 
-                int offs[2];
-                offs[0] = dataOff2 + have;
-                offs[1] = dataOff1;
-                (*slot)->SetIntParams(4, offs, 2);
-                (*slot)->SetTransforms(mSamples[have].mTransform, mRigidTransform);
+                    if (tmp.mpEnd != tmp.mpBegin) {
+                        (*slot)->SetFloatParams(0x11, &subdiv->mOffset.x, 6);
+                        cSubdivOwner* rec = mSubdivOwner;
+                        if (!rec) {
+                            cSubdivOwner* alloc = static_cast<cSubdivOwner*>(EAAllocate(sizeof(cSubdivOwner), "Swarm", 0, 0, 0, 0));
+                            if (alloc) {
+                                int srcType = mDesc->mSourceType;
+                                alloc->mpSecondaryVtbl = sVtblRefCountBase;
+                                alloc->mRefCount = 0;
+                                _ReadWriteBarrier();
+                                *static_cast<void**>(static_cast<void*>(alloc)) = sVtblSubdivOwnerPrimary;
+                                alloc->mpSecondaryVtbl = sVtblSubdivOwnerSecondary;
+                                alloc->mSourceType = srcType;
+                                alloc->mpTransform = &mSourceTransform;
+                                rec = alloc;
+                            } else {
+                                rec = 0;
+                            }
+                        }
+                        (*slot)->SetUnknownParam(4, rec);
+                    }
 
-                const cDistributeSample& s = mSamples[have];
-                float scl = s.mColorAlpha.w * mAlphaScale;
-                float vx = s.mColorAlpha.x * mColorScale.x;
-                float vy = s.mColorAlpha.y * mColorScale.y;
-                float vz = s.mColorAlpha.z * mColorScale.z;
-                Vec3f v3;
-                v3.x = vx;
-                v3.y = vy;
-                v3.z = vz;
-                (*slot)->SetFloatParams(4, &scl, 1);
-                (*slot)->SetFloatParams(5, &v3.x, 3);
-                (*slot)->Start(0);
-                ++have;
+                    int offs[2];
+                    offs[0] = dataOff2 + have;
+                    offs[1] = dataOff1;
+                    (*slot)->SetIntParams(4, offs, 2);
+                    (*slot)->SetTransforms(mSamples[have].mTransform, mRigidTransform);
+
+                    float scl = mSamples[have].mColorAlpha.w * mAlphaScale;
+                    float vx = mSamples[have].mColorAlpha.x * mColorScale.x;
+                    float vy = mSamples[have].mColorAlpha.y * mColorScale.y;
+                    float vz = mSamples[have].mColorAlpha.z * mColorScale.z;
+                    Vec3f v3;
+                    v3.z = vz;
+                    v3.x = vx;
+                    v3.y = vy;
+                    (*slot)->SetFloatParams(4, &scl, 1);
+                    (*slot)->SetFloatParams(5, &v3.x, 3);
+                    (*slot)->Start(0);
+                    ++have;
+                    ++subdiv;
+                } while (have < want);
             }
         }
     } else {
@@ -5629,27 +5672,22 @@ int cDistributeEffect::UpdateSamples(int target)
                 int count = static_cast<int>(mRenderSamples.size());
                 float maxScale = 0.0f;
                 for (int i = 0; i < count; ++i) {
-                    const cDistributeSample& s = mRenderSamples[i];
-                    BoundsAddPoint_00a92d90(bounds, s.mTransform.mTranslation);
-                    maxScale = SseMax(s.mTransform.mScale, maxScale);
+                    BoundsAddPoint_00a92d90(bounds, mRenderSamples[i].mTransform.mTranslation);
+                    maxScale = SseMax(mRenderSamples[i].mTransform.mScale, maxScale);
                 }
                 cDistributeRenderer* w = mWorld->GetRenderer();
-                bool isModel = static_cast<unsigned char>((mDesc->mFlags >> 8) & 1) != 0;
-                const int id = mSetID;
-                if (isModel) {
-                    w->SetModelSetBounds(id, &bounds.mMin, maxScale);
+                if (static_cast<unsigned char>((mDesc->mFlags >> 8) & 1)) {
+                    w->SetModelSetBounds(mSetID, &bounds.mMin, maxScale);
                     w->SetModelSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
                 } else {
-                    w->SetTextureSetBounds(id, &bounds.mMin, maxScale);
+                    w->SetTextureSetBounds(mSetID, &bounds.mMin, maxScale);
                     w->SetTextureSetVisible(mSetID, ((mFlags >> 1) & 1) != 0);
                 }
             }
         }
     }
 
-    int result = newRender - savedRender;
-    FreeBlock(tmp.mpBegin);
-    return result;
+    return newRender - savedRender;
 }
 
 static __forceinline bool HasBit(uint32_t f, int b) { return ((f >> b) & 1) != 0; }
@@ -6305,6 +6343,15 @@ __declspec(noinline) void EA::Swarm::cDistributeEffect::ClearSamples(int keepDat
 }
 
 using migrated_00a8c850::cDistributeSample_s00a8c850;
+
+// @ 0x00a8cd10
+namespace EA { namespace Swarm {
+cDistributeSampleVector& cDistributeSampleVector::Assign(const cDistributeSampleVector& src)
+{
+    return VectorCopy::assign(*this, src, &cDistributeSampleVector::AllocateAndCopy,
+                              CopyDistributeSamples, ConstructDistributeSamples, operator delete[]);
+}
+}}  // namespace EA::Swarm
 
 // SampleVector at global scope so ?erase_all@SampleVector@@QAEXXZ keeps its retail name.
 struct SampleVector {

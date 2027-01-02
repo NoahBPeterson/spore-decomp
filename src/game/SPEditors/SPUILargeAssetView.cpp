@@ -23,6 +23,7 @@
 #include "SP/cSPUIAssetComments.h"
 #include "EA/UTFWinControls/IWinText.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "Spui/SPUIHelpers.h"
 using EA::UTFWin::IWindow;
 namespace EA { namespace UTFWin { class IWindowMgr; } }
 namespace SP { class cIAppSystem; }
@@ -166,7 +167,6 @@ struct SpaceInv
 	virtual void v8();                                    // +0x20
 	__forceinline void SetItem(void* item) { ((cSpaceInventory_s00599040*)this)->ShowRolloverA((int)item); }
 };
-void __cdecl SetWindowParent(void* w, void* root, int flag);   // 0x00808B20
 struct Key3 {
 	unsigned int instance, type, group;
 	Key3(unsigned int i, unsigned int t, unsigned int g) : instance(i), type(t), group(g) {}
@@ -2539,7 +2539,7 @@ bool KeyPanel::HandleMessage(void* window, Message* msg)
 					mp84->SetItem(item);
 					mp84->v8();
 					((SP::cSpaceInventory*)mp84)->FUN_00599530();
-					SetWindowParent(w, ((cSPUIPropertyLayout*)mp84)->GetRootWindow(), 1);
+					PositionPopupWindow((UIWindowInterface *)w, (UIWindowInterface *)(((cSPUIPropertyLayout*)mp84)->GetRootWindow()), 1);
 				}
 			}
 			break;

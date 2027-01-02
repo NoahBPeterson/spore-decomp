@@ -4,6 +4,8 @@
 
 #include "game/types.h"
 #include "EA/Audio/Eapd/EapdClass.h"
+namespace Eapd { struct t_menuatom; }
+namespace Eapd { void * menu_new(void *, void *, int, Eapd::t_menuatom *); }
 namespace EA { namespace Audio { namespace Eapd { struct t_class; }}}
 namespace EA { namespace Audio { namespace Eapd { bool class_addlist(EA::Audio::Eapd::t_class *, void *); }}}
 namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
@@ -47,7 +49,6 @@ extern "C" byte      FUN_00a47f30(t_class* c, void* fn) throw(...);             
 namespace Eapd {
 }
 namespace Eapd {
-void* menu_new(void* a1, void* a2, int argc, t_atom* argv);                               // 0x00a618c0
 }
 namespace Eapd {
 void  menu_free(TX* x);                                               // 0x00a619c0
@@ -72,7 +73,7 @@ extern "C" byte x_menu_setup(void) throw(...)
 {
     EA::Audio::Eapd::t_symbol s;
     EA::Audio::Eapd::t_symbol* p = EA::Audio::Eapd::gensym(&s, "menu");
-    gpMenuClass = (Eapd::t_class*)EA::Audio::Eapd::class_new(*p, (void*)menu_new, (void*)menu_free, 0x3c, 0, 9, 0);
+    gpMenuClass = (Eapd::t_class*)EA::Audio::Eapd::class_new(*p, (void*)Eapd::menu_new, (void*)menu_free, 0x3c, 0, 9, 0);
     byte ok = gpMenuClass != 0;
     ok &= 1;
     ok &= FUN_00a47f30(gpMenuClass, (void*)menu_float);

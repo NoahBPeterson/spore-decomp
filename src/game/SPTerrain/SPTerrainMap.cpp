@@ -2285,6 +2285,13 @@ static __forceinline void DirPtrToCube(const float* dir, SP::cCubeMapCoord* r)
 
 // ---- EASTL-compatible terrain vector & SP::cTerrainMap<T> ----
 #include "SPTerrain/cTerrainMap.h"
+namespace EA { namespace Swarm { class cITextureParticleRenderer_s00f7_8a60; }}
+namespace EA { namespace Swarm { class cParticlesEffect_s00f7_8a60; }}
+void Stream_Quad_V4F_N4F_C4B_T4B_Old(EA::Swarm::cParticlesEffect_s00f7_8a60 *, EA::Swarm::cITextureParticleRenderer_s00f7_8a60 *, unsigned char *);
+void * CopyVec12(void *, unsigned int, void const *);
+namespace EA { namespace Swarm { class cITextureParticleRenderer_s00f7_7940; }}
+namespace EA { namespace Swarm { class cParticlesEffect; }}
+void Stream_Quad_V4F_N4F_C4B_T2F_Old(EA::Swarm::cParticlesEffect *, EA::Swarm::cITextureParticleRenderer_s00f7_7940 *, unsigned char *);
 
 using SP::cCubeMapCoord;
 using SP::cCubeMapIndex;
@@ -3450,16 +3457,21 @@ int CubeOwner::CountSubsEffect()
 	return x;
 }
 
+static __forceinline void ProjectDirection(SP::cCubeMapCoord& uv, Vec3f direction)
+{
+    DirToCubeInto(uv, direction);
+}
+
 // @ 0x00f708d0
 float CCubeQuery::QueryA(const Vec4f* dir)
 {
     cCubeMapCoord uv;
-    DirPtrToCube(&dir->x, &uv);
+    ProjectDirection(uv, cSPVector3(dir->x, dir->y, dir->z));
 
     cCubeImage* control = MapAsCubeImage(mpMapSet, SP::kMapControl);
     if (control != NULL) {
         cCubeMapCoord uv2;
-        DirPtrToCube(&dir->x, &uv2);
+        ProjectDirection(uv2, cSPVector3(dir->x, dir->y, dir->z));
         float s = control->SampleBilinear(&uv2);
         float t = mpAtlas->SampleFloat(s);
         if (t < kEffectThreshold)
@@ -3468,9 +3480,9 @@ float CCubeQuery::QueryA(const Vec4f* dir)
 
     cTerrainMap<uint16_t>* height = MapAsU16(mpMapSet, SP::kMapNormalizedHeight);
     if (height != NULL) {
-        cTerrainMapSet* set = mpMapSet;
-        volatile float maxHeight = set->mMaxHeight;
-        float threshold = static_cast<float>((static_cast<double>(set->mBeachHeight) + set->mWaterHeight) * set->mMaxHeight);
+        const cTerrainMapSet* maps = mpMapSet;
+        const float maxHeight = mpMapSet->mMaxHeight;
+        float threshold = (maps->mBeachHeight + maps->mWaterHeight) * maps->mMaxHeight;
         float terrain = height->GetFloat(&uv);
         if (terrain * maxHeight <= threshold)
             return 0.0f;
@@ -3487,11 +3499,6 @@ float CCubeQuery::QueryA(const Vec4f* dir)
         return 1.0f;
     }
     return 0.0f;
-}
-
-static __forceinline void ProjectDirection(SP::cCubeMapCoord& uv, Vec3f direction)
-{
-    DirToCubeInto(uv, direction);
 }
 
 // @ 0x00f70c30
@@ -4204,11 +4211,11 @@ bool TerrainHeightSampler::SampleHeight(const Vec3f* pos, Vec3f* outPos, Vec3f* 
             if (t->mFlags & 2) {
                 const rw::math::fpu::Vector3Template<float, 0>& xAxis = t->mRotation.xAxis;
                 const rw::math::fpu::Vector3Template<float, 0>& yAxis = t->mRotation.yAxis;
-                const rw::math::fpu::Vector3Template<float, 0>& zAxis = t->mRotation.zAxis;
                 const ProbeVector3& u = q;
                 float x = u.x;
                 ProbeVector3 r;
                 r.x = xAxis.z * u.z + xAxis.y * u.y + xAxis.x * x;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = t->mRotation.zAxis;
                 r.y = yAxis.x * x + yAxis.y * u.y + yAxis.z * u.z;
                 r.z = zAxis.z * u.z + zAxis.y * u.y + zAxis.x * x;
                 q = r;
@@ -4216,11 +4223,11 @@ bool TerrainHeightSampler::SampleHeight(const Vec3f* pos, Vec3f* outPos, Vec3f* 
             *(ProbeVector3*)outN = q;
         }
         if (outQ) {
-            rw::math::fpu::Matrix33Template<float, 0> basis;
-            BuildBasisMode4((const cSPVector3*)&q, (Matrix3*)&basis);
-            rw::math::fpu::Matrix33Template<float, 0> m = basis;
+            rw::math::fpu::Matrix33Template<float, 0> basis[2];
+            BuildBasisMode4((const cSPVector3*)&q, (Matrix3*)&basis[0]);
+            basis[1] = basis[0];
             rw::math::fpu::QuaternionTemplate<float, 0> quat;
-            *(rw::math::fpu::QuaternionTemplate<float, 0>*)outQ = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
+            *(rw::math::fpu::QuaternionTemplate<float, 0>*)outQ = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &basis[1], 0.0f));
         }
         return true;
     }
@@ -4334,6 +4341,55 @@ bool TerrainHeightSampler::SampleNormal(const Vec3f* pPoint, Vec3f* outPos, Vec3
             rw::math::fpu::Matrix33Template<float, 0> m = basis;
             rw::math::fpu::QuaternionTemplate<float, 0> quat;
             *(rw::math::fpu::QuaternionTemplate<float, 0>*)outQ = ProbeQuaternion(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat, &m, 0.0f));
+        }
+        return true;
+    }
+    return false;
+}
+
+// The probes as the effects see them: a surface that can push a point out and tell its normal there.
+class cProbeSurface {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual bool GetSurface(const ProbeVector3* pPoint, ProbeVector3* outPoint, ProbeVector3* outNormal,
+                            rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, void* context, int flags);   // +0x10
+    bool TryAlignDirection(int unused, ProbeVector3* pPoint, ProbeVector3* pDirection, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat,
+                           void* context, int flags);  // 0x00f74180
+};
+extern const float kMinAlignLength;          // 0x013f11c8, 1e-6f
+extern const double kMinAlignTurnedLength;   // 0x013f11c0, 1e-6
+extern "C" void* FUN_007dcb00(void* out, const void* a, const void* b);   // 0x007dcb00 the product of two quaternions
+static inline ProbeVector3 AlignCross(ProbeVector3 a, ProbeVector3 b) { ProbeVector3 r; r.x = a.y * b.z - a.z * b.y; r.y = a.z * b.x - a.x * b.z; r.z = a.x * b.y - a.y * b.x; return r; }
+static inline float AlignDot(ProbeVector3 a, ProbeVector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline ProbeVector3 AlignScaled(const ProbeVector3& v, float s) { return ProbeVector3(v.x * s, v.y * s, v.z * s); }
+static inline ProbeVector3 AlignSum(const ProbeVector3& a, const ProbeVector3& b) { return ProbeVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline float AlignLength(ProbeVector3 v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// @ 0x00f74180
+// Turns a direction so that it lies in the surface at the point, with its length kept; leaves it alone when there is no surface there.
+// The turn itself comes back in the quaternion for a caller that wants it.
+bool cProbeSurface::TryAlignDirection(int, ProbeVector3* pPoint, ProbeVector3* pDirection, rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, void* context, int flags)
+{
+    ProbeVector3 normal;
+    if (GetSurface(pPoint, pPoint, &normal, 0, context, flags)) {
+        const float length = AlignLength(*pDirection);
+        if (length > kMinAlignLength) {
+            const ProbeVector3 side = AlignCross(*pDirection, normal);
+            const ProbeVector3 turned = AlignCross(normal, side);
+            const float turnedLength = AlignLength(turned);
+            if (turnedLength > kMinAlignTurnedLength) {
+                if (outQuat) {
+                    ProbeVector3 half = AlignSum(AlignScaled(*pDirection, turnedLength), AlignScaled(turned, length));
+                    const float inverse = 1.0f / (AlignLength(half) * length);
+                    half = AlignScaled(half, inverse);
+                    rw::math::fpu::QuaternionTemplate<float, 0> turn;
+                    *(ProbeVector3*)&turn = AlignCross(*pDirection, half);
+                    turn.w = AlignDot(*pDirection, half);
+                    rw::math::fpu::QuaternionTemplate<float, 0> product;
+                    *outQuat = *(const rw::math::fpu::QuaternionTemplate<float, 0>*)FUN_007dcb00(&product, &turn, outQuat);
+                }
+                *pDirection = AlignScaled(turned, length / turnedLength);
+            }
         }
         return true;
     }
@@ -4629,8 +4685,6 @@ struct GroundCoverTransform {  // defined in SPEngine/SPAppEffects.cpp
 };
 namespace EA { namespace Swarm { double RandomRangeAboutZero(float); } }  // 0x00a78f80
 extern "C" void __cdecl FUN_00f765a0(int, int, int);
-extern "C" void FUN_00f77940();
-extern "C" void FUN_00f78a60();
 
 // ---- items of slice s00f79bb0 begin ----
 namespace rw {
@@ -6721,8 +6775,8 @@ void FUN_00f79bb0(char init)
     if (init != 0) {
         memset(&gStreamGlobals, 0, sizeof(gStreamGlobals));
         gStreamGlobals.mVtable0 = (int)FUN_00f765a0;
-        gStreamGlobals.mFn8 = (int)FUN_00f77940;
-        gStreamGlobals.mFnC = (int)FUN_00f78a60;
+        gStreamGlobals.mFn8 = (int)Stream_Quad_V4F_N4F_C4B_T2F_Old;
+        gStreamGlobals.mFnC = (int)Stream_Quad_V4F_N4F_C4B_T4B_Old;
     }
 }
 
@@ -8056,37 +8110,46 @@ template <> void cTerrainMap<float>::DownSampleMap(const cTerrainMap<float>& src
     }
 }
 
+static __forceinline cSPVector3 TangentUnit(const cSPVector3& v)
+{
+    const float s = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return cSPVector3(s * v.x, s * v.y, s * v.z);
+}
+static __forceinline cSPVector3 TangentCross(const cSPVector3& l, const cSPVector3& r)
+{
+    return cSPVector3(l.y * r.z - l.z * r.y, l.z * r.x - l.x * r.z, l.x * r.y - l.y * r.x);
+}
+
 // @ 0x00f88090
+// Adds the two components of a tangent vector at a point of a cube face: t up the face, b along the parallel.
+static __forceinline cSPVector3 TangentUnitV(cSPVector3 v) { const float x = v.x, y = v.y, z = v.z; const float s = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f); v.x = s * x; v.y = s * y; v.z = z * s; return v; }
+static __forceinline cSPVector3 TangentSum(const cSPVector3& l, const cSPVector3& r) { return cSPVector3(l.x + r.x, l.y + r.y, l.z + r.z); }
+static __forceinline cSPVector3 TangentScaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
 __declspec(noinline) inline void __cdecl FaceTangentBasis(float* out, int face, float t, float b, float u, float v)
 {
-    volatile float xyz[3];
+    cSPVector3 point;   // left as it is for a face above 5, as in retail
     switch (face)
     {
-    case 0: xyz[0] = -u; xyz[1] = -v; xyz[2] =  1.0f; break;
-    case 1: xyz[0] = -u; xyz[1] =  v; xyz[2] = -1.0f; break;
-    case 2: xyz[0] =  1.0f; xyz[1] = -u; xyz[2] = -v; break;
-    case 3: xyz[0] = -1.0f; xyz[1] =  u; xyz[2] = -v; break;
-    case 4: xyz[0] =  u; xyz[1] =  1.0f; xyz[2] = -v; break;
-    case 5: xyz[0] = -u; xyz[1] = -1.0f; xyz[2] = -v; break;
+    case 0: point.x = -u; point.y = -v; point.z =  1.0f; break;
+    case 1: point.x = -u; point.y =  v; point.z = -1.0f; break;
+    case 2: point.x =  1.0f; point.y = -u; point.z = -v; break;
+    case 3: point.x = -1.0f; point.y =  u; point.z = -v; break;
+    case 4: point.x =  u; point.y =  1.0f; point.z = -v; break;
+    case 5: point.x = -u; point.y = -1.0f; point.z = -v; break;
     }
-    float x = xyz[0], y = xyz[1], z = xyz[2];
-    float inv = static_cast<float>(1.0 / sqrt(static_cast<double>(z) * z + static_cast<double>(y) * y + static_cast<double>(x) * x + 1.0e-8));
-    float nx = inv * x;
-    float ny = inv * y;
-    float nz = inv * z;
-    float f6 = ny * 0.0f - -x * nz;
-    float f2 = -x * nx - ny * y;
-    float f7 = nz * y - nx * 0.0f;
-    float f1 = static_cast<float>(1.0 / sqrt(static_cast<double>(f6) * f6 + (static_cast<double>(f7) * f7 + static_cast<double>(f2) * f2) + 1.0e-8));
-    f6 = f1 * f6;
-    f7 = f7 * f1;
-    f2 = f2 * f1;
-    out[0] = f7 * nz - f2 * ny;
-    out[1] = f2 * nx - f6 * nz;
-    out[2] = f6 * ny - f7 * nx;
-    out[0] = out[0] * t + f6 * b;
-    out[1] = out[1] * t + f7 * b;
-    out[2] = out[2] * t + f2 * b;
+    const cSPVector3 axis(point.y, -point.x, 0.0f);
+    const cSPVector3 normal = TangentUnitV(point);
+    point = TangentCross(normal, axis);
+    const cSPVector3 along = TangentUnitV(point);
+    cSPVector3 result;
+    result = TangentCross(along, normal);
+    const float x = result.x * t + along.x * b, y = result.y * t + along.y * b, z = result.z * t + along.z * b;
+    result.x = x;
+    result.y = y;
+    result.z = z;
+    out[0] = result.x;
+    out[1] = result.y;
+    out[2] = result.z;
 }
 
 // @ 0x00f88360
@@ -8866,7 +8929,6 @@ struct InsertElem_00f8f6d0
 struct InsertIter_00f8f6d0 { InsertElem_00f8f6d0* mpCurrent; InsertIter_00f8f6d0() : mpCurrent(0) {} };
 struct InsertTag_00f8f6d0 {};
 InsertIter_00f8f6d0 InsertUninitCopy_00f8f6d0(const InsertElem_00f8f6d0* first, const InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest, InsertTag_00f8f6d0);   // 0x004797a0
-void InsertUninitFillN_00f8f6d0(InsertElem_00f8f6d0* dest, unsigned int n, const InsertElem_00f8f6d0* value);   // 0x006a4100
 void InsertCopyBackward_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* destEnd);   // 0x00abced0
 static __forceinline InsertElem_00f8f6d0* UninitCopyTail_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest)
 {
@@ -8876,7 +8938,7 @@ static __forceinline InsertElem_00f8f6d0* UninitCopyTail_00f8f6d0(InsertElem_00f
 }
 static __forceinline void UninitFillTail_00f8f6d0(InsertElem_00f8f6d0* dest, unsigned int n, const InsertElem_00f8f6d0* value)
 {
-    InsertUninitFillN_00f8f6d0(dest, n, value);
+    CopyVec12(dest, n, value);
 }
 static __forceinline InsertElem_00f8f6d0* UninitMoveTail_00f8f6d0(InsertElem_00f8f6d0* first, InsertElem_00f8f6d0* last, InsertElem_00f8f6d0* dest)
 {

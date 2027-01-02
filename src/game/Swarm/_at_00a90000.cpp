@@ -4,13 +4,8 @@
 
 // addresses retail relocates here, named so the build relocates them too
 extern "C" void FUN_00a89680();
-extern "C" void FUN_00a8bf10();
 extern "C" void FUN_00a8cc00();
 extern "C" void FUN_00a93880();
-extern "C" void FUN_00a94fb0();
-extern "C" void FUN_00a954b0();
-extern "C" void FUN_00a95d30();
-extern "C" void FUN_00a96520();
 extern "C" char g_13ef094[];
 extern "C" char g_13f21d4[];
 extern "C" char g_14586d4[];
@@ -41,6 +36,35 @@ extern "C" char g_1458714[];
 #include "cSPVector3.h"
 #include "cSPTransform.h"
 #include "sse_helpers.h"
+#include "EA/Allocator/FixedAllocatorBase.h"
+namespace EA { namespace Swarm { void RegisterMeshStreamers(bool); }}
+struct cITextureParticleRenderer;
+struct cParticlesEffect;
+void StreamTrail(cParticlesEffect *, cITextureParticleRenderer *, unsigned char const *);
+struct cITextureParticleRenderer;
+struct cParticlesEffect;
+void Stream_Quad(cParticlesEffect *, cITextureParticleRenderer *, unsigned char const *);
+struct cITextureParticleRenderer;
+struct cParticlesEffect;
+void WriteParticleQuads(cParticlesEffect *, cITextureParticleRenderer *, unsigned char const *);
+struct cITextureParticleRenderer;
+struct cParticlesEffect;
+void WriteParticleQuadsUV(cParticlesEffect *, cITextureParticleRenderer *, unsigned char const *);
+struct HKeyVec;
+struct HState;
+struct HXform;
+void HermiteStep(HState *, float, HKeyVec *, float, HXform *);
+struct HKeyVec;
+struct HState;
+struct HXform;
+struct V3;
+bool SnapParticleToPath(HState *, float, HKeyVec *, V3 *, V3 *, HXform *);
+struct IdEntry;
+struct IdRange;
+void EmitRanges(IdRange const *, bool, int *, IdEntry * *, int *);
+struct Rec7;
+Rec7 * CopyRec7(Rec7 *, Rec7 *, Rec7 *);
+float * cConfigManagerUnnamedBE0(float *, void *);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
@@ -180,12 +204,9 @@ float g_13f11c8 = 1e-06f;                                        // tiny epsilon
 #pragma pack(push, 4)
 #pragma pack(pop)
 typedef signed   int   i32;
-void __cdecl FUN_0093a780(void* io, void* dst, int a, int b);   // 0x0093a780 ret-c
-void __cdecl FUN_0093a700(void* io, void* dst, int a, int b);   // 0x0093a700 ret-c
 extern "C" void __cdecl ReadIntVector(void* io, void* dst) throw(...);                 // 0x007d27d0 ret-c
 extern "C" void __cdecl ReadVec3Vec(void* io, void* dst) throw(...);                 // 0x007ed920 ret-c
 extern "C" void __cdecl FUN_00a85b00(void* io, void* dst) throw(...);                 // 0x00a85b00 ret-c
-void __cdecl FUN_00a6c7a0(void* a, int b, void* c, void* d, void* e); // 0x00a6c7a0 ret-c
 float __cdecl FUN_007cdb90(void* a);                            // 0x007cdb90 float10 ret-c
 void  __cdecl FUN_00f47380(void* p);                            // 0x00f47380 operator delete
 struct MatCtor { void FUN_0041cb40(void* src); };
@@ -261,10 +282,7 @@ struct cVectorRange {
     Vector3 mMin;   // +0x00
     Vector3 mMax;   // +0x0c
 };
-struct cRandomGlobal {
-    double RandomDouble();                   // 0x009360d0
-};
-extern cRandomGlobal gRandomGlobal;          // 0x016778dc
+extern EA::Random::RandomLinearCongruential gRandomGlobal;          // 0x016778dc
 Vector3 RandomVector3(const cVectorRange* range);   // 0x007cdbe0 (struct return by value)
 static __forceinline Vector3 Rotate(const Vector3& v, const Matrix33& m);
 struct cEffectSpawner;
@@ -456,7 +474,6 @@ ParticleFormatHook gpSwarmVtbl[0x20];     // 0x016787b0 per-vertex-format hook t
 // ---- items of slice s00a95d30 end
 
 // ---- items of slice s00a978d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* EA_IO_ReadInt32(void* stream, void* out, int, int);          // (0x93a780)
 extern "C" void* ReadString_005302b0(void* stream, void* out) throw(...);                 // (0x5302b0)
 extern void  FUN_00a983d0();                                              // (0xa983d0)
 extern void* FUN_00a98480(void* stream, int version);                     // (0xa98480)
@@ -725,7 +742,6 @@ struct cEffectParams : cRefBase {
 struct Rec7 {
     uint32_t w0, w1, w2, w3, w4, w5, w6;    // 0x00..0x18
 };
-extern "C" Rec7* __cdecl CopyRec7(Rec7* first, Rec7* last, Rec7* out);       // 0x00a78e30
 extern "C" void  __cdecl Rec7_ShiftBack(Rec7* first, Rec7* last, Rec7* out); // 0x006fd250
 extern "C" void  __cdecl DestroyRangeRec7(Rec7* first, Rec7* last);          // 0x00d73090
 extern "C" void  __cdecl FillRec7(Rec7* first, Rec7* last, const Rec7* v);   // 0x006fd140
@@ -766,7 +782,6 @@ void ClearVec::Clear()
 
 // ---- items of slice s00a9a630 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void __cdecl operator_delete__(void* p);                         // 0xf47380
-extern "C" void __cdecl FUN_007cdbe0(void* out, const void* in);             // 0x7cdbe0
 float gQuarterPi = 0.785398185f;   // 0x01565424 angle scale constant
 extern "C" float DAT_01678ffc = 0.0f;      // angle divisor constant
 float gWiggleFrequency;      // 0x01678f38 wiggle frequency
@@ -795,9 +810,6 @@ extern "C" void __cdecl FUN_0093a800(EA::IO::IStream* s, void* out, int n, int a
 extern "C" void __cdecl FUN_00a87f50(EA::IO::IStream* s, void* out);                 // 0xa87f50
 extern "C" void __cdecl FUN_00a9a870(EA::IO::IStream* s, void* out);                 // 0xa9a870
 extern "C" void __cdecl FUN_00a9a8d0(EA::IO::IStream* s, void* out);                 // 0xa9a8d0
-struct cRWState {
-    void Update(void* p);       // 0xa790a0
-};
 extern "C" void __cdecl FUN_00a79430(void* state, const void* key,
                                      const Vector3* v, bool flag);              // 0xa79430
 namespace EA {
@@ -855,10 +867,9 @@ struct cField {
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 namespace EA {
 namespace Random {
-struct RandomLinearCongruential_s00a9_bf20 { double RandomDoubleUniform(); };   // 0x009360d0
 }
 }
-extern EA::Random::RandomLinearCongruential_s00a9_bf20 g_Random_s00a9_bf20;                // 0x016778dc (sRandom_Swarm)
+extern EA::Random::RandomLinearCongruential g_Random_s00a9_bf20;                // 0x016778dc (sRandom_Swarm)
 struct Xform {
     uint32_t flags;      // +0x00
     cSPVector3 t;              // +0x04
@@ -1031,8 +1042,6 @@ public:
 
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kMaxStep;                            // 0x01458c2c
-extern const float kTwo;                                // 0x01470f1c
-extern const float kOne;                                // 0x01485720
 struct Quat {
   float x, y, z, w;
 };
@@ -1140,11 +1149,9 @@ struct ParticleEmitter {
   bool FUN_00a9bf20(cParticle_s00a9_ce00* p, float dt);            // 0x00a9bf20
   bool FUN_00a9d640(cParticle_s00a9_ce00* p, float dt);            // 0x00a9d640
 };
-void __cdecl FUN_00a798d0(float* pos, float dt, PathView* path, float speed, Xform_s00a9_ce00* xf);
 // ---- items of slice s00a9ce00 end
 
 // ---- items of slice s00a9dc00 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" bool FUN_00a79f60(void* a1, float dt, void* a3, const float* a4, const float* a5, void* a6); // 0x00a79f60
 typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
@@ -1538,7 +1545,7 @@ struct Emitter {
 // @ 0x00a938d0
 void RegisterMeshStreamers2(bool)
 {
-    gMeshStreamerTable.mpRegister = (void*)FUN_00a8bf10;
+    gMeshStreamerTable.mpRegister = (void*)EA::Swarm::RegisterMeshStreamers;
     gMeshStreamerTable.mpCreate   = (void*)FUN_00a8cc00;
     gMeshStreamerTable.mpField0c  = (void*)FUN_00a93880;
     gMeshStreamerTable.mpField14  = (void*)FUN_00a89680;
@@ -1723,7 +1730,7 @@ void FUN_00a93cf0(EA::IO::IStream* io, void* mgr, EA::Swarm::cFastParticlesDescr
     *(i32*)(o + 8) = tmp & 0x7ff;
 
     io->Read(o + 0xc, 8);
-    FUN_0093a780(io, o + 0x14, 1, 0);
+    EA::IO::ReadInt32(io, (int32_t *)(o + 0x14), 1, 0);
     io->Read(o + 0x18, 8);
     io->Read(o + 0x20, 8);
     char* p = o + 0x28;
@@ -1736,21 +1743,21 @@ void FUN_00a93cf0(EA::IO::IStream* io, void* mgr, EA::Swarm::cFastParticlesDescr
     p += 0xc;
     io->Read(p, 0xc);
     ReadIntVector(io, o + 0x60);
-    FUN_0093a780(io, o + 0x74, 1, 0);
-    FUN_0093a700(io, o + 0x78, 1, 0);
-    FUN_0093a780(io, o + 0x7c, 1, 0);
+    EA::IO::ReadInt32(io, (int32_t *)(o + 0x74), 1, 0);
+    EA::IO::ReadUint16(io, (uint16_t *)(o + 0x78), 1, 0);
+    EA::IO::ReadInt32(io, (int32_t *)(o + 0x7c), 1, 0);
     ReadIntVector(io, o + 0x80);
     ReadVec3Vec(io, o + 0x94);
     ReadIntVector(io, o + 0xa8);
     FUN_00a85b00(io, o + 0xc0);
     EA::IO::ReadBytes(io, o + 0xe0, 1);
     io->Read(o + 0xe4, 0xc);
-    FUN_0093a780(io, o + 0xf0, 1, 0);
-    FUN_0093a780(io, o + 0xf4, 1, 0);
-    FUN_0093a780(io, o + 0xf8, 1, 0);
+    EA::IO::ReadInt32(io, (int32_t *)(o + 0xf0), 1, 0);
+    EA::IO::ReadInt32(io, (int32_t *)(o + 0xf4), 1, 0);
+    EA::IO::ReadInt32(io, (int32_t *)(o + 0xf8), 1, 0);
     io->Read(o + 0xfc, 0xc);
     o += 0x108;
-    FUN_0093a780(io, o, 1, 0);
+    EA::IO::ReadInt32(io, (int32_t *)o, 1, 0);
     (void)mgr;
 }
 
@@ -1849,7 +1856,7 @@ void cFastParticlesEffect::StreamTextureParticles(cITextureParticleRenderer* pRe
 int __cdecl FUN_00a940e0(void* a, void* b, void* c, void* d)
 {
     int out = 0;
-    FUN_00a6c7a0((char*)b + 0xc0, 0, &out, &c, &d);
+    EmitRanges((const IdRange *)((char*)b + 0xc0), 0, &out, (IdEntry **)&c, (int *)&d);
     return out;
 }
 
@@ -2363,7 +2370,7 @@ struct FloatRange { float mMin; float mMax; };
 // EARandom's uniform value in [lo, hi)
 static __forceinline double RandomUniform(double lo, double hi)
 {
-    double value = gRandomGlobal.RandomDouble() * (hi - lo) + lo;
+    double value = gRandomGlobal.RandomDoubleUniform() * (hi - lo) + lo;
     if (value >= hi)
         return hi;
     if (value < lo)
@@ -2782,10 +2789,10 @@ void __cdecl RegisterSwarmVtables(char enable)
 {
     if (enable) {
         MemZero(gpSwarmVtbl, 0, 0x80);
-        gpSwarmVtbl[0] = (ParticleFormatHook)FUN_00a96520;
-        gpSwarmVtbl[1] = (ParticleFormatHook)FUN_00a94fb0;
-        gpSwarmVtbl[2] = (ParticleFormatHook)FUN_00a954b0;
-        gpSwarmVtbl[3] = (ParticleFormatHook)FUN_00a95d30;
+        gpSwarmVtbl[0] = (ParticleFormatHook)WriteParticleQuadsUV;
+        gpSwarmVtbl[1] = (ParticleFormatHook)StreamTrail;
+        gpSwarmVtbl[2] = (ParticleFormatHook)Stream_Quad;
+        gpSwarmVtbl[3] = (ParticleFormatHook)WriteParticleQuads;
     }
 }
 
@@ -2906,8 +2913,7 @@ struct cParticleNode_s00a9_6cb0 {
     float mPosX, mPosY, mPosZ;                        // +0x10..0x18
     float mVelX, mVelY, mVelZ;                        // +0x1c..0x24
 };
-struct FixedAllocatorBase_s00a9_6cb0 { bool AddCore(void*, u32); };  // 0x00926650
-extern FixedAllocatorBase_s00a9_6cb0 gParticleAlloc_s00a9_6cb0;      // 0x0167887c
+extern EA::Allocator::FixedAllocatorBase gParticleAlloc_s00a9_6cb0;      // 0x0167887c
 extern int* gParticleFreeList_s00a9_6cb0;                            // 0x0167888c
 struct NodeOps_s00a9_6cb0 { void Reset(cParticleNode_s00a9_6cb0*); }; // 0x00a94b90 (this = emitter)
 struct ListOps_s00a9_6cb0 { void Clear(); };                         // 0x00a96c00 (this = emitter)
@@ -3420,17 +3426,17 @@ void FUN_00a97f90(void* stream, int unusedVersion, SwarmDesc* desc)
 {
 	u32_s00a9_78d0 tmp;
 
-	EA_IO_ReadInt32(stream, &tmp, 1, 0);
+	EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&tmp, 1, 0);
 	desc->mn08 = tmp & 0x3ff;
 
-	EA_IO_ReadInt32(stream, &desc->mn0c, 1, 0);
-	EA_IO_ReadInt32(stream, &desc->mn10, 1, 0);
-	EA_IO_ReadInt32(stream, &desc->mn14, 1, 0);
+	EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&desc->mn0c, 1, 0);
+	EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&desc->mn10, 1, 0);
+	EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&desc->mn14, 1, 0);
 
-	EA_IO_ReadInt32(stream, &desc->mn18, 1, 0);
-	EA_IO_ReadInt32(stream, &desc->mn1c, 1, 0);
+	EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&desc->mn18, 1, 0);
+	EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&desc->mn1c, 1, 0);
 	ReadString_005302b0(stream, &desc->mStr);
-	EA_IO_ReadInt32(stream, &desc->mf30, 1, 0);
+	EA::IO::ReadInt32((EA::IO::IStream *)stream, (int32_t *)&desc->mf30, 1, 0);
 }
 
 // @ 0x00a98480
@@ -4030,7 +4036,7 @@ void cTimedState::Advance(float dt)
     do {
         *p = *p - dt;
         while (*p < 0.0f)
-            ((cRWState*)p)->Update((char*)(*(int*)(s + 0xc) + 0x200 + i));
+            ((EA::Swarm::cRWState*)p)->Update(*(EA::Swarm::cRandomWalk*)((char*)(*(int*)(s + 0xc) + 0x200 + i)));
         i += 0x34;
         p += 6;
     } while (i < 0x68);
@@ -4224,7 +4230,7 @@ void cField::Reset(int arg)
     if (mpDesc->mFlags.test(19)) {
         rw::math::fpu::Vector3Template<float, 0> direction;
         bool absolute = mpDesc->mFlags.test(21);
-        FUN_007cdbe0(&direction, mpDesc->mDirection);
+        cConfigManagerUnnamedBE0((float *)&direction, mpDesc->mDirection);
         for (int i = 0; i < 2; ++i)
             mWalkStates[i].Init(mpDesc->mWalks[i], direction, absolute);
     }
@@ -5089,120 +5095,161 @@ bool SwarmEmitter::SetParameter(int command, float* data, int count)
     return result;
 }
 
-// @ 0x00a9d640
-bool ParticleEmitter::FUN_00a9d640(cParticle_s00a9_ce00* p, float dt)
+// ---- what the full time step reads, beyond cMetaParticle
+struct cMetaParticleState : cMetaParticle {
+    char                pad028[0x44 - 0x28];
+    float               mSpin;              // +0x44
+    char                pad048[0x4c - 0x48];
+    EA::Swarm::cRWState mWalk0;             // +0x4c
+    EA::Swarm::cRWState mWalk1;             // +0x64
+    char                pad07c[0x80 - 0x7c];
+    Quat                mOrientation;       // +0x80
+};
+struct cMetaParticlesDescription_s00a9d640 {
+    char                   pad000[8];
+    EffectFlags            mFlags;          // +0x008
+    char                   pad010[0x144 - 0x10];
+    MoveVec3_s00a9b780     mWind;           // +0x144
+    char                   pad150[0x168 - 0x150];
+    float                  mDrag;           // +0x168
+    char                   pad16c[0x200 - 0x16c];
+    EA::Swarm::cRandomWalk mWalks[2];       // +0x200
+    char                   pad268[0x278 - 0x268];
+    float                  mAlignSpin;      // +0x278
+    float                  mSpinDrag;       // +0x27c
+    char                   pad280[0x28c - 0x280];
+    EA::Swarm::cAttractor  mAttractor;      // +0x28c
+    PathView               mPath;           // +0x2a8
+    char                   pad2b0[0x2bc - 0x2b0];
+    float                  mPathSpeed;      // +0x2bc
+};
+struct cMetaParticlesEffect_s00a9d640 {
+    char                                 pad000[0xc];
+    cMetaParticlesDescription_s00a9d640* mpDescription;        // +0x00c
+    char                                 pad010[0x30 - 0x10];
+    Xform_s00a9_ce00                     mTransform;           // +0x030
+    char                                 pad068[0xcc - 0x68];
+    MoveVec3_s00a9b780                   mAcceleration;        // +0x0cc
+    char                                 pad0d8[0x114 - 0xd8];
+    MoveVec3_s00a9b780                   mAttractor;           // +0x114
+    float                                mAttractorStrength;   // +0x120
+    char                                 pad124[0x194 - 0x124];
+    void*                                mpCollision;          // +0x194
+    char                                 pad198[0x218 - 0x198];
+    PathView                             mPath;                // +0x218
+};
+__forceinline MoveVec3_s00a9b780 operator-(const MoveVec3_s00a9b780& a, const MoveVec3_s00a9b780& b) { return MoveVec3_s00a9b780(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length(const MoveVec3_s00a9b780& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+static __forceinline void AddTo(MoveVec3_s00a9b780& v, const MoveVec3_s00a9b780& o)
 {
-  p->mAge = p->mAge + dt;
-  if (p->mLife <= p->mAge)
+    const float x = v.x + o.x, y = v.y + o.y, z = v.z + o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+// Counts a random walk's timer down; true when its next turn is due.
+static __forceinline bool Elapse(EA::Swarm::cRWState& walk, float dt)
+{
+    walk.mNextTime -= dt;
+    return walk.mNextTime < 0.0f;
+}
+// The vector turned by a unit quaternion.
+static __forceinline MoveVec3_s00a9b780 Rotated(const Quat& q, const MoveVec3_s00a9b780& v)
+{
+    const float x = q.x;
+    const float xx = x * x;
+    const float y = q.y;
+    const float yy = y * y;
+    const float z = q.z;
+    const float zz = z * z;
+    const float xy = y * x;
+    const float xz = z * x;
+    const float yz = z * y;
+    const float w = q.w;
+    const float wx = w * x;
+    const float wy = w * y;
+    const float wz = w * z;
+    return MoveVec3_s00a9b780(
+        ((xy - wz) * v.y + (wy + xz) * v.z) * 2.0f + (1.0f - (zz + yy) * 2.0f) * v.x,
+        ((wz + xy) * v.x + (yz - wx) * v.z) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y,
+        ((xz - wy) * v.x + (wx + yz) * v.y) * 2.0f + (1.0f - (yy + xx) * 2.0f) * v.z);
+}
+// Turns the sprite with the change of direction: the same step as 0x00a9b120.
+static __forceinline void AlignSpin(const cMetaParticlesDescription_s00a9d640* desc, const MoveVec3_s00a9b780& before, const MoveVec3_s00a9b780& now, float dt, cMetaParticleState* p)
+{
+    float turn = now.y * before.x - now.x * before.y;
+    const float speed = Length(before);
+    if (speed > 0.0f)
+        turn /= speed;
+    p->mSpin -= desc->mSpinDrag * p->mSpin * dt;
+    p->mSpin -= desc->mAlignSpin * turn * dt;
+}
+
+// Moves one particle in steps of at most 1/15 s: path or velocity, random walks, wind, attractor, drag, collision and
+// sprite spin. False when the particle dies.
+// @ 0x00a9d640
+bool ParticleEmitter::FUN_00a9d640(cParticle_s00a9_ce00* particle, float dt)
+{
+    cMetaParticlesEffect_s00a9d640* const self = (cMetaParticlesEffect_s00a9d640*)this;
+    cMetaParticleState* const p = (cMetaParticleState*)particle;
+    p->mAge += dt;
+    if (p->IsExpired())
+        return false;
+
+    for (;;) {
+        const float step = Smaller(dt, kMaxStep);
+        const MoveVec3_s00a9b780 start(p->mPosition);
+        MoveVec3_s00a9b780 oldPosition(start);      // the collision test takes its address
+        const MoveVec3_s00a9b780 oldVelocity(p->mVelocity);
+
+        if (self->mpDescription->mFlags.test(25)) {
+            PathView& own = self->mPath;
+            HermiteStep((HState*)&p->mAge, step, (HKeyVec*)(!own.empty() ? &own : &self->mpDescription->mPath), self->mpDescription->mPathSpeed, (HXform*)&self->mTransform);
+        } else {
+            const MoveVec3_s00a9b780 move = oldVelocity * step;
+            p->mPosition.x = oldPosition.x + move.x;
+            p->mPosition.y = oldPosition.y + move.y;
+            p->mPosition.z = oldPosition.z + move.z;
+        }
+
+        MoveVec3_s00a9b780 force;
+        force = self->mAcceleration;
+        if (self->mpDescription->mFlags.test(20)) {
+            const bool turn0 = Elapse(p->mWalk0, step);
+            const bool turn1 = Elapse(p->mWalk1, step);
+            if (turn0)
+                p->mWalk0.Update(self->mpDescription->mWalks[0]);
+            p->mWalk0.AccumulateForce((Vector3*)&force);
+            if (turn1)
+                p->mWalk1.Update(self->mpDescription->mWalks[1]);
+            p->mWalk1.AccumulateForce((Vector3*)&force);
+        }
+        if (self->mpDescription->mFlags.test(34))
+            force = Rotated(p->mOrientation, force);
+        AddTo(force, self->mpDescription->mWind);
+
+        if (self->mpDescription->mFlags.test(23)) {
+            const MoveVec3_s00a9b780 offset = self->mAttractor - p->mPosition;
+            if (!EA::Swarm::ApplyAttractor(self->mpDescription->mAttractor, (const Vector3&)offset, self->mAttractorStrength, (Vector3*)&force))
+                break;
+        }
+
+        MoveVec3_s00a9b780& velocity = p->mVelocity;
+        velocity += force * step;
+        velocity *= 1.0f - self->mpDescription->mDrag * step;
+
+        if (self->mpDescription->mFlags.test(12) && !FUN_00a9b8d0(particle, (Vector3*)&oldPosition))
+            break;
+        if (self->mpCollision != 0 && !FUN_00a9bf20(particle, step))
+            break;
+
+        if (self->mpDescription->mAlignSpin != 0.0f)
+            AlignSpin(self->mpDescription, oldVelocity, p->mVelocity, step, p);
+        dt -= step;
+        if (!(dt > 0.0f))
+            return true;
+    }
     return false;
-
-  for (;;) {
-    const float* stepPtr = &kMaxStep;
-    if (!(dt > kMaxStep))
-      stepPtr = &dt;
-    float step = *stepPtr;
-
-    rw::math::fpu::Vector3Template<float, 0> pos = p->mPosition;
-    rw::math::fpu::Vector3Template<float, 0> vel = p->mVelocity;
-    cParticlesDescription_s00a9_ce00* d = this->mDesc;
-    unsigned char pathFlag = (unsigned char)(d->mFlags08 >> 25);
-
-    if (pathFlag & 1) {
-      PathView* path;
-      if (this->mPath.mpBegin != this->mPath.mpEnd)
-        path = &this->mPath;
-      else
-        path = &d->mPath2a8;
-      FUN_00a798d0(&p->mAge, step, path, d->mPathSpeed, &this->mXform30);
-    } else {
-      p->mPosition.x = pos.x + vel.x * step;
-      p->mPosition.y = pos.y + vel.y * step;
-      p->mPosition.z = pos.z + vel.z * step;
-    }
-
-    rw::math::fpu::Vector3Template<float, 0> accel = this->mAccel;
-    unsigned char timerFlag = (unsigned char)(this->mDesc->mFlags08 >> 20);
-    if (timerFlag & 1) {
-      float t0 = p->mState4c.mNextTime - step;
-      p->mState4c.mNextTime = t0;
-      float t1 = p->mState64.mNextTime - step;
-      p->mState64.mNextTime = t1;
-      bool reset0 = t0 < 0.0f;
-      bool reset1 = t1 < 0.0f;
-      if (reset0)
-        p->mState4c.Update(this->mDesc->mSubs[0]);
-      p->mState4c.AccumulateForce(&accel);
-      if (reset1)
-        p->mState64.Update(this->mDesc->mSubs[1]);
-      p->mState64.AccumulateForce(&accel);
-    }
-
-    d = this->mDesc;
-    unsigned char quatFlag = (unsigned char)(d->mFlags >> 2);
-    if (quatFlag & 1) {
-      float f7 = p->mOrientation.z;
-      float f8 = p->mOrientation.x;
-      float f10 = p->mOrientation.y;
-      float f11 = p->mOrientation.w;
-      float f6 = (f7 * f8 - f11 * f10) * accel.x;
-      float f9 = (f11 * f7 + f10 * f8) * accel.x;
-      accel.x = ((f10 * f8 - f11 * f7) * accel.y +
-                 (f11 * f10 + f7 * f8) * accel.z) * kTwo +
-                (kOne - (f7 * f7 + f10 * f10) * kTwo) * accel.x;
-      float local20 = (f9 + (f7 * f10 - f11 * f8) * accel.z) * kTwo +
-                      (kOne - (f7 * f7 + f8 * f8) * kTwo) * accel.y;
-      accel.z = (f6 + (f11 * f8 + f7 * f10) * accel.y) * kTwo +
-                (kOne - (f10 * f10 + f8 * f8) * kTwo) * accel.z;
-      accel.y = local20;
-    }
-
-    accel.y = d->mOffset144.y + accel.y;
-    accel.z = d->mOffset144.z + accel.z;
-    accel.x = d->mOffset144.x + accel.x;
-
-    unsigned char attractorFlag = (unsigned char)(d->mFlags08 >> 23);
-    if (attractorFlag & 1) {
-      rw::math::fpu::Vector3Template<float, 0> attractor;
-      attractor.x = this->mAttractor.x - p->mPosition.x;
-      attractor.y = this->mAttractor.y - p->mPosition.y;
-      attractor.z = this->mAttractor.z - p->mPosition.z;
-      if (!EA::Swarm::ApplyAttractor(d->mAttractor28c, attractor, this->mAttractorStrength, &accel))
-        break;
-    }
-
-    float vy = p->mVelocity.y + accel.y * step;
-    p->mVelocity.y = vy;
-    float vx = p->mVelocity.x + accel.x * step;
-    p->mVelocity.x = vx;
-    float vz = p->mVelocity.z + accel.z * step;
-    p->mVelocity.z = vz;
-    float drag = kOne - this->mDesc->mDrag168 * step;
-    p->mVelocity.x = vx * drag;
-    p->mVelocity.y = vy * drag;
-    p->mVelocity.z = vz * drag;
-
-    unsigned char collFlag = (unsigned char)(this->mDesc->mFlags08 >> 12);
-    if (((collFlag & 1) != 0 && !FUN_00a9b8d0(p, &pos)) ||
-        (this->mpCollisionObj != 0 && !FUN_00a9bf20(p, step)))
-      break;
-
-    d = this->mDesc;
-    float spin = d->mAlignSpin;
-    if (spin != 0.0f) {
-      float cross = p->mVelocity.y * vel.x - p->mVelocity.x * vel.y;
-      float len = (float)sqrt(vel.x * vel.x + (vel.y * vel.y + vel.z * vel.z));
-      if (0.0f < len)
-        cross = cross / len;
-      float s = p->mSpin - (d->mSpinDamping * p->mSpin) * step;
-      p->mSpin = s;
-      p->mSpin = s - (d->mAlignSpin * cross) * step;
-    }
-
-    dt -= step;
-    if (dt <= 0.0f)
-      return true;
-  }
-  return false;
 }
 
 // @ 0x00a9dc00
@@ -5217,7 +5264,7 @@ bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
         float* motion = p ? &p->mAge : 0;
         MoveVec3_s00a9b780 direction = self->mpDescription->mSpeed * self->mpDescription->mDirection.Center();
         MoveVec3_s00a9b780 position = self->mpDescription->mVolume.Center();
-        if (FUN_00a79f60(motion, dt, (void*)&path, &position.x, &direction.x, &self->mTransform)) {
+        if (SnapParticleToPath((HState *)motion, dt, (HKeyVec *)((void*)&path), (V3 *)&position.x, (V3 *)&direction.x, (HXform *)&self->mTransform)) {
             if (self->mpDescription->mAlignSpin != 0.0f)
                 FUN_00a9b120(self->mpDescription, &oldVelocity.x, &velocity.x, dt, p);
             return true;

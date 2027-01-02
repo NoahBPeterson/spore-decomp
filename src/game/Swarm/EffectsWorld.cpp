@@ -50,6 +50,7 @@ using rw::math::fpu::Matrix33Template;
 using rw::math::fpu::Matrix44Template;
 using rw::math::fpu::Vector2Template;
 using rw::math::fpu::Vector3Template;
+template <> __declspec(noalias) Matrix33Template<float, 0>& Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m);   // 0x0041cb40
 
 extern "C" void  __stdcall ehvec_ctor(void* dst, const void* src, unsigned size, int count, void* ctor); // 0x406540
 
@@ -143,8 +144,8 @@ struct IntVecView : public eastl::vector<int, eastl::sp_vector_allocator> {
 };
 
 struct UIntVecOps : public eastl::vector<unsigned int, eastl::sp_vector_allocator> {
-    UIntVecOps& operator=(const eastl::vector<unsigned int, eastl::sp_vector_allocator>& rhs); // 0x0050D4E0
-    void CtorGrow(int count, const void* alloc);                                // 0x4aa350
+    __declspec(noalias) UIntVecOps& operator=(const eastl::vector<unsigned int, eastl::sp_vector_allocator>& rhs); // 0x0050D4E0
+    __declspec(noalias) void CtorGrow(int count, const void* alloc);                                // 0x4aa350
     __declspec(noalias) void DoInsertValue(unsigned int* pos, const unsigned int& v); // 0x4558a0
 };
 
@@ -170,7 +171,6 @@ struct cEffectParamsOps : public cEffectParams {
 
 struct cComponentRecOps : public cVisualEffect::cComponentRec {
     cComponentRecOps* Init();                                                   // 0x00a70910
-    void CopyConstruct(const cVisualEffect::cComponentRec& src);                // 0x00a70cc0
 };
 
 struct BasicString {                                                            // eastl::basic_string<char>
@@ -1359,19 +1359,24 @@ void cDistributeWorldExt_00a92d90::SelectEffects(int type)
 
 #pragma warning(push)
 #pragma warning(disable: 4701)
+// No component records: EASTL's vector::empty().
+static __forceinline bool HasNoRecords(const eastl::vector<cVisualEffect::cComponentRec, eastl::sp_vector_allocator>& records)
+{
+    return records.mpBegin == records.mpEnd;
+}
+
 // @ 0x00a71a00
 void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int lod, int flag)
 {
     unsigned int handle = static_cast<unsigned int>(effect->mDescID);
     if (static_cast<int>(handle) >= 0) {
         // ---- pass 1: prune the live-component vector ----
-        if (effect->mComponentRecs.mpBegin != effect->mComponentRecs.mpEnd) {
+        if (!HasNoRecords(effect->mComponentRecs)) {
             ComponentRecVectorOps& vec = static_cast<ComponentRecVectorOps&>(effect->mComponentRecs);
             cVisualEffectDescription* desc =
                 &mManager->mpTables[static_cast<int>(handle) >> 24]->mpRecords[handle & 0xffffff];
             unsigned int kept = 0;
-            unsigned int count = vec.mpEnd - vec.mpBegin;
-            for (unsigned int i = 0; i < count; ++i) {
+            for (unsigned int i = 0, count = vec.mpEnd - vec.mpBegin; i < count; ++i) {
                 cVisualEffect::cComponentRec* rec = &vec.mpBegin[i];
                 cVisualEffectDescription::cDescriptionRec* def =
                     &desc->mDescriptionRecs.mpBegin[rec->mDescRecIndex];
@@ -1465,18 +1470,16 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                         static_cast<cComponentRecOps&>(rec).Init();
                         rec.mDescRecIndex = idx;
                         CreateComponentFromDescription(def, &rec, &chainTarget, effect->mParams, effect->mDescID);
-                        cIComponent* __restrict component = rec.mComponent;
-                        if (component != 0) {
+                        if (rec.mComponent != 0) {
                             UpdateComponentLODs(def, &rec, lod);
                             AssignXform(rec.mLocalXform, def->mLocalXform);
-                            component = rec.mComponent;
                             rec.mTimeScale = def->mTimeScale;
                             cTransform tr;
-                            component->SetTransforms(*(cTransform*)CopyElem38(&tr, &def->mLocalXform, &effect->mCmptSourceTransform), effect->mCmptRigidTransform);
+                            rec.mComponent->SetTransforms(*(cTransform*)CopyElem38(&tr, &def->mLocalXform, &effect->mCmptSourceTransform), effect->mCmptRigidTransform);
                             if (BitTest(effect->mFlags, 1))
-                                component->SetIsVisible(false);
+                                rec.mComponent->SetIsVisible(false);
                             if (BitTest(effect->mFlags, 9) && !BitTest(effect->mFlags, 10)) {
-                                component->Start(flag);
+                                rec.mComponent->Start(flag);
                                 if (flag == 1)
                                     effect->mFlags |= 0x100;
                             }
@@ -1485,18 +1488,16 @@ void cDistributeWorldExt_00a92d90::UpdateVisualEffect(cVisualEffect* effect, int
                                 cVisualEffect::cComponentRec* slot = vec2.mpEnd;
                                 vec2.mpEnd = slot + 1;
                                 if (slot != 0) {
-                                    static_cast<cComponentRecOps*>(slot)->CopyConstruct(rec);
-                                    component = rec.mComponent;
+                                    ::new (static_cast<void*>(slot)) cVisualEffect::cComponentRec(rec);
                                 }
                             } else {
                                 vec2.Insert(vec2.mpEnd, &rec);
-                                component = rec.mComponent;
                             }
                         }
                         if (rec.mStateDescIndices.mpBegin != 0 && *(rec.mStateDescIndices.mpBegin - 1) != 0)
                             operator delete[](rec.mStateDescIndices.mpBegin);
-                        if (component != 0)
-                            component->Release();
+                        if (rec.mComponent != 0)
+                            rec.mComponent->Release();
                     }
                     if (bit3) {
                         UIntVecOps& v = static_cast<UIntVecOps&>((effect->mComponentRecs.mpEnd - 1)->mStateDescIndices);

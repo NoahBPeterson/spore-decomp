@@ -1255,8 +1255,6 @@ int FUN_01168740(Resampler* self, int count, float* out0, float* out1)
     float* tail = out1;
     float* dst = out0;
     int result = count;
-    int frac;
-    int num;
     if (self->step == 0x10000) {
         int readCount;
         if (self->flag_28 == 0) {
@@ -1307,14 +1305,12 @@ int FUN_01168740(Resampler* self, int count, float* out0, float* out1)
                 dst += self->nOffset - 4;
             else
                 self->flag_28 = 1;
-            unsigned frac;
-            int num;
-            num = 0;
-            frac = self->acc.value << 16;
+            unsigned frac = self->acc.value << 16;
+            int num = 0;
             self->resample(n, dst, out1, &num, &frac, (unsigned)self->step >> 16, self->step << 16);
-            int acc = (num << 16) | (frac >> 16);
+            const unsigned acc = (num << 16) | (frac >> 16);
             self->acc.value = acc;
-            dst += (int)((unsigned)acc >> 16) - self->nOffset;
+            dst += (int)(acc >> 16) - self->nOffset;
             self->hist[0] = dst[0];
             self->hist[1] = dst[1];
             self->hist[2] = dst[2];

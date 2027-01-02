@@ -3690,10 +3690,9 @@ void cMorphHandle_s00c6_5940::SetRange(float lo, float hi)
 // The orbit ring's drag maths: vectors that go component by component, planes, rays and turns.
 static __forceinline cSPVector3 RingCross(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
 static __forceinline cSPVector3 RingScale(const cSPVector3& v, float s) { cSPVector3 r(v); r.x *= s; r.y *= s; r.z *= s; return r; }
-static __forceinline cSPVector3 RingMove(const RwVector3& a, cSPVector3 b) { b.x += a[0]; b.y += a.y; b.z += a.z; return b; }
 static __forceinline cSPVector3 RingSum(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline cSPVector3 RingOffset(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-static __forceinline float OrbitPlaneDistance(const RwVector3& p, const RwVector3& n) { float d = p.z * n.z; d += p.y * n.y; d += p[0] * n.x; return -d; }
+static __forceinline float OrbitPlaneDistance(const RwVector3& p, const RwVector3& n) { return -(p.z * n.z + p.y * n.y + p.x * n.x); }
 static __forceinline float RingDistance(const RwVector3& p, const RwVector3& n) { float d = p.y * n.y; d += p[0] * n.x; d += p.z * n.z; return d; }
 static __forceinline cSPVector3 RingUnit(cSPVector3 v)
 {
@@ -3786,7 +3785,11 @@ void Ctrl::FrameUpdate()
     float t;
     if (!RingHitPlane(origin, dir, plane, t))
         return;
-    const cSPVector3 hit = RingMove(origin, RingScale(dir, t));
+    const cSPVector3 step = RayScale(dir, t);
+    cSPVector3 hit(origin);
+    hit.x += step.x;
+    hit.y += step.y;
+    hit.z += step.z;
     const cSPVector3 away = RingOffset(hit, *(const RwVector3*)mTarget.GetPosition());
     mDirRef = (const Vector3&)RingUnit(away);
 
@@ -3794,7 +3797,8 @@ void Ctrl::FrameUpdate()
     ((PlanetModelObj*)SP::PlanetModel())->BuildSurfaceOrientation_2(&surface, (void*)mTarget.GetPosition(), &mOut);
     const Quaternion turn = RingTurn(*(const RwVector3*)&mAxis, RingAngle(mTarget, mDirRef, mAxis));
     const Quaternion turned = RingProduct(turn, surface);
-    SetConstraintFrame((Tester_s00c650d0&)mConstrain, RingUnitTurn(turned));
+    const RingFrame frame(RingUnitTurn(turned));
+    SetConstraintFrame((Tester_s00c650d0&)mConstrain, frame);
 }
 
 // Quaternion copied component by component; the published one is copied as a block.
@@ -3954,20 +3958,126 @@ static __forceinline cSPVector3 AimDirection(const cSPVector3& origin, const cSP
 // @ 0x00c66e60
 void Ctrl::Approach()
 {
+    struct Aim {
+        static __forceinline Quaternion TurnAbout(const RwVector3& axis, float angle)
+        {
+            const float half = angle * 0.5f;
+            const cSPVector3 v = RayScale(axis, sinf(half));
+            return Quaternion(v.x, v.y, v.z, cosf(half));
+        }
+        static __forceinline cSPVector3 Cross2(const RwVector3& a, const RwVector3& b, const RwVector3& c) { return cSPVector3(a.y * b.z - a.z * c.y, a.z * b.x - a.x * b.z, a.x * c.y - a.y * b.x); }
+        static __forceinline float LengthYXZ(const cSPVector3 v)
+        {
+            float sum = v.y * v.y;
+            sum += v.x * v.x;
+            sum += v.z * v.z;
+            return sum;
+        }
+        static __forceinline float LengthXZY(const cSPVector3 v)
+        {
+            float sum = v.x * v.x;
+            sum += v.z * v.z;
+            sum += v.y * v.y;
+            return sum;
+        }
+        static __forceinline cSPVector3 ScaleParts(const RwVector3& x, const RwVector3& yz, float s) { return cSPVector3(x.x * s, yz.y * s, yz.z * s); }
+        static __forceinline cSPVector3 NormalizeYXZ(const RwVector3& v) { return RayScale(v, 1.0f / sqrtf(LengthYXZ(v) + 1e-8f)); }
+        static __forceinline cSPVector3 NormalizeXZY(const RwVector3& v) { return RayScale(v, 1.0f / sqrtf(LengthXZY(v) + 1e-8f)); }
+        static __forceinline cSPVector3 NormalizeCopy(cSPVector3 v)
+        {
+            float sum = v.z * v.z;
+            sum += v.y * v.y;
+            sum += v.x * v.x;
+            sum = 1.0f / sqrtf(sum + 1e-8f);
+            v.x *= sum;
+            v.y *= sum;
+            v.z *= sum;
+            return v;
+        }
+        static __forceinline cSPVector3 PointAlong(const RwVector3& origin, const RwVector3& dir, float t)
+        {
+            return cSPVector3(dir.x * t + origin.x, dir.y * t + origin.y, dir.z * t + origin.z);
+        }
+        static __forceinline cSPVector3 LevelAlong(const RwVector3& origin, const RwVector3& dir, float t, const RwVector3& c) { return cSPVector3(dir.x * t + origin.x, dir.y * t + origin.y, dir.z * t + origin.z - c.z); }
+        static __forceinline cSPVector3 Level(const RwVector3& p, const RwVector3& c) { return cSPVector3(p.x - c.x, p.y - c.y, p.z); }
+        static __forceinline cSPVector3 ScaleAxis(const RwVector3& axis, const float& s) { return cSPVector3(axis.x * s, axis.y * s, axis.z * s); }
+        static __forceinline float DotXZY(const RwVector3& a, const RwVector3& b)
+        {
+            float sum = a.x * b.x;
+            sum += a.z * b.z;
+            sum += a.y * b.y;
+            return sum;
+        }
+        static __forceinline Quaternion Product(const Quaternion& a, const Quaternion& b)
+        {
+            const cSPVector3 va(a.x, a.y, a.z);
+            const cSPVector3 vb(b.x, b.y, b.z);
+            const cSPVector3 v = RingSum(RingSum(ScaleAxis(vb, a.w), ScaleAxis(va, b.w)), RayCross(va, vb));
+            return Quaternion(v.x, v.y, v.z, a.w * b.w - DotXZY(va, vb));
+        }
+        static __forceinline cSPVector3 Copy(const RwVector3& v) { const double wide = v.y; return cSPVector3(v.x, (float)wide, v.z); }
+        // The direction to the centre, turned onto the silhouette.
+        static __forceinline const cSPVector3& Turned(cSPVector3& out, const cSPVector3& toCentre, const cSPVector3& dir, const cSPVector3& ray, float radius)
+        {
+            const float square = RayLengthSquared(toCentre);
+            const float distance = sqrtf(square);
+            const cSPVector3 v(toCentre);
+            const cSPVector3 axis = Aim::NormalizeYXZ(Aim::Cross2(toCentre, dir, ray));
+            const float side = radius * radius;
+            const float rest = distance * distance - side;
+            const double chord = sqrt((double)rest);
+            const float angle = (float)atan2((double)radius, chord);
+            const Quaternion turn = Aim::TurnAbout(axis, angle);
+            return *(const cSPVector3*)((RotateOutFn)mig59acb0::port59aed0::Rotate)(&out, &v, &turn);
+        }
+    };
+
     cSPVector3 origin, dir;
     GetRay((Vector3*)&origin, (Vector3*)&dir);
 
     const float radius = mOut.w * mOut.y + mOut.z;
-    const cSPVector3 approach = ((Tester_s00c650d0*)&mConstrain)->Test(AimDirection(origin, dir, (const cSPVector3&)mAxis, radius));
+    const cSPVector3& centre = (const cSPVector3&)mAxis;
+    float t;
+    cSPVector3 delta;
+    {
+        cSPVector3 out;
+        if (IntersectRaySphere((const Vector3*)&origin, (const Vector3*)&dir, (const Vector3*)&centre, radius, &t)) {
+            const cSPVector3 step = Aim::ScaleAxis(dir, t);
+            cSPVector3 hit(origin);
+            hit.x += step.x;
+            hit.y += step.y;
+            hit.z += step.z;
+            CopyVector(delta, RaySubtract(hit, centre));
+        } else {
+            const cSPVector3 ray = Aim::Copy(dir);
+            const cSPVector3 toCentre = RaySubtract(centre, origin);
+            const cSPVector3& rotated = Aim::Turned(out, toCentre, dir, ray, radius);
+            const float* __restrict r = &rotated.x;
+            const cSPVector3 turned(r[0], r[1], r[2]);
+            const cSPVector3 whole(r[0], r[1], r[2]);
+            const cSPVector3 normal = Aim::ScaleParts(whole, turned, 1.0f / sqrtf(Aim::LengthXZY(whole) + 1e-8f));
+            int a0 = 0, a1 = 0, a2 = 0;
+            const OrbitPlane plane(normal, (const cSPVector3&)mAxis);
+            const float facing = RayDotYXZ(dir, plane.mNormal);
+            float along;
+            if (facing != 0.0f)
+                along = -((origin.x * plane.mNormal.x + origin.y * plane.mNormal.y + origin.z * plane.mNormal.z + plane.mDistance) / facing);
+            else
+                along = t;
+            CopyVector(delta, Aim::Level(Aim::LevelAlong(origin, dir, along, centre), centre));
+        }
+    }
+    delta = ((Tester_s00c650d0*)&mConstrain)->Test(Aim::NormalizeCopy(delta));
 
-    const cSPQuaternion target = TurnFromReference(approach, (const Quaternion&)mDirRef);
+    const cSPQuaternion target = TurnFromReference(delta, (const Quaternion&)mDirRef);
 
     // The ball keeps its quaternion at +0x17c.
-    const RingFrame turnedBall = RingUnitTurn(RingProduct((const Quaternion&)target, (const Quaternion&)mDirRef));
+    const RingFrame turnedBall = RingUnitTurn(Aim::Product((const Quaternion&)target, (const Quaternion&)mDirRef));
 
     Quaternion& cached = (Quaternion&)mCached;      // last published orientation
     if (cached.x != turnedBall.x || cached.y != turnedBall.y || cached.z != turnedBall.z || cached.w != turnedBall.w) {
-        cached = turnedBall;
+        Quaternion* __restrict published = &cached;
+        *published = turnedBall;
         mTarget.SetOrientation(cached);
         ((cMover2_s00c65610*)this)->Apply();
     }

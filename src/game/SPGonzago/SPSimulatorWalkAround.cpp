@@ -22,6 +22,8 @@
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "SP/cSPCreatureBase.h"
 #include <new>
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -53,7 +55,6 @@ typedef unsigned short u16;
 typedef unsigned long long u64;
 void* __cdecl   SP_GetUFOSimulator();                   // 0x00ffbe50
 void* __cdecl   FUN_010666a0();                         // 0x010666a0
-void* __cdecl   FUN_0067cac0(int a, int b);             // 0x0067cac0 (ret 8)
 extern "C" void* __cdecl   AppModeSpace() throw(...);                         // 0x00fd9c60
 namespace EA { template <class T> class AutoRefCount; namespace COM { class IUnknown32; } }
 struct CopyImpl { static EA::AutoRefCount<EA::COM::IUnknown32>* do_copy(const EA::AutoRefCount<EA::COM::IUnknown32>* first, const EA::AutoRefCount<EA::COM::IUnknown32>* last, EA::AutoRefCount<EA::COM::IUnknown32>* dest); };  // 0x006782c0
@@ -608,7 +609,7 @@ void cSPSimulatorWalkAround::FUN_01016950()
             ((il2c_vc0_s01016950*)(*(int*)&mpAvatar))->s33(0, 0, 0);
         }
     }
-    ((cUIHints*)(((int)((int(__cdecl*)(...))&FUN_0067cac0)())))->SetEnabled((char)1, 1);
+    ((cUIHints*)(((int)((int(__cdecl*)(...))&SP::HintManager)())))->SetEnabled((char)1, 1);
     *(int*)((char*)(int)SP::GonzagoPhysics() + 32) = 2;
     do {
     } while ((unsigned char)((int)((cSPSimulatorWalkAround*)(int)this)->ClearOldestPlant()) != (unsigned char)0);

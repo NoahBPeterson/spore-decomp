@@ -157,3 +157,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ?UpdateGoalSpring@creature_instance_data_s009b_a4c0@nSPCreatureAnim@@QAEXPAUgoal_state@2@HMMM@Z  009ba990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?InitWiggles@creature_instance_data_s009c_1f60@nSPCreatureAnim@@QAEXXZ  009c2c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FindRootChain@nSPCreatureAnim@@YA_NPAUcreature_anim@1@PAUanim_body_data@1@PAUwiggle_data@1@_N33333@Z  009ba180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?GroundGoal@creature_body_instance_data_s009b_fc20@nSPCreatureAnim@@QAEXPAVvector_3_s009b_fc20@checkerlib@@PAV?$Vector4Template@M$0A@@fpu@math@rw@@PAUcreature_instance_data_s009b_fc20@2@MM_N@Z  009bfc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

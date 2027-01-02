@@ -13,14 +13,26 @@
 #include "rw/math/vpu/Matrix44Affine.h"
 #include "rw/oldanimation/Controller.h"
 struct Ref;
-struct RefVector {  // defined in SPGonzago/_at_00410000.cpp
-    void push_back(Ref const&);  // 0x0041ef20
-    ~RefVector();                // 0x0041eb80
-};
+void operator delete[](void*);  // 0x00f47380
+struct RCObj;
 namespace mig_s00424010 {
 struct Ref;
-struct RefVec { void DoInsertValue(Ref*, Ref const&); };   // defined in SPGonzago/_at_00420000.cpp
+struct RefVec {   // defined in SPGonzago/_at_00420000.cpp
+    __declspec(noalias) void DoInsertValue(Ref*, Ref const&);   // 0x00424430
+    __declspec(noalias) void DestroyRange(Ref*, Ref*);          // 0x004243e0
+};
 }
+struct RefVecBase {                                           // the vector's storage
+    RCObj** b; RCObj** e; RCObj** cap;
+    uint32_t alloc[2];                                        // sp_vector_allocator
+    RefVecBase() : b(0), e(0), cap(0) {}
+    ~RefVecBase() { if (b && ((int*)b)[-1]) operator delete[](b); }
+};
+struct RefVector : RefVecBase {  // defined in SPGonzago/_at_00410000.cpp
+    __declspec(noalias) void push_back(Ref const&);  // 0x0041ef20
+    // 0x0041eb80, visible here because retail inlines it at the last exits
+    ~RefVector() { ((mig_s00424010::RefVec*)this)->DestroyRange((mig_s00424010::Ref*)b, (mig_s00424010::Ref*)e); }
+};
 struct Tmp7c { ~Tmp7c(); };              // defined in SPGonzago/_at_00410000.cpp
 struct RecordEntry;
 template <class T> struct Vec { void push_back(const T& value); };   // defined in SPGonzago/_at_00410000.cpp
@@ -46,6 +58,7 @@ namespace SP {
 struct cModelInstanceRetail {  // defined in SPEngine/SPGraphicsModelInstance.cpp
     bool GetMeshes(void*);  // 0x0073eb90
     int GetArenaResource();  // 0x0073d160
+    bool Reseat(int);  // 0x0073ba50
 }; }
 namespace SP {
 struct cModelAnimData {  // defined in SPEngine/SPGraphicsModelInstance.cpp
@@ -67,25 +80,33 @@ void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, co
 void operator delete(void*, const char*, int, int, int, int) {}
 void operator delete(void*, const char*, int, unsigned, const char*, int);   // 0x00f47410
 struct RCObj { void** vptr; volatile long rc; };
-inline void RC_AddRef(RCObj* o) { _InterlockedExchangeAdd(&o->rc, 1); }
+inline void RC_AddRef(RCObj* o) { _InterlockedIncrement(&o->rc); }
 struct GmeRefCount {
     volatile long rc;
-    __forceinline GmeRefCount() { _InterlockedExchange(&rc, 0); }
+    __forceinline GmeRefCount() { volatile long* const count = &rc; _InterlockedExchange(count, 0); }
     virtual ~GmeRefCount() {}
 };
+struct MeshVec { void* b; void* e; void* cap; uint32_t alloc[2]; MeshVec() : b(0), e(0), cap(0) {} };
 struct GmeObj : GmeRefCount {                                // sizeof 0x58
-    int f08, f0c, f10, p14[2], f1c, f20, f24, p28[2], f30, f34, f38, p3c[2], f44, f48, f4c, p50[2];
-    __forceinline GmeObj() {
-        f08 = f0c = f10 = 0; f1c = f20 = f24 = 0; f30 = f34 = f38 = 0; f44 = f48 = f4c = 0;
-    }
+    MeshVec m08, m1c, m30, m44;
+    __forceinline GmeObj() {}
     virtual ~GmeObj() {}
-};
-inline void GmeRelease(GmeObj* o) {
-    if (_InterlockedExchangeAdd(&o->rc, -1) == 1) {
-        _InterlockedExchange(&o->rc, 1);
-        delete o;                                            // vtable slot 0 (deleting dtor)
+    void AddRef() { _InterlockedIncrement(&rc); }
+    void Release()
+    {
+        volatile long* const count = &rc;
+        const long n = _InterlockedDecrement(count);
+        if (n == 0) {
+            _InterlockedExchange(count, 1);
+            delete this;                                     // vtable slot 0 (deleting dtor)
+        }
     }
-}
+};
+struct GmePtr {                                              // intrusive pointer to a new mesh
+    GmeObj* p;
+    GmePtr(GmeObj* o) : p(o) { if (p) p->AddRef(); }
+    ~GmePtr() { if (p) p->Release(); }
+};
 struct IRefObj { virtual int AddRef() = 0; virtual int Release() = 0; virtual int v2() = 0; virtual void* GetSub(uint32_t type) = 0; };
 struct IResMgr { virtual int v0() = 0; virtual int v1() = 0; virtual int v2() = 0;
                  virtual bool GetResource(const void* key, IRefObj** out, int a, int b, int c, int d) = 0; };
@@ -93,11 +114,17 @@ struct ResPtr {
     IRefObj* p;
     ResPtr() : p(0) {}
     ~ResPtr() { if (p) p->Release(); }
-    void reset() { IRefObj* t = p; if (t) { p = 0; t->Release(); } }
+    void reset() { if (p) { IRefObj* const t = p; p = 0; t->Release(); } }
+};
+struct BonesPtr {                                            // a type of its own: retail calls another destructor (0x004a9b10) than ResPtr's (0x007a9610)
+    IRefObj* p;
+    BonesPtr() : p(0) {}
+    ~BonesPtr() { if (p) p->Release(); }
 };
 struct ResKey3 { uint32_t inst, type, group; };
+struct MeshPart { char pad00[0x44]; uint32_t first, second; char pad4c[0x40]; };   // 0x8c
 struct Mesh : RCObj {
-    char pad08[0x14]; char* part;                             // +0x1c: sub-part table
+    char pad08[0x14]; MeshPart* part;                         // +0x1c: sub-part table
 };
 struct RefVec {                                               // vector of intrusive refs
     RCObj** b; RCObj** e; RCObj** cap;
@@ -108,26 +135,39 @@ struct RefVec {                                               // vector of intru
     }
 };
 __forceinline void PushBack(RefVec* v, RCObj** src) {
-    RCObj** e = v->e;
-    if (e < v->cap) {
-        v->e = e + 1;
+    if (v->e < v->cap) {
+        RCObj** const e = v->e++;
         if (e) { RCObj* x = *src; *e = x; if (x) RC_AddRef(x); }
     } else {
-        v->sub_424430(e, src);
+        v->sub_424430(v->e, src);
     }
 }
+struct NewMeshVec : RefVecBase {                              // the same vector; its address never leaves the function
+    ~NewMeshVec()
+    {
+        RCObj** const first = b;
+        ((mig_s00424010::RefVec*)this)->DestroyRange((mig_s00424010::Ref*)first, (mig_s00424010::Ref*)e);
+        b = first;
+    }
+};
 struct FixBase { char* b; char* e; char* cap; uint32_t alloc; char* pool; uint32_t pad; };
-struct FixA : FixBase { uint32_t buf[256];    ~FixA() { if (b && b != pool) operator delete[](b); } };
-struct FixB : FixBase { uint32_t buf[12 * 256]; void sub_774df0(int n);
+struct FixA : FixBase { uint32_t buf[256];
+    FixA(int n, int value) { ((D_004c0570*)this)->FUN_004c0570(n, value); }
+    ~FixA() { if (b && b != pool) operator delete[](b); } };
+struct FixB : FixBase { __declspec(align(16)) uint32_t buf[12 * 256]; void sub_774df0(int n);
+    FixB(int n) { sub_774df0(n); }
     ~FixB() { if (b && b != pool) operator delete[](b); } };
-struct FixC : FixBase { uint32_t buf[44 * 256]; void sub_774e50(int n);
+struct FixC : FixBase { __declspec(align(16)) uint32_t buf[44 * 256]; void sub_774e50(int n);
+    FixC(int n) { sub_774e50(n); }
     ~FixC() { if (b && b != pool) operator delete[](b); } };
 struct FixD : FixBase { uint32_t buf[12 * 256]; void sub_774eb0(int n);
+    FixD(int n) { sub_774eb0(n); }
     ~FixD() { if (b && b != pool) operator delete[](b); } };
 struct SkelInfo { uint32_t pad[2]; int* ids; int count; };    // arena/rest-pose record
 struct BakeRec { uint32_t pad[3]; SkelInfo* rec; int valid; };
 struct SInfo {
     int M; int count; short w0, w1; IRefObj* ref;
+    SInfo(int m) : M(m), count(0), w0(0x30), w1(0x30), ref(0) {}
     ~SInfo() { if (ref) ref->Release(); }
 };
 struct Drawer { };            // ret 4
@@ -138,20 +178,17 @@ struct ArenaRes {                                             // GetArenaResourc
 struct Inst {
     char pad[0xf0]; Drawer* draw;
     __forceinline ArenaRes* sub_73d160() { return (ArenaRes*)((SP::cModelInstanceRetail*)this)->GetArenaResource(); }
-    void sub_73ba50(void (*fn)());                            // ret 4
 };
-struct Builder { };                // ret 4
-extern Builder g_builder_1630b68;
 extern "C" void FUN_007740f0() throw(...);
 extern "C" int FUN_006ac0a0(int a, void* p) throw(...);
 extern "C" void FUN_0072fff0(void* p, RefVec* out) throw(...);
-int FUN_0071ddc0(void* m, int a, int b, int c, int d);
-void FUN_0076fc90(SkelInfo* a, void* idx, int n, int m, void* b, void* c, void* d);
 struct RuntimeBoneMatrices;
 struct RuntimeBoneJob;
 struct cBoundTransformB;
 void CreateRuntimeBoneTransforms(RuntimeBoneMatrices* out, void* cells, RuntimeBoneJob* job, cBoundTransformB* transform);
-bool FUN_0073a110(void* d, void* mesh, GmeObj* o);
+struct SampledModel_s73a110;
+struct MeshBuffers_s73a110;
+bool ModelUpdatePass(uint8_t* verts, SampledModel_s73a110* model, MeshBuffers_s73a110* buffers);   // 0x0073a110, defined in SPGraphicsMeshJoin.cpp
 // ---- items of slice s00775760 end
 
 // ---- items of slice s0076ed30 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1041,6 +1078,7 @@ extern "C" __declspec(noinline) void PushElem20(void* self, Elem20* src) throw(.
 // @ 0x00775760
 int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey3 key, int arg8)
 {
+
     if (!inst) return 1;
     key.type = 0x2f4e681b;
     ResPtr res;
@@ -1048,14 +1086,13 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
     res.reset();
     if (!mgr->GetResource(&key, &res.p, 0, 0, 0, 0)) return 1;
     FUN_006ac0a0(9, res.p);
-    if (!res.p) return 1;
-    IRefObj* sub = (IRefObj*)res.p->GetSub(0x2f4e681b);
+    IRefObj* sub = res.p ? (IRefObj*)res.p->GetSub(0x2f4e681b) : 0;
     if (!sub) return 1;
     if (HasAnimatedMeshExport((SP::cArenaResource*)sub)) return 2;
 
-    RefVec v1;
-    RefVec v2;
-    FUN_0072fff0(sub, &v1);
+    RefVector v1;
+    RefVector v2;
+    FUN_0072fff0(sub, (RefVec*)&v1);
     if (!((SP::cModelInstanceRetail*)inst)->GetMeshes(&v2)) return 3;
     int n = (int)(v2.e - v2.b);
     if (n != (int)(v1.e - v1.b)) return 4;
@@ -1064,37 +1101,34 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
         Mesh* a = (Mesh*)v2.b[i];
         Mesh* b = (Mesh*)v1.b[i];
         if (!CompareModelBuilders((RuntimeModelBuilder*)a, (RuntimeModelBuilder*)b)) return 5;
-        int s1 = FUN_0071ddc0(a, 1, -1, 3, 0xe);
-        int s2 = FUN_0071ddc0(b, 1, -1, 3, 0xe);
+        int s1 = SP::FindEltArrayIndex((SP::cMeshData*)a, SP::kMDPosition, -1, SP::kMDVector3f, SP::kMDElementClassNA);
+        int s2 = SP::FindEltArrayIndex((SP::cMeshData*)b, SP::kMDPosition, -1, SP::kMDVector3f, SP::kMDElementClassNA);
         if (s1 < 0 || s2 < 0) return 5;
+        int j = 0;
         int parts = ((ComplexityBlock*)a)->GetEntryCount();
-        uint32_t* q = (uint32_t*)(a->part + 0x44);
-        for (int j = 0; j < parts; ++j, q += 0x23) {
-            if (q[0] != q[1]) return 5;
-            if (((Obj13*)b)->func_dc90(j)) return 5;
+        if (parts > 0) {
+            uint32_t* q = &a->part->first;
+            do {
+                if (q[0] != q[1]) return 5;
+                if (((Obj13*)b)->func_dc90(j)) return 5;
+                ++j;
+                q += 0x23;
+            } while (j < parts);
         }
     }
 
     BakeRec* r1 = (BakeRec*)BakeToArena((int)sub);
     SkelInfo* rb = (r1 && r1->valid) ? r1->rec : 0;
     BakeRec* r2 = (BakeRec*)BakeToArena((int)inst->sub_73d160());
-    SkelInfo* arena;
-    int N;
-    if (r2 && r2->valid) {
-        arena = r2->rec;
-        N = arena ? arena->count : 0;
-    } else {
-        arena = 0;
-        N = 0;
-    }
+    SkelInfo* arena = (r2 && r2->valid) ? r2->rec : 0;
+    int N = arena ? arena->count : 0;
     int M = rb ? rb->count : 0;
 
-    FixA A; ((D_004c0570*)&A)->FUN_004c0570(N, -1);
-    FixB B; B.sub_774df0(M);
-    FixC C; C.sub_774e50(M);
-    FixD D; D.sub_774eb0(N);
-    SInfo S;
-    S.M = M; S.count = 0; S.w0 = 0x30; S.w1 = 0x30; S.ref = 0;
+    FixA A(N, -1);
+    FixB B(M);
+    FixC C(M);
+    FixD D(N);
+    SInfo S(M);
     *out4 = 0;
     if (arena) {
         if (rb) {
@@ -1106,30 +1140,31 @@ int FUN_00775760(Inst* inst, RefVec* outMeshes, void** out3, void** out4, ResKey
                 ((int*)A.b)[i] = found;
             }
             if (!HelperFC20((FC20A*)arena, (FC20B*)rb, (int**)&A)) return 6;
-            FUN_0076fc90(arena, A.b, N, M, B.b, C.b, D.b);
-            inst->sub_73ba50(FUN_007740f0);
-            ((RuntimeModelBuilder*)&g_builder_1630b68)->BuildCellArray((CellArray**)out4);
+            HelperFC90((int)arena, (int)A.b, N, M, (RuntimeBonePose*)B.b, (RuntimeBoneState*)C.b, (int)D.b);
+            ((SP::cModelInstanceRetail*)inst)->Reseat((int)FUN_007740f0);
+            ((RuntimeModelBuilder*)&A_1630b68)->BuildCellArray((CellArray**)out4);
             Obj15_20070(&S);
             CreateRuntimeBoneTransforms((RuntimeBoneMatrices*)&S, *out4, (RuntimeBoneJob*)BakeToArena((int)sub), (cBoundTransformB*)arg8);
         } else {
-            ((SP::cModelAnimData*)inst->draw)->GetBoneTransforms((SP::cMDBoneTransform*)D.b);
+            SP::cModelAnimData* const draw = (SP::cModelAnimData*)inst->draw;
+            draw->GetBoneTransforms((SP::cMDBoneTransform*)D.b);
         }
     }
 
-    RefVec v3;
+    NewMeshVec v3;
     for (int i = 0; i < n; ++i) {
-        GmeObj* o = new ("Graphics", 0, 0, 0, 0) GmeObj();
-        if (o) _InterlockedExchangeAdd(&o->rc, 1);
-        if (arena && FUN_0073a110(D.b, v2.b[i], o)) {
+        GmePtr o(new ("Graphics", 0, 0, 0, 0) GmeObj());
+        SampledModel_s73a110* mesh;
+        if (arena && (mesh = (SampledModel_s73a110*)v2.b[i], ModelUpdatePass((uint8_t*)D.b, mesh, (MeshBuffers_s73a110*)o.p))) {
             ((::RefVector*)&v3)->push_back((*(Ref const*)(&o)));
         } else {
-            PushBack(&v3, &v2.b[i]);
+            PushBack((RefVec*)&v3, &v2.b[i]);
         }
-        if (o) GmeRelease(o);
     }
     for (int i = 0; i < n; ++i) {
-        void* m = v1.b[i];
-        CopyVertexVectors((SP::cMeshData*)v3.b[i], (SP::cMeshData*)m);
+        SP::cMeshData* const s = (SP::cMeshData*)v3.b[i];
+        RCObj* const m = v1.b[i];
+        CopyVertexVectors(s, (SP::cMeshData*)m);
         if (S.count) PushElem20(m, (Elem20*)&S);
     }
     for (int i = 0; i < n; ++i)
@@ -1227,7 +1262,7 @@ extern float g_1632e34;
 extern "C" int BuildRuntimeModelFromKey(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
 {
     MeshRefVec meshes;
-    ResPtr bones;
+    BonesPtr bones;
     BuilderOutPtr cells;
     if (key.inst == 0xffffffff) {
         if (inst->sub_73d160()) {
@@ -1283,10 +1318,6 @@ bool GetRuntimeMeshes(int param_1, int param_2, int param_3, int param_4, int pa
 {
     return FUN_00776320(param_1, param_2, param_3, param_4, param_5) == 0;
 }
-
-// @ 0x01213750
-void __cdecl FUN_01213750()
-{}
 
 // globals this file uses, with the values the game starts with
 unsigned int g_maskTable[5] = { 0x34000000, 0xff, 0xffff, 0xffffff, 0xffffffff };  // 0x0140e5b4

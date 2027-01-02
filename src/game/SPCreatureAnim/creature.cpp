@@ -1116,10 +1116,10 @@ class vector_3_s009b_fc20 { public:
 namespace checkerlib {
 }
 namespace checkerlib {
-vector_3_s009b_fc20* QuaternionVectorTransform(vector_3_s009b_fc20* out, const Vector4* q, const vector_3_s009b_fc20* v);         // 0x0099c1a0
+__declspec(noalias) vector_3_s009b_fc20* QuaternionVectorTransform(vector_3_s009b_fc20* out, const Vector4* q, const vector_3_s009b_fc20* v);         // 0x0099c1a0
 }
 namespace checkerlib {
-vector_3_s009b_fc20* QuaternionVectorTransformInverse(vector_3_s009b_fc20* out, const Vector4* q, const vector_3_s009b_fc20* v);  // 0x0099c310
+__declspec(noalias) vector_3_s009b_fc20* QuaternionVectorTransformInverse(vector_3_s009b_fc20* out, const Vector4* q, const vector_3_s009b_fc20* v);  // 0x0099c310
 }
 namespace nSPCreatureAnim { float SmoothBlend(float lo, float hi, float x); }
 namespace checkerlib {
@@ -5941,7 +5941,6 @@ extern "C" unsigned char g_015509e4[];
 extern "C" unsigned char g_015509e8[];
 struct C_0097e850_s009ba040 { int FUN_0097e850(); };
 struct C_009b95d0_s009ba040 { void FUN_009b95d0(unsigned int, unsigned int, float, float); };
-struct C_009b9ac0_s009ba040 { void FUN_009b9ac0(unsigned int, unsigned int, float); };
 // @ 0x009ba040
 void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unused, float dt, float scale)
 {
@@ -5970,7 +5969,7 @@ void __fastcall UpdateRoots(creature_instance_data_s009b_8720* self, void* unuse
                                         ((C_009b95d0_s009ba040*)t1053)->FUN_009b95d0(t1049, t1025, (float)((float)scale), (float)((float)1));
                                     }
                                     if ((int)(*(int*)g_015509e8) != 0) {
-                                        ((C_009b9ac0_s009ba040*)t1003)->FUN_009b9ac0(t1049, t1025, (float)((float)scale));
+                                        ((nSPCreatureAnim::creature_instance_data*)t1003)->UpdateRootRotation((nSPCreatureAnim::dynamics_root *)t1049, (nSPCreatureAnim::dynamics_phasegroup *)t1025, (float)((float)scale));
                                     }
                                 }
                             }
@@ -7499,113 +7498,150 @@ __declspec(noinline) void WiggleAnim::Walk()
     } while (i >= 0);
 }
 
-// @ 0x009bfc20
+namespace checkerlib {
+typedef nSPCreatureAnim::goal_spring::Rotation GoalRotation;
+GoalRotation Normalize(const GoalRotation&, float*);  // 0x0099cae0
+}
+
 namespace nSPCreatureAnim {
+typedef goal_spring::Position Vec;
+typedef goal_spring::Rotation Quat;
+static __forceinline Quat MultiplyRotation(float aw, float ax, float ay, float az, const Quat& b)
+{
+    Quat r;
+    r.x = ((b.w * ax + b.x * aw) - b.y * az) + b.z * ay;
+    r.y = ((b.w * ay + b.y * aw) + b.x * az) - b.z * ax;
+    r.z = ((b.w * az - b.x * ay) + b.y * ax) + b.z * aw;
+    r.w = ((b.w * aw - b.x * ax) - b.y * ay) - b.z * az;
+    return r;
+}
+static __forceinline Quat WorldMul(const Quat& a, const Quat& b)
+{ return MultiplyRotation(a.w, a.x, a.y, a.z, b); }
+// inverse(a) * b
+static __forceinline Quat ConjMul(const Quat& a, const Quat& b)
+{
+    Quat r;
+    r.x = ((a.w * b.x - a.x * b.w) + a.z * b.y) - a.y * b.z;
+    r.y = ((a.w * b.y - a.y * b.w) - a.z * b.x) + a.x * b.z;
+    r.z = ((a.y * b.x - a.z * b.w) - a.x * b.y) + a.w * b.z;
+    r.w = ((a.x * b.x + a.y * b.y) + a.z * b.z) + a.w * b.w;
+    return r;
+}
+
+static __forceinline Vec ScalePosition(const Vec& a, const float& s) { return Vec(a.GetX() * s, a.GetY() * s, a.GetZ() * s); }
+
+static __forceinline void SetZero(Vec& v) { v.x = v.y = v.z = 0.0f; }
+static __forceinline Vec Sum(const Vec& a, const Vec& b) { return Vec(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ()); }
+
+// wrot turned by the tilt: a * b, like WorldMul with the terms summed in another order.
+static __forceinline Quat TurnByUnit(float ax, float ay, float aw, float az, const Quat& b)
+{
+    Quat r;
+    r.x = (((b.x * aw) + b.w * ax) - b.y * az) + b.z * ay;
+    r.y = (((b.x * az) + b.w * ay) + b.y * aw) - b.z * ax;
+    r.z = (((b.w * az) - b.x * ay) + b.y * ax) + b.z * aw;
+    r.w = (((b.w * aw) - b.x * ax) - b.y * ay) - b.z * az;
+    return r;
+}
+static __forceinline Quat TurnByUnit(const Quat& a, const Quat& b) { return TurnByUnit(a.x, a.y, a.w, a.z, b); }
+static __forceinline Quat TurnBy(float ax, float aw, float ay, float az, const Quat& b)
+{
+    Quat r;
+    r.x = (((b.w * ax) + b.x * aw) - b.y * az) + b.z * ay;
+    r.y = (((b.x * az) + b.y * aw) + b.w * ay) - b.z * ax;
+    r.z = (((b.w * az) - b.x * ay) + b.y * ax) + b.z * aw;
+    r.w = (((b.w * aw) - b.x * ax) - b.y * ay) - b.z * az;
+    return r;
+}
+static __forceinline Quat TurnBy(const Quat& a, const Quat& b) { return TurnBy(a.x, a.w, a.y, a.z, b); }
+
+// @ 0x009bfc20
 void creature_body_instance_data_s009b_fc20::GroundGoal(checkerlib::vector_3_s009b_fc20* outPos, Vector4* outRot, creature_instance_data_s009b_fc20* c, float baseHeight, float rate, bool storeGround)
 {
     // goal position in creature space
-    checkerlib::vector_3_s009b_fc20 lpos;
-    float s;
-    if (goal_b.pos_weight > 0.0f) {
-        s = 1.0f / goal_b.pos_weight;
-        lpos.x = goal_b.pos.x * s;
-        lpos.y = goal_b.pos.y * s;
-        lpos.z = goal_b.pos.z * s;
-    } else {
-        const checkerlib::vector_3_s009b_fc20& rc = static_data->rest_center__SCALABLE;
-        s = c->requested_scale;
-        lpos.x = rc.x * s;
-        lpos.y = rc.y * s;
-        lpos.z = rc.z * s;
-    }
-    checkerlib::vector_3_s009b_fc20 local;
-    local = lpos;
+    const Vec local = goal_b.pos_weight > 0.0f ? ScalePosition((const Vec&)goal_b.pos, 1.0f / goal_b.pos_weight)
+        : ScalePosition((const Vec&)static_data->rest_center__SCALABLE, c->requested_scale);
 
     // world position
     checkerlib::vector_3_s009b_fc20 wpos;
     {
         checkerlib::vector_3_s009b_fc20 tmp;
-        checkerlib::vector_3_s009b_fc20* r = checkerlib::QuaternionVectorTransform(&tmp, &c->orientation, &local);
-        wpos.x = c->position.x + r->x;
-        wpos.y = r->y + c->position.y;
-        wpos.z = r->z + c->position.z;
+        checkerlib::vector_3_s009b_fc20* r = checkerlib::QuaternionVectorTransform(&tmp, &c->orientation, (const checkerlib::vector_3_s009b_fc20*)&local);
+        const Vec& position = (const Vec&)c->position;
+        const Vec& turned = (const Vec&)*r;
+        float z = turned.z;
+        float x = turned.x;
+        float y = turned.y;
+        wpos.x = position.x + x;
+        wpos.y = position.y + y;
+        wpos.z = position.z + z;
     }
 
     // world rotation
-    Vector4 tmpA, tmpB;
-    const Vector4* nrot;
-    if (goal_b.rot_weight > 0.0f)
-        nrot = checkerlib::Normalize(&tmpA, &goal_b.rot, 0);
-    else
-        nrot = checkerlib::Normalize(&tmpB, &static_data->rest_orientation_q, 0);
-    Vector4 wrot = QuatMul(c->orientation, *nrot);
+    Quat wrot = WorldMul((const Quat&)c->orientation, goal_b.rot_weight > 0.0f
+        ? checkerlib::Normalize((const Quat&)goal_b.rot, 0)
+        : checkerlib::Normalize((const Quat&)static_data->rest_orientation_q, 0));
 
     checkerlib::vector_3_s009b_fc20 normal;
-    normal.x = 0.0f;
-    normal.y = 0.0f;
-    normal.z = 0.0f;
+    SetZero((Vec&)normal);
     float height = c->GetGroundHeight(&wpos, &normal);
-    float d = (height - baseHeight) * rate;
+    const float above = height - baseHeight;
+    float d = above * rate;
 
-    checkerlib::vector_3_s009b_fc20 gpos;
-    gpos.x = c->ground_up.x * d + wpos.x;
-    gpos.y = c->ground_up.y * d + wpos.y;
-    gpos.z = c->ground_up.z * d + wpos.z;
+    const Vec& groundUp = (const Vec&)c->ground_up;
+    const Vec raise = groundUp * d;
+    Vec gpos = (const Vec&)wpos + raise;
+    const Vec& ext = (const Vec&)static_data->extent;
+    Vec bounds;
+    bounds = Vec(ext.x * c->requested_scale, ext.y * c->requested_scale, ext.z * c->requested_scale);
+    double sum = (double)bounds.GetX() * bounds.GetX() + (double)bounds.GetY() * bounds.GetY() + (double)bounds.GetZ() * bounds.GetZ();
+    const float length = (float)sqrt(sum);
+    float size = length * 1.3f;
 
-    const checkerlib::vector_3_s009b_fc20& ext = static_data->extent;
-    float ex = ext.x * c->requested_scale;
-    float ey = ext.y * c->requested_scale;
-    float ez = ext.z * c->requested_scale;
-    double sum = (double)ex * (double)ex;
-    sum = sum + (double)ey * (double)ey;
-    sum = sum + (double)ez * (double)ez;
-    float size = (float)((float)sqrt(sum) * 1.3f);
-
-    Vector4 grot;
+    Quat grot;
     if (size > local.z) {
-        float f = 1.0f - SmoothStep(0.0f, size, local.z);
-        Vector4 tilt;
-        QuaternionFromTwoVectors(&tilt, &c->ground_up, &normal, 0);
+        const float lifted = SmoothStep(0.0f, size, local.z);
+        float f = 1.0f - lifted;
+        Quat tilt;
+        QuaternionFromTwoVectors((Vector4*)&tilt, &c->ground_up, &normal, 0);
         if (f < 1.0f) {
-            tilt.x *= f;
-            tilt.y *= f;
-            tilt.z *= f;
+            (Vec&)tilt *= f;
             tilt.w *= f;
-            float g = 1.0f - f;
+
             if (tilt.w > 0.0f)
-                tilt.w = g + tilt.w;
+                tilt.w = (1.0f - f) + tilt.w;
             else
-                tilt.w = tilt.w - g;
-            Vector4 tmp;
-            grot = QuatMul(*checkerlib::Normalize(&tmp, &tilt, 0), wrot);
+                tilt.w = tilt.w - (1.0f - f);
+            Quat buffer;
+            const Quat* __restrict unit = (const Quat*)checkerlib::Normalize((Vector4*)&buffer, (const Vector4*)&tilt, 0);
+            grot = TurnByUnit(*unit, wrot);
         } else {
-            grot = QuatMul(tilt, wrot);
+            grot = TurnBy(tilt, wrot);
         }
     } else {
         grot = wrot;
     }
 
     if (storeGround) {
-        checkerlib::vector_3_s009b_fc20 up;
-        c->GetGroundUp(&up, &wpos);
-        float dot = (up.x * wpos.x + up.z * wpos.z) + up.y * wpos.y;
-        float r = static_data->rest_center__SCALABLE.z * c->requested_scale;
-        checkerlib::vector_3_s009b_fc20 gp;
-        gp.x = (((wpos.x - up.x * dot) + up.x * height) + normal.x * r) - c->position.x;
-        gp.y = (((wpos.y - up.y * dot) + up.y * height) + normal.y * r) - c->position.y;
-        gp.z = (((wpos.z - up.z * dot) + up.z * height) + normal.z * r) - c->position.z;
+        Vec up;
+        c->GetGroundUp((checkerlib::vector_3_s009b_fc20*)&up, &wpos);
+        const Vec& world = (const Vec&)wpos;
+        const Vec& n = (const Vec&)normal;
+        float dot = up.x * world.x;
+        dot += up.z * world.z;
+        dot += up.y * world.y;
+        const Vec projected = Sum(world - up * dot, up * height);
+        const float r = static_data->rest_center__SCALABLE.z * c->requested_scale;
+        const Vec gp = projected + n * r - (const Vec&)c->position;
         checkerlib::vector_3_s009b_fc20 tmp;
-        ground_pos = *checkerlib::QuaternionVectorTransformInverse(&tmp, &c->orientation, &gp);
+        ground_pos = *checkerlib::QuaternionVectorTransformInverse(&tmp, &c->orientation, (const checkerlib::vector_3_s009b_fc20*)&gp);
         ground_normal = *checkerlib::QuaternionVectorTransformInverse(&tmp, &c->orientation, &normal);
         known_ground_pos = true;
     }
 
-    checkerlib::vector_3_s009b_fc20 delta;
-    delta.x = gpos.x - c->position.x;
-    delta.y = gpos.y - c->position.y;
-    delta.z = gpos.z - c->position.z;
-    *outPos = InvRotate(c->orientation, delta);
-    *outRot = QuatConjMul(c->orientation, grot);
+    Vec delta = (const Vec&)gpos - (const Vec&)c->position;
+    *(Vec*)outPos = goal_spring::RotateInverse((const Quat&)c->orientation, (const Vec&)delta);
+    *(Quat*)outRot = ConjMul((const Quat&)c->orientation, grot);
 }
 }  // namespace nSPCreatureAnim
 

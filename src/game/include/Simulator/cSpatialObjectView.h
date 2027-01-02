@@ -17,14 +17,14 @@ public:
     virtual void v00();
     virtual void v04();
     virtual void v08();
-    virtual void v0c();
+    virtual void* v0c();                     // +0x0c
     virtual void v10();
     virtual void v14();
     virtual void v18();
     virtual void v1c();
     virtual void v20();
     virtual void v24();
-    virtual void* v28(void*);                // +0x28
+    virtual void v28(void* data, void* world, const EA::ResourceMan::Key& key, cSPColorRGB* color); // +0x28
     virtual void* GetModel();                // +0x2c
     virtual void* GetTransform();            // +0x30
     virtual float GetScale();                // +0x34
@@ -67,6 +67,7 @@ public:
     void    SetIsInWorld(bool b);                                         // 0x00e92620
     uint8_t GetIsInWorld();                                               // 0x00e92c60
     uint8_t GetIsVisible();                                               // 0x00e92c80
+    void    HandleSimulationUpdate(int deltaTimeMS, int deltaTime);       // 0x00e92ca0
     void    SetModel_926d0(void* model);                                  // 0x00e926d0
     void    MakeView_740(void* a, void* b, void* c, void* d);             // 0x00e92740
     void    Init(void* gamedata);                                         // 0x00e92910

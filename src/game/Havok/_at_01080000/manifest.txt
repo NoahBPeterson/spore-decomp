@@ -245,3 +245,4 @@
 ../src/game/Havok/_at_01080000.cpp  ?setAngularMotorW@hkGenericConstraintData_s0108_a3f0@@ABEXAAPAHAAPAVhkVector4_s0108_a3f0@@AAVhkGenericConstraintDataScheme_s0108_a3f0@@AAVhkGenericConstraintDataParameters_s0108_a3f0@@ABVhkConstraintQueryIn_s0108_a3f0@@AAVhkConstraintQueryOut_s0108_a3f0@@@Z  01089fc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?addContactPoint@hkSimpleConstraintContactMgr_d0b0@@QAEGABVhkCollidable_d0b0@@0PBXAAVhkContactPoint_d0b0@@@Z  0108d1c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?prepareBufferForRefill@hkBufferedStreamReader@@QAEXXZ  01080540  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?updateCollisionFilterOnWorld@hkWorld_s00ae_f610@@QAEXW4hkUpdateCollisionFilterOnWorldMode_s0108_69e0@@W4hkUpdateCollectionFilterMode_s0108_69e0@@@Z  010869e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

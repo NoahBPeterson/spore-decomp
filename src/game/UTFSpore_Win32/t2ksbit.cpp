@@ -587,6 +587,7 @@ int FindGlyph_blocClass(blocClass* self, EBSC* ebsc, void* in, u16 code, u16 ppe
 // @ 0x008c54d0
 static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* glyph, int width, int height, int depth, uint8 mode, int resetPerRow, int* rowBytesOut, int maxLevel, InputStream* in)
 {
+    int x, y;
     int rowBytes = (mode == 0) ? (width + 7) / 8 : width;
     uint32 size = rowBytes * height;
     glyph->bitmapSize = size;
@@ -594,17 +595,18 @@ static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* gl
         *rowBytesOut = 0;
         return 0;
     }
-    uint8* buf = (uint8*)tsi_AllocMem(mem, size);
+    uint8* row;
+    uint8* buf = row = (uint8*)tsi_AllocMem(mem, size);
     memset(buf, 0, size);
-    uint8* row = buf;
+    int left = 0;
+    int cur = 0;
     if (mode > 0) {
+        glyph->bitsPerPixel = 8;
         if (mode == 0xff) {
-            glyph->bitsPerPixel = 8;
-            int left = depth;
-            int cur;
+            left = depth;
             int mask = (1 << depth) - 1;
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
+            for (y = 0; y < height; y++) {
+                for (x = 0; x < width; x++) {
                     left -= depth;
                     if (left == 0) { cur = ReadUnsignedByteMacro(in); left = 8; }
                     row[x] = (uint8)((cur >> (left - depth)) & mask);
@@ -616,12 +618,10 @@ static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* gl
             glyph->bitsPerPixel = 8;
             switch (depth) {
             case 1: {
-                int left = 0;
-                int cur = 0;
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++) {
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         if (left-- == 0) { cur = ReadUnsignedByteMacro(in); left = 7; }
-                        cur <<= 1;
+                        cur = cur * 2;
                         row[x] = (cur & 0x100) ? maxLevel : 0;
                     }
                     row += rowBytes;
@@ -632,10 +632,9 @@ static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* gl
             case 2: {
                 int third = maxLevel / 3;
                 int twoThirds = (maxLevel * 2) / 3;
-                int left = 2;
-                int cur;
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++) {
+                left = 2;
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < width; x++) {
                         left -= 2;
                         if (left == 0) { cur = ReadUnsignedByteMacro(in); left = 8; }
                         switch ((cur >> (left - 2)) & 3) {
@@ -652,24 +651,24 @@ static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* gl
             }
             case 4: {
                 if (maxLevel == 0x7e) {
-                    for (int y = 0; y < height; y++) {
-                        for (int x = 0; x < width; x += 2) {
-                            uint8 b = ReadUnsignedByteMacro(in);
-                            uint8 hi = b >> 4;
+                    for (y = 0; y < height; y++) {
+                        for (x = 0; x < width; x += 2) {
+                            cur = ReadUnsignedByteMacro(in);
+                            uint8 hi = (uint8)((cur >> 4) & 0xf);
                             row[x] = (uint8)(((hi >> 1) & 6) + hi * 8);
                             if (x + 1 < width) {
-                                uint8 lo = b & 0xf;
+                                uint8 lo = (uint8)(cur & 0xf);
                                 row[x + 1] = (uint8)(((lo >> 1) & 6) + lo * 8);
                             }
                         }
                         row += rowBytes;
                     }
                 } else {
-                    for (int y = 0; y < height; y++) {
-                        for (int x = 0; x < width; x += 2) {
-                            uint8 b = ReadUnsignedByteMacro(in);
-                            row[x] = (uint8)((b >> 4) * 0x11);
-                            if (x + 1 < width) row[x + 1] = (uint8)((b & 0xf) * 0x11);
+                    for (y = 0; y < height; y++) {
+                        for (x = 0; x < width; x += 2) {
+                            cur = ReadUnsignedByteMacro(in);
+                            row[x] = (uint8)(((cur >> 4) & 0xf) * 0x11);
+                            if (x + 1 < width) row[x + 1] = (uint8)((cur & 0xf) * 0x11);
                         }
                         row += rowBytes;
                     }
@@ -678,15 +677,15 @@ static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* gl
             }
             case 8:
                 if (maxLevel == 0x7e) {
-                    for (int y = 0; y < height; y++) {
-                        for (int x = 0; x < width; x++) {
-                            uint8 b = ReadUnsignedByteMacro(in);
-                            row[x] = (uint8)((b * 0x7e + 0x3f) / 0x7e);
+                    for (y = 0; y < height; y++) {
+                        for (x = 0; x < width; x++) {
+                            cur = ReadUnsignedByteMacro(in);
+                            row[x] = (uint8)((cur * 0x7e + 0x3f) / 0x7e);
                         }
                     }
                 } else {
-                    for (int y = 0; y < height; y++) {
-                        for (int x = 0; x < width; x++) row[x] = ReadUnsignedByteMacro(in);
+                    for (y = 0; y < height; y++) {
+                        for (x = 0; x < width; x++) row[x] = ReadUnsignedByteMacro(in);
                     }
                 }
                 break;
@@ -696,44 +695,35 @@ static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* gl
         glyph->bitsPerPixel = 1;
         switch (depth) {
         case 8: {
-            for (int y = 0; y < height; y++) {
-                int x = 0;
-                if (0 < width) do {
-                    int8 b = (int8)ReadUnsignedByteMacro(in);
-                    if (b < 0) row[x >> 3] |= (uint8)(1 << (7 - x % 8));
-                    x++;
-                } while (x < width);
+            for (y = 0; y < height; y++) {
+                for (x = 0; x < width; x++) {
+                    if (ReadUnsignedByteMacro(in) & 0x80) row[x >> 3] |= (uint8)(1 << (7 - x % 8));
+                }
                 row += rowBytes;
             }
             break;
         }
         case 4: {
-            int left = 4;
-            int cur;
-            for (int y = 0; y < height; y++) {
-                int x = 0;
-                if (0 < width) do {
+            left = 4;
+            for (y = 0; y < height; y++) {
+                for (x = 0; x < width; x++) {
                     left -= 4;
                     if (left == 0) { cur = ReadUnsignedByteMacro(in); left = 8; }
                     if ((cur >> (left - 4)) & 8) row[x >> 3] |= (uint8)(1 << (7 - x % 8));
-                    x++;
-                } while (x < width);
+                }
                 row += rowBytes;
                 if (resetPerRow) left = 4;
             }
             break;
         }
         case 2: {
-            int left = 2;
-            int cur;
-            for (int y = 0; y < height; y++) {
-                int x = 0;
-                if (0 < width) do {
+            left = 2;
+            for (y = 0; y < height; y++) {
+                for (x = 0; x < width; x++) {
                     left -= 2;
                     if (left == 0) { cur = ReadUnsignedByteMacro(in); left = 8; }
                     if ((cur >> (left - 2)) & 2) row[x >> 4] |= (uint8)(1 << (7 - x % 8));
-                    x++;
-                } while (x < width);
+                }
                 row += rowBytes;
                 if (resetPerRow) left = 2;
             }
@@ -741,20 +731,17 @@ static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* gl
         }
         default:
             if (resetPerRow) {
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < rowBytes; x++) row[x] = ReadUnsignedByteMacro(in);
+                for (y = 0; y < height; y++) {
+                    for (x = 0; x < rowBytes; x++) row[x] = ReadUnsignedByteMacro(in);
                     row += rowBytes;
                 }
             } else {
-                int left = 0;
-                int cur = 0;
-                for (int y = 0; y < height; y++) {
-                    int x;
+                for (y = 0; y < height; y++) {
                     uint8 acc = 0;
                     for (x = 0; x < width; x++) {
                         if (left-- == 0) { cur = ReadUnsignedByteMacro(in); left = 7; }
-                        cur <<= 1;
-                        if (cur & 0x100) acc |= (uint8)(0x80 >> (x & 7));
+                        cur = cur * 2;
+                        if (cur & 0x100) acc |= (uint8)(0x80 >> ((uint8)x & 7));
                         if ((x & 7) == 7) { row[x >> 3] = acc; acc = 0; }
                     }
                     if (x & 7) row[x >> 3] = acc;

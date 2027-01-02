@@ -35,3 +35,4 @@
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?Update@cCreatureCameraBase_s0062_7d50@SP@@QAEXIPAUICameraHelper@2@@Z  00627eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?CalculateCameraToWorldMatrix@cCreatureCameraBase@@QAEXXZ  006268a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPCreatureCameraBase.cpp  ?SetInitialCameraValues@cCreatureCameraBase@@QAEXMMMPBM@Z  00626b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPCreatureCameraBase.cpp  ?InterpolateCameraPose@cCreatureCameraBase@@QAEXXZ  00625f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

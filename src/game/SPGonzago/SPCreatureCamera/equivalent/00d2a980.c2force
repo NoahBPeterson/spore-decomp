@@ -1,3 +1,0 @@
-# 0x00d2a980: c2's choices that make cl 15.00 build retail's bytes from SPCreatureCamera.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?SetTransform@cCreatureCamera@@QAEXM@Z local428 xmm4

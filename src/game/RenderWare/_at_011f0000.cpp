@@ -8,6 +8,12 @@
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/Shader.h"
 #include "rw/graphics/CompiledState.h"
+#include "rw/graphics/VertexBuffer.h"
+struct EmbeddedStateView;
+struct RasterThing;
+unsigned int EmbeddedStateFixup(EmbeddedStateView *, RasterThing *);
+struct Mat4;
+Mat4 * Matrix44Invert(Mat4 *, Mat4 const *);
 extern float const kOne;
 extern float g_colorActive[4];
 extern "C" void* g_vertexDescriptor;
@@ -1388,12 +1394,6 @@ extern "C" void __cdecl FUN_011f9560(void);  // moved to rwgdrvmesh.cpp
 namespace rw { namespace graphics {
 // Layouts of the development build (rw/graphics/VertexBuffer.h and IndexBuffer.h), kept local so the 2003 compiler does not parse
 // the generated headers.
-struct VertexBuffer_s011f8bc0 {
-    void*    m_desc;             // +0x00
-    void*    m_d3dVB;            // +0x04
-    uint32_t m_base;             // +0x08
-    uint32_t m_numVertices;      // +0x0c
-};
 struct IndexBuffer_s011f8bc0 {
     void*    m_d3dIB;            // +0x00
     uint32_t m_base;             // +0x04
@@ -1403,7 +1403,7 @@ struct IndexBuffer_s011f8bc0 {
     int      m_primType;         // +0x14
 };
 } }
-typedef rw::graphics::VertexBuffer_s011f8bc0 Mesh_VertexBuffer;
+typedef rw::graphics::VertexBuffer Mesh_VertexBuffer;
 typedef rw::graphics::IndexBuffer_s011f8bc0 Mesh_IndexBuffer;
 namespace rw { namespace graphics {
 class Mesh {
@@ -1556,7 +1556,6 @@ struct rwArena
 }}}
 using rw::core::arena::rwArena;
 void __fastcall EmbeddedStateCleanupShaders(char* state);   // 0x011ed910
-i32  __cdecl FUN_011ed690(void*, void*);   // 0x011ed690
 i32  __cdecl ArenaTypeRegGetType(int);     // 0x011e22c0, int __cdecl FUN(int)
 
 // A row of four floats held in one SSE register, like rw::math::vpu::Vector4_s011f9b10.
@@ -1878,7 +1877,7 @@ i32 __cdecl MemBlockValidate(u8* base, void* arg)
     do {
         p = Align16(p);
         const u8* const block = p;
-        if (FUN_011ed690(p, arg) == 0)
+        if (EmbeddedStateFixup((EmbeddedStateView *)p, (RasterThing *)arg) == 0)
             return 0;
         BlockDescriptor d;
         d.m_slots[0] = BlockSize(*(const u32*)p, 16);
@@ -2785,7 +2784,6 @@ Mat4* __cdecl Matrix44InvertRigid(Mat4* out, const Mat4* in)
 }
 
 // 0x011fb310 (Matrix44Invert) as the 0x011fba40 helper sees it: declared only, no body in view.
-void* __cdecl FUN_011fb310(void* out, const void* in);
 
 // ---- 0x011fb950 .. 0x011fc470: point / normal transform helpers and light-constant binders ----------
 extern Mat4  g_invStorage;     // 0x1718a60
@@ -2874,7 +2872,7 @@ void __cdecl FUN_011fba40(float* out, float s)
 
     if (g_cachedInverse == 0) {
         Mat4 tmp;
-        g_invStorage.CopyRows(*(const Mat4*)FUN_011fb310(&tmp, g_transform));
+        g_invStorage.CopyRows(*(const Mat4*)Matrix44Invert(&tmp, (const Mat4 *)g_transform));
         g_cachedInverse = &g_invStorage;
     }
     const Mat4* inverse = g_cachedInverse;
@@ -4208,93 +4206,6 @@ struct BlendCounts
     u8  m_pad;      // +0x03
 };
 
-// A 4-float lane of the blend kernels.
-struct Quad
-{
-    float m_x, m_y, m_z, m_w;
-};
-
-// Interpolate one quad: shortest-path slerp while the dot product is below the limit, plain lerp
-// above it.  `b` may already be negated by the caller (the flags!=0 stream shape does that).
-static Quad BlendQuad(const Quad& a, const Quad& b, float t)
-{
-    float dot = a.m_x * b.m_x + a.m_y * b.m_y + a.m_z * b.m_z + a.m_w * b.m_w;
-    float wa = 1.0f - t;
-    float wb = t;
-    if (dot < g_blendDotLimit)
-    {
-        float angle = _CIacos(dot);
-        float inv = 1.0f / sinf(angle);
-        wa = sinf(wa * angle) * inv;
-        wb = sinf(t * angle) * inv;
-    }
-    Quad r;
-    r.m_x = a.m_x * wa + b.m_x * wb;
-    r.m_y = a.m_y * wa + b.m_y * wb;
-    r.m_z = a.m_z * wa + b.m_z * wb;
-    r.m_w = a.m_w * wa + b.m_w * wb;
-    return r;
-}
-
-// 0x011fe730 -- blend two packed streams (quaternion prefix plus trailing floats) into `out`.
-// Per-quat: slerp/lerp `a` with `b` (negated when the per-quat flag is set), then copy the
-// quaternion surplus of the longer stream and lerp/copy the trailing floats.
-// @ 0x011fe730
-void __cdecl BlendStream(float* out, BlendCounts outCounts, const float* a, BlendCounts aCounts,
-                         const float* b, BlendCounts bCounts, float t, const int* flags)
-{
-    u32 na = aCounts.m_quats;
-    u32 nb = bCounts.m_quats;
-    u32 n = outCounts.m_quats;
-    i32 diff = (i32)nb - (i32)na;       // quaternions the b stream has beyond a
-    u32 blend = n < na ? n : na;
-
-    for (u32 i = 0; i < blend; ++i)
-    {
-        Quad av = *(const Quad*)a;
-        Quad bv = *(const Quad*)b;
-        if (flags[i] != 0)
-        {
-            bv.m_x = -bv.m_x;
-            bv.m_y = -bv.m_y;
-            bv.m_z = -bv.m_z;
-            bv.m_w = -bv.m_w;
-        }
-        *(Quad*)out = BlendQuad(av, bv, t);
-        a += 4;
-        b += 4;
-        out += 4;
-    }
-
-    if (na < nb)
-    {
-        for (i32 i = 0; i < diff; ++i)
-            ((Quad*)out)[i] = *(const Quad*)&b[i * 4];
-        b += (u32)diff * 4;
-    }
-    else
-    {
-        for (i32 i = 0; i < diff; ++i)
-            ((Quad*)out)[i] = *(const Quad*)&a[i * 4];
-        a += (u32)diff * 4;
-    }
-    out += (n - blend) * 4;
-
-    u32 af = aCounts.m_floats;
-    u32 bf = bCounts.m_floats;
-    u32 of = outCounts.m_floats;
-    i32 fdiff = (i32)af - (i32)bf;
-    u32 nf = of < bf ? of : bf;
-    float* dst = out;
-    for (u32 i = 0; i < nf; ++i)
-        dst[i] = (b[i] - a[i]) * t + a[i];
-    a += nf;
-    b += nf;
-    const float* src = (bf < af) ? b : a;
-    for (i32 i = 0; i < fdiff; ++i)
-        dst[i] = src[i];
-}
-
 // 0x011fed20 -- per-quat slerp (below cos(limit)) or normalised lerp, then a plain float lerp.
 #include <math.h>
 #include <xmmintrin.h>
@@ -4312,6 +4223,103 @@ static __forceinline __m128 Dot4(const __m128& a, const __m128& b)
     return _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(LANE(a, 0), LANE(b, 0)), _mm_mul_ps(LANE(a, 1), LANE(b, 1))),
                                  _mm_mul_ps(LANE(a, 2), LANE(b, 2))), _mm_mul_ps(LANE(a, 3), LANE(b, 3)));
 }
+struct __declspec(align(16)) BlendWeight
+{
+    __m128 value;
+    BlendWeight() {}
+};
+
+static __forceinline void InterpolateQuat(__m128& out, const __m128& a, const __m128& b, float amount)
+{
+    BlendWeight aWeight, bWeight;
+    __m128& wa = aWeight.value;
+    __m128& wb = bWeight.value;
+    const __m128 t = Splat(amount);
+    wb = t;
+    wa = _mm_sub_ps(Splat(1.0f), t);
+    const __m128 dot = Dot4(a, b);
+    if (Greater(Splat(0.999f), dot)) {
+        const __m128 theta = ACos4(dot);
+        const __m128 inv = _mm_div_ps(Splat(1.0f), Sin4(theta));
+        wa = _mm_mul_ps(Sin4(_mm_mul_ps(wa, theta)), inv);
+        wb = _mm_mul_ps(Sin4(_mm_mul_ps(wb, theta)), inv);
+    }
+    const __m128 x = _mm_add_ps(_mm_mul_ps(wa, LANE(a, 0)), _mm_mul_ps(wb, LANE(b, 0)));
+    const __m128 y = _mm_add_ps(_mm_mul_ps(wa, LANE(a, 1)), _mm_mul_ps(wb, LANE(b, 1)));
+    const __m128 z = _mm_add_ps(_mm_mul_ps(wa, LANE(a, 2)), _mm_mul_ps(wb, LANE(b, 2)));
+    const __m128 w = _mm_add_ps(_mm_mul_ps(wa, LANE(a, 3)), _mm_mul_ps(wb, LANE(b, 3)));
+    out = _mm_shuffle_ps(_mm_shuffle_ps(x, y, 0x10), _mm_shuffle_ps(z, w, 0x32), 0x88);
+}
+
+// Blend two packed streams (quaternion prefix plus trailing floats) into `dst`.  The flag for each quaternion selects
+// the sign of the second source; what the longer stream holds beyond the shorter one is copied.
+// @ 0x011fe730
+void __cdecl BlendStream(float* dst, BlendCounts count, const float* srcA, BlendCounts countA,
+                    const float* srcB, BlendCounts countB, float t, const int* flags)
+{
+    unsigned common, extra;
+    unsigned copyB = countB.m_quats < countA.m_quats;
+    if (copyB) {
+        common = countB.m_quats;
+        extra = countA.m_quats - common;
+    } else {
+        common = countA.m_quats;
+        extra = countB.m_quats - common;
+    }
+    unsigned total = count.m_quats;
+    unsigned matched = common;
+    if (total < matched)
+        matched = total;
+    common = matched;
+    unsigned skip = (total - common) - extra;
+
+    const __m128* a = (const __m128*)srcA;
+    __m128* out = (__m128*)dst;
+    const __m128* b = (const __m128*)srcB;
+    for (; common; --common) {
+        if (*flags)
+            InterpolateQuat(*out, *a, _mm_mul_ps(*b, Splat(-1.0f)), t);
+        else
+            InterpolateQuat(*out, *a, *b, t);
+        ++out;
+        ++a;
+        ++b;
+        ++flags;
+    }
+    if (copyB) {
+        memcpy(out, b, extra * sizeof(*b));
+        b += extra;
+    } else {
+        memcpy(out, a, extra * sizeof(*a));
+        a += extra;
+    }
+    out += extra + skip;
+
+    copyB = countB.m_floats < countA.m_floats;
+    if (copyB) {
+        common = countB.m_floats;
+        extra = countA.m_floats - common;
+    } else {
+        common = countA.m_floats;
+        extra = countB.m_floats - common;
+    }
+    unsigned scalars = count.m_floats < common ? count.m_floats : common;
+    const float* fa = (const float*)a;
+    const float* fb = (const float*)b;
+    float* dest = (float*)out;
+    for (; scalars; --scalars) {
+        *dest = (*fb - *fa) * t + *fa;
+        ++fa;
+        ++fb;
+        ++dest;
+    }
+    // The scalar tail copy starts at the beginning of the scalar output.
+    if (copyB)
+        memcpy(out, fb, extra * sizeof(float));
+    else
+        memcpy(out, fa, extra * sizeof(float));
+}
+
 // v / |v|: rsqrt estimate with two Newton-Raphson steps
 static __forceinline __m128 Normalize4(__m128 v)
 {
@@ -4571,7 +4579,6 @@ extern "C" { Vec4 g_17189f0; }
 const float kSqrt2 = 1.4142135f;   // 0x0141e714
 float g_epsilon = 1.1920929e-07f;   // 0x014f7514
 const float kEpsilon = 1.1920929e-07f;   // 0x014f8140
-float g_blendDotLimit = 0.999f;   // 0x014f84e0
 int g_015d07cc = 256;   // 0x015d07cc
 float* g_animTime;   // 0x016f65bc
 long long g_timeSinceStart;   // 0x016f9128

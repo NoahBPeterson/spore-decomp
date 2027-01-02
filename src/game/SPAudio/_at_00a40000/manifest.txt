@@ -22,3 +22,5 @@
 ../src/game/SPAudio/_at_00a40000.cpp  ?sys_fontheight@Eapd@Audio@EA@@YAHH@Z  00a4d310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  _ConstructcEmitterSndPlayer  00a420d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a40000.cpp  _ConstructcEmitterEAPD  00a42130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a40000.cpp  __unwindfunclet$_ConstructcEmitterSndPlayer$0  01219da0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a40000.cpp  __unwindfunclet$_ConstructcEmitterEAPD$0  01219dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

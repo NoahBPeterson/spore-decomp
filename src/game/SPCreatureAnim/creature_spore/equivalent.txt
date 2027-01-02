@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPCreatureAnim/creature_spore.cpp  ?OnEndBlock@cBlockBlockCommand@nSPCreatureAnim@@UAEX_N@Z  009c8a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

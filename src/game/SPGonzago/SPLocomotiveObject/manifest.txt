@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?SegmentsNear@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@000PAV1234@@Z  00c42650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?IsNearGoal@CLocoObject@@QAE_NXZ  00c42e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPLocomotiveObject.cpp  ?EvaluateForces@@YGPAUOutVec@@PAU1@PAUSteeringData@@@Z  00c42710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPLocomotiveObject.cpp  ?ExecuteSteeringFunctions@Simulator_cCreatureBase@@QAE?AUcSPVector3@@XZ  00c44080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

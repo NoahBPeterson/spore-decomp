@@ -1677,9 +1677,29 @@ void cSPEditorManipulation56::Update(float dt) {
 
 namespace SP {
 // Where the ray meets the plane Dot(normal, p) + d == 0, in front of the ray's origin.
+// The same vector with operators that return through the base class, as the ray tests below use them.
+struct cSPRayVector3_s005b_9b40 : public cSPVector3_s005b_94b0 {
+  cSPRayVector3_s005b_9b40() {}
+  cSPRayVector3_s005b_9b40(float a, float b, float c) : cSPVector3_s005b_94b0(a, b, c) {}
+  cSPRayVector3_s005b_9b40(const cSPVector3_s005b_94b0& v) : cSPVector3_s005b_94b0(v) {}
+  cSPRayVector3_s005b_9b40(const cSPRayVector3_s005b_9b40& v) : cSPVector3_s005b_94b0(v) {}
+  cSPRayVector3_s005b_9b40& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+  cSPRayVector3_s005b_9b40& operator+=(const cSPVector3_s005b_94b0& b) { x += b.x; y += b.y; z += b.z; return *this; }
+  cSPRayVector3_s005b_9b40 Normalized() const;
+};
+inline cSPRayVector3_s005b_9b40 operator+(const cSPVector3_s005b_94b0& a, const cSPRayVector3_s005b_9b40& b) { return cSPRayVector3_s005b_9b40(a) += b; }
+inline cSPRayVector3_s005b_9b40 operator-(const cSPVector3_s005b_94b0& a, const cSPRayVector3_s005b_9b40& b) { return cSPVector3_s005b_94b0(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPRayVector3_s005b_9b40 operator-(const cSPVector3_s005b_94b0& v) { return cSPVector3_s005b_94b0(-v.x, -v.y, -v.z); }
+inline cSPRayVector3_s005b_9b40 Scaled(const cSPVector3_s005b_94b0& a, float s) { return cSPRayVector3_s005b_9b40(a) *= s; }
+inline float Height(const cSPVector3_s005b_94b0& v) { return v.z; }
+inline cSPRayVector3_s005b_9b40 cSPRayVector3_s005b_9b40::Normalized() const { return cSPRayVector3_s005b_9b40(*this) *= 1.0f / (float)sqrt(x * x + y * y + z * z); }
 struct cSPPlane_s005b_94b0 {
-  cSPVector3_s005b_94b0 normal;
+  cSPRayVector3_s005b_9b40 normal;
   float d;
+  // The point is the second argument here; the unnamed one only tells the two constructors apart.
+  __forceinline cSPPlane_s005b_94b0(const cSPVector3_s005b_94b0& n, const cSPVector3_s005b_94b0& point, int)
+      : normal(n), d(-(point.x * n.x + point.y * normal.y + point.z * normal.z)) {}
+  __forceinline cSPPlane_s005b_94b0(const cSPVector3_s005b_94b0& n, float distance) : normal(n), d(distance) {}
   __forceinline cSPPlane_s005b_94b0(const cSPVector3_s005b_94b0& point, const cSPVector3_s005b_94b0& n)
       : normal(n), d(-point.Dot(n)) {}
 };
@@ -1689,54 +1709,122 @@ __forceinline bool IntersectRayPlane_s005b_94b0(const cSPVector3_s005b_94b0& ori
   if (denom != 0.0f) {
     float t = -((plane.normal.Dot(origin) + plane.d) / denom);
     if (t >= 0.0f) {
-      hit = origin + dir * t;
+      hit = origin + Scaled(dir, t);
       return true;
     }
   }
   return false;
 }
+// As above, but gives the distance along the ray instead of the point.
+__forceinline bool IntersectRayPlane_s005b_94b0(const cSPVector3_s005b_94b0& origin, const cSPVector3_s005b_94b0& dir,
+                                                const cSPPlane_s005b_94b0& plane, float& time) {
+  float denom = plane.normal.Dot(dir);
+  if (denom != 0.0f) {
+    float t = -((plane.normal.Dot(origin) + plane.d) / denom);
+    if (t >= 0.0f) {
+      time = t;
+      return true;
+    }
+  }
+  return false;
+}
+// No code: the cast through a reference gives the value a live range of its own.
+__forceinline float OwnValue_s005b_9b40(const float& v) {
+  double d = v;
+  return (float)d;
+}
 
 // @ 0x005b9b40
 void cSPEditorManipulation56::Other1(cSPEditorBlock_s0043_a460* block, int mode, cSPVector3_s005b_94b0 rayOrigin,
                                      cSPVector3_s005b_94b0 rayDirection, cSPVector3_s005b_94b0* out) {
+  // These locals and the k locals below emit no code; they only set the operand order.
+  struct SymbolNumbers {
+    static __forceinline void Reserve1() { int n0 = 0; }
+  };
+  // Holding both heights together keeps the body's height in a register of its own.
+  struct Heights {
+    float block, body;
+    __forceinline Heights(float blockHeight, float bodyHeight) : block(blockHeight), body(bodyHeight) {}
+  };
+  int k0 = 0;
+  SymbolNumbers::Reserve1();
+  SymbolNumbers::Reserve1();
+  SymbolNumbers::Reserve1();
   cSPRigidBody_s005b_94b0* body = block->mpRigidBody;
-  float zDiff = block->mPosition3.z - body->GetPosition().z;
+  int k1 = 0, k2 = 0, k3 = 0, k4 = 0, k5 = 0;
+  Heights heights(block->mPosition3.z, body->GetPosition().z);
+  int k6 = 0, k7 = 0, k8 = 0, k9 = 0, k10 = 0, k11 = 0, k12 = 0, k13 = 0, k14 = 0, k15 = 0, k16 = 0, k17 = 0, k18 = 0, k19 = 0, k20 = 0, k21 = 0, k22 = 0, k23 = 0, k24 = 0, k25 = 0, k26 = 0;
+  cSPVector3_s005b_94b0 offset;
+  offset.z = heights.block - heights.body;
   cSPAabbScratch_s005b_94b0 aabb;
   body->mpShape->getAabb(*reinterpret_cast<const hkTransform*>(g_hkTransformIdentity), 0.0f, reinterpret_cast<hkAabb&>(aabb));
 
+  cSPRayVector3_s005b_9b40 facingPoint = rayDirection;
+  int k27 = 0, k28 = 0, k29 = 0, k30 = 0, k31 = 0, k32 = 0, k33 = 0, k34 = 0, k35 = 0, k36 = 0, k37 = 0;
+  facingPoint.z = 0.0f;
+  int k38 = 0;
   float scale = g_013f781c;
   cSPEditorModel_s005b_94b0* model = (cSPEditorModel_s005b_94b0*)block->mEditorModel;
   if (model) scale = model->GetGridSize() * g_01485548;
 
   // The plane facing the ray, one grid scale along its ground direction.
-  cSPVector3_s005b_94b0 facing(-rayDirection.x, -rayDirection.y, -rayDirection.z);
-  cSPVector3_s005b_94b0 facingPoint(rayDirection.x * scale, rayDirection.y * scale, 0.0f * scale);
-  if (!IntersectRayPlane_s005b_94b0(rayOrigin, rayDirection, cSPPlane_s005b_94b0(facingPoint, facing), *out)) return;
+  int k39 = 0, k40 = 0, k41 = 0, k42 = 0;
+  cSPRayVector3_s005b_9b40 step = rayDirection;
+  float facingTime;
+  if (!IntersectRayPlane_s005b_94b0(rayOrigin, rayDirection, cSPPlane_s005b_94b0(Scaled(facingPoint, scale), -rayDirection), facingTime)) return;
+  step *= facingTime;
+  int k43 = 0, k44 = 0;
+  *out = rayOrigin + step;
 
-  float bottom = aabb.mMinZ + out->z - zDiff;
+  float bottom = aabb.mMinZ + out->z - offset.z;
+  int k45 = 0, k46 = 0, k47 = 0, k48 = 0, k49 = 0, k50 = 0, k51 = 0, k52 = 0, k53 = 0;
+  float& height = out->z;
   if (g_015ea5a8 > bottom)
-    out->z += g_015ea5a8 - bottom;
+    height = g_015ea5a8 - bottom + height;
 
   bool onGround = false;
   {
-    cSPVector3_s005b_94b0 up(kSPUpAxis.x, kSPUpAxis.y, kSPUpAxis.z);
-    cSPVector3_s005b_94b0 groundPoint(g_015ea5d0, g_015ea5d4, g_015ea5a8);
-    cSPVector3_s005b_94b0 groundHit;
-    if (IntersectRayPlane_s005b_94b0(rayOrigin, rayDirection, cSPPlane_s005b_94b0(groundPoint, up), groundHit)) {
-      cSPVector3_s005b_94b0 heading = cSPVector3_s005b_94b0(rayDirection.x, rayDirection.y, 0.0f).Normalized();
+    cSPRayVector3_s005b_9b40 groundPoint;
+    int k54 = 0, k55 = 0, k56 = 0, k57 = 0, k58 = 0, k59 = 0, k60 = 0, k61 = 0, k62 = 0, k63 = 0, k64 = 0, k65 = 0, k66 = 0, k67 = 0, k68 = 0, k69 = 0, k70 = 0, k71 = 0;
+    groundPoint.z = g_015ea5a8;
+    cSPRayVector3_s005b_9b40 groundHit;
+    if (IntersectRayPlane_s005b_94b0(rayOrigin, rayDirection, cSPPlane_s005b_94b0(*(const cSPVector3_s005b_94b0*)&kSPUpAxis, -(groundPoint.z * kSPUpAxis.z + g_015ea5d0 * kSPUpAxis.x + g_015ea5d4 * kSPUpAxis.y)), groundHit)) {
+      int k72 = 0, k73 = 0, k74 = 0, k75 = 0, k76 = 0, k77 = 0, k78 = 0, k79 = 0;
+      SymbolNumbers::Reserve1();
+      SymbolNumbers::Reserve1();
+      cSPRayVector3_s005b_9b40 heading = rayDirection;
+      heading.z = 0.0f;
+      int k80 = 0, k81 = 0, k82 = 0, k83 = 0, k84 = 0, k85 = 0, k86 = 0;
+      heading = heading.Normalized();
+      SymbolNumbers::Reserve1();
+      SymbolNumbers::Reserve1();
+      SymbolNumbers::Reserve1();
       if (groundHit.Normalized().Dot(heading) < 0.0f) onGround = true;
     }
+    else
+      onGround = false;
   }
-  if (0.0f > rayOrigin.z) onGround = !onGround;
+  int k87 = 0, k88 = 0, k89 = 0, k90 = 0, k91 = 0, k92 = 0;
+  if (0.0f > Height(rayOrigin)) onGround = !onGround;
   if (!onGround) return;
 
-  out->z = zDiff + g_015ea5a8;
+  int k93 = 0, k94 = 0, k95 = 0, k96 = 0, k97 = 0, k98 = 0, k99 = 0, k100 = 0, k101 = 0, k102 = 0, k103 = 0, k104 = 0, k105 = 0, k106 = 0;
+  height = offset.z + g_015ea5a8;
 
-  cSPVector3_s005b_94b0 normal = mV78;
-  cSPPlane_s005b_94b0 plane(mV6c, normal);
-  cSPVector3_s005b_94b0 start = *out - rayDirection * kFloat100;
-  cSPVector3_s005b_94b0 hit;
+  cSPPlane_s005b_94b0 plane(mV78, mV6c, 0);
+  int k107 = 0, k108 = 0, k109 = 0, k110 = 0, k111 = 0, k112 = 0, k113 = 0, k114 = 0, k115 = 0, k116 = 0, k117 = 0, k118 = 0, k119 = 0, k120 = 0, k121 = 0;
+  cSPRayVector3_s005b_9b40 back = Scaled(rayDirection, kFloat100);
+  // No code: a live range of its own for x, which sets the register order.
+  back.x = OwnValue_s005b_9b40(back.x);
+  cSPRayVector3_s005b_9b40 start = *out - back;
+  int k122 = 0, k123 = 0, k124 = 0;
+  cSPRayVector3_s005b_9b40 hit;
+  int k125 = 0, k126 = 0, k127 = 0, k128 = 0, k129 = 0, k130 = 0, k131 = 0, k132 = 0, k133 = 0, k134 = 0, k135 = 0, k136 = 0;
   if (IntersectRayPlane_s005b_94b0(start, rayDirection, plane, hit)) {
+    int k137 = 0, k138 = 0, k139 = 0, k140 = 0, k141 = 0, k142 = 0, k143 = 0, k144 = 0, k145 = 0, k146 = 0, k147 = 0, k148 = 0, k149 = 0, k150 = 0, k151 = 0, k152 = 0, k153 = 0, k154 = 0, k155 = 0, k156 = 0, k157 = 0, k158 = 0, k159 = 0, k160 = 0, k161 = 0, k162 = 0, k163 = 0, k164 = 0, k165 = 0, k166 = 0, k167 = 0, k168 = 0, k169 = 0, k170 = 0, k171 = 0, k172 = 0, k173 = 0, k174 = 0;
+    SymbolNumbers::Reserve1();
+    SymbolNumbers::Reserve1();
+    SymbolNumbers::Reserve1();
     out->x = hit.x;
     out->y = hit.y;
   }

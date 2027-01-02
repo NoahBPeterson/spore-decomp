@@ -33,7 +33,7 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?AllocElemArray@@YGPAXIPAX0@Z  0075f770  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?cRenderer_InitShaders@@YA_NXZ  0075dca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetLayer@RendererImpl@@QAEXPAVcILayer@SP@@II@Z  007602a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ??0cFloatPropertyInfo@@QAE@PAUcFloatPropListTarget@@IM@Z  0075ee10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ??0cFloatPropertyInfo@@QAE@PAVcDirectPropertyList@SP@@IM@Z  0075ee10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ??1RenderNodeArray@@QAE@XZ  0075eda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SubRender@RendererImpl@@QAEXHHHPAXDI@Z  0075dff0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CreateRenderNode_0075e750@@YGPAURenderNode_0075e750@@ABURenderValue_0075e750@@@Z  0075e750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -51,7 +51,7 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?FUN_0075e620@cFloatPropertyInfo@@QAE_NXZ  0075e620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ??4cLayerInfo@SP@@QAEAAU01@ABU01@@Z  0075ed50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetDisplayMode@RendererImpl@@QAEX_NHHH@Z  0075e900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Attach@cFloatPropertyInfo@@QAEXPAUcFloatPropListTarget@@@Z  0075e6d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Attach@cFloatPropertyInfo@@QAEXPAVcDirectPropertyList@SP@@@Z  0075e6d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?InitShaderGlobals@RendererImpl@@QAEXH@Z  0075eca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CopyElemRange@@YAPAURefElement_0075ef80@@PAU1@00@Z  0075eed0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ??0Poly2_s760c00@@QAE@XZ  00760c00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

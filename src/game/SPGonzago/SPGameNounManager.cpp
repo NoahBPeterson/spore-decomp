@@ -2188,15 +2188,13 @@ void* New_cMissionHappinessEvent()
     return 0;
 }
 
-// Links pNode at the tail of the list anchored at pAnchor (pPrev is pNode's own previous link, pLast the old tail).
-// With this spelling only c2's register picks and one instruction order differ from retail (c2force-equivalent).
-inline void LinkTail(ListNode2_s00b1_d870* pNode, ListNode2_s00b1_d870* pAnchor, ListNode2_s00b1_d870*& pPrev,
-                     ListNode2_s00b1_d870* pLast)
+// Appends an entry to the list whose anchor is pAnchor.
+inline void PushBack(ListNode2_s00b1_d870* pAnchor, ListEntry* pEntry)
 {
-    pNode->mpNext = pAnchor;
-    pPrev = pLast;
-    pAnchor->mpPrev = pNode;
-    pPrev->mpNext = pNode;
+    pEntry->mNode.mpPrev = pAnchor->mpPrev;
+    pEntry->mNode.mpNext = pAnchor;
+    pAnchor->mpPrev = &pEntry->mNode;
+    pEntry->mNode.mpPrev->mpNext = &pEntry->mNode;
 }
 
 // @ 0x00b1fc80
@@ -2209,7 +2207,7 @@ void InitStateOwner::Load(IReader* pReader)
         ListEntry* pEntry = 0;
         pReader->r10(0x017f243b, (void**)&pEntry, 0);
         if (pEntry != 0) {
-            LinkTail(&pEntry->mNode, &mLoading, pEntry->mNode.mpPrev, mLoading.mpPrev);
+            PushBack(&mLoading, pEntry);
             pEntry->AddRef();
             if (pEntry != 0)
                 pEntry->Release();

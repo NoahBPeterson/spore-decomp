@@ -1,2 +1,1 @@
 0082a040 regalloc: complete translation; cl issues the four operator-new zero pushes before the vptr/member stores where retail interleaves them; a member-init list removes the EH frame but still groups the pushes and c2 refuses the derived order (esp anti-dependencies)
-0082a500 839 complete translation; retail 16-byte-aligns the frame and builds the rect corners with unary-negation xorps/movss pairs; cl emits movdqa copies and different stack offsets

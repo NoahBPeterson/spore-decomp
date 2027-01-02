@@ -1,5 +1,5 @@
 // src/game/UTFSpore_Win32/_at_01170000.cpp -- migrated from slices s01171ba0, s01172e10,
-// s01173c10, s011746c0, s01175310, s01176210, s01177a10 and s01179f60.
+// s01173c10, s011746c0, s01175310 and s01176210.
 // Function bodies keep the slice's code; stand-in structs and globals are local to this file.
 // Each function keeps its '// @ 0xVA' marker.
 
@@ -173,7 +173,7 @@ struct SampleFeeder {
     void SetCoefs(const float* pCoefs);
 };
 
-// s01176210 block codec / OpenSSL BIO stand-ins
+// s01176210 block codec
 typedef unsigned char uchar;
 typedef unsigned int  uint;
 typedef unsigned long ulong;
@@ -199,126 +199,6 @@ extern int g_cb_mode;
     *c->out = (float)v;                 \
     c->in += 2;                         \
     c->out += 1;
-
-struct bio_st_s01176210;
-struct bio_method_st_s01176210;
-typedef long (*bio_info_cb_s01176210)(bio_st_s01176210*, int, const char*, int, long, long);
-struct bio_method_st_s01176210 {
-    int type;
-    const char* name;
-    int (*bwrite)(bio_st_s01176210*, const char*, int);
-    int (*bread)(bio_st_s01176210*, char*, int);
-    int (*bputs)(bio_st_s01176210*, const char*);
-    int (*bgets)(bio_st_s01176210*, char*, int);
-    long (*ctrl)(bio_st_s01176210*, int, long, void*);
-    int (*create)(bio_st_s01176210*);
-    int (*destroy)(bio_st_s01176210*);
-    long (*callback_ctrl)(bio_st_s01176210*, int, bio_info_cb_s01176210*);
-};
-struct bio_st_s01176210 {
-    bio_method_st_s01176210* method;
-    bio_info_cb_s01176210 callback;
-    char* cb_arg;
-    int init;
-    int shutdown;
-    int flags;
-    int retry_reason;
-    int num;
-    void* ptr;
-    bio_st_s01176210* next_bio;
-    bio_st_s01176210* prev_bio;
-    int references;
-    ulong num_read;
-    ulong num_write;
-    void* ex_data;
-    int ex_data_dummy;
-};
-struct buf_mem_st_s01176210 { int length; char* data; int max; };
-extern bio_method_st_s01176210 BIO_s_mem_object;
-extern "C" void ERR_put_error(int lib, int func, int reason, const char* file, int line);
-extern "C" void OpenSSLDie(const char* file, int line, const char* assertion);
-extern "C" void* CRYPTO_malloc(int num, const char* file, int line);
-extern "C" void CRYPTO_free(void* p);
-extern "C" int BIO_set(bio_st_s01176210* b, bio_method_st_s01176210* type);
-extern "C" void BIO_clear_flags(void* b, int flags);
-extern "C" void BIO_set_flags(void* b, int flags);
-extern "C" int BUF_MEM_grow_clean(buf_mem_st_s01176210* str, int len);
-extern "C" void* memcpy(void* dst, const void* src, uint n);
-extern "C" int mem_read(bio_st_s01176210* b, char* out, int size);
-int __cdecl BIO_read(bio_st_s01176210* b, void* data, int len);
-int __cdecl BIO_write(bio_st_s01176210* b, const void* data, int len);
-int __cdecl BIO_puts(bio_st_s01176210* b, const char* buf);
-int __cdecl BIO_gets(bio_st_s01176210* b, char* buf, int size);
-long __cdecl BIO_callback_ctrl(bio_st_s01176210* b, int cmd, bio_info_cb_s01176210* fp);
-bio_st_s01176210* __cdecl BIO_new_mem_buf(void* buf, int len);
-int __cdecl mem_write(bio_st_s01176210* b, const char* in, int inl);
-int __cdecl mem_gets(bio_st_s01176210* b, char* buf, int size);
-int __cdecl cb_write_str(bio_st_s01176210* b, const char* str);
-bio_st_s01176210* __cdecl BIO_new(bio_method_st_s01176210* type);
-
-// s01177a10 / s01179f60 OpenSSL callees
-void* __cdecl CRYPTO_malloc(int num, const char* file, int line);
-void  __cdecl CRYPTO_free(void* p);
-int   __cdecl CRYPTO_new_ex_data(int class_id, void* obj, void* ad);
-int   __cdecl CRYPTO_free_ex_data(int class_id, void* obj, void* ad);
-int   __cdecl FUN_011861a0();
-void* __cdecl FUN_011874c0();
-int   __cdecl FUN_011836c0(int p);
-void  __cdecl FUN_011835c0(void* p);
-void* __cdecl FUN_011874d0(void* p);
-void  __cdecl FUN_01183740(void* p);
-void  __cdecl BIO_clear_flags(void* b, int flags);
-void  __cdecl BIO_copy_next_retry(void* b);
-int   __cdecl BIO_test_flags(void* b, int flags);
-void  __cdecl EVP_EncodeInit(void* ctx);
-int   __cdecl EVP_EncodeBlock(unsigned char* out, const unsigned char* in, int inlen);
-void  __cdecl EVP_EncodeUpdate(void* ctx, unsigned char* out, int* outl, const unsigned char* in, int inl);
-int   __cdecl EVP_DecodeInit(void* ctx);
-int   __cdecl EVP_DecodeUpdate(void* ctx, unsigned char* out, int* outl, const unsigned char* in, int inl);
-int   __cdecl EVP_DecodeBlock(unsigned char* out, const unsigned char* in, int inlen);
-int   __cdecl FUN_01177070(void* b, void* out, int len);
-void* __cdecl FUN_01187a80();
-void  __cdecl FUN_01187b00();
-int   __cdecl FUN_01187b90(void* ctx);
-void* __cdecl FUN_01187ad0();
-int   __cdecl rsa_get_public_exp(void* a, void* b, void* c);
-int   __cdecl RAND_status();
-void  __cdecl RAND_add(const void* buf, int num, double entropy);
-int   __cdecl FUN_011875c0(int a, void* b, void* c, void* d, void* e, void* f);
-void* __cdecl CRYPTO_thread_id();
-void  __cdecl FUN_011875b0(void* p, void* id);
-void  __cdecl BN_BLINDING_set_thread_id(void* p, void* id);
-void  __cdecl BN_CTX_end(void* ctx);
-void  __cdecl BN_CTX_free(void* ctx);
-void  __cdecl BN_free(void* p);
-extern int DAT_016f1950;
-int __cdecl AES_set_decrypt_key(const void* userKey, int bits, void* key);
-int __cdecl FUN_01178710(const unsigned char* userKey, int bits, void* key);
-void* __cdecl FUN_011799f0(int param_1);
-
-void* __cdecl bn_expand2(void* a, int words);
-int   __cdecl BN_copy(void* a, void* b);
-void  __cdecl BN_set_word(void* a, unsigned int w);
-int   __cdecl BN_mul_word(void* a, unsigned int w);
-int   __cdecl BN_add_word(void* a, unsigned int w);
-unsigned int __cdecl BN_div_word(void* a, unsigned int w);
-int   __cdecl BN_num_bits(void* a);
-void  __cdecl OPENSSL_cleanse(void* p, int n);
-int   __cdecl RSA_size(void* r);
-int   __cdecl RSA_private_encrypt(int flen, int from, int to, void* rsa, int padding);
-int   __cdecl RSA_public_decrypt(int flen, int from, int to, void* rsa, int padding);
-void* __cdecl FUN_0117f770(int a);
-int   __cdecl FUN_011895b0(int** a, ...);
-int*  __cdecl FUN_01189590(int a, int* b, int c);
-void  __cdecl FUN_011895d0(int* a);
-int   __cdecl FUN_01190020(void* fn, const char* name, int a, int b, int c, int d);
-int   __cdecl FUN_01193a90(int a, void* b, void* c, void* d);
-int   __cdecl FUN_01196970(void);
-void* __cdecl FUN_01177470(int a);
-void* __cdecl FUN_0117df20(void);
-int   __cdecl BIO_snprintf(char* buf, char* lim, const char* fmt, ...);
-extern char DAT_014dfcc4[];
-struct RSA { char pad0[8]; void* meth; };
 
 // =============================================================== 0x01171ba0
 // 32-point DCT of the MPEG audio synthesis filter bank, as butterflies.
@@ -710,11 +590,12 @@ void SetWindow(WindowRef ref, int type) { cSynthWindow* p = ref.p;
 // @ 0x01173730
 void OnePole(float* state, int n, const float* in, float* out)
 {
-    float y = state[0] * state[1];
-    for (int i = n; i-- > 0; ) {
-        y = state[2] * in[i] + y;
+    float y = state[0];
+    int i = 0;
+    do {
+        y = y * state[1] + state[2] * in[i];
         out[i] = y;
-    }
+    } while (++i < n);
     state[0] = y;
 }
 
@@ -1242,212 +1123,3 @@ CBlockCtx* __fastcall cblock_ctx_init(CBlockCtx* c)
         *(void**)c = (void*)dec_block_b;
     return c;
 }
-
-// =============================================================== 0x01176fc0
-int __cdecl BIO_read(bio_st_s01176210* b, void* data, int len);   // 0x01176fc0: open-source library code, built from its published source
-
-// =============================================================== 0x01177070
-int __cdecl BIO_write(bio_st_s01176210* b, const void* data, int len);   // 0x01177070: open-source library code, built from its published source
-
-// =============================================================== 0x01177120
-int __cdecl BIO_puts(bio_st_s01176210* b, const char* buf);   // 0x01177120: open-source library code, built from its published source
-
-// =============================================================== 0x011771c0
-int __cdecl BIO_gets(bio_st_s01176210* b, char* buf, int size);   // 0x011771c0: open-source library code, built from its published source
-
-// =============================================================== 0x011772f0
-long __cdecl BIO_callback_ctrl(bio_st_s01176210* b, int cmd, bio_info_cb_s01176210* fp);   // 0x011772f0: open-source library code, built from its published source
-
-// =============================================================== 0x01177500
-bio_st_s01176210* __cdecl BIO_new_mem_buf(void* buf, int len);   // 0x01177500: open-source library code, built from its published source
-
-// =============================================================== 0x01177680
-int __cdecl mem_write(bio_st_s01176210* b, const char* in, int inl);   // 0x01177680: open-source library code, built from its published source
-
-// =============================================================== 0x01177940
-int __cdecl cb_write_str(bio_st_s01176210* b, const char* str);   // 0x01177940: open-source library code, built from its published source
-
-bio_st_s01176210* __cdecl BIO_new(bio_method_st_s01176210* type)
-{
-    bio_st_s01176210* ret;
-    ret = (bio_st_s01176210*)CRYPTO_malloc(sizeof(bio_st_s01176210), ".\\crypto\\bio\\bio_lib.c", 0x46);
-    if (ret == 0) {
-        ERR_put_error(0x20, 0x6c, 0x41, 0, 0);
-        return 0;
-    }
-    if (BIO_set(ret, type) == 0) {
-        CRYPTO_free(ret);
-        ret = 0;
-    }
-    return ret;
-}
-
-// =============================================================== 0x011799f0
-void* __cdecl FUN_011799f0(int param_1);   // 0x011799f0: open-source library code, built from its published source
-
-// =============================================================== 0x01179f50
-
-// ---------------------------------------------------------------- declarations (migrated OpenSSL callees)
-extern "C" void FUN_011910c0();
-void* __cdecl FUN_0117b100(int param_1);
-int   __cdecl sk_num(void* sk);
-int   __cdecl sk_value(void* sk, int i);
-int   __cdecl sk_insert(void* sk, void* p, int where);
-int   __cdecl sk_push(void* sk, void* p);
-void  __cdecl sk_zero(void* sk);
-void  __cdecl sk_free(void* sk);
-void* __cdecl sk_new(void* cmp);
-void  __cdecl ssl_set_cert_masks(void* s, void* masks);
-int   __cdecl ssl_clear_bad_session(void* s);
-void  __cdecl ssl_clear_cipher_ctx(void* s);
-void  __cdecl SSL_SESSION_free(void* s);
-void  __cdecl BUF_MEM_free(void* p);
-void  __cdecl ERR_add_error_data(int num, ...);
-unsigned long __cdecl ERR_peek_error(void);
-int   __cdecl BIO_get_retry_reason(void* b);
-void* __cdecl FUN_01194ee0();
-void  __cdecl FUN_01194ef0(void* p);
-void* __cdecl FUN_01194f10(void* p);
-void* __cdecl FUN_011991b0(void* obj);
-void  __cdecl ASN1_OBJECT_free(void* obj);
-void* __cdecl FUN_011918c0(void* key);
-int   __cdecl EVP_PKEY_cmp(void* a, void* b);
-void  __cdecl EVP_PKEY_free(void* p);
-void* __cdecl OBJ_txt2obj(const char* txt, int no_name);
-void* __cdecl FUN_011974f0();
-void  __cdecl FUN_01197500(void* p);
-void* __cdecl FUN_01199d70(int type);
-int   __cdecl FUN_01199cb0(void* a, const unsigned char* p, int len);
-void  __cdecl ASN1_STRING_free(void* p);
-void  __cdecl ASN1_TYPE_set(void* a, int type, void* value);
-int   __cdecl FUN_01199e70(const unsigned char** pp, long* plength, int* ptag, int* pclass, long omax);
-int   __cdecl OBJ_obj2nid(int obj);
-void* __cdecl FUN_0117f580(int nid);
-int   __cdecl FUN_0119acf0(unsigned int* pval, const unsigned char** pp, int len);
-int   __cdecl FUN_01199930(unsigned int* pval, const unsigned char** pp, int len);
-int   __cdecl FUN_0119a850(unsigned int* pval, const unsigned char** pp, int len);
-int   __cdecl asn1_check_eoc(const unsigned char** pp);
-void  __cdecl FUN_01198850(void* p);
-int   __cdecl FUN_0117f2a0(void* pval, const unsigned char** pp, int len);
-int   __cdecl X509_NAME_ENTRY_set_data(void* ne, int type, const unsigned char* bytes, int len);
-void* __cdecl X509_NAME_ENTRY_create_by_OBJ(void** pne, void* obj, int type, const unsigned char* bytes, int len);
-void* __cdecl lh_retrieve(void* lh, void* data);
-void* __cdecl ASN1_item_d2i(int a, void** pp, int len, void* it);
-extern int g_stdExts_15c6980[];
-extern void* g_extHash_16f199c;
-
-// stand-in shapes (local to this file)
-struct SSL_METHOD_s0117b410 { char pad[0x18]; int (__cdecl* fn)(void* s); };
-struct SSL_METHOD_s0117b460 { char pad[0x1c]; int (__cdecl* fn)(void* s); };
-struct SSL_METHOD_s0117b4a0 { char pad[0x20]; int (__cdecl* fn)(void* s); };
-
-struct ssl_method_st_s0117c940 { char pad[0x40]; long (__cdecl* ctrl)(void* s, int cmd, long larg, void* parg); };
-struct ssl_st_s0117c940 {
-    int version;                 // 0x00
-    char pad04[4];
-    void* method;                // 0x08
-    char pad0c[0x5c - 0x0c];
-    void* p5c;                   // 0x5c
-    int f60;                     // 0x60
-    int f64;                     // 0x64
-    int f68;                     // 0x68
-    char pad6c[0xf4 - 0x6c];
-    unsigned long options;       // 0xf4
-    unsigned long f_f8;          // 0xf8
-    unsigned long f_fc;          // 0xfc
-};
-struct ssl_st_s0117ccd0 {
-    int version;                 // 0x00
-    char pad04[4];
-    void* method;                // 0x08
-    void* rbio;                  // 0x0c
-    void* wbio;                  // 0x10
-    int in_handshake;            // 0x14
-    int rwstate;                 // 0x18
-    char pad1c[0x30 - 0x1c];
-    int flags30;                 // 0x30
-    char pad34[0x58 - 0x34];
-    void* s3;                    // 0x58
-};
-
-struct ASN1_OBJECT_s0117d180 { int dummy; };
-struct ASN1_STRING_s0117d180 { int length; int type; unsigned char* data; };
-struct X509_NAME_ENTRY_s0117d180 {
-    ASN1_OBJECT_s0117d180* object;    // 0x00
-    ASN1_STRING_s0117d180* value;     // 0x04
-    int set;                          // 0x08
-};
-struct X509_NAME_s0117d180 { void* entries; int modified; };
-
-struct EVP_PKEY_s0117da80 { int type; };
-struct X509_CINF_s0117da80 { char pad[0x18]; void* key; };
-struct X509_s0117da80 { X509_CINF_s0117da80* cert_info; };
-
-struct ASN1_TYPE_s0117e0a0 { int type; char pad[0x20]; };
-struct ASN1_STRING_s0117e0a0 { int length; int type; unsigned char* data; };
-struct asn1_item_st_s0117e0a0 { char pad[0x14]; int (__cdecl* func)(void*, void*, int, int, char*, void*); };
-struct asn1_template_st_s0117e0a0 {
-    int flags;                        // 0x00
-    long itype;                       // 0x04
-    char pad08[8];                    // 0x08
-    asn1_item_st_s0117e0a0* item;     // 0x10
-};
-struct ASN1_TLC_s0117e340 {
-    unsigned char valid;             // 0x00
-    char pad01[3];
-    int ret;                         // 0x04
-    long plen;                       // 0x08
-    int ptag;                        // 0x0c
-    int pclass;                      // 0x10
-    long hdrlen;                     // 0x14
-};
-struct ASN1_OCTET_STRING_s0117f610 { int length; int type; u8* data; };
-struct X509_EXTENSION_s0117f610 {
-    ASN1_OBJECT_s0117d180* object;   // 0x00
-    int critical;                    // 0x04
-    ASN1_OCTET_STRING_s0117f610* value; // 0x08
-};
-struct ExtMethod_s0117f610 {
-    int ext_nid;                     // 0x00
-    int ext_flags;                   // 0x04
-    void* it;                        // 0x08
-    void* new_func;                  // 0x0c
-    void* free_func;                 // 0x10
-    void* d2i;                       // 0x14
-};
-struct ExtKey_s0117f770 {
-    int type;                        // 0x00
-    u8* data;                        // 0x04
-    int buf[2];                      // 0x08
-    int nid;                         // 0x10
-    int tail[3];                     // 0x14
-};
-
-// =============================================================== 0x0117a9d0
-
-// =============================================================== 0x0117b100
-
-// =============================================================== 0x0117b1e0
-
-// =============================================================== 0x0117b410
-
-// =============================================================== 0x0117b460
-
-// =============================================================== 0x0117b4a0
-
-// =============================================================== 0x0117c040
-
-// =============================================================== 0x0117c940
-
-// =============================================================== 0x0117d4d0
-
-// =============================================================== 0x0117e340
-// defined in UTFSpore_Win32/SSLManager.cpp; still called by asn1_d2i_ex_primitive there
-extern "C" int asn1_check_tlen_s0117e340(long* len, int* tag, int* cls, char* inf, char* cst, const unsigned char** pp, long omax, int omode, int cmode, int imp, ASN1_TLC_s0117e340* tlc);
-
-// =============================================================== 0x0117f770
-
-// =============================================================== 0x0117f870
-
-// Globals this file owns
-int g_cb_mode;   // 0x016f16f0

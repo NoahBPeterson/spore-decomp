@@ -567,6 +567,19 @@ template <class T> struct BakeOwned {
     T* operator->() const { return mp; }
     operator T*() const { return mp; }
 };
+struct BakeObjectRef {                        // released as cObjectRef::Flush (0x007a4c90) does
+    void* mpObject;
+    BakeObjectRef() : mpObject(0) {}
+    ~BakeObjectRef() { ((::cObjectRef*)this)->Flush(); }
+};
+struct BakeBuiltinModels {                    // eastl::vector of model references, dtor 0x00a23920
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    unsigned int mAllocator;
+    BakeBuiltinModels() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~BakeBuiltinModels();
+};
 struct BakeRectID : RectID {
     BakeRectID() { mPageID = -1; mAllocID = -1; }
     BakeRectID& operator=(const RectID& r) { mPageID = r.mPageID; mAllocID = r.mAllocID; return *this; }
@@ -595,15 +608,12 @@ public:
     BakeOwned<void> mField20;
     BakeOwned<void> mField24;
     BakeOwned<void> mField28;
-    BakeOwned<void> mField2c;
+    void* mField2c;
     BakeOwned<void> mField30;
     BakeOwned<void> mField34;
     BakeOwned<RenderService> mEffectsRenderer;
-    void* mField3c;
-    void* mField40;
-    void* mField44;
-    void* mField48;
-    void* mField4c;
+    BakeObjectRef mField3c;
+    BakeBuiltinModels mBuiltinModels;         // +0x40, as cGraphicsSystemModelBuilder has it
     void* mField50;
 
     BakeBufferHandle mSplatterTexture;
@@ -617,7 +627,7 @@ public:
     BakeBufferHandle mShadowBlurTexture;
     BakeBufferHandle mShadowTexture;
     BakeBufferHandle mDepthTexture;
-    BakeBufferHandle mField80;
+    void* mField80;
     BakeBufferHandle mSnapshotTexture;
     void* mField88;
     BakeBufferHandle mBakeBuffers[2];
@@ -1454,7 +1464,7 @@ void cGraphicsSystemBakeView::InitBakeBuffer(int index)
 
 // @ 0x007a6010
 cGraphicsSystemBakeView::cGraphicsSystemBakeView()
-    : mField0c(false), mField88(0), mField3c(0), mField40(0), mField44(0), mField48(0), mField16c(-1)
+    : mField0c(false), mField2c(0), mField80(0), mField88(0), mField16c(-1)
 {
     mField168 = false;
     mField169 = false;

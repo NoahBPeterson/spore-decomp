@@ -50,7 +50,7 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ??$WriteTree@U?$Map@IU?$Object@U?$AlignedRecord@$07@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00d022e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@M@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z  00d02570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  _NormalizePair  00d009a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d00c00@@YA_NPAUcVarListSerializer_s00d0_0c00@@PAUcRBMap_s00d0_0c00@@@Z  00d00c00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d00c00@@YA_NPAUProfileParent@@PAUcRBMap_s00d0_0c00@@@Z  00d00c00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d00d00@@YAMPAX0@Z  00d00d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?RelationshipBetween@cRelationshipManager@@QAEMPAVcInterface@@0PAX@Z  00d00d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?find@RelTree@@QAEPAPAURBNode@@PAPAU2@PBI@Z  00d00f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

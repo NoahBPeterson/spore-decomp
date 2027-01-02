@@ -28,6 +28,14 @@ public:
     void removePhantom(HkRef* phantom);   // 0x01083400
 };
 #endif
+#if defined(STANDIN_UFO_SPEED) && !defined(GAME_SPGONZAGO_STANDIN_UFO_SPEED)
+#define GAME_SPGONZAGO_STANDIN_UFO_SPEED
+namespace mig_s00c37a90 {
+struct cSPGameDataUFO_s00c37a90 {        // SPGonzago/SPGameDataUFO.cpp
+    float GetStandardSpeedForAltitude();  // 0x00c38840
+};
+}
+#endif
 #if defined(STANDIN_CTRIBEHUT) && !defined(GAME_SPGONZAGO_STANDIN_CTRIBEHUT)
 #define GAME_SPGONZAGO_STANDIN_CTRIBEHUT
 class cTribeHut {                        // SPGonzago/SPTribeHut.cpp
@@ -569,8 +577,8 @@ struct cStarManager { void UpdateStarItemTarget(cStarItem* item, void* arg); }; 
 }
 #endif
 #ifdef STANDIN_EDITORBLOCK_00449420        // SPBake/SPEditorBlock.cpp
-struct Matrix3_s0044_8fa0;
-struct cSPEditorBlock_s0044_8fa0 { void SetOrientationAndRefresh(const Matrix3_s0044_8fa0& m, bool flag); };   // 0x00449420
+struct cSPMatrix3;
+struct cSPEditorBlock_s0044_8fa0 { void SetOrientationAndRefresh(const cSPMatrix3& m, bool flag); };   // 0x00449420
 #endif
 #ifdef STANDIN_PALETTE_005C6340          // callee of SPGonzago/_at_00e10000.cpp
 namespace EA { namespace ResourceMan { class Key; } }

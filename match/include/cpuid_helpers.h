@@ -70,4 +70,20 @@ __forceinline unsigned int BitWidthOfCount(unsigned int count)
     return width;
 }
 
+// The vendor's 12 characters from cpuid leaf 0 (ebx, edx, ecx) into a caller's char array, with the three registers
+// saved around it, as 0x006b8680 has them.
+#define CPUID_LEAF0_VENDOR(out) do { \
+    __asm { push ebx } \
+    __asm { push ecx } \
+    __asm { push edx } \
+    __asm { xor eax, eax } \
+    __asm { cpuid } \
+    __asm { mov dword ptr out[0], ebx } \
+    __asm { mov dword ptr out[4], edx } \
+    __asm { mov dword ptr out[8], ecx } \
+    __asm { pop ecx } \
+    __asm { pop ebx } \
+    __asm { pop edx } \
+} while (0)
+
 #endif  // MATCH_CPUID_HELPERS_H

@@ -5,9 +5,9 @@
 #include <string.h>
 #include "types.h"
 #include "rw/core/arena/ArenaIterator.h"
+namespace rw { namespace core { namespace arena { void * ArenaTypeRegGetType(int); }}}
 
 extern "C" {
-int   FUN_011e22c0(int id);                                 // 0x011e22c0  rw::core::arena::ArenaTypeRegGetType
 void* FUN_011eb0d0(void*);                                  // 0x011eb0d0  arena unfix callback
 void* FUN_011fb220(void*);                                  // 0x011fb220  arena no-op callback
 void* FUN_012057f0(void*);                                  // 0x012057f0  arena refix callback
@@ -67,7 +67,7 @@ void rw_RegisterBaseResourceTypes(void)
 	for (unsigned int i = 0; i < 4; ++i)
 	{
 		int id = (i == 0) ? 0 : (int)(i + 0x1002f);
-		int reg = FUN_011e22c0(id);
+		int reg = (int)(rw::core::arena::ArenaTypeRegGetType(id));
 		*(int*)(reg + 0xc) = (int)&FUN_012057f0;
 		*(int*)(reg + 4)  = (int)&FUN_011eb0d0;
 		*(int*)(reg + 8)  = (int)&FUN_011fb220;

@@ -7,6 +7,7 @@
 #include <string.h>
 #include "sse_helpers.h"
 #include "SP/Accessor.h"
+#include "rw/graphics/Raster.h"
 int YUV_convert(unsigned char const *, unsigned char const *, unsigned char const *, int, int, int, unsigned char *, int, int);
 void * rw_atom_singleton_get();
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
@@ -105,12 +106,8 @@ struct RasterLockInfo {
     int reserved18;
 };
 // rw::graphics::Raster
-struct RwRaster {
-    int  Lock(int mode, int zero, RasterLockInfo* out);   // 0x011ef750
-    void Unlock(RasterLockInfo* info);                     // 0x011ef880
-};
 struct RasterTarget {
-    RwRaster* mpRaster;         // +0x00
+    rw::graphics::Raster* mpRaster;         // +0x00
     u8        mFlags;           // +0x04  bit 0: registered
 };
 struct RasterTargetRegistry {   // returned by FUN_0067dd60
@@ -179,15 +176,15 @@ u8 Vid::f9480(RenderPartReset* frame)
         result = frame->mResult;
         RegisterTarget(target);
         RasterLockInfo lock;
-        RwRaster* raster = target->mpRaster;
-        if (raster->Lock(2, 0, &lock) != 0) {
+        rw::graphics::Raster* raster = target->mpRaster;
+        if (raster->Lock(2, 0, *(rw::graphics::Raster::Locked*)&lock) != 0) {
             const u8* y = (const u8*)frame->partData[0];
             const u8* u = y + mWidth * mHeight;
             const u8* v = u + (mWidth >> 1) * (mHeight >> 1);
             YUV_convert(y, u, v, mWidth, mWidth, mHeight, lock.pixels, mPitch * 4, 1);
             target = mTarget;
             RegisterTarget(target);
-            target->mpRaster->Unlock(&lock);
+            target->mpRaster->Unlock(*(rw::graphics::Raster::Locked*)&lock);
         }
         break;
     }
@@ -195,8 +192,8 @@ u8 Vid::f9480(RenderPartReset* frame)
         RasterTarget* target = mTarget;
         RegisterTarget(target);
         RasterLockInfo lock;
-        RwRaster* raster = target->mpRaster;
-        if (raster->Lock(2, 0, &lock) != 0) {
+        rw::graphics::Raster* raster = target->mpRaster;
+        if (raster->Lock(2, 0, *(rw::graphics::Raster::Locked*)&lock) != 0) {
             const u8* src = (const u8*)frame->partData[0];
             int rowBytes = mWidth * 4;
             int pitch = lock.pitch;
@@ -208,7 +205,7 @@ u8 Vid::f9480(RenderPartReset* frame)
             }
             target = mTarget;
             RegisterTarget(target);
-            target->mpRaster->Unlock(&lock);
+            target->mpRaster->Unlock(*(rw::graphics::Raster::Locked*)&lock);
             return 0;
         }
         break;

@@ -1,0 +1,20 @@
+{
+  "EA::UTFWinControls::IWinText": {
+    "vtable_insert": [
+      {
+        "before_dev_slot": 7,
+        "count": 1,
+        "evidence": "retail WinText vtable 0x014453d0 (for IWinText) has 15 slots, the dev class 14; GetCalcSize (0x00988cd0) is at slot 8 (+0x20) and SetTextColor (0x00988780) at slot 10 (+0x28), one later than in the dev class, and 0x00668550 (SPUIFeedListItem, byte-exact) calls SetTextColor there; AutoSize stays at slot 5 (+0x14): 0x00d15630 and 0x00600e80 (byte-exact) call it there. The extra slot is 6 or 7; 7 as in the interface view of src/game/UTFSpore_Win32/text1.cpp"
+      }
+    ],
+    "vtable_insert_unlocated": true,
+    "decl_overrides": [
+      {
+        "decl": "virtual void slot_7()",
+        "replace": "virtual void CalcSizeInternal(unsigned int)",
+        "evidence": "retail slot 7 is 0x00988c90; the name and the argument are the ones src/game/UTFSpore_Win32/text1.cpp's interface view gives the slot"
+      }
+    ],
+    "evidence": "one retail-only virtual before dev slot 7; the members are the PDB layout"
+  }
+}

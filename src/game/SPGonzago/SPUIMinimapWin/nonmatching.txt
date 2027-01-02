@@ -1,3 +1,1 @@
 # va  diff-bytes  reason
-00e0d2e0 296 schedule: cSPUIMinimapWin camera arrow draw, rewritten from retail (95% close); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; size 1609 of 1625: the pm terrain ternary is jump-threaded, x87 order in the wrap/distance code and stack slots differ
-00e0e1a0 1369 Update: complete (texture setup, palette refresh, scroll state machine); float->int conversions use x87 for colours, register/frame layout differ; difftest WEAK (10% coverage: early returns on global state; RefSlot/ResObj declarations split so 0xb5f950/0x7f54d0 annotations resolve)

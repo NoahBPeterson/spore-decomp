@@ -131,3 +131,5 @@
 ../src/game/SPGonzago/_at_00c60000.cpp  ?FUN_00c62750@Mission@@QAEXHH@Z  00c62750  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?Build@CTexRun@@QAEXIPBUTexDirection@@PBM@Z  00c686d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c60000.cpp  ?HandleMessage@cSPMissionWar_s00c637b0@@UAE_NIPAX@Z  00c637b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?Approach@Ctrl@@QAEXXZ  00c66e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c60000.cpp  ?FrameUpdate@Ctrl@@QAEXXZ  00c66760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -37,20 +37,13 @@ extern "C" char g_145b80c[];
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/SlotMessage.h"
-namespace rw { namespace math { namespace fpu {
-template <class T, int Aligned> class Vector3Template {
-public:
-    T x, y, z;
-    Vector3Template() {}
-    Vector3Template(T ax, T ay, T az) : x(ax), y(ay), z(az) {}
-    Vector3Template(const Vector3Template& v) : x(v.x), y(v.y), z(v.z) {}
-};
-} } }
-namespace rw { namespace math { namespace fpu {
-template <class T, int Aligned> class Matrix33Template { public: Matrix33Template& Assign(const Matrix33Template& m); };
-template <class T, int Aligned> class QuaternionTemplate;
-}}}
-struct cSPVector3;
+#define RW_MATH_CONSTRUCTORS
+#include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+cSPVector3 gDefaultPos;                   // 0x0167a4bc: "no position", always zero
+cSPVector3 g_Vector3Zero;                 // 0x0167a548
+float gNoDistanceLimit = FLT_MAX;         // 0x0145a5c8
+extern const char* const kEffectPositionType = "effect";   // 0x015662e0
 struct ResKey;
 bool SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b);
 cSPVector3* Vector3_Normalize(cSPVector3* out, const cSPVector3* in);
@@ -100,7 +93,6 @@ inline int FUN_00ad7170(unsigned int* q);
 int FUN_00ad7200(const char* s);
 void** FUN_00ad7400(void* first, void* last, void** dest);
 void FUN_00ad6f40();
-float gDefaultPosX, gDefaultPosY, gDefaultPosZ;   // 0x0167a4bc: zero until the game sets them
 float DAT_0167a548, DAT_0167a54c, DAT_0167a550;
 
 namespace s00ad33d0 { struct cAction; }
@@ -126,7 +118,7 @@ extern "C" float g_13ec4b4;
 struct RefObj;
 class cPlanetModel_s00b7e3e0 { public: bool FUN_00b7e3e0(float* pos); };
 class cPlanetModel_s00b7_ea80 { public: float GetRadiusAt(unsigned int pos); };
-namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int target, int xform, int arg); }; }
+namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int target, void* xform, int arg); }; }
 namespace EA { namespace Messaging { class Server; class IHandler; bool RemoveHandler(Server* server, IHandler* handler, unsigned int const* ids, unsigned int count, int priority); } }
 namespace EA { namespace ArgScript { class cArguments; } }
 struct cAppStateManagerOps { void AddMessageView(EA::ArgScript::cArguments* args, RefObj* msg, char flag); };
@@ -156,7 +148,7 @@ struct cNavigationGoal {       // the fields as in SPCinematicActions.cpp, which
     cNavigationGoal* InitToward(float* p, float* q, float a, float b);  // 0x00ad2a50
 };
 class IWinTextBase;
-struct Subtitles { void Clear(); bool SetWindow(IWinTextBase* window); };
+struct Subtitles { Subtitles(); void Clear(); bool SetWindow(IWinTextBase* window); };   // ctor 0x00832900
 class cAchievementsController_s005c_0dd0 { public: bool IsDisabled(); };
 unsigned char FUN_00685520(int n);
 
@@ -552,7 +544,7 @@ __forceinline Vector3_s0059aed0 AddComponents(const Vector3_s0059aed0& a, const 
     return Vector3_s0059aed0(x, y, z);
 }
 
-extern Vector3_s0059aed0 kInvalidPosition;   // 0x0167A4BC
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gDefaultPos)
 
 #define V(n) virtual void v##n()
 
@@ -606,7 +598,6 @@ struct cCinematicManager {
     bool LookupTarget(uint32_t id, cActionTarget* out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)out); }       // 0x00ADB2A0
     bool LookupObject(uint32_t id, cXformObject** out) { return ((::s00adaad0::CinematicObjects*)this)->Find(id, (unsigned int*)out); }       // 0x00ADB1B0
 };
-cCinematicManager* CinematicManager();                          // 0x00B3D4D0
 
 struct cPlanetModel {
     cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos);                 // 0x00B7F190
@@ -684,7 +675,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     cGameObject* obj = CastObject(target->mpObject);
     if (!obj) {
         cActionTarget named;
-        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named))
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(((cCinematicManager*)::SP::TribeRelationshipManager()), id, &named))
             obj = CastObject(named.mpObject);
     }
 
@@ -706,7 +697,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     }
     case 2: {
         cXformObject* ref = 0;
-        if (!((::s00adaad0::CinematicObjects*)CinematicManager())->Find(id, (unsigned int*)&ref))
+        if (!((::s00adaad0::CinematicObjects*)((cCinematicManager*)::SP::TribeRelationshipManager()))->Find(id, (unsigned int*)&ref))
             return out;
         XformMsg msg;
         ref->GetTransform_s00ad0000(&msg);
@@ -747,7 +738,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     case 7:
     case 8: {
         cActionTarget named;
-        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named)) {
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(((cCinematicManager*)::SP::TribeRelationshipManager()), id, &named)) {
             out->Set(AddThroughOperator(*named.GetPosition(), RotateByQuaternion(v, *named.GetOrientation())));
             *out = planet->ProjectToSurface(*out, 0);
         }
@@ -756,7 +747,7 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     case 9:
     case 10: {
         cActionTarget named;
-        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named)) {
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(((cCinematicManager*)::SP::TribeRelationshipManager()), id, &named)) {
             *out = *named.GetPosition();
             if (planet->FindGround(named.GetPosition(), 100.0f, out, 1.0f, mode == 9, 0)) {
                 Matrix3 m;
@@ -832,10 +823,8 @@ struct Manager {
   void Apply(int target, Transform_s00ad0000* xf, int arg);  // 0x00AE09B0
 };
 
-MathUtil* GetMathUtil();  // 0x00B3D350
-Manager* GetManager();    // 0x00B3D4D0
 Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v);  // 0x00449C20
-extern Vector3_s0059aed0 kZeroVector;           // 0x0167A4BC
+#define kZeroVector (*(Vector3_s0059aed0*)&::gDefaultPos)
 
 // @ 0x00AD3190
 int FUN_00ad3190(Component* c) {
@@ -854,11 +843,11 @@ int FUN_00ad3190(Component* c) {
       xf.mPosition = a;
       if (b != kZeroVector && b != a) {
         Vector3_s0059aed0 n = Normalize(b - a);
-        xf.mOrientation = GetMathUtil()->RotationBetween(a, n);
+        xf.mOrientation = ((MathUtil*)::SP::PlanetModel())->RotationBetween(a, n);
       } else
-        xf.mOrientation = GetMathUtil()->RotationFrom(a);
-      int arg = GetManager()->mField148;
-      ((::Ns00ae08b0::cTriggerMgr*)GetManager())->PostAction(d->mTarget, (int)&xf, arg);
+        xf.mOrientation = ((MathUtil*)::SP::PlanetModel())->RotationFrom(a);
+      int arg = ((Manager*)::SP::TribeRelationshipManager())->mField148;
+      ((::Ns00ae08b0::cTriggerMgr*)((Manager*)::SP::TribeRelationshipManager()))->PostAction(d->mTarget, &xf, arg);
       xf.Release();
     }
   }
@@ -919,7 +908,7 @@ struct cQuat {
     __forceinline cQuat(const cQuat& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
 };
 
-extern Vector3_s0059aed0 kInvalidPosition;   // 0x0167A4BC
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gDefaultPos)
 extern float kEpsilon;             // 0x0145A5CC (1.5258789e-05)
 
 inline bool Vector3_s00ad0000_NotEqual(const Vector3_s0059aed0* a, const Vector3_s0059aed0* b) { return ::rw::math::fpu::operator!=(*(const ::rw::math::fpu::Vector3Template<float, 0>*)a, *(const ::rw::math::fpu::Vector3Template<float, 0>*)b); }         // 0x0041DD30 (cdecl)
@@ -1006,7 +995,6 @@ struct cCinematicManager {
     uint32_t pad[0x148 / 4];
     bool LookupTarget(uint32_t id, cActionTarget* out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)out); }            // 0x00ADB2A0
 };
-cCinematicManager* CinematicManager();                             // 0x00B3D4D0
 
 struct cPlanetModel {
     cQuat BuildSurfaceOrientation(const Vector3_s0059aed0& pos, const Vector3_s0059aed0& dir);   // 0x00B7F250
@@ -1059,7 +1047,7 @@ int UpdateMoveAction(cAction* pAction, bool bArrive)
 
     cActionTarget target;
     uint32_t id = data->mTargetID;
-    if (!((bool(__thiscall*)(void*, unsigned int, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &target))
+    if (!((bool(__thiscall*)(void*, unsigned int, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(((cCinematicManager*)::SP::TribeRelationshipManager()), id, &target))
         return 1;
 
     cLocomotive* loco = target.mpObject ? (cLocomotive*)target.mpObject->Cast(0x0116DD1B) : 0;
@@ -1416,12 +1404,11 @@ struct HashOwner {
 };
 
 struct C_005687d0_s00ad3e90 { int FUN_005687d0(unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d4e0(...);
 struct C_00bc5040_s00ad3e90 { void FUN_00bc5040(unsigned int); };
 // @ 0x00ad3e90
 void HashOwner::FUN_00ad3e90()
 {
-    int t1016 = (int)FUN_00b3d4e0();
+    int t1016 = (int)SP::CinematicManager();
     int t1009 = *(int*)((char*)this + 20);
     int t1010 = *(int*)t1009;
     if (t1010 == 0) {
@@ -1463,7 +1450,6 @@ extern char d_013f09b4[];
 extern char d_013ebb38[];
 extern char d_01654c10[];
 extern char d_018ebadc[];
-extern float f_0145a5c8;
 extern "C" int   FUN_00ad2710(void* p);
 struct Vector3_s0059aed0;
 extern "C" void  Fn_00d3d420(void* logHolder);
@@ -1477,7 +1463,7 @@ struct Vector3_s0059aed0
     Vector3_s0059aed0(const Vector3_s0059aed0& v) : x(v.x), y(v.y), z(v.z) {}
 };
 struct cQuat { float x, y, z, w; };
-extern Vector3_s0059aed0 kInvalidPosition;
+#define kInvalidPosition (*(Vector3_s0059aed0*)&::gDefaultPos)
 struct Sub005687d0
 {
     int m00; int m04; int m08; int m0c;
@@ -1722,7 +1708,7 @@ int FUN_00ad4550(int* param_1, char param_2)
                         order.mAnim = r;
                         order.mTargetID = targetID;
                         order.m08 = 0;
-                        ((cAgentOrderManager*)tgt->mB48)->Activate(4, 0, (IRefCount_s00bc_a040*)tgt, f_0145a5c8, &order, (IRefCount_s00bc_a040*)noun);
+                        ((cAgentOrderManager*)tgt->mB48)->Activate(4, 0, (IRefCount_s00bc_a040*)tgt, gNoDistanceLimit, &order, (IRefCount_s00bc_a040*)noun);
                     }
                     target2.m_00ad7ad0();
                 }
@@ -1760,7 +1746,7 @@ int* FUN_00ad4a10(void)
     float fStack_14;
     int* local_10 = 0;
     Vector3_s0059aed0 vec = *((cInv*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory())->mSub.m_2c();
-    fStack_14 = f_0145a5c8;
+    fStack_14 = gNoDistanceLimit;
     ObjVec* v = (ObjVec*)FUN_00b3d300()->m_00b21340(
         (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ad48b0,
         (void*)FUN_00b1e500, 0x18ebadc);
@@ -1789,7 +1775,6 @@ int* FUN_00ad4a10(void)
 
 namespace s00ad5ac0 {
 // Slice s00ad5ac0. Flags: /O2 /MD /Gy /TP /arch:SSE.
-extern "C" char g_15662e0[];
 typedef unsigned char byte;
 void __cdecl VecHelper(void* a, void* b, void* c);
 extern "C" long _InterlockedExchange(long volatile*, long);
@@ -1886,11 +1871,11 @@ struct CmdObjP : CmdBase {
 void CmdActor::Execute(void* args) {
     char* self = (char*)this;
     *(char**)(self + 0xd8) = 0;
-    *(int*)(self + 0xdc) = gDefaultPosX; *(int*)(self + 0xe0) = gDefaultPosY; *(int*)(self + 0xe4) = gDefaultPosZ;
+    *(int*)(self + 0xdc) = gDefaultPos.x; *(int*)(self + 0xe0) = gDefaultPos.y; *(int*)(self + 0xe4) = gDefaultPos.z;
     *(float*)(self + 0xe8) = 0.0f;
     *(int*)(self + 0xf0) = 0; *(int*)(self + 0xf4) = 0; *(int*)(self + 0xf8) = 0;
     *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = gDefaultPosX; *(int*)(self + 0x100) = gDefaultPosY; *(int*)(self + 0x104) = gDefaultPosZ;
+    *(int*)(self + 0xfc) = gDefaultPos.x; *(int*)(self + 0x100) = gDefaultPos.y; *(int*)(self + 0x104) = gDefaultPos.z;
     mSpec.ParseThrowing(*(int*)&args, mParser);
     ActorInfo* info;
     ActorInfo* tmp = (ActorInfo*)operator new[](0x50, "Simulator", 0, 0, 0, 0);
@@ -1953,7 +1938,7 @@ CmdActor::CmdActor() {
     *(void**)this = (void*)&vtbl_CmdActor;
     mSpec.Init(true);
     ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
-        "Adds a controllable actor", ":positionType", (void*)g_15662e0,
+        "Adds a controllable actor", ":positionType", (void*)&::kEffectPositionType,
         "<actor:cstring>", &mActorName, "actor name",
         "<animations:int[]>", InitAnimations(mZero), "animations guids to play",
         "-noWait^", 0, "wait for animation to finish before moving on",
@@ -2093,7 +2078,7 @@ CmdVig::CmdVig() {
     *(void**)this = (void*)&vtbl_CmdVig;
     mSpec.Init(true);
     ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
-        "Creates a vignette command to be processed later", ":positionType", (void*)g_15662e0,
+        "Creates a vignette command to be processed later", ":positionType", (void*)&::kEffectPositionType,
         "<actor:cstring>", &mActorName, "actor name",
         "<vignetteName:cstring>", &mVigName, "vignette identifier (name)",
         "<position:vector3>", &mPos,
@@ -2117,8 +2102,8 @@ VigInfo* __fastcall FUN_00ad6320(VigInfo* p) {
     *(void**)self = (void*)&vtbl_VigInfo;
     *(void**)(self + 4) = (void*)&vtbl_RefCountV;
     *(int*)(self + 0x14) = 0; *(int*)(self + 0x18) = 0; *(int*)(self + 0x1c) = 0;
-    *(float*)(self + 0x20) = gDefaultPosX; *(float*)(self + 0x24) = gDefaultPosY; *(float*)(self + 0x28) = gDefaultPosZ;
-    *(float*)(self + 0x2c) = gDefaultPosX; *(float*)(self + 0x30) = gDefaultPosY; *(float*)(self + 0x34) = gDefaultPosZ;
+    *(float*)(self + 0x20) = gDefaultPos.x; *(float*)(self + 0x24) = gDefaultPos.y; *(float*)(self + 0x28) = gDefaultPos.z;
+    *(float*)(self + 0x2c) = gDefaultPos.x; *(float*)(self + 0x30) = gDefaultPos.y; *(float*)(self + 0x34) = gDefaultPos.z;
     *(int*)(self + 0x38) = 1; *(int*)(self + 0x3c) = 0; *(int*)(self + 0x40) = 0; *(int*)(self + 0x44) = 0;
     *(byte*)(self + 0x48) = 0; *(int*)(self + 0x4c) = 3; *(int*)(self + 0x50) = -1;
     return p;
@@ -2128,9 +2113,9 @@ VigInfo* __fastcall FUN_00ad6320(VigInfo* p) {
 void CmdVig::Execute(void* args) {
     char* self = (char*)this;
     *(char**)(self + 0xd8) = 0; *(char**)(self + 0xdc) = 0;
-    *(int*)(self + 0xe0) = gDefaultPosX; *(int*)(self + 0xe4) = gDefaultPosY; *(int*)(self + 0xe8) = gDefaultPosZ;
+    *(int*)(self + 0xe0) = gDefaultPos.x; *(int*)(self + 0xe4) = gDefaultPos.y; *(int*)(self + 0xe8) = gDefaultPos.z;
     *(int*)(self + 0xf0) = 0; *(int*)(self + 0xf4) = 0; *(int*)(self + 0xf8) = 0; *(int*)(self + 0xec) = 1;
-    *(int*)(self + 0xfc) = gDefaultPosX; *(int*)(self + 0x100) = gDefaultPosY; *(int*)(self + 0x104) = gDefaultPosZ;
+    *(int*)(self + 0xfc) = gDefaultPos.x; *(int*)(self + 0x100) = gDefaultPos.y; *(int*)(self + 0x104) = gDefaultPos.z;
     mSpec.ParseThrowing(*(int*)&args, mParser);
     VigInfo* info;
     VigInfo* tmp = (VigInfo*)operator new[](0x54, "Simulator", 0, 0, 0, 0);
@@ -2220,7 +2205,7 @@ extern "C" long _InterlockedExchange(long volatile*, long);
 inline void* operator new(unsigned int, void* p) { return p; }
 extern char vtbl_CmdAddActor[];
 extern char vtbl_CmdMoveActor[];
-extern const char* const g_pstrAvatar; extern const char* const g_pstrEffect;
+extern const char* const kAvatarActorType = "avatar";   // 0x01566338
 #define VCALL0(p, off) ((void (__thiscall*)(void*))(*(void***)(p))[(off) / 4])(p)
 struct Vec3 { float x, y, z; };
 struct __declspec(novtable) CmdBase {
@@ -2256,7 +2241,7 @@ struct ActorInfoBase { virtual int v0() = 0; };
 struct ActorInfo : ActorInfoBase, RefCountBaseV {
     int mHash; Vec3 mPos; Vec3 mPos2; float mZero; int mMode;
     void* mP30; void* mP34; void* mP38; byte mB3c; byte mB3d; int mKind; Vec3 mBasis;
-    ActorInfo();
+    __declspec(noinline) ActorInfo();
 };
 #pragma intrinsic(_ReadWriteBarrier)
 struct SimCommand {
@@ -2269,7 +2254,7 @@ struct SimCommand {
         mVt0 = g_145aff4; mVt1 = g_149bad8;
         mActorType = 0; mNameHash = 0; mArchetypeHash = 0; mTribeHash = 0;
         mPosType = 0; mKind = 3;
-        mPosition.x = gDefaultPosX; mPosition.y = gDefaultPosY; mPosition.z = gDefaultPosZ;
+        mPosition.x = gDefaultPos.x; mPosition.y = gDefaultPos.y; mPosition.z = gDefaultPos.z;
         mHighLOD = 0;
     }
 };
@@ -2300,8 +2285,8 @@ CmdAddActor::CmdAddActor()
     mSpec.Init(1);
     ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Adds a controllable actor",
-        ":actorType", &g_pstrAvatar,
-        ":positionType", &g_pstrEffect,
+        ":actorType", &kAvatarActorType,
+        ":positionType", &::kEffectPositionType,
         "-highLOD^", 2, "makes the actor highLOD",
         "<actorName:cstring>", &mActorName, "actor identifier (name)",
         "<type:actorType>", &mActorType, "the type of actor to add",
@@ -2373,7 +2358,7 @@ CmdMoveActor::CmdMoveActor()
     mSpec.Init(1);
     ((::EA::ArgScript::cArgumentSpec*)&mSpec)->ConstructSpec(
         "Creates a move actor command to be processed later",
-        ":positionType", &g_pstrEffect,
+        ":positionType", &::kEffectPositionType,
         "<actorName:cstring>", &mActorName, "actor identifier (name)",
         "<position:vector3> [stopDistance:float]", &mPosition, &mStopDistance,
         "relative position and optional stop distance (if no options specified, then relative to the actor)",
@@ -2393,12 +2378,12 @@ CmdMoveActor::CmdMoveActor()
 ActorInfo::ActorInfo()
 {
     mHash = 0;
-    mPos.x = gDefaultPosX; mPos.y = gDefaultPosY; mPos.z = gDefaultPosZ;
-    mPos2.x = gDefaultPosX; mPos2.y = gDefaultPosY; mPos2.z = gDefaultPosZ;
+    mPos.x = gDefaultPos.x; mPos.y = gDefaultPos.y; mPos.z = gDefaultPos.z;
+    mPos2.x = gDefaultPos.x; mPos2.y = gDefaultPos.y; mPos2.z = gDefaultPos.z;
     mZero = 0.0f; mMode = 1;
     mP30 = 0; mP34 = 0; mP38 = 0; mB3c = 0; mB3d = 0;
     mKind = 3;
-    mBasis.x = gDefaultPosX; mBasis.y = gDefaultPosY; mBasis.z = gDefaultPosZ;
+    mBasis.x = gDefaultPos.x; mBasis.y = gDefaultPos.y; mBasis.z = gDefaultPos.z;
 }
 } // namespace s00ad4b60
 
@@ -2571,7 +2556,6 @@ void CArgCmd2::FUN_00ad6960(void* a)
 extern "C" void FUN_0083bcd0(void* self, ...);
 struct CmdBaseCtor { void baseCtor() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); } };
 struct ArgSpecCtor { void specCtor(bool named) { ((::EA::ArgScript::cArgumentSpec*)this)->::EA::ArgScript::cArgumentSpec::cArgumentSpec(named); } };
-extern char gEffectPosType[];
 void* SimCmd::init()
 {
     SimCmd* c = this;
@@ -2581,7 +2565,7 @@ void* SimCmd::init()
     ((::EA::ArgScript::cArgumentSpec*)((char*)this + 0x10))->ConstructSpec(
                  "Adds a referencable object",
                  ":positionType",
-                 gEffectPosType,
+                 (char*)&::kEffectPositionType,
                  "<objectName:cstring>",
                  &c->mObjectName,
                  "object identifier (name)",
@@ -2636,14 +2620,14 @@ static inline CSummActor* SummActorInit(CSummActor* s)
     s->mHashName = 0;
     s->mPosType = 0;
     s->mFacingState = 3;
-    s->mInitialPos[0] = gDefaultPosX;
-    s->mInitialPos[1] = gDefaultPosY;
-    s->mInitialPos[2] = gDefaultPosZ;
+    s->mInitialPos[0] = gDefaultPos.x;
+    s->mInitialPos[1] = gDefaultPos.y;
+    s->mInitialPos[2] = gDefaultPos.z;
     s->mFaceKind = 0;
     s->mHashFace = 0;
-    s->mFaceOffset[0] = gDefaultPosX;
-    s->mFaceOffset[1] = gDefaultPosY;
-    s->mFaceOffset[2] = gDefaultPosZ;
+    s->mFaceOffset[0] = gDefaultPos.x;
+    s->mFaceOffset[1] = gDefaultPos.y;
+    s->mFaceOffset[2] = gDefaultPos.z;
     return s;
 }
 static inline CBehavMsg* BehavMsgInit(CBehavMsg* m)
@@ -2660,10 +2644,10 @@ void CArgCmd2::FUN_00ad6bc0(void* a)
 {
     SimCmd* c = (SimCmd*)this;
     c->mObjectName = 0;
-    *(SimV3*)c->mInitialPos = *(SimV3*)&gDefaultPosX;
+    *(SimV3*)c->mInitialPos = *(SimV3*)&gDefaultPos;
     c->mFaceState = 0;
     c->mFaceName = 0;
-    *(SimV3*)c->mFaceOffset = *(SimV3*)&gDefaultPosX;
+    *(SimV3*)c->mFaceOffset = *(SimV3*)&gDefaultPos;
     c->mSpec.Parse((EA::ArgScript::cArguments *)a, (EA::ArgScript::cIParser *)c->mParser);
 
     void* ps = operator new[](0x3c, "Simulator", 0, 0, 0, 0);
@@ -2727,44 +2711,44 @@ void* CArgCmd2::FUN_00ad6ec0(byte flags)
 
 struct TriggerMgr {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void Register(int id, void* cmd);
+    virtual void Register(const char* keyword, void* cmd);
 };
 struct CmdSimple    { void baseInit() { ((::EA::ArgScript::cCommandBase*)this)->::EA::ArgScript::cCommandBase::cCommandBase(); } };
-extern int gAddObjectCmdId;
-extern int gAddActorCmdId;
-extern int gMoveActorCmdId;
-extern int gPlayAnimationCmdId;
-extern int gPlayAnimation2CmdId;
-extern int gSetStateCmdId;
-extern int gSimpleCmdId;
-extern int gSetState2CmdId;
+const char* kAddObjectKeyword = "addObject";
+const char* kAddActorKeyword = "addActor";
+const char* kMoveActorKeyword = "moveActor";
+const char* kPlayAnimationKeyword = "playAnimation";
+const char* kStartVignetteKeyword = "startVignette";
+const char* kPhysicsCollisionsKeyword = "physicsCollisions";
+const char* kTakeSnapshotKeyword = "takeSnapshot";
+const char* kTogglePlumpingKeyword = "toggleplumping";
 void FUN_00ad6f40(void)
 {
     void* o;
     o = operator new[](0x104, "Simulator", 0, 0, 0, 0);
     void* cmd = o ? ((SimCmd*)o)->init() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gAddObjectCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kAddObjectKeyword, cmd);
     o = operator new[](0xfc, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad4b60::CmdAddActor() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gAddActorCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kAddActorKeyword, cmd);
     o = operator new[](0x108, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad4b60::CmdMoveActor() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gMoveActorCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kMoveActorKeyword, cmd);
     o = operator new[](0x100, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad5ac0::CmdActor() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gPlayAnimationCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kPlayAnimationKeyword, cmd);
     o = operator new[](0x108, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad5ac0::CmdVig() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gPlayAnimation2CmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kStartVignetteKeyword, cmd);
     o = operator new[](0xe0, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad5ac0::CmdObjC() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSetStateCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kPhysicsCollisionsKeyword, cmd);
     o = operator new[](0x10, "Simulator", 0, 0, 0, 0);
     cmd = o ? (((CmdSimple*)o)->baseInit(), *(void**)o = (void*)g_145a6a8, o) : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSimpleCmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kTakeSnapshotKeyword, cmd);
     o = operator new[](0xe0, "Simulator", 0, 0, 0, 0);
     cmd = o ? (void*)::new (o) s00ad5ac0::CmdObjP() : 0;
-    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(gSetState2CmdId, cmd);
+    ((TriggerMgr*)SP::TribeRelationshipManager())->Register(kTogglePlumpingKeyword, cmd);
 }
 
 // ---- migrated from match/slices/s00ad3f70/s00ad3f70.cpp ----
@@ -2789,7 +2773,8 @@ struct cSPQuaternion_s00ad3f70 {
     float x, y, z, w;
 };
 
-extern cSPVector3_s00ad3f70 kInvalidPosition;
+#undef kInvalidPosition
+#define kInvalidPosition (*(cSPVector3_s00ad3f70*)&::gDefaultPos)
 cSPVector3_s00ad3f70 g_167a53c;   // 0x0167a53c
 extern char g_145a6f4[];
 
@@ -3070,7 +3055,6 @@ struct cCinematicManager {
     void PostAction(int id, const cActionTarget& target, unsigned int key);
     void PushAction(cCitizen* citizen, unsigned int key);
 };
-cCinematicManager* CinematicManager();
 struct cIdMap {
     unsigned int& operator[](const unsigned int& key);
 };
@@ -3184,7 +3168,7 @@ cSPVector3_s00ad3f70* ComputeTargetPosition(cSPVector3_s00ad3f70& dst, cActionTa
     cGameObject* obj = target.mpObject ? target.mpObject->Cast(0x17f243b) : 0;
     if (!obj) {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named))
+        if (((cCinematicManager*)::SP::TribeRelationshipManager())->LookupTarget(id, &named))
             obj = named.mpObject ? named.mpObject->Cast(0x17f243b) : 0;
     }
 
@@ -3209,7 +3193,7 @@ cSPVector3_s00ad3f70* ComputeTargetPosition(cSPVector3_s00ad3f70& dst, cActionTa
     }
     case 2: {
         cXformObject* ref = 0;
-        if (!CinematicManager()->LookupObject(id, &ref))
+        if (!((cCinematicManager*)::SP::TribeRelationshipManager())->LookupObject(id, &ref))
             return out;
         cXformMsg msg;
         ref->GetTransform(&msg);
@@ -3269,7 +3253,7 @@ cSPVector3_s00ad3f70* ComputeTargetPosition(cSPVector3_s00ad3f70& dst, cActionTa
     case 7:
     case 8: {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named)) {
+        if (((cCinematicManager*)::SP::TribeRelationshipManager())->LookupTarget(id, &named)) {
             cSPVector3_s00ad3f70 r = RotateVector(&v, named.GetOrientation());
             const cSPVector3_s00ad3f70* pos = named.GetPosition();
             out->x = pos->x + r.x;
@@ -3282,7 +3266,7 @@ cSPVector3_s00ad3f70* ComputeTargetPosition(cSPVector3_s00ad3f70& dst, cActionTa
     case 9:
     case 10: {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named)) {
+        if (((cCinematicManager*)::SP::TribeRelationshipManager())->LookupTarget(id, &named)) {
             *out = *named.GetPosition();
             if (planet->FindGround(named.GetPosition(), 100.0f, out, 1.0f, mode == 9, 0)) {
                 const cSPVector3_s00ad3f70* tp = named.GetPosition();
@@ -3345,7 +3329,7 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
         cActionTarget target;
         if (SP::GetCurrentGameMode() != kCivGame && SP::GetCurrentGameMode() != kSpaceGame) {
             unsigned int targetID = data->mTargetID;
-            if (!CinematicManager()->LookupTarget(targetID, &target))
+            if (!((cCinematicManager*)::SP::TribeRelationshipManager())->LookupTarget(targetID, &target))
                 return 1;
         }
 
@@ -3363,19 +3347,19 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
             dir = RotateVector(&g_167a53c, &q);
         }
 
-        unsigned int key = CinematicManager()->mContextKey;
-        cVignetteContext* context = (cVignetteContext*)CinematicManager()->FindContext(0x055116DA, key);
+        unsigned int key = ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey;
+        cVignetteContext* context = (cVignetteContext*)((cCinematicManager*)::SP::TribeRelationshipManager())->FindContext(0x055116DA, key);
         if (!context) {
             void* p = operator new[](sizeof(cVignetteContext), g_145a6f4, 0, 0, 0, 0);
             context = p ? new (p) cVignetteContext : 0;
-            CinematicManager()->AddContext(0x055116DA, context, key);
+            ((cCinematicManager*)::SP::TribeRelationshipManager())->AddContext(0x055116DA, context, key);
         }
         cSimRegistry* registry = SimRegistry();
         cVignetteData* vignette = context ? context->Cast(0x055116DA) : 0;
         int entry = registry->CreateEntry(data->mKind, data->mArg, &pos, &dir);
         data->mEntryID = entry;
         vignette->mActors[data->mActorKey] = entry;
-        registry->SetFlag(data->mEntryID, CinematicManager()->mEntryFlag);
+        registry->SetFlag(data->mEntryID, ((cCinematicManager*)::SP::TribeRelationshipManager())->mEntryFlag);
 
         switch (SP::GetCurrentGameMode()) {
         case kCivGame:
@@ -3386,7 +3370,7 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
         }
         case kTribeGame: {
             unsigned int i = 0;
-            cCinematicManager* cinematics = CinematicManager();
+            cCinematicManager* cinematics = ((cCinematicManager*)::SP::TribeRelationshipManager());
             cSceneManager* scene = SceneManager();
             cGameObject* object = target.mpObject ? target.mpObject->Cast(0x017F243B) : 0;
             cTribe_s00ad3f70* tribe;
@@ -3398,7 +3382,7 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
                     return 1;
                 tribe = citizen->GetTribe();
                 cSpatialObject* spatial = citizen->Spatial();
-                unsigned int key = CinematicManager()->mContextKey;
+                unsigned int key = ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey;
                 int id = citizen->mID;
                 cinematics->PostAction(id, cActionTarget(spatial), key);
                 registry->AddMember(data->mEntryID, citizen, 1);
@@ -3415,7 +3399,7 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
                 if (citizen->IsAvailable() && !citizen->mbBusy &&
                     !cinematics->IsInScene(citizen->Spatial())) {
                     cSpatialObject* spatial = citizen->Spatial();
-                    unsigned int key = CinematicManager()->mContextKey;
+                    unsigned int key = ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey;
                     int id = citizen->mID;
                     cinematics->PostAction(id, cActionTarget(spatial), key);
                     registry->AddMember(data->mEntryID, citizen, 1);
@@ -3431,10 +3415,10 @@ int UpdateAddActorAction(cAction* pAction, bool bArrive)
                     return 1;
                 tribe->AddMember(citizen);
                 cSpatialObject* spatial = citizen->Spatial();
-                unsigned int key = CinematicManager()->mContextKey;
+                unsigned int key = ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey;
                 int id = citizen->mID;
                 cinematics->PostAction(id, cActionTarget(spatial), key);
-                cinematics->PushAction(citizen, CinematicManager()->mContextKey);
+                cinematics->PushAction(citizen, ((cCinematicManager*)::SP::TribeRelationshipManager())->mContextKey);
                 registry->AddMember(data->mEntryID, citizen, 1);
                 scene->Remove(spatial);
                 --needed;
@@ -3778,7 +3762,7 @@ struct CActionTarget {
     Vec4_00ad7940 mRot;
     Vec4_00ad7940 mColor;
     Ptr_00ad7940 mFlags;
-    CActionTarget();
+    __declspec(noinline) CActionTarget();   // the callers below call it
 };
 // @ 0x00ad7940
 CActionTarget::CActionTarget()
@@ -3877,12 +3861,12 @@ struct CamInfo {                       // 0x30 bytes: pos(3f) + quat(4f) + 4f + 
     CamInfo* init(void*, float*);      // 0x00ad79d0
     CamInfo* initDefault(void*);       // 0x00ad7a30
     float    getSpan();                // 0x00ad7af0
-    float    getV1();                  // 0x00ad7b10
-    float    getV0();                  // 0x00ad7b30
+    __declspec(noinline) float getV1();   // 0x00ad7b10
+    __declspec(noinline) float getV0();   // 0x00ad7b30
     void*    forwardC();               // 0x00ad7b50
     void*    getPtr();                 // 0x00ad7b70
     void*    getLocation(void*);       // 0x00ad7b90
-    CamInfo* assign(CamInfo*);         // 0x00ad7f00
+    __declspec(noinline) CamInfo* assign(CamInfo*);   // 0x00ad7f00
 };
 
 // Non-owning views of the native dispatch headers. These classes do not
@@ -3926,7 +3910,7 @@ struct __declspec(novtable) EditorRes : EditorResInterfaces {                   
     float f10, f14, f18, f1c, f20, f24;// +0x10
     uchar b28, b29, mbHardStop, b2b, b2c, b2d, b2e; // +0x28
     int   f30;                         // +0x30
-    EditorRes* ctor();                 // 0x00ad7c30
+    __declspec(noinline) EditorRes* ctor();   // 0x00ad7c30
     __declspec(noinline) EditorRes(const EditorRes& src); // 0x00ad7ca0
 };
 
@@ -3945,8 +3929,8 @@ struct Screen {                        // screen object
     cSPUISubtitles*  subtitles;        // +0x50
     uchar flag54;                      // +0x54
 
-    Screen* ctor();                    // 0x00ad8280
-    void    init();                    // 0x00ad8300
+    __declspec(noinline) Screen* ctor();   // 0x00ad8280
+    __declspec(noinline) void init();   // 0x00ad8300
     void    show(char);                // 0x00ad87d0
     void    CloseModal() { if (flag54) { SPUIHelpers::EndModal((EA::UTFWin::IWindow*)win[14], 0, 0); flag54 = 0; } }
     void    fnA(int a) { ((::CUID*)this)->FUN_00ad76f0(a); }   // 0x00ad76f0
@@ -4534,7 +4518,7 @@ struct Self {
     void FUN_00ad8f90();
     void* FUN_00ad9010(void* other);
     NodeResult_s00ad9090 FUN_00ad9090(void* key, u32 unused);
-    void FUN_00ad9160();
+    __declspec(noinline) void FUN_00ad9160();
     void FUN_00ad8020(int n);
     void FUN_00b3f1b0(int n);
     NodeResult_s00ad9090 FUN_00ad9200(void* key, u32 unused);
@@ -5188,8 +5172,8 @@ public:
 };
 
 
-extern "C" char* g_1566448;
-extern "C" char* g_156644c;
+const char* kEscStopFlag = "escStop";   // 0x01566448
+const char* kNoStopFlag = "noStop";     // 0x0156644c
 
 static inline void VSlot(void* obj, int slot) { ((VFn)(*(void***)obj)[slot])(obj); }
 
@@ -5407,8 +5391,8 @@ void __fastcall FUN_00ada6d0(void* self, int, cArguments_s00ad9a30* args)
         break;
     }
     int f = 0;
-    if (args->HasFlag(g_1566448)) f = 1;
-    if (args->HasFlag(g_156644c)) f = 2;
+    if (args->HasFlag(kEscStopFlag)) f = 1;
+    if (args->HasFlag(kNoStopFlag)) f = 2;
     mRef->f18 = f;
     mRef->Release();
 }
@@ -5454,7 +5438,6 @@ void __fastcall FUN_00ada920(void* self, int, cArguments_s00ad9a30* args)
 
 // ---- 0x8c editor-resource command (00ad9a30) ----
 extern "C" char vtbl_cEditorResource[];
-extern const float k_1485720, k_1471064, k_140f7ac;
 
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) { x = a; y = b; z = c; } };
 
@@ -5509,9 +5492,9 @@ void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
     if (pRes) pRes->ResSub::AddRef();
     Res* __restrict r = pRes;      // nothing on the stack aliases the new resource
     r->v80 = Vec3(0, 0, 0);
-    r->f58 = k_1485720;
+    r->f58 = 1.0f;
     r->v14 = Vec3(0, 0, 0);
-    r->f60 = k_1471064;
+    r->f60 = 0.5f;
     r->f40 = 4;
     r->b44 = 0;
     r->f10 = 0;
@@ -5526,7 +5509,7 @@ void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
     r->f34 = 0;
     r->b3d = 0;
     r->b3e = 0;
-    r->f64 = k_140f7ac;
+    r->f64 = 5000.0f;
     r->f48 = 0;
     r->f4c = 0;
     r->f50 = 0;
@@ -6197,7 +6180,7 @@ struct Matrix3 {
     Matrix3& Assign(const Matrix3& o) { return *(Matrix3*)&((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const ::rw::math::fpu::Matrix33Template<float, 0>*)&o); }   // 0x0041cb40
 };
 
-extern Vector3_s00adbca0 g_167a548;                        // 0x0167a548
+#define g_167a548 (*(Vector3_s00adbca0*)&::g_Vector3Zero)
 #define g_167a5a4 reinterpret_cast<Vector3_s00adbca0&>(::s00adaad0::g_167a5a4)   // 0x0167a5a4
 #define g_167a5b0 reinterpret_cast<Matrix3&>(::s00adaad0::g_167a5b0)   // 0x0167a5b0
 
@@ -7679,40 +7662,40 @@ extern "C" void __fastcall FUN_00addd90(char* self, int edx_unused)
     int t1018;
     int t1019;
     int t1020;
-    t1005 = (int)(*(int*)((char*)((int)(self)) + 96));
-    t1006 = (int)(*(int*)((char*)(t1005)));
-    if (t1006 == (int)0) {
-        t1005 = (int)(t1005 + (int)4);
-        if ((int)*(int*)((char*)(t1005)) == t1006) {
+    t1005 = (*(int*)((char*)(int)(self) + 96));
+    t1006 = (*(int*)((char*)(t1005)));
+    if (t1006 == 0) {
+        t1005 = (int)(t1005 + 4);
+        if (*(int*)((char*)(t1005)) == t1006) {
             do {
-                t1005 = (int)(t1005 + (int)4);
-            } while ((int)*(int*)((char*)(t1005)) == (int)0);
+                t1005 = (int)(t1005 + 4);
+            } while (*(int*)((char*)(t1005)) == 0);
         }
-        t1006 = (int)(*(int*)((char*)(t1005)));
+        t1006 = (*(int*)((char*)(t1005)));
     }
-    t1007 = (int)(*(int*)((char*)((int)(self)) + 100));
-    t1008 = (int)((int)(self) + (int)92);
-    t1009 = (int)(*(int*)((char*)(t1008) + 4));
-    t1010 = (int)(*(int*)((char*)(t1009) + (t1007)*4));
+    t1007 = (*(int*)((char*)(int)(self) + 100));
+    t1008 = (int)((int)(self) + 92);
+    t1009 = (*(int*)((char*)(t1008) + 4));
+    t1010 = (*(int*)((char*)(t1009) + (t1007)*4));
     if (t1006 != t1010) {
         t1011 = (int)(t1005);
         do {
-            t1012 = (int)(*(int*)((char*)(t1006) + 4));
+            t1012 = (*(int*)((char*)(t1006) + 4));
             ((il2c_vc0*)(t1012))->s4();
-            t1006 = (int)(*(int*)((char*)(t1006) + 8));
-            if (t1006 == (int)0) {
+            t1006 = (*(int*)((char*)(t1006) + 8));
+            if (t1006 == 0) {
                 do {
-                    t1006 = (int)(*(int*)((char*)(t1011) + 4));
-                    t1011 = (int)(t1011 + (int)4);
-                } while (t1006 == (int)0);
+                    t1006 = (*(int*)((char*)(t1011) + 4));
+                    t1011 = (int)(t1011 + 4);
+                } while (t1006 == 0);
             }
         } while (t1006 != t1010);
     }
-    t1018 = (int)(*(int*)((char*)(t1008) + 8));
-    t1019 = (int)(*(int*)((char*)(t1008) + 4));
+    t1018 = (*(int*)((char*)(t1008) + 8));
+    t1019 = (*(int*)((char*)(t1008) + 4));
     t1020 = (int)(t1008);
     ((C_00961d60*)(t1020))->FUN_00961d60((unsigned int)(t1019), (unsigned int)(t1018));
-    *(int*)((char*)(t1008) + 12) = (int)((int)0);
+    *(int*)((char*)(t1008) + 12) = 0;
     return;
 }
 } // namespace lift_addd90
@@ -7901,7 +7884,7 @@ struct ColorRGBA {
     float r, g, b, a;
     ColorRGBA(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {}
 };
-extern const Vector3_s00addb50 gvZero;                                        // 0x0167a548
+#define gvZero (*(const Vector3_s00addb50*)&::g_Vector3Zero)
 struct Object {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -8036,13 +8019,13 @@ struct il2c_m1_00ade680 {
         int t1051;
         int t1058;
         int t1057;
-        t1050 = (int)(*(int*)((char*)this + 8));
-        t1051 = (int)(*(int*)((char*)this + 4));
+        t1050 = (*(int*)((char*)this + 8));
+        t1051 = (*(int*)((char*)this + 4));
         ((C_0093dc70_s00ade680*)((int)this))->FUN_0093dc70((unsigned int)(t1051), (unsigned int)(t1050));
-        t1057 = (int)((int)1);
+        t1057 = 1;
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1058 = (int)(*(int*)((char*)((int)this) + 4));
+            t1058 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1058);
         }
         return t1057;
@@ -8053,12 +8036,12 @@ struct il2c_m2_00ade680 {
         int t1062;
         int t1063;
         int t1069;
-        t1062 = (int)(*(int*)((char*)this + 8));
-        t1063 = (int)(*(int*)((char*)this + 4));
+        t1062 = (*(int*)((char*)this + 8));
+        t1063 = (*(int*)((char*)this + 4));
         ((void(__thiscall*)(void*, void*, unsigned int))&::s00adaad0::FUN_00adb680)(this, (void*)(t1063), (unsigned int)(t1062));
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1069 = (int)(*(int*)((char*)((int)this) + 4));
+            t1069 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1069);
         }
     }
@@ -8068,12 +8051,12 @@ struct il2c_m3_00ade680 {
         int t1073;
         int t1074;
         int t1080;
-        t1073 = (int)(*(int*)((char*)this + 8));
-        t1074 = (int)(*(int*)((char*)this + 4));
+        t1073 = (*(int*)((char*)this + 8));
+        t1074 = (*(int*)((char*)this + 4));
         ((void(__thiscall*)(void*, void*, unsigned int))&::s00adaad0::FUN_00adb680)(this, (void*)(t1074), (unsigned int)(t1073));
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1080 = (int)(*(int*)((char*)((int)this) + 4));
+            t1080 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1080);
         }
     }
@@ -8083,12 +8066,12 @@ struct il2c_m4_00ade680 {
         int t1084;
         int t1085;
         int t1091;
-        t1084 = (int)(*(int*)((char*)this + 8));
-        t1085 = (int)(*(int*)((char*)this + 4));
+        t1084 = (*(int*)((char*)this + 8));
+        t1085 = (*(int*)((char*)this + 4));
         ((void(__thiscall*)(void*, void*, unsigned int))&::s00adaad0::FUN_00adb680)(this, (void*)(t1085), (unsigned int)(t1084));
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1091 = (int)(*(int*)((char*)((int)this) + 4));
+            t1091 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1091);
         }
     }
@@ -8098,12 +8081,12 @@ struct il2c_m5_00ade680 {
         int t1099;
         int t1100;
         int t1106;
-        t1099 = (int)(*(int*)((char*)this + 8));
-        t1100 = (int)(*(int*)((char*)this + 4));
+        t1099 = (*(int*)((char*)this + 8));
+        t1100 = (*(int*)((char*)this + 4));
         ((C_00961d60_s00ade680*)((int)this))->FUN_00961d60((unsigned int)(t1100), (unsigned int)(t1099));
         *(int*)((char*)((int)this) + 12) = (int)(t1009);
         if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)(t1057)) {
-            t1106 = (int)(*(int*)((char*)((int)this) + 4));
+            t1106 = (*(int*)((char*)((int)this) + 4));
             operator delete[]((void *)t1106);
         }
     }
@@ -8112,10 +8095,10 @@ struct il2c_m6_00ade680 {
     __forceinline int f_s00ade680() {
         int t1008;
         int t1009;
-        t1008 = (int)(*(int*)((char*)this));
-        t1009 = (int)((int)0);
+        t1008 = (*(int*)((char*)this));
+        t1009 = 0;
         if (t1008 != t1009) {
-            if (t1008 != (int)*(int*)((char*)this + 16)) {
+            if (t1008 != *(int*)((char*)this + 16)) {
                 operator delete[]((void *)t1008);
             }
         }
@@ -8445,7 +8428,13 @@ struct AutoHandler_s00ade8b0 {
     }
 };
 
-extern const u32 kCinematicMessages[0x27];   // 0x145b238
+extern const u32 kCinematicMessages[0x27] = {   // 0x145b238
+    0x04448b7a, 0x04448cb4, 0x04448b81, 0x05caabce, 0x04448b85, 0x05b70e8b, 0x047b92d6, 0x067a195b,
+    0x0798207d, 0x07982226, 0x04448b88, 0x0445f6e8, 0x0445f729, 0x0440377c, 0x0449c44e, 0x04470a41,
+    0x04518de0, 0x04485c77, 0x0750d599, 0x046ac0ac, 0x046ac986, 0x046d28ea, 0x0473eb8d, 0x0473eb91,
+    0x04740862, 0x06133baa, 0x047691c0, 0x05d6b782, 0x0476ad30, 0x04dd9f67, 0x047feba4, 0x0493440d,
+    0x0490cec8, 0x04cea5ff, 0x044ee075, 0x044ee076, 0x05dbc9c4, 0x05dbc9c8, 0x0636bf2d,
+};
 
 namespace SP {
 class cIGonzagoSubsystem_s00ade8b0 { public:
@@ -9665,4 +9654,117 @@ const char DAT_0145b688[] = "thought";   // 0x0145b688
 const char DAT_0145b690[] = "speech";   // 0x0145b690
 const char DAT_0145b698[] = "actors";   // 0x0145b698
 const char DAT_0145b6a0[] = "types";   // 0x0145b6a0
+}
+
+// ============================================================================
+// The members the slices above declare on their local classes, forwarded to the definitions (in this file or in the
+// class's own header). Every forwarder is inline, so the callers keep calling the definition directly.
+// ============================================================================
+#include "SP/cViewer.h"
+#include "cSPUILayout.h"
+#include "SP/cPlanetModel.h"
+#include "SP/MathHelpers.h"
+#include "SP/EditorUtils/EditorExportUtilities.h"
+#include "EA/EAString.h"
+
+// Classes of other files with no header.
+struct XformMsg { XformMsg(); };                                 // SPGonzago/SPUISpace.cpp, 0x00434040
+class CTerrainCam {                                              // SPGonzago/_at_00eb0000.cpp
+public:
+    void SetZ(float v);
+    void SetQuad(unsigned int a, unsigned int b, unsigned int c, unsigned int d);
+    void ZeroVectors();
+};
+
+// ::SP::cViewer (SPEngine/SPGraphicsViewer.cpp)
+namespace s00ade8b0 {
+__forceinline void cViewer_s00ade8b0::Init(int windowed) { ((::SP::cViewer*)this)->Init(windowed != 0); }
+__forceinline void cViewer_s00ade8b0::Destroy() { ((::SP::cViewer*)this)->Shutdown(); }
+__forceinline void cSPTutorialText::Setup() { ((::s00ad79d0::Screen*)this)->init(); }
+}
+namespace s00adaad0 {
+__forceinline float cViewer_s00adaad0::GetFieldOfView() { return ((::SP::cViewer*)this)->GetFovH(); }
+__forceinline void cViewer_s00adaad0::GetTransform(XForm* out) { ((::SP::cViewer*)this)->GetTransform((cSPTransform*)out); }
+}
+namespace s00ad79d0 {
+__forceinline void* cSPUILayout_s00ad79d0::ctor() { return new ((void*)this) ::cSPUILayout; }
+__forceinline void cSPUILayout_s00ad79d0::Init(void* key, int flag, void* arg)
+    { ((::cSPUILayout*)this)->Init(*(const EA::ResourceMan::Key*)key, flag != 0, (unsigned int)arg); }
+}
+
+// The action target (CActionTarget above; s00ad79d0::CamInfo is its accessor view)
+namespace s00ad20e0 {
+}
+namespace s00ad2ae0 {
+__forceinline cActionTarget::cActionTarget() { ((::CActionTarget*)this)->::CActionTarget::CActionTarget(); }
+__forceinline float cActionTarget::GetScaleA() { return ((::s00ad79d0::CamInfo*)this)->getV0(); }
+__forceinline float cActionTarget::GetScaleB() { return ((::s00ad79d0::CamInfo*)this)->getV1(); }
+}
+namespace s00ad3190 {
+__forceinline void Transform_s00ad0000::Init() { ((::CActionTarget*)this)->::CActionTarget::CActionTarget(); }
+}
+namespace s00ad33d0 {
+__forceinline cActionTarget::cActionTarget() { ((::CActionTarget*)this)->::CActionTarget::CActionTarget(); }
+__forceinline ActionData* ActionData::Init() { return (ActionData*)((::s00ad79d0::EditorRes*)this)->ctor(); }
+}
+namespace s00ad3f10 {
+__forceinline void cActionTarget::m_00ad7940() { ((::CActionTarget*)this)->::CActionTarget::CActionTarget(); }
+}
+__forceinline float cActionTarget::GetScaleA() { return ((::s00ad79d0::CamInfo*)this)->getV0(); }
+__forceinline float cActionTarget::GetScaleB() { return ((::s00ad79d0::CamInfo*)this)->getV1(); }
+namespace s00addb50 {
+__forceinline void C_00ad9160_s00ade680::FUN_00ad9160() { ((::s00ad8b10::Self*)this)->FUN_00ad9160(); }
+}
+
+// The editor resource constructor (s00ad79d0::EditorRes, 0x00ad7c30)
+namespace s00ad5ac0 {
+__forceinline EditorRes* __fastcall FUN_00ad7c30(EditorRes* p) { return (EditorRes*)((::s00ad79d0::EditorRes*)p)->ctor(); }
+__forceinline ActorInfo* __fastcall FUN_00ad59e0(ActorInfo* p) { ((::s00ad4b60::ActorInfo*)p)->::s00ad4b60::ActorInfo::ActorInfo(); return p; }
+}
+namespace s00ad4b60 {
+__forceinline void* __fastcall EditorResourceCtor(void* p) { return ((::s00ad79d0::EditorRes*)p)->ctor(); }
+}
+__forceinline void* EditorResCtor::ctor() { return ((::s00ad79d0::EditorRes*)this)->ctor(); }
+namespace s00ad79d0 {
+__forceinline void* cSPUISubtitles::ctor() { return new ((void*)this) ::Subtitles; }
+}
+
+// The global accessors (0x00b3d350 is ::SP::PlanetModel, 0x00b3d4d0 ::SP::TribeRelationshipManager)
+namespace s00ad2ae0 {
+__forceinline XformMsg::XformMsg() { ((::XformMsg*)this)->::XformMsg::XformMsg(); }
+}
+namespace s00ad3190 {
+__forceinline Vector3_s0059aed0 Normalize(const Vector3_s0059aed0& v)
+{
+    Vector3_s0059aed0 r;
+    ::SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&r, (const rw::math::fpu::Vector3Template<float, 0>*)&v);
+    return r;
+}
+}
+namespace s00ad33d0 {
+}
+__forceinline cXformMsg::cXformMsg() { ((::XformMsg*)this)->::XformMsg::XformMsg(); }
+__forceinline cSPQuaternion_s00ad3f70 QuaternionFromMatrix(const cSPMatrix3_s00ad3f70& m)
+    { cSPQuaternion_s00ad3f70 q; Matrix33ToQuaternion((float*)&q, (const float*)&m); return q; }
+namespace s00adaad0 {
+__forceinline void* __cdecl FUN_0093c6d0(void* out, const void* in)
+    { return EA::ConvertToString16((eastl::string16*)out, *(const eastl::string8*)in); }
+__forceinline void EMat::SetValue(float v) { ((::CTerrainCam*)this)->SetZ(v); }
+__forceinline void EMat::Update() { ((::CTerrainCam*)this)->ZeroVectors(); }
+}
+namespace s00adbca0 {
+}
+namespace s00ad20e0 {
+}
+namespace s00adbca0 {
+}
+namespace s00ad2ae0 {
+}
+namespace s00ad33d0 {
+__forceinline float cPlanetModel::GetWaterHeight() { return ((::SP::cPlanetModel*)this)->GetWaterHeight(); }
+}
+__forceinline cSPVector3_s00ad3f70 cPlanetModel::ClampToSurface(const cSPVector3_s00ad3f70& src)
+{
+    const cSPVector3 r = ((::SP::cPlanetModel*)this)->DirectionToSurfaceOrWaterPosition(*(const cSPVector3*)&src);
+    return *(const cSPVector3_s00ad3f70*)&r;
 }

@@ -7,6 +7,7 @@ class cPlanetModel;
 #include <intrin.h>
 #include "game/types.h"
 #include "cSPVector3.h"
+#include "cSPBoundingBox.h"
 #include "eastl/memory.h"
 #include "assign_vector_range.h"
 #include "sse_helpers.h"
@@ -1062,7 +1063,17 @@ struct cSpatialProxy
 Matrix33&   Matrix3FromQuaternion(Matrix33& out, const Quaternion& q);        // 0x0059c190
 Quaternion& QuaternionFromMatrix33(Quaternion& out, const Matrix33& m, float w); // 0x00472b80
 void        FUN_00b3d8d0(cSPVector3* out, const cSPVector3& a, const cSPVector3& b, cSPVector3 c);
-bool        FUN_0059ab70(float* v);
+static inline bool IsFinite_00b3faa0(float f)
+{
+    union { float f; uint32_t i; } u;
+    u.f = f;
+    return (u.i & 0x7fffffff) == 0 || ((u.i - 0x800000) & 0x7f800000) < 0x7f000000;
+}
+// 0x0059ab70: every component is finite. Its body is here because the registers it leaves alone decide those of its caller.
+__declspec(noinline) inline bool FUN_0059ab70(const float* v)
+{
+    return IsFinite_00b3faa0(v[0]) && IsFinite_00b3faa0(v[1]) && IsFinite_00b3faa0(v[2]);
+}
 void        eastl_vector_insert(void* vec, void* pos, int size);              // 0x011e0744
 static void ScaleBox(cSPBoundingBox_s00b3_ef30* out, float s)
 {
@@ -7385,7 +7396,9 @@ struct Contact_s00b3dfa0 {
 };
 
 void FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6);  // 0x00b3e620
-void FUN_00b55680(void* obj, int a, int b);                               // 0x00b55680
+class hkRigidBody;
+namespace SP { class cSpatialObject; }
+void FUN_00b55680(SP::cSpatialObject* spatial, hkRigidBody* body, bool useCenterDistance);   // 0x00b55680
 
 static __forceinline cSPVector3 Add_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline cSPVector3 Subtract_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
@@ -7736,7 +7749,7 @@ void ThisObj::Refresh(void* param)
         if ((u32)(m20 - 1) <= 1 && *(char*)((char*)param + 0xa6) != 0)
             FUN_00b3e620(param, 1, 0, 0, 0, 0);
     } else {
-        FUN_00b55680(param, 0, 0);
+        FUN_00b55680((SP::cSpatialObject*)param, 0, false);
     }
 }
 
@@ -7874,37 +7887,30 @@ bool __stdcall FUN_00b3eb90(const Vector3_s00b3dfa0* points, int count, Vector3_
     return true;
 }
 
+static inline cSPVector3 Sum_00b3d9c0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Scaled_00b3d9c0(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x00b3d9c0
 void cSpatialProxy::GetPosition(float* out)
 {
-    float box0[6], box1[6];
-    float* p;
-    float v;
-    switch (mState) {
+    float fromFixed[6];
+    float fromMoving[6];
+    const cSPBoundingBox* box;
+
+    switch (mState)
+    {
     case 0:
-        p = mpBody->GetScaledBoundingBox(box1);
-        v = p[0] + p[3];
-        _ReadWriteBarrier();
+        box = (const cSPBoundingBox*)mpBody->GetScaledBoundingBox(fromFixed);
+        *(cSPVector3*)out = Scaled_00b3d9c0(Sum_00b3d9c0(box->mMin, box->mMax), 0.5f);
         break;
     case 1:
-        p = mpBody->GetScaledBoundingBox(box0);
-        v = p[3] + p[0];
+        box = (const cSPBoundingBox*)mpBody->GetScaledBoundingBox(fromMoving);
+        *(cSPVector3*)out = Scaled_00b3d9c0(Sum_00b3d9c0(box->mMax, box->mMin), 0.5f);
         break;
-    case 2: {
-        Vector3* pos = &mpSpatialObject->mPosition;
-        *(Vector3*)out = *pos;
-        return;
+    case 2:
+        *(Vector3*)out = mpSpatialObject->mPosition;
+        break;
     }
-    default:
-        return;
-    }
-    float vx = v * 0.5f;
-    float vy = (p[4] + p[1]) * 0.5f;
-    float vz = (p[5] + p[2]) * 0.5f;
-    box0[0] = vx;
-    box0[1] = vy;
-    box0[2] = vz;
-    memcpy(out, box0, sizeof(Vector3));
 }
 
 // @ 0x00b3da90
@@ -8106,24 +8112,28 @@ bool cSpatialProxy::FUN_00b3ef30(void* obj, int count, void* vec, int idx, void*
     if (count <= 2)
         return false;
 
+    // The edge from b to a; taking b by value gives retail's operand order in the cross product.
+    struct Helper {
+        static __forceinline cSPVector3 Subtract(const cSPVector3& a, const cSPVector3 b)
+        {
+            return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+        }
+    };
     cSPVector3 normal;
     FUN_00b3d8d0(&normal, polygon[0], polygon[1], polygon[2]);
 
     cSPVector3 clipped[32];
     int size = idx;
-    eastl_vector_insert(clipped, vec, size * sizeof(cSPVector3));
+    memcpy(clipped, vec, size * sizeof(cSPVector3));
     for (int i = 0, previous = count - 1; i < count; previous = i++) {
-        const cSPVector3& from = polygon[previous];
-        const cSPVector3& to = polygon[i];
-        const cSPVector3 edge = Subtract_00b3e980(to, from);
-        cSPVector3 plane;
-        plane.x = edge.y * normal.z - edge.z * normal.y;
-        plane.y = edge.z * normal.x - edge.x * normal.z;
-        plane.z = edge.x * normal.y - edge.y * normal.x;
-        if (!FUN_00b3eb90(clipped, size, b, outCount, (float*)&plane.x, plane.x * from.x + plane.y * from.y + plane.z * from.z))
+        const cSPVector3 from = polygon[previous];
+        const cSPVector3 to = polygon[i];
+        const cSPVector3 edge = Helper::Subtract(to, from);
+        const cSPVector3 plane = Cross_00b3e980(edge, normal);
+        if (!FUN_00b3eb90(clipped, size, b, outCount, (float*)&plane.x, from.z * plane.z + from.x * plane.x + from.y * plane.y))
             return false;
         size = *outCount;
-        eastl_vector_insert(clipped, b, size * sizeof(cSPVector3));
+        memcpy(clipped, b, size * sizeof(cSPVector3));
     }
     return true;
 }

@@ -4196,9 +4196,10 @@ __declspec(noinline) void MinimapOwner::FUN_00f114a0()
         }
         if (info.mFlags != 0x80000) {
             info.mPosition = spatial->GetPosition();
+            mpMinimap->AddIcon(icon, (const cIconInfo_s00f1_14a0*)&info, 0, 0);
+            const IconTarget_s00f1_14a0 target(object->mKey, -1);
             const u32 current = icon;
-            mpMinimap->AddIcon(current, (const cIconInfo_s00f1_14a0*)&info, 0, 0);
-            *(IconTarget_s00f1_14a0*)mIcons.FUN_00f0fe60(&icon) = IconTarget_s00f1_14a0(object->mKey, -1);
+            *(IconTarget_s00f1_14a0*)mIcons.FUN_00f0fe60(&icon) = target;
             icon = current + 100;
         }
     }
@@ -6588,7 +6589,8 @@ struct ScenarioTable { char pad00[0x74]; cScenarioData* mpData; char pad78[4]; P
 struct ScenarioResource { uint32_t pad00[2]; EA::ResourceMan::Key mKey; };
 struct PollinatorDirectory { char pad00[0x58]; SP::Pollen::PollinatorAssetDirectory* mpDirectory; };
 #define SCENARIO_DATA GlobalUIAs<ScenarioTable>()->mpData
-#define SCENARIO_KEY ((ScenarioResource*)SCENARIO_DATA->mpResource)->mKey
+#define SCENARIO_RESOURCE ((ScenarioResource*)SCENARIO_DATA->mpResource)
+#define SCENARIO_KEY SCENARIO_RESOURCE->mKey
 #define PANEL(id) ((cSPUILayout*)mpLayout)->FindWindowByID(id, true)
 
 // Fills the results panel of a finished adventure, with the level progress bar for a player who has a profile,
@@ -6681,15 +6683,16 @@ void cSPUIProgress::ShowResults()
     ShowPanel(((PanelWindow*)mpWinB)->GetChild(0x7c7aa60, true), bFinished);
     ShowPanel(((PanelWindow*)mpWinB)->GetChild(0x7c7aa50, true), !bFinished);
 
-    const EA::ResourceMan::Key& scenarioKey = SCENARIO_KEY;
     uint64_t serverId = 0;
+    const ScenarioResource* const pScenario = SCENARIO_RESOURCE;
     EA::AutoRefCount<SP::Pollen::PollinatorAssetMetadata> metadata;
-    if (SP::Pollen::GetAssetMetadata(scenarioKey, metadata.AsPPTypeParam()))
+    if (SP::Pollen::GetAssetMetadata(pScenario->mKey, metadata.AsPPTypeParam()))
         serverId = *(const uint64_t*)((S_005507a0*)metadata.mpObject)->f();
     {
         cCreatureInfo* const pMode = (cCreatureInfo*)mpWindow;
         IObj20* const pPage = mpField20;
-        pPage->FUN_00f46cf0((int)serverId, (int)(serverId >> 32), (int)(pMode->Ratio() * 1000.0f), pMode->ElapsedMs());
+        const int elapsed = pPage ? pMode->ElapsedMs() : pMode->ElapsedMs();  // equal arms: pPage keeps its register
+        pPage->FUN_00f46cf0((int)serverId, (int)(serverId >> 32), (int)(pMode->Ratio() * 1000.0f), elapsed);
     }
     ((Owner*)&mPair28)->Update(*(const RecV*)((Simulator::cScenarioPlayMode*)mpWindow)->GetSummary());
 
@@ -6718,6 +6721,7 @@ void cSPUIProgress::ShowResults()
 }
 #undef PANEL
 #undef SCENARIO_KEY
+#undef SCENARIO_RESOURCE
 #undef SCENARIO_DATA
 
 // @ 0x00f16260

@@ -1754,9 +1754,8 @@ void FUN_00ba0080(SimCtx* ctx)
         if (SP::PropertyManager()->GetPropertyList(0xbb1951ef, 0x40828100, footprint.AsOut()))
             SP_PlanetModel()->mpTerrain->AddModelFootprint(placement, footprint.mpObject);
 
-        typedef SP::cCityData* (cCityData_s00ff_21d0::*Construct)();
         void* const memory = operator new(sizeof(SP::cCityData), "Simulator/cCityData", 0, 0, 0, 0);
-        SP::cCityData* const city = memory ? (((cCityData_s00ff_21d0*)memory)->*(Construct)&cCityData_s00ff_21d0::Init)() : 0;
+        SP::cCityData* const city = (SP::cCityData*)new (memory) cCityData_s00ff_21d0;
         civ->AddCity(city);
         city->SetWallStyle(0xfd701f6f);
         city->SetSize(2);
@@ -7081,7 +7080,10 @@ struct Vec_s00ba8650 {
     Vec_s00ba8650() {}
     Vec_s00ba8650(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     Vec_s00ba8650(const Vec_s00ba8650& v) : x(v.x), y(v.y), z(v.z) {}
-    Vec_s00ba8650 Cross(const Vec_s00ba8650& b) const { return Vec_s00ba8650(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x); }
+    Vec_s00ba8650 Cross(Vec_s00ba8650 b) const { return Vec_s00ba8650(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x); }
+    Vec_s00ba8650& operator=(const Vec_s00ba8650& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    float Dot(const Vec_s00ba8650& b) const { return x * b.x + y * b.y + z * b.z; }
+    Vec_s00ba8650 Normalized() const { return *this * (float)(1.0 / sqrt((double)(Dot(*this) + 1e-8f))); }
     Vec_s00ba8650 operator+(const Vec_s00ba8650& b) const { return Vec_s00ba8650(x + b.x, y + b.y, z + b.z); }
     Vec_s00ba8650 operator*(float s) const { return Vec_s00ba8650(x * s, y * s, z * s); }
 };
@@ -7089,6 +7091,7 @@ struct Quat_s00ba8650 {
     float x, y, z, w;
     Quat_s00ba8650(const Quat_s00ba8650& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
     Quat_s00ba8650(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+    Quat_s00ba8650(const Vec_s00ba8650& v, float w_) : x(v.x), y(v.y), z(v.z), w(w_) {}
     Quat_s00ba8650& operator=(const Quat_s00ba8650& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
     static Quat_s00ba8650 AxisAngle(const float& ax, const float& ay, const float& az, float angle)
     {
@@ -7097,12 +7100,13 @@ struct Quat_s00ba8650 {
         float c = cosf(h);
         return Quat_s00ba8650(ax * s, ay * s, az * s, c);
     }
+    static Quat_s00ba8650 AxisAngle(const Vec_s00ba8650& axis, float angle) { return AxisAngle(axis.x, axis.y, axis.z, angle); }
     Quat_s00ba8650 operator*(const Quat_s00ba8650& b) const
     {
-        const Vec_s00ba8650& av = *(const Vec_s00ba8650*)&x;
-        const Vec_s00ba8650& bv = *(const Vec_s00ba8650*)&b.x;
+        const Vec_s00ba8650 av(x, y, z);
+        const Vec_s00ba8650 bv(b.x, b.y, b.z);
         Vec_s00ba8650 v = bv * w + av * b.w + av.Cross(bv);
-        return Quat_s00ba8650(v.x, v.y, v.z, w * b.w - ((z * b.z + y * b.y) + x * b.x));
+        return Quat_s00ba8650(v, w * b.w - av.Dot(bv));
     }
 };
 
@@ -7204,8 +7208,7 @@ static __forceinline float GetFloatOr_s00ba8c40(void* props, uint32_t id, float 
 {
     if (props != 0) {
         void* prop;
-        GetPropertyFn fn = (GetPropertyFn)(*(void***)props)[9];
-        if (fn(props, id, &prop) && ((PropertyObject*)prop)->mnType == 0xd)
+        if (((GetPropertyFn*)*(void***)props)[9](props, id, &prop) && ((PropertyObject*)prop)->mnType == 0xd)
             value = *((EA::Variant*)prop)->GetFloat();
     }
     return value;
@@ -7216,6 +7219,11 @@ static __forceinline double RandomRange_s00ba91b0(double lo, double hi)
     double r = SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo;
     return r >= hi ? hi : (lo > r ? lo : r);
 }
+template <typename T> static __forceinline T Clamp_s00ba8c40(T x, T lo, T hi) { return x >= hi ? hi : (lo > x ? lo : x); }
+static __forceinline double RandomRange_s00ba8c40(double lo, double hi)
+{
+    return Clamp_s00ba8c40(SP::sMathRandom.RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
+}
 // @ 0x00ba8c40
 void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, float p5, void* p6)
 {
@@ -7224,39 +7232,37 @@ void cStarManager_s00ba_8830::BuildPlanet(void* system, void* out, float p4, flo
 
     // Split the requested feature amount between p4 and p5.
     const float feat = p5 - p4;
-    if (feat > g_1485378) {
-        const float t = (float)RandomRange_s00ba91b0(0.0, feat);
+    if (feat > 0.0f) {
+        const float t = (float)RandomRange_s00ba8c40(0.0, feat);
         const float rem = feat - t;
-        if (rem > g_1485378)
-            p4 += (float)RandomRange_s00ba91b0(0.0, rem);
+        if (rem > 0.0f)
+            p4 += (float)RandomRange_s00ba8c40(0.0, rem);
         p5 = p4 + t;
     }
 
     // A random plane: a turn about Z and an inclination about X.
-    const float incl = SseClamp(FUN_010431e0(mpProperties, 0x1960001), 0.0f, 89.0f) * 0.0174532925f;
+    void* const inclinationList = mpProperties;
+    const float incl = SseClamp(FUN_010431e0(inclinationList, 0x1960001), 0.0f, 89.0f) * 0.0174532925f;
     const float turn = (float)(SP::sMathRandom.RandomDoubleUniform() * (double)g_RandomTurns);
-    const float tilt = (float)RandomRange_s00ba91b0(-incl, incl);
-    Quat_s00ba8650 q = Quat_s00ba8650::AxisAngle(g_156c52c[0], g_156c52c[1], g_156c52c[2], tilt);
-    Quat_s00ba8650 qTurn = Quat_s00ba8650::AxisAngle(g_156c52c[3], g_156c52c[4], g_156c52c[5], turn);
-    q = qTurn * q;
-
+    const float tilt = (float)RandomRange_s00ba8c40(-incl, incl);
+    Vec_s00ba8650 axis;
     {
-        Vec_s00ba8650 up;
-        const Vec_s00ba8650* const rotated = (const Vec_s00ba8650*)FUN_0059aed0(&up, &g_156c52c[3], &q);
-        orbit->mNormal.x = rotated->x;
-        orbit->mNormal.y = rotated->y;
-        orbit->mNormal.z = rotated->z;
-    }
-    {
+        Quat_s00ba8650 q = Quat_s00ba8650::AxisAngle(*(const Vec_s00ba8650*)&g_156c52c[0], tilt);
+        Quat_s00ba8650 qTurn = Quat_s00ba8650::AxisAngle(*(const Vec_s00ba8650*)&g_156c52c[3], turn);
+        // Never read: the compiler drops it, and its symbols put the sums below in retail's operand order.
+        const Quat_s00ba8650 qReverse = q * qTurn;
+        q = qTurn * q;
+        {
+            Vec_s00ba8650 up;
+            orbit->mNormal = *(const Vec_s00ba8650*)FUN_0059aed0(&up, &g_156c52c[3], &q);
+        }
         Vec_s00ba8650 side;
-        const Vec_s00ba8650 axis = *(const Vec_s00ba8650*)FUN_0059aed0(&side, &g_156c52c[0], &q);
-        const float inv = (float)(1.0 / sqrt((double)(axis.x * axis.x + axis.z * axis.z + axis.y * axis.y + 1e-8f)));
-        orbit->mPosition.x = inv * axis.x * p4;
-        orbit->mPosition.y = inv * axis.y * p4;
-        orbit->mPosition.z = inv * axis.z * p4;
+        axis = *(const Vec_s00ba8650*)FUN_0059aed0(&side, &g_156c52c[0], &q);
     }
+    void* const densityList = mpProperties;
+    orbit->mPosition = axis.Normalized() * p4;
 
-    const float weight = SseClamp(FUN_010431e0(mpProperties, 0x1960000), 0.0f, 0.99f);
+    const float weight = SseClamp(FUN_010431e0(densityList, 0x1960000), 0.0f, 0.99f);
     const float spread = SseClamp((p5 - p4) / (p4 + p5), 0.0f, 0.99f);
     orbit->mDensity = MinOf(weight, spread);
 

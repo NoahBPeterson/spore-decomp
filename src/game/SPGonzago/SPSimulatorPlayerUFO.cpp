@@ -1896,69 +1896,91 @@ static __forceinline cSPVector3 Lerp(const cSPVector3& from, const cSPVector3& t
 // @ 0x00ffcab0
 void SP::cSPSimulatorPlayerUFO_s00ff_c230::Update(int deltaMs)
 {
+    // The position type the ship and the camera take: built component by component, also from a plain vector.
+    struct Vector : cSPVector3 {
+        __forceinline Vector(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+        __forceinline Vector(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
+        static __forceinline const Vector& Of(const cSPVector3& v) { return (const Vector&)v; }
+        static __forceinline Vector Difference(const Vector& a, const Vector& b) { return Vector(a.x - b.x, a.y - b.y, a.z - b.z); }
+        __forceinline Vector operator-(const Vector& b) const { return Difference(*this, b); }
+        __forceinline Vector operator+(const Vector& b) const { return Vector(x + b.x, y + b.y, z + b.z); }
+        __forceinline Vector operator*(float k) const { return Vector(x * k, y * k, z * k); }
+        static __forceinline Vector Travel(const Vector& from, const Vector& to) { return to - from; }
+        static __forceinline Vector Lerp(const Vector& from, const Vector& to, const float& k)
+        {
+            return Vector(cSPVector3(from + Travel(from, to) * k));
+        }
+        static __forceinline Vector Sum(const cSPVector3& a, const cSPVector3& b) { return Vector(cSPVector3(Of(a) + Of(b))); }
+    };
+
     ((cSPGameDataUFO_s00c3_ae70*)mpGame)->UpdateScale();
 
     switch (GetUniverseContext()) {
-    case 2: {
-        void* star = (void*)SP::GetActiveStarID();
-        if (star == 0 || FUN_00c8b550(star) == 2)
-            return;
-        float t = mpGame->time();
-        cSPVector3  p;
-        FUN_0105c5d0((cSPVector3*)&p.x, *(cSpaceToolData_s0105_b960**)((char*)star + 0x48), t);
-        if (mpGame->mode74c != 0) {
-            mpGame->MoveTo(&p.x);
-            if (!FUN_00ac80f0(SP::TribeRelationshipManager())) {
-                UpdateSolarAvoidance((cUFOShipState*)mpGame, MinRef(gUFOTuning.mMaxFollowTimeAlt, t), deltaMs);
-                SpaceGame* ship = mpGame;
-                SetViewPosition(ship, Plus(ShipPosition(ship), ShipOffset(ship)));
-            }
-        } else {
-            float k = MinRef(1.0f, (float)deltaMs * gUFOTuning.mFollowRateScale);
-            MoveShip(mpGame, Lerp(ShipOffset(mpGame), p, k));
-        }
+    case 0:
+        mpGame->MoveTo(g_vecA);
         break;
-    }
     case 1: {
         void* planet = SP::GetActivePlanet();
         if (planet == 0)
             return;
         float t = mpGame->time();
-        cSPVector3  p;
-        FUN_0105c3d0((cSPVector3*)&p.x, (cSpaceToolData_s0105_b960*)planet, t);
-        SpaceGame* g = mpGame;
-        if (g->mode74c != 0) {
-            g->MoveTo(&p.x);
+        cSPVector3 p;
+        FUN_0105c3d0(&p, (cSpaceToolData_s0105_b960*)planet, t);
+        SpaceGame* ship = mpGame;
+        if (ship->mode74c != 0) {
+            MoveShip(ship, p);
             int state = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
             if (state != 1 && state != 2) {
-                UpdateSolarAvoidance((cUFOShipState*)mpGame, MinRef(gUFOTuning.mMaxFollowTime, t), deltaMs);
-                SpaceGame* ship = mpGame;
-                SetViewPosition(ship, Plus(ShipPosition(ship), ShipOffset(ship)));
+                const float amplitude = MinRef(gUFOTuning.mMaxFollowTime, t);
+                _ReadWriteBarrier();
+                UpdateSolarAvoidance((cUFOShipState*)mpGame, amplitude, deltaMs);
+                SpaceGame* moved = mpGame;
+                SetViewPosition(moved, Vector::Sum(ShipPosition(moved), ShipOffset(moved)));
             }
         } else {
-            void* target = g->p760;
+            void* target = ship->p760;
             if (target != 0 && planet != target) {
                 cSPVector3 q;
-                FUN_0105c3d0((cSPVector3*)&q.x, (cSpaceToolData_s0105_b960*)target, t);
+                FUN_0105c3d0(&q, (cSpaceToolData_s0105_b960*)target, t);
                 const cSPVector3& targetPos = ObjectPosition(target);
                 cSPVector3 span = Subtract(ObjectPosition(planet), targetPos);
                 const cSPVector3& shipPos = ShipPosition(mpGame);
                 cSPVector3 remaining = Subtract(ObjectPosition(planet), shipPos);
                 float frac = SseClamp(1.0f - Length(remaining) / Length(span), 0.0f, 1.0f);
-                MoveShip(mpGame, Lerp(q, p, frac));
+                MoveShip(mpGame, Vector::Lerp(Vector::Of(q), Vector::Of(p), frac));
             } else {
-                cSPVector3 remaining = Subtract(ObjectPosition(planet), ShipPosition(g));
+                cSPVector3 remaining = Subtract(ObjectPosition(planet), ShipPosition(ship));
                 const char* tuning = (const char*)GetUFOKinestheticsTuning();
                 float scale = Length(remaining) / *(const float*)(tuning + 0x114);
                 const float k = scale > g_epsf ? MinRef(1.0f, (float)deltaMs / scale) : 1.0f;
-                MoveShip(mpGame, Lerp(ShipOffset(mpGame), p, k));
+                MoveShip(mpGame, Vector::Lerp(ShipOffset(mpGame), p, k));
             }
         }
         break;
     }
-    case 0:
-        mpGame->MoveTo(g_vecA);
+    case 2: {
+        void* star = (void*)SP::GetActiveStarID();
+        if (star == 0 || FUN_00c8b550(star) == 2)
+            return;
+        float t = mpGame->time();
+        cSPVector3 p;
+        FUN_0105c5d0(&p, *(cSpaceToolData_s0105_b960**)((char*)star + 0x48), t);
+        SpaceGame* ship = mpGame;
+        if (ship->mode74c != 0) {
+            MoveShip(ship, p);
+            if (!FUN_00ac80f0(SP::TribeRelationshipManager())) {
+                const float amplitude = MinRef(gUFOTuning.mMaxFollowTimeAlt, t);
+                _ReadWriteBarrier();
+                UpdateSolarAvoidance((cUFOShipState*)mpGame, amplitude, deltaMs);
+                SpaceGame* moved = mpGame;
+                SetViewPosition(moved, Vector::Sum(ShipPosition(moved), ShipOffset(moved)));
+            }
+        } else {
+            float k = MinRef(1.0f, (float)deltaMs * gUFOTuning.mFollowRateScale);
+            MoveShip(ship, Vector::Lerp(ShipOffset(ship), p, k));
+        }
         break;
+    }
     }
 }
 
@@ -3864,7 +3886,7 @@ int PlayerHasAnyAutoblaster();                            // 0x010299c0
 int FUN_00ad49b0();                                       // 0x00ad49b0  cGameNounManager's vector of UFOs, this in ecx
 extern "C" bool __fastcall cEmpireIsHostileToPlayer(cEmpire* self);   // 0x00c309e0
 class cSPToolData;
-class cSPToolManager_s0105_0bb0 { public: uint32_t __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3); };   // 0x01050bb0
+class cSPToolManager_s0105_0bb0 { public: bool __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3); };   // 0x01050bb0
 struct cSpatial_s01000eb0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();

@@ -5,3 +5,4 @@
 ../src/game/SPGonzago/SPUFOLocomotion.cpp  ?AvoidSolarObstacles@cUFOLocomotion@SP@@QAEXPAUcSPSimulatorSpaceGame@@PAUUFOState@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  0105eeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUFOLocomotion.cpp  ?FUN_0105e6d0@cUFOLocomotion@SP@@QAEXPAUcSPSimulatorSpaceGame@@PAUUFOState@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@M2PAM@Z  0105e6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUFOLocomotion.cpp  ?GetTargetPosition@cUFOLocomotion_s0106_0df0@SP@@QAE?AUcSPVector3@@PAVcSPGameDataUFO_s00c37a90@mig_s00c37a90@@@Z  0105fbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUFOLocomotion.cpp  ?UpdatePlanetLocomotion@cUFOLocomotion_s0106_0df0@SP@@QAEXPAUcLocomotionContext@2@I@Z  01060df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

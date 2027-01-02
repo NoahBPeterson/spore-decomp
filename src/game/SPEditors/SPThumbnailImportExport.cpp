@@ -15,6 +15,7 @@
 #include "SP/cString.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
+namespace EA { namespace StdC { unsigned __int64 StrtoU64(char const *, char * *, int); }}
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const*, wchar_t*); } }  // 0x00932220
@@ -883,7 +884,7 @@ class cImportExport_s005f_a8d0 {
 
   bool CreateExportThumb(ExportThumb::ImageRecord* pImage, rw::graphics::RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed);   // 0x005fa8d0
   bool RemoveExportThumb(const Key_s005f_a8d0& key);                              // 0x005faec0
-  bool ImportFromFolder(const Key_s005f_a8d0& key, void* pArg);                   // 0x005fafb0
+  void ImportFromFolder(const Key_s005f_a8d0& key, const eastl::string16_s005f_a8d0& title);  // 0x005fafb0
   bool Shutdown();                                                     // 0x005fae40
   bool Save();                                                         // 0x005f8ad0
 };
@@ -915,6 +916,7 @@ namespace EA {
 namespace IO {
 namespace File {
 bool Remove(const wchar_t* path);   // 0x00931fd0
+bool Move(const wchar_t* pathSource, const wchar_t* pathDest, bool overwriteIfPresent);  // 0x00931ff0
 }
 }
 }
@@ -1272,12 +1274,11 @@ struct cImportExportRetail : IHandlerBase {
   __forceinline bool WriteAssetDataToImage(void* pAssetMetadata, void* pImage, int flags) {  // 0x005f9920
     return ((SP::Thumbnail::cImportExport_s005f_9920*)this)->WriteAssetDataToImage((cAssetMetadata_s005f_9920*)pAssetMetadata, pImage, flags);
   }
-  bool ImportFromFolder(const Key_s005f_b430& key, void* pArg);                 // 0x005fafb0
+  void ImportFromFolder(const Key_s005f_b430& key, const eastl::string16_s005f_a8d0& title);  // 0x005fafb0
 
   ~cImportExportRetail();
   unsigned char UpdateExportThumb(void* param_2);   // 0x005fb430
 };
-uint64_t FUN_0092d6f0(const char* s, char** end, int base);                       // 0x0092d6f0 (strtoull)
 extern "C" uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) throw(...);    // 0x004bbc70
 struct UIntVecOut { void push_back(const unsigned int& v); };
 struct Str8 { void resize(unsigned int n); };
@@ -1422,7 +1423,7 @@ class cImportExportView {
     Key3 mCurImage;                        // +0xf8
     eastl::string16_s005f_b430 mPaths[8];             // +0x104 .. +0x184
 
-    bool ImportFromFolder(const Key_s005f_b430& key, void* pArg);         // 0x005fafb0
+    void ImportFromFolder(const Key_s005f_b430& key, const eastl::string16_s005f_a8d0& title);  // 0x005fafb0
 
     unsigned char UpdateExportThumb(void* param_2);            // 0x005fb430
 };
@@ -3380,15 +3381,6 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::RemoveExportThumb(const Key_s005f_
   return true;
 }
 
-// @ 0x005fafb0
-bool SP::Thumbnail::cImportExport_s005f_a8d0::ImportFromFolder(const Key_s005f_a8d0& key, void* pArg)
-{
-  // Reconstructed (behavioural) form of the folder scanning loop.
-  (void)key;
-  (void)pArg;
-  return false;
-}
-
 // @ 0x005fb350
 __declspec(noinline) cImportInfo& cImportInfo::operator=(const cImportInfo& o)
 {
@@ -3470,7 +3462,7 @@ unsigned char cImportExportView::UpdateExportThumb(void* param_2)
         }
 
         self->ImportFromFolder((const Key_s005f_b430&)key,
-            &eastl::string16_s005f_a8d0((const wchar_t*)((EditorObject*)metadata.mpObject)->GetField78()));
+            eastl::string16_s005f_a8d0((const wchar_t*)((EditorObject*)metadata.mpObject)->GetField78()));
 
         Key3 updatedKey = key;
         updatedKey.b = 0x2f7d0004;
@@ -3555,14 +3547,14 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
 
             buf.resize(16);
             ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
-            uint64_t v10 = FUN_0092d6f0(buf.mpBegin, 0, 16);
+            uint64_t v10 = EA::StdC::StrtoU64(buf.mpBegin, 0, 16);
             info.m10lo = (uint32_t)v10;
             info.m10hi = (uint32_t)(v10 >> 32);
 
             if (info.mVersion >= 6) {
                 buf.resize(16);
                 ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
-                uint64_t v18 = FUN_0092d6f0(buf.mpBegin, 0, 16);
+                uint64_t v18 = EA::StdC::StrtoU64(buf.mpBegin, 0, 16);
                 info.m18hi = (uint32_t)(v18 >> 32);
                 info.m18lo = (uint32_t)v18;
             } else {
@@ -3572,7 +3564,7 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
 
             buf.resize(16);
             ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
-            uint64_t v20 = FUN_0092d6f0(buf.mpBegin, 0, 16);
+            uint64_t v20 = EA::StdC::StrtoU64(buf.mpBegin, 0, 16);
             info.m20lo = (uint32_t)v20;
             info.m20hi = (uint32_t)(v20 >> 32);
 
@@ -3593,7 +3585,7 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
             if (info.mVersion >= 2) {
                 buf.resize(16);
                 ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
-                uint64_t v38 = FUN_0092d6f0(buf.mpBegin, 0, 16);
+                uint64_t v38 = EA::StdC::StrtoU64(buf.mpBegin, 0, 16);
                 info.m38hi = (uint32_t)(v38 >> 32);
                 info.m38lo = (uint32_t)v38;
             } else {
@@ -3914,6 +3906,36 @@ static __forceinline FileIterator_005fc9f0 Begin(const Deque& entries) { return 
 static __forceinline FileIterator_005fc9f0 End(const Deque& entries) { return FileIterator_005fc9f0(entries.mItEnd); }
 
 static __forceinline void InsertPair(MapWK_s005f_8fe0& map, const PairWK& pair) { const ValueWK value(pair); Insert(map, value); }
+
+// Renames every exported file of `key` to the name that `title` gives it now and updates the name tables.
+// @ 0x005fafb0
+void SP::Thumbnail::cImportExport_s005f_a8d0::ImportFromFolder(const Key_s005f_a8d0& key, const eastl::string16_s005f_a8d0& title)
+{
+  eastl::pair_s005f_a8d0<eastl::KeyNameMap::iterator, eastl::KeyNameMap::iterator> range = mKeyToNameMap.equal_range(key);
+  bool changed = false;
+  for (; range.first != range.second; ++range.first) {
+    WStr_s005f_8fe0& name = reinterpret_cast<WStr_s005f_8fe0&>(range.first.mpNode->mValue.second);
+    WStr_s005f_8fe0 path;
+    const bool found = ((eastl::StringProps*)this)->FUN_005f97c0(title.c_str(), key.typeID, &path, 0, name.c_str()) != 0;
+    WStrCopy tableName(reinterpret_cast<const WStrCopy&>(path));
+    tableName.make_lower();
+    for (uint32_t i = 0, length = tableName.length(); i < length; ++i)
+      if (tableName[i] == L'\\')
+        tableName[i] = L'/';
+
+    if (path.compare(path.mpBegin, path.mpEnd, name.mpBegin, name.mpEnd) == 0)
+      continue;
+    if (found && EA::IO::File::Move(name.c_str(), path.c_str(), true)) {
+      mNameToKeyMap.erase(reinterpret_cast<const eastl::string16_s005f_a8d0&>(name));
+      if (&reinterpret_cast<WStr_s005f_8fe0&>(tableName) != &name)
+        name.assign(tableName.mpBegin, tableName.mpEnd);
+      InsertPair(reinterpret_cast<MapWK_s005f_8fe0&>(mNameToKeyMap), MakeNamePair(reinterpret_cast<const WStrCopy&>(name), reinterpret_cast<const Key3&>(key)));
+      changed = true;
+    }
+  }
+  if (changed)
+    Save();
+}
 
 // @ 0x005fc9f0
 // Imports the .png files of one folder that the import table does not know yet, up to 500 in one scan.  Names that

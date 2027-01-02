@@ -296,3 +296,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?GetFruitPos@cFruitGroupSlots@@QAEXPAMH@Z  00b02b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FillSlots@cFruitGroup@@QAEXPAU1@@Z  00b033b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b02fa0@@YIXPAUcFruitGroup@@@Z  00b02fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SetPoliticalIDForPlanetRecord@SP@@YAXPAXI@Z  00c737a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

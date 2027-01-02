@@ -1740,7 +1740,6 @@ void ActInVignette_Deactivate(CCM* p)
 }  // namespace SP
 
 extern "C" unsigned char g_01601760[];
-struct C_00a68fb0_s00d91280 { int FUN_00a68fb0(unsigned int); };
 struct C_00c12190_s00d91280 { int FUN_00c12190(unsigned int, unsigned int, unsigned int); };
 struct C_00c12310_s00d91280 { void FUN_00c12310(unsigned int, unsigned int, unsigned int); };
 struct C_00c12400_s00d91280 { int FUN_00c12400(unsigned int); };
@@ -1759,10 +1758,10 @@ bool ReactToRubble_Tick(CCM* p, void* a2, void* a3, void* a4, void* a5, RubbleSt
     if ((unsigned char)((int)((C_00c42e20_s00d91280*)(((int)((int)p + 192))))->FUN_00c42e20()) != (unsigned char)0) {
         if (*(unsigned char*)(char*)pState != 0) {
             *(unsigned char*)(char*)pState = 0;
-            ((C_00c12310_s00d91280*)p)->FUN_00c12310((unsigned int)(((int)(((int)((C_00a68fb0_s00d91280*)g_01601760)->FUN_00a68fb0(3)) + 85844067))), (unsigned int)((-1)), 0);
+            ((C_00c12310_s00d91280*)p)->FUN_00c12310((unsigned int)(((int)(((int)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomUint32Uniform(3)) + 85844067))), (unsigned int)((-1)), 0);
             int t1023 = 2;
             do {
-                int t1025 = (int)((C_00a68fb0_s00d91280*)g_01601760)->FUN_00a68fb0(3);
+                int t1025 = (int)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomUint32Uniform(3);
                 int t1030 = (int)((C_00c12190_s00d91280*)p)->FUN_00c12190((unsigned int)(((int)(t1025 + 85844067))), 0, (unsigned int)((-1)));
                 t1023 = t1023 - 1;
                 *(volatile int*)((char*)pState + 8) = t1030;
@@ -4421,7 +4420,6 @@ struct S1_00d961b0;
 struct S2_00d961b0;
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
-extern "C" void __cdecl FUN_00d91320(...);
 struct il2c_vc0_s00d961b0 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
     virtual int s11();
@@ -4507,7 +4505,7 @@ bool __cdecl ExtinguishBuilding_Activate(Simulator_cCreatureBase* pCitizen, int3
         (*(S3_00d961b0**)&pMem)->f_50 = f1;
     }
     *&x4 = (int)&(*(S1_00d961b0**)&pCitizen)->f_c0;
-    int r2 = R_s00d961b0::FUN_00d94d10((*(S1_00d961b0**)&pCitizen)->FUN_00c23e40()->FUN_00c8e810(), (&(*(S1_00d961b0**)&pCitizen)->f_c0)->s11(), (int)&FUN_00d91320);
+    int r2 = R_s00d961b0::FUN_00d94d10((*(S1_00d961b0**)&pCitizen)->FUN_00c23e40()->FUN_00c8e810(), (&(*(S1_00d961b0**)&pCitizen)->f_c0)->s11(), (int)&SP::IsDamaged);
     int n2 = r2;
     if (r2 != 0) {
         int r3 = (*(S1_00d961b0**)&pCitizen)->f_fb8->FUN_00d58130(r2);
@@ -4867,11 +4865,13 @@ __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x +
 __forceinline float LengthSquared(const Vector3& v) { return Dot(v, v); }
 __forceinline float Length(const Vector3& v) { return (float)sqrt(LengthSquared(v)); }
 __forceinline PoliceVector Normalized(const PoliceVector& v, float length) { return v * (1.0f / length); }
+__forceinline PoliceVector Sum(const PoliceVector& a, const PoliceVector& b) { return PoliceVector(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline PoliceVector Scaled(const PoliceVector& v, float s) { return PoliceVector(v.x * s, v.y * s, v.z * s); }
 struct PoliceBox { PoliceVector lower, upper; };
 __forceinline PoliceVector Center(const float* bounds)
 {
     const PoliceBox& box = *(const PoliceBox*)bounds;
-    return (box.lower + box.upper) * 0.5f;
+    return Scaled(Sum(box.lower, box.upper), 0.5f);
 }
 struct MatrixData { float m[9]; };
 struct EffectTransform {                 // Transform with the matrix as plain data
@@ -4885,6 +4885,22 @@ struct EffectTransform {                 // Transform with the matrix as plain d
         ((Matrix3*)&mRotation)->Matrix3::Matrix3(sIdentityMatrix);
     }
 };
+
+// The combatant part of a citizen, as a pointer conversion that keeps null.
+__forceinline uint32_t* CombatantOf(CCB_s00c0_ce80* creature)
+{
+    uint32_t* combatant = 0;
+    if (creature)
+        combatant = &creature->mField5a8;
+    return combatant;
+}
+__forceinline void Add(Vector3& out, const Vector3& a, const Vector3& b) { out.x = a.x + b.x; out.y = a.y + b.y; out.z = a.z + b.z; }
+// Cosine of the angle between where the creature looks and `direction`.
+__forceinline float Facing(RouteLocomotion* loco, const Vector3& direction)
+{
+    PoliceVector buffer;
+    return Dot(*loco->GetForward(&buffer), direction);
+}
 
 bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, PolicemanState* st, int a7, float dt)
 {
@@ -4901,8 +4917,10 @@ bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, Policeman
     if (!st->mpTarget)
         return false;
 
-    const PoliceVector targetPos(*st->mpTarget->GetSpatial()->GetPosition());
-    const PoliceVector position(*c->mLoco.GetPosition());
+    Spatial_s00d9_64a0* targetSpatial = st->mpTarget->GetSpatial();
+    const PoliceVector targetPos(*targetSpatial->GetPosition());
+    const Vector3& ownPosition = *c->mLoco.GetPosition();
+    const PoliceVector position(ownPosition);
     float distance;
     PoliceVector direction;
     {
@@ -4910,17 +4928,12 @@ bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, Policeman
         distance = Length(delta);
         Store(direction, Normalized(delta, distance));
     }
-    RouteLocomotion* loco = &c->mLoco;
-    bool far = distance > 12.0f;
-    bool notFacing;
-    {
-        PoliceVector buffer;
-        notFacing = 0.9f > Dot(*loco->GetForward(&buffer), direction);
-    }
+    const bool far = 12.0f < distance;
+    const bool notFacing = Facing(&c->mLoco, direction) < 0.9f;
 
     if (!far && !notFacing)
     {
-        loco->StopMoving();
+        c->mLoco.StopMoving();
         if (!st->mpEffect)
         {
             struct EffectsManager* mgr = ((struct EffectsManager*)::SP::EffectsManager());
@@ -4940,7 +4953,13 @@ bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, Policeman
             PoliceVector points[8];
             {
                 float bounds[6];
-                points[0] = Center(loco->GetBoundingBox(bounds));
+                const PoliceBox& box = *(const PoliceBox*)c->mLoco.GetBoundingBox(bounds);
+                Vector3 start;
+                Add(start, box.lower, box.upper);
+                start.x *= 0.5f;
+                start.y *= 0.5f;
+                start.z *= 0.5f;
+                points[0] = start;
             }
             PoliceVector end;
             {
@@ -4970,16 +4989,18 @@ bool Policeman_Tick(CCB_s00c0_ce80* c, int a2, int a3, int a4, int a5, Policeman
         float magnitude = (st->mpTarget->GetScale() * dt) * 0.1f;
         {
             const PoliceVector away(position - targetPos);
-            const PoliceVector push(Normalized(away, (float)sqrt(LengthSquared(away) + 1e-8f)));
-            st->mpTarget->ApplyImpulse(magnitude, c->GetSource(), 1, &push, &c->mField5a8);
+            const float length = (float)sqrt(LengthSquared(away) + 1e-8f);
+            PoliceVector push;
+            Store(push, Normalized(away, length));
+            st->mpTarget->ApplyImpulse(magnitude, c->GetSource(), 1, &push, CombatantOf(c));
         }
         return true;
     }
     if (far)
     {
-        const Vector3* goal = loco->GetPath()->Back();
-        const float x = goal->x - targetPos.x, y = goal->y - targetPos.y, z = goal->z - targetPos.z;
-        if ((float)sqrt(y * y + (z * z + x * x)) > 12.0f)
+        const Vector3* goal = c->mLoco.GetPath()->Back();
+        const PoliceVector gap(goal->x - targetPos.x, goal->y - targetPos.y, goal->z - targetPos.z);
+        if ((float)sqrt(gap.y * gap.y + (gap.z * gap.z + gap.x * gap.x)) > 12.0f)
         {
             PoliceVector around;
             PolicePlanet()->MakeRandomWorldPosition(&around, &targetPos, 6.0f, 10.0f);

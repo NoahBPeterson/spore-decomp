@@ -476,7 +476,10 @@ public:
     __forceinline void ClearEditorEffects() { ClearAll(); }
 };
 struct Counted_s0047_8930;
-struct RefPtr { RefPtr& operator=(Counted_s0047_8930*); };  // defined in SPGonzago/InteractionAgent.cpp
+struct RefPtr {
+    RefPtr& operator=(Counted_s0047_8930*);   // defined in SPGonzago/InteractionAgent.cpp
+    RefPtr* assign(void** src);               // 0x00ac8980
+};
 class cString8 { public: void RangeInitialize(int); };       // defined in SPGonzago/InteractionAgent.cpp
 struct ResourceKey_s0040_4660;
 struct Unknown;
@@ -535,10 +538,10 @@ namespace s004b8af0 { namespace SP { struct cSPEditorPhysicsWorld_s8af0 { void U
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     __declspec(noalias) void AllocateSelf(unsigned int);  // 0x00429760
 };
-struct Matrix3_s0044_8fa0;
+struct cSPMatrix3;
 struct cSPEditorBlock_s0044_8fa0 {  // defined in SPBake/SPEditorBlock.cpp
     void FUN_00449ce0();  // 0x00449ce0
-    void SetOrientationAndRefresh(const Matrix3_s0044_8fa0&, bool);  // 0x00449420
+    void SetOrientationAndRefresh(const cSPMatrix3&, bool);  // 0x00449420
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -3010,11 +3013,15 @@ inline Vector3 Lerp(const Vector3& a, const Vector3& b, float t)
 {
     return Vector3((b.x - a.x) * t + a.x, (b.y - a.y) * t + a.y, (b.z - a.z) * t + a.z);
 }
+inline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 namespace SP {
  Vector3 normalized_safe(const Vector3& v);   // 0x00449c20
 }
+inline Vector3 Scale(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
 struct bitset64 {                          // eastl::bitset<64>
     uint32_t mWord[2];
+    bitset64() { mWord[0] = 0; mWord[1] = 0; }
+    uint32_t DoGetWord(uint32_t i) const { return mWord[i >> 5]; }
     __forceinline void set(uint32_t i)
     {
         if (i < 64)
@@ -3023,11 +3030,13 @@ struct bitset64 {                          // eastl::bitset<64>
     __forceinline bool test(uint32_t i) const
     {
         if (i < 64)
-            return (mWord[i >> 5] & (1u << (i & 31))) != 0;
+            return (DoGetWord(i) & (1u << (i & 31))) != 0;
         return false;
     }
 };
 struct UIntVector {                        // eastl::vector<uint32_t>
+    uint32_t* begin() const { return mpBegin; }
+    uint32_t* end() const { return mpEnd; }
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
@@ -3069,9 +3078,10 @@ namespace EditorUtils {
 __forceinline HandleStub* GetBoneForHandle(const AutoRefCount_s0057_af00<IUnknown32>& owner) { return (HandleStub*)::GetBoneForHandle((::IObjV**)&owner); }   // 0x004aa030 (interface_cast<cSPEditorHandle*>)
 }
 }
+int FindBlockForModel(char* p, float f);     // 0x00496bb0
 namespace SP {
 namespace EditorUtils {
-cSPEditorBlock_s0057_af00* GetBlockForBallConnector(cMWModel_s0057_af00* model, Vector3 pos);     // 0x00496bb0
+typedef cSPEditorBlock_s0057_af00* (*GetBlockForBallConnectorFn)(cMWModel_s0057_af00* model, Vector3 pos);
 }
 }
 namespace SP {
@@ -3087,16 +3097,22 @@ enum {
     kAttr0B = 0xb,
     kAttrIsNullBlock = 0x14,
 };
+struct PickBlockVector {
+    cSPEditorBlock_s0057_af00** mpBegin;
+    cSPEditorBlock_s0057_af00** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cSPEditorBlock_s0057_af00* operator[](int i) const { return mpBegin[i]; }
+};
 struct cSPEditorBlock_s0057_af00 {
     char pad0[0x33c];
     cSPEditorBlock_s0057_af00* mpParent;              // +0x33c
-    cSPEditorBlock_s0057_af00** mChildrenBegin;       // +0x340 (fixed_vector<AutoRefCount<cSPEditorBlock>, 8>)
-    cSPEditorBlock_s0057_af00** mChildrenEnd;         // +0x344
+    PickBlockVector mChildren;                            // +0x340 (fixed_vector<AutoRefCount<cSPEditorBlock>, 8>)
     char pad348[0x3ec - 0x348];
     HandleStub* mpBallConnectorHandle;   // +0x3ec
     char pad3f0[0xdc8 - 0x3f0];
     bitset64 mBooleanAttributes;           // +0xdc8
-    bool TestAttribute(int i) const { return ((mBooleanAttributes.mWord[0] >> i) & 1) != 0; }
+    // The named result keeps the registers of Pick (0x0057af00).
+    bool TestAttribute(int i) const { bool b = ((mBooleanAttributes.mWord[0] >> i) & 1) != 0; return b; }
 };
 struct cMWModel_s0057_af00 {
     char pad0[0x44];
@@ -3120,11 +3136,7 @@ struct FilterSettings {
     void* filterFunction;                  // +0x10
     uint8_t collisionMode;                 // +0x14
     uint8_t flags;                         // +0x15
-    FilterSettings() : filterFunction(0), collisionMode(4), flags(1)
-    {
-        requiredGroupFlags.mWord[0] = 0; requiredGroupFlags.mWord[1] = 0;
-        excludedGroupFlags.mWord[0] = 0; excludedGroupFlags.mWord[1] = 0;
-    }
+    FilterSettings() : requiredGroupFlags(), excludedGroupFlags(), filterFunction(0), collisionMode(4), flags(1) {}
 };
 struct IModelManager_s0057_af00 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -3152,11 +3164,18 @@ struct cIApp_s0057_af00 {
     virtual void v50(); virtual void v54();
     virtual cViewer_s0057_af00* GetViewer();          // +0x58
 };
+namespace SP {
+class cSPEditorSkinManager_s004c_4650 {
+public:
+    bool PickSkin(unsigned int lod, cSPVector3 start, cSPVector3 dir, cSPVector3* pPos, cSPVector3* pNormal, float* pDistance, bool bUnk);   // 0x004c4a30
+    TransformSource* GetBlockOnSkin(unsigned int lod, cSPVector3 pos);                                                                  // 0x004c4d30
+};
+}
 struct cSPEditorSkinManager_s0057_af00 {
+    // The real functions take cSPVector3; converting to it here would reorder the by-value copies.
+    typedef bool (cSPEditorSkinManager_s0057_af00::*PickSkinFn)(int lod, Vector3 start, Vector3 dir, Vector3* pPos, Vector3* pNormal, float* pDistance, bool bUnk);
+    typedef cSPEditorBlock_s0057_af00* (cSPEditorSkinManager_s0057_af00::*GetBlockOnSkinFn)(int lod, Vector3 pos);
     __forceinline void* GetSkin(int index) { return (void*)((::SP::cSPEditorSkinManager*)this)->GetSkinPart((::SP::cSPEditorSkinManager::eSkinIdentifier)index); }              // 0x004c49e0
-    bool PickSkin(int lod, Vector3 start, Vector3 dir, Vector3* pPos, Vector3* pNormal,
-                  float* pDistance, bool bUnk);                              // 0x004c4a30
-    cSPEditorBlock_s0057_af00* GetBlockAtSkinPoint(int lod, Vector3 pos);              // 0x004c4d30
 };
 namespace SP { class cIModelManager; cIModelManager* ModelManager(); }
 namespace SP {
@@ -3172,7 +3191,7 @@ struct EditorPickResult {
     Vector3 mPosition;                     // +0x08
     bool mbSkin;                           // +0x14
     int mHitIndex;                         // +0x18
-    EditorPickResult() : mpBlock(0), mpModel(0), mPosition(0.0f, 0.0f, 0.0f), mbSkin(false), mHitIndex(-1) {}
+    EditorPickResult() : mpBlock(0), mpModel(0), mPosition(0.0f, 0.0f, 0.0f), mHitIndex(-1) {}
 };
 __forceinline bool ModelInGroup(cMWModel_s0057_af00* model, uint32_t flag) { return model->mGroupFlags.test(flag); }
 namespace SP {
@@ -9451,11 +9470,15 @@ struct Vector3_s0058_8570 {
     Vector3_s0058_8570() {}
     Vector3_s0058_8570(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3_s0058_8570(const Vector3_s0058_8570& o) : x(o.x), y(o.y), z(o.z) {}
-    Vector3_s0058_8570& operator=(const Vector3_s0058_8570& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    Vector3_s0058_8570& operator=(const ::rw::math::fpu::Vector3Template<float, 0>& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
-inline Vector3_s0058_8570 operator-(const Vector3_s0058_8570& a, const Vector3_s0058_8570& b)
+inline ::rw::math::fpu::Vector3Template<float, 0> operator-(const Vector3_s0058_8570& a, const Vector3_s0058_8570& b)
 {
-    return Vector3_s0058_8570(a.x - b.x, a.y - b.y, a.z - b.z);
+    ::rw::math::fpu::Vector3Template<float, 0> r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
 }
 extern const Vector3_s0058_8570 kColorWhite;   // 0x0150ce00
 namespace EA {
@@ -9510,7 +9533,16 @@ struct HandlePtr {
 namespace SP {
 struct SkinPtr {
     cSPEditorSkin_s0058_8570* mpObject;
-    SkinPtr(cSPEditorSkin_s0058_8570* const& p);                   // 0x00ac8980 (copy from the raw member)
+    __forceinline SkinPtr(const SkinPtr& p) { ((::RefPtr*)this)->assign((void**)&p.mpObject); }
+    operator cSPEditorSkin_s0058_8570*() const { return mpObject; }
+};
+}
+namespace SP {
+// A counted editor part held by the editor mode: read through its inline accessors.
+template <class T> struct EditorPartPtr_s0058_8570 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
 };
 }
 namespace SP {
@@ -9522,9 +9554,13 @@ struct ManipulatorPtr {
 };
 }
 namespace SP {
+struct cModelTransform_s0058_8570 {
+    uint32_t mFlags;
+    Vector3_s0058_8570 mPosition;          // +0x04
+};
 struct cModel_s0058_8570 {
-    uint32_t pad0[3];
-    Vector3_s0058_8570 mPosition;          // 0x0C
+    uint32_t pad0[2];
+    cModelTransform_s0058_8570 mTransform; // 0x08
     uint32_t pad18[19];
     uint32_t mHandleKey;        // 0x64
 };
@@ -9589,9 +9625,19 @@ public:
     uint32_t pad3E8[1];
     cSPEditorHandle_s0058_8570* mpBallConnectorHandle;     // 0x3EC
     uint32_t pad3F0[630];
-    uint32_t mBooleanAttributes[2];             // 0xDC8 (eastl::bitset<64>)
+    uint32_t mBooleanAttributes[2];             // 0xDC8 (eastl::bitset<60>)
 
-    bool HasAttribute(int i) const { return ((mBooleanAttributes[i >> 5] >> (i & 31)) & 1) != 0; }
+    __forceinline bool HasAttribute(unsigned int index) const
+    {
+        bool result;
+        if (index < 0x3c) {
+            const uint32_t flag = mBooleanAttributes[index / 32];
+            result = (flag & (1u << (index % 32))) != 0;
+        } else {
+            result = false;
+        }
+        return result;
+    }
 
     void SetBooleanAttribute(int attr, bool value);            // 0x00435a10
     void OnChildPicked(cSPEditorBlock_s0044_f420* child);                  // 0x00438a40
@@ -9693,6 +9739,8 @@ public:
     cSPEditorManipulationLimb();                                         // 0x005ae610
     void Setup(cSPEditorHandle_s0058_8570* handle, cSPEditorBlock_s0044_f420* block, cSPEditorSkin_s0058_8570* skin,
                Vector3_s0058_8570 offset, int mouseState);                          // 0x005ae870
+private:
+    uint32_t mData[3696];
 };
 }
 namespace SP {
@@ -9700,6 +9748,8 @@ class cSPEditorManipulationInterpenetration_s005ad9a0 : public cSPEditorManipula
 public:
     cSPEditorManipulationInterpenetration_s005ad9a0();                             // 0x005ad9a0
     void SetBlock(const BlockPtr& block, Vector3_s0058_8570 offset, bool alt);      // 0x005ad930
+private:
+    uint32_t mData[17];
 };
 }
 namespace SP {
@@ -9707,6 +9757,8 @@ class cSPEditorManipulationPlanarInterpenetration : public cSPEditorManipulator_
 public:
     cSPEditorManipulationPlanarInterpenetration();                       // 0x005b4b40
     void SetBlock(const BlockPtr& block, Vector3_s0058_8570 offset, bool alt, bool keep);  // 0x005b4ad0
+private:
+    uint32_t mData[17];
 };
 }
 namespace SP {
@@ -9714,6 +9766,8 @@ class cSPEditorManipulationTorso : public cSPEditorManipulator_s0058_8570 {     
 public:
     cSPEditorManipulationTorso();                                        // 0x005bdca0
     void Setup(cEditorModel_s0058_8570* model, void* skeleton);                     // 0x005bd750
+private:
+    uint32_t mData[30];
 };
 }
 namespace SP {
@@ -9721,6 +9775,8 @@ class cSPEditorManipulationSkin : public cSPEditorManipulator_s0058_8570 {      
 public:
     cSPEditorManipulationSkin();                                         // 0x005ac980
     void Init();                                                         // 0x00c2e4e0
+private:
+    uint32_t mData[6];
 };
 }
 namespace SP {
@@ -9728,6 +9784,8 @@ class cSPEditorManipulationSpine : public cSPEditorManipulator_s0058_8570 {     
 public:
     cSPEditorManipulationSpine();                                        // 0x005b7490
     void Init(cSPEditorBlock_s0044_f420* block, Vector3_s0058_8570 offset, void* skeleton);    // 0x005b7460
+private:
+    uint32_t mData[12];
 };
 }
 namespace SP {
@@ -9735,6 +9793,8 @@ class cSPEditorManipulationBoneSnap : public cSPEditorManipulator_s0058_8570 {  
 public:
     cSPEditorManipulationBoneSnap();                                     // 0x005b23d0
     void Setup(const BlockPtr& block, Vector3_s0058_8570 offset, SkinPtr skin, bool b);   // 0x005b2180
+private:
+    uint32_t mData[58];
 };
 }
 namespace SP {
@@ -9743,6 +9803,8 @@ public:
     cSPEditorManipulationBone();                                         // 0x005aac30
     void Setup(const BlockPtr& block, Vector3_s0058_8570 offset, SkinPtr skin,
                bool cellPinning, bool notFromPalette);                   // 0x005aab00
+private:
+    uint32_t mData[82];
 };
 }
 namespace SP {
@@ -9750,6 +9812,8 @@ class cSPEditorManipulation74 : public cSPEditorManipulator_s0058_8570 {        
 public:
     cSPEditorManipulation74();                                           // 0x005bc860
     void Setup(const BlockPtr& block, Vector3_s0058_8570 offset);                   // 0x005bc7f0
+private:
+    uint32_t mData[28];
 };
 }
 namespace SP {
@@ -9757,6 +9821,8 @@ class cSPEditorManipulation8C : public cSPEditorManipulator_s0058_8570 {        
 public:
     cSPEditorManipulation8C();                                           // 0x005ba060
     void Setup(cSPEditorBlock_s0044_f420* block, Vector3_s0058_8570 offset, bool b);           // 0x005b9840
+private:
+    uint32_t mData[34];
 };
 }
 namespace SP {
@@ -9764,6 +9830,8 @@ class cSPEditorManipulationObject40 : public cSPEditorManipulator_s0058_8570 {  
 public:
     cSPEditorManipulationObject40();                                     // 0x005aa420
     void Set(const BlockPtr& block, Vector3_s0058_8570 offset);                     // 0x005aa3d0
+private:
+    uint32_t mData[15];
 };
 }
 namespace SP {
@@ -9771,6 +9839,8 @@ class cSPEditorManipulationDeform : public cSPEditorManipulator_s0058_8570 {    
 public:
     cSPEditorManipulationDeform();                                       // 0x005ac9f0
     void Setup(cSPEditorHandleDeform_s0058_8570* h, Vector3_s0058_8570 offset, cSPEditorSkin_s0058_8570* skin);  // 0x005accc0
+private:
+    uint32_t mData[22];
 };
 }
 namespace SP {
@@ -9779,6 +9849,8 @@ public:
     cSPEditorManipulationSpineResize();                                  // 0x005b85d0
     void Init(cSPEditorBlock_s0044_f420* block, Vector3_s0058_8570 offset, void* skeleton,
               cSPEditorSkin_s0058_8570* skin, cEditorLimits_s0058_8570* limits);               // 0x005b7a70
+private:
+    uint32_t mData[35];
 };
 }
 namespace SP {
@@ -9786,6 +9858,8 @@ class cSPEditorManipulationScale : public cSPEditorManipulator_s0058_8570 {     
 public:
     cSPEditorManipulationScale();                                        // 0x005b53c0
     void Setup(cSPEditorHandle_s0058_8570* h, Vector3_s0058_8570 offset, Vector3_s0058_8570 pickPos);     // 0x005b5110
+private:
+    uint32_t mData[85];
 };
 }
 namespace SP {
@@ -9923,7 +9997,7 @@ public:
     uint32_t pad80[1];
     void* mpMainModelWorld;                  // 0x84
     uint32_t pad88[4];
-    cEditorModel_s0058_8570* mpEditorModel;             // 0x98
+    EditorPartPtr_s0058_8570<cEditorModel_s0058_8570> mpEditorModel; // 0x98
     uint32_t pad9C[9];
     int mMouseDownX;                         // 0xC0
     int mMouseDownY;                         // 0xC4
@@ -9945,8 +10019,8 @@ public:
     bool mbSymmetricLimbs;                   // 0x143
     uint32_t pad144[1];
     ManipulatorPtr mpActiveManipulator;      // 0x148
-    void* mpSkeleton;                        // 0x14C
-    cSPEditorSkin_s0058_8570* mpEditorSkin;             // 0x150
+    EditorPartPtr_s0058_8570<void> mpSkeleton; // 0x14C
+    SkinPtr mpEditorSkin;                    // 0x150
     uint32_t pad154[83];
     cSPEditorPaintTheme_s0058_8570* mpCurrentPaintTheme; // 0x2A0
     uint8_t pad2A4[13];
@@ -9969,7 +10043,7 @@ public:
     uint32_t pad3B4[4];
     cSPPaletteUI_s0058_8570* mpPaintPaletteUI;          // 0x3C4
     uint32_t pad3C8[27];
-    cEditorLimits_s0058_8570* mpEditorLimits;           // 0x434
+    EditorPartPtr_s0058_8570<cEditorLimits_s0058_8570> mpEditorLimits; // 0x434
     uint8_t pad438[58];
     bool mbScaleOnMouseDown;                 // 0x472
     uint8_t pad473[63];
@@ -9978,7 +10052,11 @@ public:
     bool mbForwardToTorsoTool;               // 0x4D4
     uint8_t pad4D5[299];
 
-    bool OnMouseDown(int button, float x, float y, int mouseState);   // 0x00588570
+    struct KeyState {   // modifier keys, passed by value: 1 shift, 2 ctrl
+        int mValue;
+        __forceinline operator int() const { return mValue; }
+    };
+    bool OnMouseDown(int button, float x, float y, KeyState mouseState);   // 0x00588570
 
     __forceinline void ForwardMouseDownToTorsoTool() { ((::SP::cAppModeEditorBase_s0057_18f0*)this)->StopFade(); }                  // 0x005724a0
     __forceinline void ResetIdle() { ((::SP::cAppModeEditorBase_s0057_3520*)this)->UpdateHint(); }                                    // 0x00573970
@@ -9997,7 +10075,6 @@ public:
     __forceinline void AddUndoState(int a, int b);                     // 0x00586410
     void ScaleBlock();                                   // 0x00586960
 
-    bool OnPaintModeMouseDown(int button);
 };
 }
 namespace SP {
@@ -10027,52 +10104,6 @@ inline BlockPtr::~BlockPtr()
 __forceinline void SP::cAppModeEditorBase_s0058_8570::TriggerTutorialEvent(int id, int n) { ((SP::cAppModeEditorBase_s0057_bfb0*)this)->SP::cAppModeEditorBase_s0057_bfb0::SetTrayState(id, n != 0); }
 __forceinline void SP::cAppModeEditorBase_s0058_8570::AddUndoState(int a, int b) { ((SP::cAppModeEditorBase_s0058_5d40*)this)->SP::cAppModeEditorBase_s0058_5d40::AddModelToUndoList(a != 0, (SP::cStateRef_s0058_5d40*)b); }
 
-__forceinline bool SP::cAppModeEditorBase_s0058_8570::OnPaintModeMouseDown(int button)
-{
-    if (!mpActivePart || button != SP::kMouseButtonLeft)
-        return false;
-
-    int flags = mPaintModifierFlags;
-    if (flags & 0x10) {
-        // Pick up the paint under the cursor ("paint like this").
-        SP::cPaintInfo info;
-        if (!mpActivePart->GetPaintInfo(&info, mHoveredPaintRegion))
-            return false;
-        if (!mpPaintPaletteUI)
-            return false;
-        flags = mPaintModifierFlags;
-        if (!(flags & 0x40))
-            info.mRegion = 0;
-        if (!(flags & 0x20)) {
-            info.mColor1 = kColorWhite;
-            info.mColor2 = kColorWhite;
-        }
-        mpPaintPaletteUI->SetPaintInfo(&info);
-        SP::PlayAudio(0xa7373ab4);
-        TriggerTutorialEvent(0x15, 1);
-        return false;
-    }
-    if (!(flags & 1))
-        return false;
-
-    SP::cPaletteCategoryInfo info;
-    mpPaintPaletteUI->GetCategoryInfo(&info);
-    if (!info.mCategoryID)
-        return false;
-
-    mpEditorModel->BeginPaintChange();
-    int count = (int)(mPaintTargetsEnd - mPaintTargetsBegin);
-    for (int i = 0; i < count; ++i)
-        mPaintTargetsBegin[i]->ApplyPaint(&info, mHoveredPaintRegion);
-    mpEditorModel->BeginPaintChange();
-    if (mpCurrentPaintTheme)
-        mpCurrentPaintTheme->ReadFromAsset(mpEditorModel);
-    mbPaintDirty = true;
-    AddUndoState(1, 0);
-    SP::PlayAudio(0xd2c7f386);
-    RecordEvent4(0x1d6253c0, 0xa1ddfeb0, (float)mHoveredPaintRegion, 0);
-    return false;
-}
 // ---- items of slice s00588570 end
 
 __forceinline void SP::cAppModeEditorBase_s0058_8570::RemoveTorsoFromEffectsMask() { ((SP::cAppModeEditorBase*)this)->SP::cAppModeEditorBase::RemoveTorsoFromEffectsMask(); }
@@ -10081,12 +10112,18 @@ __forceinline void SP::cAppModeEditorBase_s0058_8570::SomeLoader() { ((SP::cAppM
 __forceinline void SP::cAppModeEditorBase_s0058_8570::SetSelectedBlock(cSPEditorBlock_s0044_f420* b, bool b2) { ((cEditorBase*)this)->cEditorBase::SetSelectedBlock((::EditorBlock*)b, b2); }
 
 // @ 0x00588570
-bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y, int mouseState)
+bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y, SP::cAppModeEditorBase_s0058_8570::KeyState mouseState)
 {
+    struct Part {
+        cSPEditorBlock_s0044_f420* mpObject;
+        __forceinline cSPEditorBlock_s0044_f420* get() const { return mpObject; }
+    };
     mIdleTime = 0.0f;
     if (mbInputDisabled)
         return false;
-    if (mpActiveManipulator || mMouseButtonDown)
+    if (mpActiveManipulator)
+        return true;
+    if (mMouseButtonDown)
         return true;
 
     mMouseButtonDown = button;
@@ -10109,38 +10146,66 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
         return false;
     }
 
-    if (!ModelManager_s0058_8570())
+    void* modelManager = SP::ModelManager();
+    if (!modelManager)
         return false;
     if (!mpMainModelWorld)
         return false;
 
-    bool buildMode = false;
     switch (mMode) {
-    case kModeBuild:
-        buildMode = true;
-        break;
-    case kModePaint:
-        return OnPaintModeMouseDown(button);
     case kModePlay:
         if (button == kMouseButtonLeft)
             mpPlayMode->OnMouseDown(button, x, y, mouseState);
         break;
-    default:
-        break;
-    }
+    case kModePaint:
+        if (!mpActivePart || button != kMouseButtonLeft)
+            return false;
+        if (mPaintModifierFlags & 0x10) {
+            // Pick up the paint under the cursor ("paint like this").
+            cPaintInfo info;
+            if (!mpActivePart->GetPaintInfo(&info, mHoveredPaintRegion))
+                return false;
+            if (!mpPaintPaletteUI)
+                return false;
+            int flags = mPaintModifierFlags;
+            if (!(flags & 0x40))
+                info.mRegion = 0;
+            if (!(flags & 0x20)) {
+                info.mColor1 = kColorWhite;
+                info.mColor2 = kColorWhite;
+            }
+            mpPaintPaletteUI->SetPaintInfo(&info);
+            SP::PlayAudio(0xa7373ab4);
+            TriggerTutorialEvent(0x15, 1);
+        } else if (mPaintModifierFlags & 1) {
+            cCategoryInfo info = ((SP::XPaletteUI*)mpPaintPaletteUI)->SP::XPaletteUI::GetCategoryInfo();
+            if (!info.mPropID)
+                return false;
+            mpEditorModel->BeginPaintChange();
+            int count = (int)(mPaintTargetsEnd - mPaintTargetsBegin);
+            for (int i = 0; i < count; ++i)
+                mPaintTargetsBegin[i]->ApplyPaint((SP::cPaletteCategoryInfo*)&info, mHoveredPaintRegion);
+            mpEditorModel->BeginPaintChange();
+            if (mpCurrentPaintTheme)
+                mpCurrentPaintTheme->ReadFromAsset(mpEditorModel);
+            mbPaintDirty = true;
+            AddUndoState(1, 0);
+            SP::PlayAudio(0xd2c7f386);
+            RecordEvent4(0x1d6253c0, 0xa1ddfeb0, (float)mHoveredPaintRegion, 0);
+            return false;
+        }
+        return false;
+    case kModeBuild: {
+        if (mbIdleOnModelClick && button == kMouseButtonLeft && IsMousedOverModel(x, y)) {
+            mIdleTime = 0.0f;
+            SomeLoader();
+            ResetIdle();
+        }
 
-    if (buildMode && mbIdleOnModelClick && button == kMouseButtonLeft && IsMousedOverModel(x, y)) {
-        mIdleTime = 0.0f;
-        SomeLoader();
-        ResetIdle();
-    }
-
-    if (buildMode) {
-        BlockPtr& moving = mpMovingPart;
         mManipulatedBlockFromPalette = false;
-        if (moving && moving->HasAttribute(kAttrFromPalette)) {
+        if (mpMovingPart && mpMovingPart->HasAttribute(kAttrFromPalette)) {
             mManipulatedBlockFromPalette = true;
-            moving->SetBooleanAttribute(kAttrFromPalette, false);
+            mpMovingPart->SetBooleanAttribute(kAttrFromPalette, false);
         }
 
         if (mbLimitPartCount && !mManipulatedBlockFromPalette) {
@@ -10148,7 +10213,7 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
             if (!blockInfo)
                 return false;
             if (!mpEditorLimits->CanAddBlock(blockInfo)) {
-                MessageManager_s0058_8570()->PostMSG(0x03f1bf51, 0);
+                ((::D_0045ae10*)SP::EditorEffects())->FUN_0045ae10(0x03f1bf51, 0);
                 return false;
             }
         }
@@ -10162,55 +10227,50 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
         Vector3_s0058_8570 pickPos(0.0f, 0.0f, 0.0f);
         cSPEditorHandle_s0058_8570* handle = 0;
 
-        bool havePick = false;
         Vector3_s0058_8570 cameraPos, cameraDir, cameraUp, cameraRight;
-        App_s0058_8570()->GetViewer()->GetCameraLocationInfo(&cameraPos, &cameraDir, &cameraUp, &cameraRight);
+        ((SP::cViewer*)App_s0058_8570()->GetViewer())->SP::cViewer::GetCameraLocationInfo((cSPVector3*)&cameraPos, (cSPVector3*)&cameraDir, (cSPVector3*)&cameraUp, (cSPVector3*)&cameraRight);
         EA::Stopwatch_s0058_8570 stopwatch(5, false);
         stopwatch.Restart();
 
         if (mManipulatedBlockFromPalette)
-            offset = moving->GetModelDefaultMouseOffset();
+            offset = mpMovingPart->GetModelDefaultMouseOffset();
 
         cPickResult pick;
         if (!mManipulatedBlockFromPalette) {
             pick = Pick(x, y, 0);
-            pickPos = pick.mPosition;
             pickedTorso = pick.mbTorso;
+            pickPos = pick.mPosition;
             if (pick.mpModel) {
                 pickedHandle = true;
                 handle = EditorUtils::GetBoneForHandle(&pick.mpModel->mHandleKey);
-                cModel_s0058_8570* model = handle->GetModel();
-                offset = model->mPosition - pick.mPosition;
+                const cModelTransform_s0058_8570& transform = handle->GetModel()->mTransform;
+                offset = transform.mPosition - pick.mPosition;
                 if (handle) {
                     if (handle->GetTypeID() == kHandleTypeBallConnector_s0058_8570) {
                         found = true;
                         cSPEditorBlock_s0044_f420* b = FindBlockForModel(handle->GetModel(), cameraPos);
                         if (b)
                             handle = b->mpBallConnectorHandle;
-                        moving = b;
+                        mpMovingPart = b;
                     }
-                    if (handle)
-                        havePick = true;
                 }
             }
         }
-        if (!havePick) {
-            if (!moving) {
-                moving = pick.mpBlock;
-                found = true;
-            } else {
-                pickPos = moving->mPosition;
-                found = true;
-            }
+        if (!handle) {
+            if (!mpMovingPart)
+                mpMovingPart = pick.mpBlock;
+            else
+                pickPos = mpMovingPart->mPosition;
+            found = true;
         }
 
-        if (moving && found) {
-            if (mbLimitPartCount && !mManipulatedBlockFromPalette && moving->CanSplit()) {
+        if (mpMovingPart && found) {
+            if (mbLimitPartCount && !mManipulatedBlockFromPalette && mpMovingPart->CanSplit()) {
                 // Ctrl-drag copy: split a copy off the clicked part.
-                moving->PrepareSplit(0, 1);
-                mpEditorLimits->OnBlockAdded(moving, 2);
-                cSPEditorBlock_s0044_f420* copy = moving->Split(2);
-                if (mpEditorModel->IsSymmetryEnabled() && !moving->HasAttribute(kAttrNoSymmetry)) {
+                mpMovingPart->PrepareSplit(0, 1);
+                mpEditorLimits->OnBlockAdded(mpMovingPart, 2);
+                cSPEditorBlock_s0044_f420* copy = mpMovingPart->Split(2);
+                if (mpEditorModel->IsSymmetryEnabled() && !mpMovingPart->HasAttribute(kAttrNoSymmetry)) {
                     int symIndex = -1;
                     int idx = copy->GetSymmetryIndex();
                     if (idx)
@@ -10219,33 +10279,34 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                         GetSymmetricPartner(copy);
                     UpdateSymmetryRec(copy, symIndex);
                 }
-                moving = copy;
-                if (moving->mpParent)
-                    moving->mpParent->OnChildPicked(moving);
-                if (moving->mpBallConnectorHandle)
-                    moving->SetBooleanAttribute(12, false);
+                mpMovingPart = copy;
+                if (mpMovingPart->mpParent)
+                    mpMovingPart->mpParent->OnChildPicked(mpMovingPart);
+                if (mpMovingPart->mpBallConnectorHandle)
+                    mpMovingPart->SetBooleanAttribute(12, false);
                 mpActiveHandle.reset();
                 if (handle && handle->GetTypeID() == kHandleTypeBallConnector_s0058_8570) {
                     handle->SetState(1, false);
-                    handle = moving->mpBallConnectorHandle;
+                    handle = mpMovingPart->mpBallConnectorHandle;
                 }
                 didSplit = true;
-                MessageManager_s0058_8570()->MessageSend(0x1fe593bc, 0, moving, 0);
+                ((cMessageManager*)SP::EditorEffects())->MessageSend(0x1fe593bc, 0, mpMovingPart, 0);
             }
 
-            cSPEditorBlock_s0044_f420* target = moving;
-            if (!didSplit && mpEditorModel->IsSymmetryEnabled() && !moving->HasAttribute(kAttrSpine)) {
+            cSPEditorBlock_s0044_f420* target = mpMovingPart;
+            if (!didSplit && mpEditorModel->IsSymmetryEnabled() && !mpMovingPart->HasAttribute(kAttrSpine)) {
                 cSPEditorBlock_s0044_f420* sym = target;
-                if (HasSymmetricPartner(moving)) {
-                    sym = GetSymmetricPartner(moving);
-                    if (mbSymmetricLimbs && !pickedTorso && moving.get() != sym &&
-                        !moving->HasAttribute(kAttrNoSymmetricParent))
-                        sym = moving->mpParent;
+                if (HasSymmetricPartner(mpMovingPart)) {
+                    cSPEditorBlock_s0044_f420* root = GetSymmetricPartner(mpMovingPart);
+                    if (mbSymmetricLimbs && !pickedTorso && mpMovingPart.get() != root &&
+                        !mpMovingPart->HasAttribute(kAttrNoSymmetricParent))
+                        root = mpMovingPart->mpParent;
+                    sym = root;
                 }
-                if (!moving->HasAttribute(kAttrNoSymmetry) || !sym->HasAttribute(kAttrNoSymmetry)) {
+                if (!mpMovingPart->HasAttribute(kAttrNoSymmetry) || !sym->HasAttribute(kAttrNoSymmetry)) {
                     target = sym;
                     int symIndex = -1;
-                    int idx = moving->GetSymmetryIndex();
+                    int idx = mpMovingPart->GetSymmetryIndex();
                     if (idx)
                         symIndex = idx;
                     if (!mbSymmetricLimbs || sym->mpSymmetricRigblock) {
@@ -10257,7 +10318,7 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                 }
             }
 
-            if (mbSymmetricLimbs && !moving->HasAttribute(kAttrSpine)) {
+            if (mbSymmetricLimbs && !mpMovingPart->HasAttribute(kAttrSpine)) {
                 if (target && !target->HasAttribute(kAttrNoSymmetry)) {
                     target->ResetLimbPose();
                     mpEditorModel->SetLimbsDirty(true);
@@ -10266,31 +10327,32 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                     target->mpAsymmetricRigblock->SnapToAsymmetric(0, 0);
             }
             target->RecursiveFlagB();
-            EditorUtils::SetSymmetricBlocksUIState(target, 0, moving->HasAttribute(kAttrIsTorso));
+            const bool isTorso = mpMovingPart->HasAttribute(kAttrIsTorso);
+            EditorUtils::SetSymmetricBlocksUIState(target, 0, isTorso);
         }
 
-        if (moving) {
-            UpdateBlockState(moving, 0, 0, 0, 0, 0, 1, 1);
+        if (mpMovingPart) {
+            UpdateBlockState(mpMovingPart, 0, 0, 0, 0, 0, 1, 1);
             if (mManipulatedBlockFromPalette)
-                offset = moving->GetModelDefaultMouseOffset();
+                offset = mpMovingPart->GetModelDefaultMouseOffset();
             else
-                offset = moving->mPosition - pickPos;
+                offset = mpMovingPart->mPosition - pickPos;
         }
 
-        if (moving && moving->mpBallConnectorHandle && HasSymmetricPartner(moving))
+        if (mpMovingPart && mpMovingPart->mpBallConnectorHandle && HasSymmetricPartner(mpMovingPart))
             dragLimb = true;
 
         mPreviousSelectedBlock = mpSelectedPart;
 
         bool deselect = false;
         do {
-            if (IsManipulatorEnabled(0x8665f54d) && moving && moving->HasAttribute(kAttrLimb)) {
+            if (IsManipulatorEnabled(0x8665f54d) && mpMovingPart && mpMovingPart->HasAttribute(kAttrLimb)) {
                 if (dragLimb) {
-                    LinkSelection(mpSelectedPart, moving);
+                    LinkSelection(mpSelectedPart, mpMovingPart);
                     SetTorsoBlock(0, false);
                     SetSelectedBlock(0, true);
                     cSPEditorManipulationLimb* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulationLimb();
-                    m->Setup(handle, moving, mpEditorSkin, offset, mouseState);
+                    m->Setup(handle, mpMovingPart, mpEditorSkin, offset, mouseState);
                     mpActiveManipulator = m;
                 }
                 { deselect = true; break; }
@@ -10299,41 +10361,39 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                 { deselect = true; break; }
 
             if (mouseState & 1) {   // shift
-                SetTorsoBlock(moving, false);
+                SetTorsoBlock(mpMovingPart, false);
                 SetSelectedBlock(0, true);
-                cSPEditorBlock_s0044_f420* b = moving;
-                if (b) {
-                    if (IsManipulatorEnabled(0x6125ee88)) {
-                        cSPEditorManipulationInterpenetration_s005ad9a0* m =
-                            new("Editor", 0, 0, 0, 0) cSPEditorManipulationInterpenetration_s005ad9a0();
-                        m->SetBlock(moving, offset, false);
-                        mpActiveManipulator = m;
-                        TriggerTutorialEvent(0xf, 1);
-                    } else if (b && IsManipulatorEnabled(0xf48ab41c) && !mbLimitPartCount) {
-                        cSPEditorManipulationPlanarInterpenetration* m =
-                            new("Editor", 0, 0, 0, 0) cSPEditorManipulationPlanarInterpenetration();
-                        m->SetBlock(moving, offset, true, false);
-                        mpActiveManipulator = m;
-                        TriggerTutorialEvent(0x11, 1);
-                    }
+                cSPEditorBlock_s0044_f420* b = mpMovingPart;
+                if (mpMovingPart && IsManipulatorEnabled(0x6125ee88)) {
+                    cSPEditorManipulationInterpenetration_s005ad9a0* m =
+                        new("Editor", 0, 0, 0, 0) cSPEditorManipulationInterpenetration_s005ad9a0();
+                    m->SetBlock(mpMovingPart, offset, false);
+                    mpActiveManipulator = m;
+                    TriggerTutorialEvent(0xf, 1);
+                } else if (b && IsManipulatorEnabled(0xf48ab41c) && !mbLimitPartCount) {
+                    cSPEditorManipulationPlanarInterpenetration* m =
+                        new("Editor", 0, 0, 0, 0) cSPEditorManipulationPlanarInterpenetration();
+                    m->SetBlock(mpMovingPart, offset, true, false);
+                    mpActiveManipulator = m;
+                    TriggerTutorialEvent(0x11, 1);
                 }
             }
             if (mpActiveManipulator)
                 { deselect = true; break; }
 
-            if ((mouseState & 2) && moving && IsManipulatorEnabled(0x6125ee88)) {   // ctrl
-                SetTorsoBlock(moving, false);
+            if ((mouseState & 2) && mpMovingPart && IsManipulatorEnabled(0x6125ee88)) {   // ctrl
+                SetTorsoBlock(mpMovingPart, false);
                 SetSelectedBlock(0, true);
                 cSPEditorManipulationInterpenetration_s005ad9a0* m =
                     new("Editor", 0, 0, 0, 0) cSPEditorManipulationInterpenetration_s005ad9a0();
-                m->SetBlock(moving, offset, true);
+                m->SetBlock(mpMovingPart, offset, true);
                 mpActiveManipulator = m;
                 TriggerTutorialEvent(0x10, 1);
             }
             if (mpActiveManipulator)
                 { deselect = true; break; }
 
-            if (IsManipulatorEnabled(0x9ed74a02) && !moving && pickedTorso) {
+            if (IsManipulatorEnabled(0x9ed74a02) && !mpMovingPart && pickedTorso) {
                 SetTorsoBlock(0, true);
                 SetSelectedBlock(0, true);
                 cSPEditorManipulationTorso* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulationTorso();
@@ -10343,7 +10403,7 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
             }
 
             if (IsManipulatorEnabled(0x2d35af62) &&
-                ((!moving && pickedTorso) || (moving && moving->HasAttribute(kAttrSpine)))) {
+                ((!mpMovingPart && pickedTorso) || (mpMovingPart && mpMovingPart->HasAttribute(kAttrSpine)))) {
                 SetTorsoBlock(0, true);
                 SetSelectedBlock(0, true);
                 cSPEditorManipulationSkin* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulationSkin();
@@ -10352,13 +10412,13 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                 break;
             }
 
-            if (!pickedHandle && moving) {
-                cSPEditorBlock_s0044_f420* b = moving;
+            if (!pickedHandle && mpMovingPart) {
+                cSPEditorBlock_s0044_f420* b = mpMovingPart;
                 if (IsManipulatorEnabled(0x5fde642e) && b->HasAttribute(kAttrSpine)) {
                     SetTorsoBlock(0, true);
                     SetSelectedBlock(0, true);
                     cSPEditorManipulationSpine* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulationSpine();
-                    m->Init(moving, offset, mpSkeleton);
+                    m->Init(mpMovingPart, offset, mpSkeleton);
                     mpActiveManipulator = m;
                     TriggerTutorialEvent(10, 1);
                     break;
@@ -10366,42 +10426,41 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
 
                 SetTorsoBlock(b, false);
                 SetSelectedBlock(0, true);
-                if (IsManipulatorEnabled(0xa9910288) && moving->HasAttribute(kAttrSnapsToBone) &&
-                    !moving->HasAttribute(kAttrNoBoneDrag)) {
+                if (IsManipulatorEnabled(0xa9910288) && mpMovingPart->HasAttribute(kAttrSnapsToBone) &&
+                    !mpMovingPart->HasAttribute(kAttrNoBoneDrag)) {
                     cSPEditorManipulationBoneSnap* m =
                         new("Editor", 0, 0, 0, 0) cSPEditorManipulationBoneSnap();
                     bool b2;
-                    if (!mManipulatedBlockFromPalette && moving->HasAttribute(kAttrNoInterpenetrate))
+                    if (!mManipulatedBlockFromPalette && mpMovingPart->HasAttribute(kAttrNoInterpenetrate))
                         b2 = true;
                     else
                         b2 = false;
-                    m->Setup(moving, offset, SkinPtr(mpEditorSkin), b2);
+                    m->Setup(mpMovingPart, offset, mpEditorSkin, b2);
                     mpActiveManipulator = m;
-                } else if (IsManipulatorEnabled(0x1b73114c) && moving->HasAttribute(kAttrSnapsToBone)) {
-                    SetTorsoBlock(moving, false);
+                } else if (IsManipulatorEnabled(0x1b73114c) && mpMovingPart->HasAttribute(kAttrSnapsToBone)) {
+                    SetTorsoBlock(mpMovingPart, false);
                     SetSelectedBlock(0, true);
                     cSPEditorManipulationBone* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulationBone();
-                    bool notFromPalette = !mManipulatedBlockFromPalette;
-                    m->Setup(moving, offset, SkinPtr(mpEditorSkin), mbCellPinningToRigBlocks, notFromPalette);
+                    m->Setup(mpMovingPart, offset, mpEditorSkin, mbCellPinningToRigBlocks, !mManipulatedBlockFromPalette);
                     mpActiveManipulator = m;
                 } else if (IsManipulatorEnabled(0x889cdbff)) {
-                    SetTorsoBlock(moving, false);
+                    SetTorsoBlock(mpMovingPart, false);
                     SetSelectedBlock(0, true);
                     cSPEditorManipulation74* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulation74();
-                    m->Setup(moving, offset);
+                    m->Setup(mpMovingPart, offset);
                     mpActiveManipulator = m;
                 } else if (IsManipulatorEnabled(0x67b68e4d)) {
-                    SetTorsoBlock(moving, false);
+                    SetTorsoBlock(mpMovingPart, false);
                     SetSelectedBlock(0, true);
                     cSPEditorManipulation8C* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulation8C();
-                    m->Setup(moving, offset, mManipulatedBlockFromPalette || didSplit);
+                    m->Setup(mpMovingPart, offset, mManipulatedBlockFromPalette || didSplit);
                     mpActiveManipulator = m;
                 } else if (IsManipulatorEnabled(0xf48ab41c)) {
-                    SetTorsoBlock(moving, false);
+                    SetTorsoBlock(mpMovingPart, false);
                     SetSelectedBlock(0, true);
                     cSPEditorManipulationPlanarInterpenetration* m =
                         new("Editor", 0, 0, 0, 0) cSPEditorManipulationPlanarInterpenetration();
-                    m->SetBlock(moving, offset, false, mManipulatedBlockFromPalette || didSplit);
+                    m->SetBlock(mpMovingPart, offset, false, mManipulatedBlockFromPalette || didSplit);
                     mpActiveManipulator = m;
                 }
                 break;
@@ -10415,7 +10474,7 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                 SetRolloverHandle(0, false);
                 mpLastActiveHandle = previous.get();
                 handle->GetTypeID();
-                moving = handle->GetRigblock();
+                mpMovingPart = handle->GetRigblock();
 
                 if (IsManipulatorEnabled(0x8665f54d) && handle->GetTypeID() == kHandleTypeBallConnector_s0058_8570 &&
                     !mManipulatedBlockFromPalette) {
@@ -10428,7 +10487,7 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                            handle->GetTypeID() == kHandleTypeBallConnector_s0058_8570 &&
                            !mManipulatedBlockFromPalette) {
                     SetTorsoBlock(0, false);
-                    cSPEditorBlock_s0044_f420* parent = moving->mpParent;
+                    cSPEditorBlock_s0044_f420* parent = mpMovingPart->mpParent;
                     if (parent && parent->HasAttribute(kAttrLimb)) {
                         cSPEditorManipulationObject40* m =
                             new("Editor", 0, 0, 0, 0) cSPEditorManipulationObject40();
@@ -10436,9 +10495,10 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                         mpActiveManipulator = m;
                     }
                 } else if (IsManipulatorEnabled(0x9f48c094) && handle->GetTypeID() == kHandleTypeDeform) {
-                    SetTorsoBlock(moving, false);
+                    SetTorsoBlock(mpMovingPart, false);
                     cSPEditorManipulationDeform* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulationDeform();
-                    m->Setup(interface_cast_Deform(handle), offset, mpEditorSkin);
+                    cSPEditorHandleDeform_s0058_8570* deform = interface_cast_Deform(handle);
+                    m->Setup(deform, offset, mpEditorSkin);
                     mpActiveManipulator = m;
                     TriggerTutorialEvent(3, 1);
                 } else if (IsManipulatorEnabled(0xbb46d99a) &&
@@ -10446,19 +10506,19 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
                     SetTorsoBlock(0, true);
                     cSPEditorManipulationSpineResize* m =
                         new("Editor", 0, 0, 0, 0) cSPEditorManipulationSpineResize();
-                    m->Init(moving, offset, mpSkeleton, mpEditorSkin, mpEditorLimits);
+                    m->Init(mpMovingPart, offset, mpSkeleton, mpEditorSkin, mpEditorLimits);
                     mpActiveManipulator = m;
                     TriggerTutorialEvent(9, 1);
                 } else if (IsManipulatorEnabled(0x855de44d) &&
                            (handle->GetTypeID() == kHandleTypeScaleA ||
                             handle->GetTypeID() == kHandleTypeScaleB)) {
                     if (mpEditorModel->IsSymmetryEnabled()) {
-                        UpdateSymmetryRec(moving, -1);
-                        if (moving->mpSymmetricRigblock)
-                            UpdateSymmetryRec(moving->mpSymmetricRigblock, 1);
-                        EditorUtils::SetSymmetricBlocksUIState(moving, 0, false);
+                        UpdateSymmetryRec(mpMovingPart, -1);
+                        if (mpMovingPart->mpSymmetricRigblock)
+                            UpdateSymmetryRec(((const Part*)&mpMovingPart->mpSymmetricRigblock)->get(), 1);
+                        EditorUtils::SetSymmetricBlocksUIState(mpMovingPart, 0, false);
                     }
-                    SetTorsoBlock(moving, false);
+                    SetTorsoBlock(mpMovingPart, false);
                     cSPEditorManipulationScale* m = new("Editor", 0, 0, 0, 0) cSPEditorManipulationScale();
                     m->Setup(handle, offset, pick.mPosition);
                     mpActiveManipulator = m;
@@ -10466,29 +10526,32 @@ bool SP::cAppModeEditorBase_s0058_8570::OnMouseDown(int button, float x, float y
             }
             break;
         } while (0);
-        if (deselect && moving)
+        if (deselect && mpMovingPart)
             SetRolloverBlock(0, -1);
+        break;
+    }
     }
 
     if (mpMovingPart && HasSymmetricPartner(mpMovingPart))
         GetSymmetricPartner(mpMovingPart);
 
-    if (!mpActiveManipulator) {
-        SetTorsoBlock(0, false);
-        return false;
-    }
-    if (mbTorsoInEffectsMask) {
-        RemoveTorsoFromEffectsMask();
-        mbTorsoInEffectsMask = false;
-    }
-    bool handled = mpActiveManipulator->OnMouseDown(button, x, y, mouseState);
-    if (mManipulatedBlockFromPalette) {
-        mpActiveManipulator->OnMouseMove(x, y, mouseState);
-        mpActiveManipulator->Update(0.0f);
+    if (mpActiveManipulator) {
+        if (mbTorsoInEffectsMask) {
+            RemoveTorsoFromEffectsMask();
+            mbTorsoInEffectsMask = false;
+        }
+        int keys = mouseState;
+        bool handled = mpActiveManipulator->OnMouseDown(button, x, y, keys);
+        if (mManipulatedBlockFromPalette) {
+            mpActiveManipulator->OnMouseMove(x, y, keys);
+            mpActiveManipulator->Update(0.0f);
+        } else {
+            SetupCameraUI();
+        }
         return handled;
     }
-    SetupCameraUI();
-    return handled;
+    SetTorsoBlock(0, false);
+    return false;
 }
 
 // @ 0x00572020
@@ -11755,7 +11818,6 @@ int SP::LaunchModeOps::ScoreCreatureForZCorp()
     BoundingBox_s0057_44b0 box;
     mEditorSaveModel->GetBoundingBox(&box, 0);
     float dx = box.upper.x - box.lower.x;
-    _ReadWriteBarrier();
     float dy = box.upper.y - box.lower.y;
     float dz = box.upper.z - box.lower.z;
     float size = dx;
@@ -11764,7 +11826,7 @@ int SP::LaunchModeOps::ScoreCreatureForZCorp()
     if (dz > size)
         size = dz;
     float sizeScale = 2.0f / size;
-    float scaledSize = sizeScale / scale;
+    float scaledSize = 2.0f / size / scale;
     for (int i = 0; i < count; i++) {
         float score;
         if (mEditorSaveModel->GetBlock(i)->IsFlagSet(7)) {
@@ -14142,252 +14204,265 @@ void cAppModeEditorBase::UpdateAnimatedCreature()
 namespace SP {
 EditorPickResult cAppModeEditorBase_s0057_af00::Pick(float x, float y, bool bBlocksOnly)
 {
-    EditorPickResult result;
     EditorPickResult blockPick;
     EditorPickResult modelPick;
+    EditorPickResult result;
     float modelDistSq = FLT_MAX_VALUE;
     float blockDistSq = FLT_MAX_VALUE;
+    result.mbSkin = blockPick.mbSkin = modelPick.mbSkin = false;
 
     IModelManager_s0057_af00* pModelManager = ModelManager_s0057_af00();
-    if (!pModelManager)
-        return result;
+    if (pModelManager) {
+        float t = 0.0f;
+        int hitIndex = -1;
+        Vector3_s0057_af00 rayStart;
+        Vector3_s0057_af00 rayEnd;
+        ((SP::cViewer*)App_s0057_af00()->GetViewer())->GetWorldLineFromScreenCoords(x, y, (cSPVector3*)&rayStart, (cSPVector3*)&rayEnd);
 
-    float t = 0.0f;
-    int hitIndex = -1;
-    Vector3_s0057_af00 rayStart;
-    Vector3_s0057_af00 rayEnd;
-    ((SP::cViewer*)App_s0057_af00()->GetViewer())->GetWorldLineFromScreenCoords(x, y, (cSPVector3*)((cSPVector3*)&rayStart), (cSPVector3*)((cSPVector3*)&rayEnd));
+        if (!bBlocksOnly) {
+            FilterSettings overdrawSettings;
+            overdrawSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupOverdraw, 0));
+            modelPick.mpModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, 0, 0, overdrawSettings, &hitIndex, 0);
 
-    if (!bBlocksOnly) {
-        FilterSettings overdrawSettings;
-        overdrawSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupOverdraw, 0));
-        modelPick.mpModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, 0, 0, overdrawSettings, &hitIndex, 0);
-
-        HandleStub* pOverdrawHandle;
-        if (modelPick.mpModel
-            && (pOverdrawHandle = interface_cast_inline<HandleStub>(modelPick.mpModel->mpOwner)) != 0
-            && ((cSPEditorHandle_s0047_ec20*)pOverdrawHandle)->GetHandleState() != 1) {
-            modelPick.mPosition = Lerp(rayStart, rayEnd, t);
-            HandleStub* pHandle = interface_cast_inline<HandleStub>(modelPick.mpModel->mpOwner);
-            if (pHandle->GetHandleType() == kHandleTypeBallConnector) {
-                cSPEditorBlock_s0057_af00* pBlock = EditorUtils::GetBlockForBallConnector(modelPick.mpModel, rayStart);
-                if (pBlock && pBlock != pHandle->GetRigblock() && pBlock->mpBallConnectorHandle)
-                    modelPick.mpModel = (cMWModel_s0057_af00*)pBlock->mpBallConnectorHandle->GetModel();
+            bool bPicked = false;
+            if (modelPick.mpModel) {
+                HandleStub* pOverdrawHandle = interface_cast_inline<HandleStub>(modelPick.mpModel->mpOwner);
+                if (pOverdrawHandle && ((cSPEditorHandle_s0047_ec20*)pOverdrawHandle)->GetHandleState() != 1) {
+                    bPicked = true;
+                    modelPick.mPosition = Scale(rayEnd - rayStart, t) + rayStart;
+                    HandleStub* pHandle = interface_cast_inline<HandleStub>(modelPick.mpModel->mpOwner);
+                    if (pHandle->GetHandleType() == kHandleTypeBallConnector) {
+                        cSPEditorBlock_s0057_af00* pBlock = ((EditorUtils::GetBlockForBallConnectorFn)&::FindBlockForModel)(modelPick.mpModel, rayStart);
+                        if (pBlock && pBlock != pHandle->GetRigblock()) {
+                            HandleStub* pBallHandle = pBlock->mpBallConnectorHandle;
+                            if (pBallHandle)
+                                modelPick.mpModel = (cMWModel_s0057_af00*)pBallHandle->GetModel();
+                        }
+                    }
+                } else {
+                    modelPick.mpModel = 0;
+                }
             }
-        } else {
-            modelPick.mpModel = 0;
+            if (!bPicked) {
+                FilterSettings rigblockSettings;
+                rigblockSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupRigblock, 0));
+                FilterSettings handleSettings;
+                handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupDeformHandle, 0));
+                handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupBallConnector, 0));
+                handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupRotationBall, 0));
+                handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupRotationRing, 0));
+                handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupRotationHandle3, 0));
 
-            FilterSettings rigblockSettings;
-            rigblockSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupRigblock, 0));
-            FilterSettings handleSettings;
-            handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupDeformHandle, 0));
-            handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupBallConnector, 0));
-            handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupRotationBall, 0));
-            handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupRotationRing, 0));
-            handleSettings.requiredGroupFlags.set(pModelManager->GetGroupFlag(kGroupRotationHandle3, 0));
+                float rigblockT = 0.0f;
+                cMWModel_s0057_af00* pRigblockModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &rigblockT, 0, 0, rigblockSettings, &hitIndex, 0);
+                float handleT = 0.0f;
+                cMWModel_s0057_af00* pHandleModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &handleT, 0, 0, handleSettings, &hitIndex, 0);
 
-            float rigblockT = 0.0f;
-            cMWModel_s0057_af00* pRigblockModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &rigblockT, 0, 0, rigblockSettings, &hitIndex, 0);
-            float handleT = 0.0f;
-            cMWModel_s0057_af00* pHandleModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &handleT, 0, 0, handleSettings, &hitIndex, 0);
-
-            if (pHandleModel) {
-                HandleStub* pBone;
-                if (!pHandleModel->mpOwner
-                    || ((pBone = EditorUtils::GetBoneForHandle(pHandleModel->mpOwner)) != 0 && ((cSPEditorHandle_s0047_ec20*)pBone)->GetHandleState() != 1)) {
-                    if (!pRigblockModel || rigblockT > handleT) {
-                        modelPick.mpModel = pHandleModel;
-                        t = handleT;
-                    } else if (ModelInGroup(pHandleModel, pModelManager->GetGroupFlag(kGroupBallConnector, 0))) {
-                        // A ball connector behind its rigblock still wins when it belongs to that rigblock.
-                        cSPEditorBlock_s0057_af00* pConnectorBlock = EditorUtils::GetBoneForHandle(pHandleModel->mpOwner)->GetRigblock();
-                        cSPEditorBlock_s0057_af00* pRigblock = interface_cast_block(pRigblockModel->mpOwner);
-                        if (pConnectorBlock->TestAttribute(kAttrIsNullBlock)
-                            || pRigblock->TestAttribute(kAttrIsPlantRoot)
-                            || pRigblock->TestAttribute(kAttr0B)) {
-                            if (pConnectorBlock->mpParent == pRigblock
-                                || (pRigblock && pRigblock->mpParent == pConnectorBlock->mpParent)) {
+                if (pHandleModel) {
+                    bool bUsable = true;
+                    if (pHandleModel->mpOwner) {
+                        HandleStub* pBone = EditorUtils::GetBoneForHandle(pHandleModel->mpOwner);
+                        if (!pBone || ((cSPEditorHandle_s0047_ec20*)pBone)->GetHandleState() == 1)
+                            bUsable = false;
+                    }
+                    if (bUsable) {
+                        // Each arm takes the handle with its own two assignments: retail's stack slot order counts four of them.
+                        if (pRigblockModel) {
+                            if (rigblockT > handleT) {
                                 modelPick.mpModel = pHandleModel;
                                 t = handleT;
+                            } else if (ModelInGroup(pHandleModel, pModelManager->GetGroupFlag(kGroupBallConnector, 0))) {
+                                // A ball connector behind its rigblock still wins when it belongs to that rigblock.
+                                cSPEditorBlock_s0057_af00* pConnectorBlock = EditorUtils::GetBoneForHandle(pHandleModel->mpOwner)->GetRigblock();
+                                cSPEditorBlock_s0057_af00* pRigblock = interface_cast_block(pRigblockModel->mpOwner);
+                                if (pConnectorBlock->TestAttribute(kAttrIsNullBlock)
+                                    || pRigblock->TestAttribute(kAttrIsPlantRoot)
+                                    || pRigblock->TestAttribute(kAttr0B)) {
+                                    if (pConnectorBlock->mpParent == pRigblock || (pRigblock && pRigblock->mpParent == pConnectorBlock->mpParent)) {
+                                        modelPick.mpModel = pHandleModel;
+                                        t = handleT;
+                                    }
+                                } else if (pHandleModel->mpOwner == pRigblockModel->mpOwner) {
+                                    modelPick.mpModel = pHandleModel;
+                                    t = handleT;
+                                }
                             }
-                        } else if (pHandleModel->mpOwner.mpObject == pRigblockModel->mpOwner.mpObject) {
+                        } else {
                             modelPick.mpModel = pHandleModel;
                             t = handleT;
                         }
                     }
                 }
-            }
 
-            if (modelPick.mpModel && modelPick.mpModel->mpOwner) {
-                if (ModelInGroup(modelPick.mpModel, pModelManager->GetGroupFlag(kGroupDeformHandle, 0))
+                if (modelPick.mpModel && modelPick.mpModel->mpOwner
+                    && (ModelInGroup(modelPick.mpModel, pModelManager->GetGroupFlag(kGroupDeformHandle, 0))
                     || ModelInGroup(modelPick.mpModel, pModelManager->GetGroupFlag(kGroupRotationRing, 0))
                     || ModelInGroup(modelPick.mpModel, pModelManager->GetGroupFlag(kGroupRotationBall, 0))
                     || ModelInGroup(modelPick.mpModel, pModelManager->GetGroupFlag(kGroupBallConnector, 0))
-                    || ModelInGroup(modelPick.mpModel, pModelManager->GetGroupFlag(kGroupRotationHandle3, 0)))
-                    modelPick.mPosition = Lerp(rayStart, rayEnd, t);
+                    || ModelInGroup(modelPick.mpModel, pModelManager->GetGroupFlag(kGroupRotationHandle3, 0))))
+                    modelPick.mPosition = Scale(rayEnd - rayStart, t) + rayStart;
             }
+
+            if (modelPick.mpModel)
+                modelDistSq = LengthSquared(modelPick.mPosition - rayStart);
         }
 
-        if (modelPick.mpModel)
-            modelDistSq = (modelPick.mPosition.x - rayStart.x) * (modelPick.mPosition.x - rayStart.x)
-                        + (modelPick.mPosition.y - rayStart.y) * (modelPick.mPosition.y - rayStart.y)
-                        + (modelPick.mPosition.z - rayStart.z) * (modelPick.mPosition.z - rayStart.z);
-    }
-
-    bool bBallConnectorPicked = false;
-    if (modelPick.mpModel)
-        bBallConnectorPicked = interface_cast_inline<HandleStub>(modelPick.mpModel->mpOwner)->GetHandleType() == kHandleTypeBallConnector;
-
-    if (!modelPick.mpModel || bBallConnectorPicked) {
-        bool bBlockFound = false;
-        if (mpSkinManager && mpSkinManager->GetSkin(1) && mbPickVertebrae) {
-            FilterSettings vertebraSettings;
-            vertebraSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupVertebra, 0));
-            cMWModel_s0057_af00* pVertebra = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, 0, 0, vertebraSettings, &blockPick.mHitIndex, 0);
-            if (pVertebra && pVertebra->mpOwner) {
-                blockPick.mpBlock = interface_cast_block(pVertebra->mpOwner);
-                blockPick.mPosition = Lerp(rayStart, rayEnd, t);
-                bBlockFound = true;
-            }
+        bool bBallConnectorPicked = false;
+        if (modelPick.mpModel) {
+            if (interface_cast_inline<HandleStub>(modelPick.mpModel->mpOwner)->GetHandleType() == kHandleTypeBallConnector)
+                bBallConnectorPicked = true;
         }
 
-        if (!blockPick.mpBlock) {
-            FilterSettings blockSettings;
-            blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupRigblock, 0));
-            if (mbPickVertebrae)
-                blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupVertebra, 0));
-            Vector3_s0057_af00 rigblockHit;
-            cMWModel_s0057_af00* pRigblockModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, &rigblockHit, 0, blockSettings, &blockPick.mHitIndex, 0);
-
-            bool bSkinHitLod1 = false;
-            bool bSkinHit = false;
-            float skinDistance = -1.0f;
-            Vector3_s0057_af00 skinPos;
-            Vector3_s0057_af00 skinNormal;
-            if (mpSkinManager && !bBallConnectorPicked) {
-                Vector3_s0057_af00 dir = SP::normalized_safe(rayEnd - rayStart);
-                bSkinHitLod1 = mpSkinManager->PickSkin(1, rayStart, dir, &skinPos, &skinNormal, &skinDistance, true);
-                bSkinHit = bSkinHitLod1;
-                if (!bSkinHitLod1)
-                    bSkinHit = mpSkinManager->PickSkin(2, rayStart, dir, &skinPos, &skinNormal, &skinDistance, true);
-                blockPick.mbSkin = bSkinHit;
-            }
-
-            float skinDistSq = -1.0f;
-            float rigblockDistSq = (rayStart.z - rigblockHit.z) * (rayStart.z - rigblockHit.z)
-                                 + (rayStart.x - rigblockHit.x) * (rayStart.x - rigblockHit.x)
-                                 + (rayStart.y - rigblockHit.y) * (rayStart.y - rigblockHit.y);
-            int skinLod = bSkinHitLod1 ? 1 : 2;
-            if (bSkinHit)
-                skinDistSq = skinDistance * skinDistance;
-
-            if (pRigblockModel && pRigblockModel->mpOwner) {
-                if (!bSkinHit) {
-                    blockPick.mPosition = rigblockHit;
-                    blockPick.mbSkin = false;
-                    blockPick.mpBlock = interface_cast_block(pRigblockModel->mpOwner);
-                    blockDistSq = rigblockDistSq;
-                } else {
-                    cSPEditorBlock_s0057_af00* pRigblock = interface_cast_block(pRigblockModel->mpOwner);
-                    if (pRigblock->TestAttribute(kAttrIsVertebra)) {
-                        cSPEditorBlock_s0057_af00* pSkinBlock = mpSkinManager->GetBlockAtSkinPoint(skinLod, skinPos);
-                        if (pSkinBlock && pSkinBlock->TestAttribute(kAttrIsVertebra)) {
-                            // Vertebra under the skin: keep the vertebra.
-                            blockPick.mPosition = rigblockHit;
-                            blockPick.mbSkin = false;
-                            blockPick.mpBlock = pRigblock;
-                            bBlockFound = true;
-                        }
-                    }
-                    if (!bBlockFound) {
-                        if (rigblockDistSq > skinDistSq) {
-                            blockPick.mPosition = skinPos;
-                            blockPick.mbSkin = true;
-                            blockPick.mpBlock = mpSkinManager->GetBlockAtSkinPoint(skinLod, skinPos);
-                            blockDistSq = skinDistSq;
-                        } else {
-                            blockPick.mPosition = rigblockHit;
-                            blockPick.mbSkin = false;
-                            blockPick.mpBlock = interface_cast_block(pRigblockModel->mpOwner);
-                            blockDistSq = rigblockDistSq;
-                        }
-                    }
+        if (!modelPick.mpModel || bBallConnectorPicked) {
+            bool bBlockFound = false;
+            void* pSkin = mpSkinManager ? mpSkinManager->GetSkin(1) : 0;
+            if (pSkin && mbPickVertebrae) {
+                FilterSettings vertebraSettings;
+                vertebraSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupVertebra, 0));
+                cMWModel_s0057_af00* pVertebra = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, 0, 0, vertebraSettings, &blockPick.mHitIndex, 0);
+                if (pVertebra && pVertebra->mpOwner) {
+                    blockPick.mpBlock = interface_cast_block(pVertebra->mpOwner);
+                    blockPick.mPosition = Scale(rayEnd - rayStart, t) + rayStart;
+                    bBlockFound = true;
                 }
-            } else if (bSkinHit) {
-                blockPick.mPosition = skinPos;
-                blockPick.mbSkin = true;
-                blockPick.mpBlock = mpSkinManager->GetBlockAtSkinPoint(skinLod, skinPos);
-                blockDistSq = skinDistSq;
             }
-        }
 
-        if (mbOnlyEditFromPalette && blockPick.mpBlock && mpPartsPalette) {
-            if (!((SP::cAppModeEditorBase_s0057_7130*)this)->LoadSomething(blockPick.mpBlock))
+            if (!blockPick.mpBlock) {
+                FilterSettings blockSettings;
+                blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupRigblock, 0));
+                if (mbPickVertebrae)
+                    blockSettings.requiredGroupFlags.set(ModelManager_s0057_af00()->GetGroupFlag(kGroupVertebra, 0));
+                Vector3_s0057_af00 rigblockHit;
+                cMWModel_s0057_af00* pRigblockModel = mpMainModelWorld->FindFirstModelAlongLine(rayStart, rayEnd, &t, &rigblockHit, 0, blockSettings, &blockPick.mHitIndex, 0);
+
+                bool bSkinHit = false;
+                bool bSkinHitLod1 = false;
+                float skinDistance = -1.0f;
+                Vector3_s0057_af00 skinPos;
+                Vector3_s0057_af00 skinNormal;
+                if (mpSkinManager && !bBallConnectorPicked) {
+                    Vector3_s0057_af00 dir = SP::normalized_safe(rayEnd - rayStart);
+                    bSkinHit = (mpSkinManager->*reinterpret_cast<cSPEditorSkinManager_s0057_af00::PickSkinFn>(&SP::cSPEditorSkinManager_s004c_4650::PickSkin))(1, rayStart, dir, &skinPos, &skinNormal, &skinDistance, true);
+                    bSkinHitLod1 = bSkinHit;
+                    if (!bSkinHit)
+                        bSkinHit = (mpSkinManager->*reinterpret_cast<cSPEditorSkinManager_s0057_af00::PickSkinFn>(&SP::cSPEditorSkinManager_s004c_4650::PickSkin))(2, rayStart, dir, &skinPos, &skinNormal, &skinDistance, true);
+                    blockPick.mbSkin = bSkinHit;
+                }
+
+                float skinDistSq = -1.0f;
+                int skinLod = bSkinHitLod1 ? 1 : 2;
+                float rigblockDistSq = LengthSquared(rigblockHit - rayStart);
+                if (bSkinHit)
+                    skinDistSq = skinDistance * skinDistance;
+
+                if (pRigblockModel && pRigblockModel->mpOwner) {
+                    if (bSkinHit) {
+                        cSPEditorBlock_s0057_af00* pRigblock = interface_cast_block(pRigblockModel->mpOwner);
+                        if (pRigblock->TestAttribute(kAttrIsVertebra)) {
+                            cSPEditorBlock_s0057_af00* pSkinBlock = (mpSkinManager->*reinterpret_cast<cSPEditorSkinManager_s0057_af00::GetBlockOnSkinFn>(&SP::cSPEditorSkinManager_s004c_4650::GetBlockOnSkin))(skinLod, skinPos);
+                            if (pSkinBlock && pSkinBlock->TestAttribute(kAttrIsVertebra)) {
+                                // Vertebra under the skin: keep the vertebra.
+                                blockPick.mbSkin = false;
+                                blockPick.mPosition = rigblockHit;
+                                blockPick.mpBlock = pRigblock;
+                                bBlockFound = true;
+                            }
+                        }
+                        if (!bBlockFound) {
+                            if (rigblockDistSq > skinDistSq) {
+                                blockPick.mbSkin = true;
+                                blockPick.mPosition = skinPos;
+                                blockPick.mpBlock = (mpSkinManager->*reinterpret_cast<cSPEditorSkinManager_s0057_af00::GetBlockOnSkinFn>(&SP::cSPEditorSkinManager_s004c_4650::GetBlockOnSkin))(skinLod, skinPos);
+                                blockDistSq = skinDistSq;
+                            } else {
+                                blockPick.mbSkin = false;
+                                blockPick.mPosition = rigblockHit;
+                                blockPick.mpBlock = interface_cast_block(pRigblockModel->mpOwner);
+                                blockDistSq = rigblockDistSq;
+                            }
+                        }
+                    } else {
+                        blockPick.mbSkin = false;
+                        blockPick.mPosition = rigblockHit;
+                        blockPick.mpBlock = interface_cast_block(pRigblockModel->mpOwner);
+                        blockDistSq = rigblockDistSq;
+                    }
+                } else if (bSkinHit) {
+                    blockPick.mbSkin = true;
+                    blockPick.mPosition = skinPos;
+                    blockPick.mpBlock = (mpSkinManager->*reinterpret_cast<cSPEditorSkinManager_s0057_af00::GetBlockOnSkinFn>(&SP::cSPEditorSkinManager_s004c_4650::GetBlockOnSkin))(skinLod, skinPos);
+                    blockDistSq = skinDistSq;
+                }
+            }
+
+            if (mbOnlyEditFromPalette && blockPick.mpBlock && mpPartsPalette) {
+                if (!((SP::cAppModeEditorBase_s0057_7130*)this)->LoadSomething(blockPick.mpBlock))
+                    blockPick.mpBlock = 0;
+            }
+            if (!bBlockFound && blockPick.mpBlock && blockPick.mpBlock->TestAttribute(kAttrIsVertebra))
                 blockPick.mpBlock = 0;
         }
-        if (!bBlockFound && blockPick.mpBlock && blockPick.mpBlock->TestAttribute(kAttrIsVertebra))
-            blockPick.mpBlock = 0;
-    }
 
-    bool bHaveBlock = blockPick.mpBlock || blockPick.mbSkin;
+        bool bHaveBlock = blockPick.mpBlock || blockPick.mbSkin;
 
-    if (!modelPick.mpModel) {
-        if (bHaveBlock) {
+        if (modelPick.mpModel) {
+            if (bHaveBlock) {
+                HandleStub* pHandle = interface_cast_inline<HandleStub>(modelPick.mpModel->mpOwner);
+                if (blockDistSq > modelDistSq) {
+                    if (blockPick.mpBlock && blockPick.mpBlock->TestAttribute(kAttrIsVertebra) && mbPickVertebrae)
+                        result = blockPick;
+                    else
+                        result = modelPick;
+                } else {
+                    // The block is in front: still prefer the handle when it belongs to that block.
+                    bool bPreferHandle = false;
+                    if (blockPick.mpBlock->mpBallConnectorHandle == pHandle) {
+                        bPreferHandle = true;
+                    } else if (pHandle->GetRigblock()->mpParent) {
+                        cSPEditorBlock_s0057_af00* pHandleBlock = pHandle->GetRigblock();
+                        cSPEditorBlock_s0057_af00* pBlock = blockPick.mpBlock;
+                        if (pBlock) {
+                            bPreferHandle = true;
+                        } else {
+                            // Only reached with a null block: retail reads the null block's children here (+0x340) and
+                            // runs the loop over them with nothing left in its body.
+                            const PickBlockVector& children = pBlock->mChildren;
+                            int count = children.size();
+                            int index = count;
+                            for (int i = 0; i < count; i++)
+                                if (children[i] == pHandleBlock)
+                                    index = i;
+                            bPreferHandle = index < count;
+                        }
+                    }
+                    if (blockPick.mpBlock && blockPick.mpBlock->mpBallConnectorHandle && bPreferHandle)
+                        result = modelPick;
+                    else
+                        result = blockPick;
+                }
+            } else {
+                result = modelPick;
+            }
+        } else if (bHaveBlock) {
             result = blockPick;
         } else {
             result.mpBlock = 0;
             result.mpModel = 0;
         }
-    } else if (!bHaveBlock) {
-        result = modelPick;
-    } else {
-        HandleStub* pHandle = interface_cast_inline<HandleStub>(modelPick.mpModel->mpOwner);
-        if (blockDistSq > modelDistSq) {
-            if (blockPick.mpBlock && blockPick.mpBlock->TestAttribute(kAttrIsVertebra) && mbPickVertebrae)
-                result = blockPick;
-            else
-                result = modelPick;
-        } else {
-            // The block is in front: still prefer the handle when it belongs to that block.
-            bool bPreferHandle = false;
-            if (blockPick.mpBlock->mpBallConnectorHandle == pHandle) {
-                bPreferHandle = true;
-            } else if (pHandle->GetRigblock()->mpParent) {
-                cSPEditorBlock_s0057_af00* pHandleBlock = pHandle->GetRigblock();
-                if (blockPick.mpBlock) {
-                    bPreferHandle = true;
-                } else {
-                    // Only reached with a null block: the original scans the null block's
-                    // children here (a null dereference at +0x340), kept for equivalence.
-                    int count = (int)(blockPick.mpBlock->mChildrenEnd - blockPick.mpBlock->mChildrenBegin);
-                    for (int i = 0; i < count; i++)
-                        if (blockPick.mpBlock->mChildrenBegin[i] == pHandleBlock) {
-                            bPreferHandle = true;
-                            break;
-                        }
-                }
+
+        // Manipulators that pick on their own disable the lock filtering below.
+        if (find(mEnabledManipulators.begin(), mEnabledManipulators.end(), 0x8665f54d) == mEnabledManipulators.end()
+            && find(mEnabledManipulators.begin(), mEnabledManipulators.end(), 0xe931544d) == mEnabledManipulators.end()) {
+            if (result.mpBlock && EditorUtils::IsBlockLocked(result.mpBlock)) {
+                result.mpBlock = 0;
+                result.mpModel = 0;
             }
-            if (blockPick.mpBlock && blockPick.mpBlock->mpBallConnectorHandle && bPreferHandle)
-                result = modelPick;
-            else
-                result = blockPick;
+            if (result.mpModel && result.mpModel->mpOwner
+                && EditorUtils::IsBlockLocked(interface_cast_block(result.mpModel->mpOwner))) {
+                result.mpBlock = 0;
+                result.mpModel = 0;
+            }
         }
-    }
-
-    // Manipulators that pick on their own disable the lock filtering below.
-    if (find(mEnabledManipulators.mpBegin, mEnabledManipulators.mpEnd, 0x8665f54d) != mEnabledManipulators.mpEnd)
-        return result;
-    if (find(mEnabledManipulators.mpBegin, mEnabledManipulators.mpEnd, 0xe931544d) != mEnabledManipulators.mpEnd)
-        return result;
-
-    if (result.mpBlock && EditorUtils::IsBlockLocked(result.mpBlock)) {
-        result.mpBlock = 0;
-        result.mpModel = 0;
-    }
-    if (result.mpModel && result.mpModel->mpOwner
-        && EditorUtils::IsBlockLocked(interface_cast_block(result.mpModel->mpOwner))) {
-        result.mpBlock = 0;
-        result.mpModel = 0;
     }
     return result;
 }
@@ -20149,7 +20224,7 @@ struct cBlock {
     __forceinline void SetFlag(int flag, bool value) { ((::SP::cSPEditorBlock*)this)->SetFlag((::SP::cSPEditorBlock::eBlockFlags)flag, value); }
     __forceinline void Split(int type) { ((::cSPEditorBlock_s0044_f420*)this)->Split(type); }
     __forceinline void AddChildBlock(cBlock* child) { ((::SP::IMessageManager*)this)->AddChildBlock((::SP::IMessageManager*)child); }
-    __forceinline void SetOrientation(const void* m, bool flag) { ((::cSPEditorBlock_s0044_8fa0*)this)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)m, flag); }
+    __forceinline void SetOrientation(const void* m, bool flag) { ((::cSPEditorBlock_s0044_8fa0*)this)->SetOrientationAndRefresh(*(const cSPMatrix3*)m, flag); }
     __forceinline void SetPosition(const ::cSPVector3& position, bool flag) { ((::SP::cSPEditorBlock_s0044_8380*)this)->SetPosition(position, flag); }
     __forceinline float GetJointScale() { return ((::TransformSource*)this)->GetAnim(); }
     __forceinline void SetJointScale(float scale) { ((::SP::cSPEditorBlock_s004a_c610*)this)->F_43eb50(scale); }
@@ -22466,7 +22541,7 @@ public:
     /* 144h */ bool field_144;
     uint8_t pad145[7];
     /* 14Ch */ AutoRefCount_s0058_e6d0<cSPEditorSpine_s0058_e6d0> mpSpine;
-    /* 150h */ AutoRefCount_s0058_e6d0<cSPEditorSkinManager_s004c_4650> mpSkinManager;
+    /* 150h */ AutoRefCount_s0058_e6d0< ::cSPEditorSkinManager_s004c_4650> mpSkinManager;
     uint32_t pad154[14];
     /* 18Ch */ uint32_t mEditorName;
     /* 190h */ bool mbTransitionHideUI;
@@ -23204,7 +23279,7 @@ bool cAppModeEditorBase_s0058_e6d0::Activate()
         mbUseSkin = false;
         GetPropBool(mpPropList, 0x300de90b, mbUseSkin);
         if (mbUseSkin) {
-            mpSkinManager = new ("Editor", 0, 0, 0, 0) cSPEditorSkinManager_s004c_4650();
+            mpSkinManager = new ("Editor", 0, 0, 0, 0) ::cSPEditorSkinManager_s004c_4650();
             mpSkinManager->Init(this, mpEditorModel, mpMainModelWorld);
             mpSkinManager->SetDefaultMaterial(0xca9bb36f);
             float skinMin = 0.05f;

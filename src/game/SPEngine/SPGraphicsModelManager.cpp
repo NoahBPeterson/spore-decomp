@@ -2100,13 +2100,23 @@ struct DrawVariant { uint32_t mVariant; DrawColor mColor; };
 struct DrawCompare { char mUnused; };     // passed as one zero byte
 static __forceinline bool HasDrawFlag(const cDrawModelInfo_s0074_f200* info, int bit) { return ((info->mFlags >> bit) & 1) != 0; }
 static __forceinline uint32_t GetSignBit(float f) { return *(const uint32_t*)&f >> 31; }
+// How many of the four values are negative.
 static __forceinline int8_t GetSignCount(const DrawColor& v)
 {
-    int8_t count = (int8_t)GetSignBit(v.a);
-    count += (int8_t)GetSignBit(v.b);
-    count += (int8_t)GetSignBit(v.g);
-    count += (int8_t)GetSignBit(v.r);
+    const DrawColor values(v.r, v.g, v.b, v.a);
+    const uint32_t* const bits = (const uint32_t*)&values;
+    int8_t count = (int8_t)(bits[0] >> 31);
+    count += (int8_t)(bits[1] >> 31);
+    count += (int8_t)(bits[2] >> 31);
+    count += (int8_t)(bits[3] >> 31);
     return count;
+}
+static __forceinline void SetLayerBlend(uint32_t mode)
+{
+    SetBlendMode(mode);
+    g_renderStateDirty |= 0x40100;
+    gSkinnerRasterDelta = 0;
+    DAT_016f9244 = 8;
 }
 struct cModelWorld_s0074_f200 {
     char pad0[0x8a4];
@@ -7904,9 +7914,9 @@ bool cModelWorld_s0074_e2b0::RayCastModels(const cSPVector3* pStart, const cSPVe
         vector.z = g_f1485720;
         PickBasis lineBasis;
         basis = *(const PickBasis*)BuildBasis((Matrix33_s0074_e2b0*)&lineBasis, &direction, &vector);
-        const ::cSPVector3 low(-radius, -radius, -radius);
-        bounds.mMax = ::cSPVector3(radius, radius, length + radius);
-        bounds.mMin = low;
+        const PickBounds box = {::cSPVector3(-radius, -radius, -radius), ::cSPVector3(radius, radius, length + radius)};
+        bounds.mMax = box.mMax;
+        bounds.mMin = box.mMin;
     }
     HitPair hit;
     if (mHierGrid.mGridsBegin != mHierGrid.mGridsEnd && ((AppProperties*)SP::sAppProperties)->mpValues->mValue > 1) {
@@ -8195,12 +8205,9 @@ void cModelWorld_s0074_f200::DrawLayer(bool bAlpha, DrawList* pList, uint32_t fl
 
     if (flags & 0x800) {
         if (!bAlpha)
-            SetBlendMode(0x10002);
+            SetLayerBlend(0x10002);
         else
-            SetBlendMode(0x60005);
-        g_renderStateDirty |= 0x40100;
-        DAT_016f9244 = 8;
-        gSkinnerRasterDelta = 0;
+            SetLayerBlend(0x60005);
     }
 
     if (!(flags & 0x8000)) {
@@ -9140,11 +9147,61 @@ struct QueuedModelVector : LoadQueueVectorDtorView {
     }
 };
 
+// The references FinishBackgroundLoad holds. Retail calls the destructor below from the function's exception cleanup, so
+// the class is at file scope: cl gives a member of a class inside a function its own calling convention.
+struct ModelFlags_s0075_1560 {   // eastl::bitset<32>::test
+    static __forceinline bool Test(const void* flags, unsigned int index)
+    {
+        bool result;
+        if (index < 32) {
+            const uint32_t word = ((const uint32_t*)flags)[index / 32];
+            result = (word & (1u << (index % 32))) != 0;
+        } else
+            result = false;
+        return result;
+    }
+};
+struct ModelRef_s0075_1560 {   // EA::AutoRefCount<SP::cMWModel>
+    SP::cMWModel* mpObject;
+    __forceinline ModelRef_s0075_1560(SP::cMWModel* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~ModelRef_s0075_1560() { if (mpObject) Release(mpObject); }
+    static __forceinline int Release(SP::cMWObject* object)
+    {
+        if (object->mRefCount > 1)
+            return --object->mRefCount;
+        object->mWorld->FinalRelease(object, ModelFlags_s0075_1560::Test(object->mFlags, SP::cMWObject::kFlagGroup));
+        return 0;
+    }
+};
+
 // @ 0x00751560
 // Gives the model what the finished background load made for it, then loads the meshes of the queued models that
 // use the same property list and are not being loaded already.
 __declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld::cLoadingModel& loadingModel)
 {
+    struct WaitingIterator {   // eastl::DequeIterator<QueuedModel>, as QueuedModelIterator, but its constructor reads the block pointer first
+        QueuedModel* mpCurrent;
+        QueuedModel* mpBegin;
+        QueuedModel* mpEnd;
+        QueuedModel** mpArray;
+        __forceinline WaitingIterator(const QueuedModelIterator& x)
+        {
+            QueuedModel** const array = x.mpArray;
+            mpCurrent = x.mpCurrent;
+            mpBegin = x.mpBegin;
+            mpEnd = x.mpEnd;
+            mpArray = array;
+        }
+        __forceinline WaitingIterator& operator++()
+        {
+            if (++mpCurrent == mpEnd) {
+                mpBegin = *++mpArray;
+                mpEnd = mpBegin + 8;
+                mpCurrent = mpBegin;
+            }
+            return *this;
+        }
+    };
     RetailLoadingModel& entry = *(RetailLoadingModel*)&loadingModel;
     SP::cMWModelInternal* const model = static_cast<SP::cMWModelInternal*>(entry.mModel);
 
@@ -9153,12 +9210,14 @@ __declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld:
     for (int i = 0; i < 6; ++i) {
         model->mModelInstance[i] = 0;
         AnimDataAt_00747340(model, i) = 0;
-        model->mAnimDataIndex[i] = -1;
+        *(unsigned char*)&model->mAnimDataIndex[i] = 0xff;   // no animation data
     }
 
     model->mModelInstance[0] = entry.mResults[0].mpObject;
-    for (int i = 1; i < 4; ++i)
-        model->mModelInstance[i] = entry.mResults[i].mpObject;
+    for (int i = 1; i < 4; ++i) {
+        EA::AutoRefCount<SP::cModelInstance>& instance = model->mModelInstance[i];
+        instance = entry.mResults[i].mpObject;
+    }
     model->mModelInstance[4] = entry.mResults[5].mpObject;   // the hull
     if (model->mCreateFlags & 0x20)
         model->mModelInstance[5] = entry.mResults[4].mpObject;
@@ -9168,12 +9227,12 @@ __declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld:
     SP::cModelInstance* const instance =
         (model->mModelInstance[0] ? model->mModelInstance[0] : model->mModelInstance[4]).mpObject;
     if (instance) {
-        if (!TestBit(*(const eastl::bitset<32>*)model->mFlags, 16)) {   // no bounding box from the property list
+        if (!ModelFlags_s0075_1560::Test(model->mFlags, 16)) {   // no bounding box from the property list
             CopyBox(model->mBoundingBox, instance->mBoundingBox);
             if (!IsIdentityTransform(model->mInternalTransform))
                 ((::BoundingBox*)&model->mBoundingBox)->TransformBy(*(const ::Transform*)&model->mInternalTransform);
         }
-        if (!TestBit(*(const eastl::bitset<32>*)model->mFlags, 17)) {   // nor a radius
+        if (!ModelFlags_s0075_1560::Test(model->mFlags, 17)) {   // nor a radius
             model->mBoundingRadius = instance->mBoundingRadius;
             ApplyTransformToBoundingRadius(model->mInternalTransform, model->mBoundingRadius);
         }
@@ -9185,8 +9244,8 @@ __declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld:
             entry.mOnLoadCallback(model, entry.mUserData);
 
         QueuedModelVector queued;
-        for (QueuedModelIterator it = LoadQueueOf(this)->mWaitingBegin;
-             it.mpCurrent != LoadQueueOf(this)->mWaitingEnd.mpCurrent; ++it) {
+        for (WaitingIterator it(LoadQueueOf(this)->mWaitingBegin);
+             it.mpCurrent != QueuedModelIterator(LoadQueueOf(this)->mWaitingEnd).mpCurrent; ++it) {
             QueuedModel& waiting = *it.mpCurrent;
             if (waiting.mPropertyList.mpObject == entry.mPropertyList.mpObject
                 && !LoadQueueOf(this)->IsLoading(waiting.mModel)
@@ -9197,11 +9256,14 @@ __declspec(noinline) void SP::cModelWorld::FinishBackgroundLoad(SP::cModelWorld:
         }
 
         for (QueuedModel* it = queued.begin(); it != queued.end(); ++it) {
-            EA::AutoRefCount<SP::cMWModel> queuedModel(it->mModel);
-            const QueuedModel item(*it);   // holds the property list too
-            UpdateWithLODMeshes(item.mPropertyList, *static_cast<SP::cMWModelInternal*>(queuedModel.mpObject), item.mFlags);
-            if (item.mOnLoadCallback)
-                item.mOnLoadCallback(queuedModel, item.mUserData);
+            ModelRef_s0075_1560 queuedModel(it->mModel);
+            EA::AutoRefCount<SP::cPropertyList> propertyList(it->mPropertyList);
+            const unsigned int flags = it->mFlags;
+            void (*const onLoadCallback)(SP::cMWModel*, void*) = it->mOnLoadCallback;
+            void* const userData = it->mUserData;
+            UpdateWithLODMeshes(propertyList, *static_cast<SP::cMWModelInternal*>(queuedModel.mpObject), flags);
+            if (onLoadCallback)
+                onLoadCallback(queuedModel.mpObject, userData);
         }
     }
 

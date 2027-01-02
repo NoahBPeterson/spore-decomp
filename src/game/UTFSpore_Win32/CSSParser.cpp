@@ -1588,7 +1588,7 @@ char CSSTokenReader::MatchString(T c)
 bool CSSParser::Advance()
 {
     static Once digitPred;
-    if (mReader.mpScanPos >= mReader.mpScanEnd) {
+    if (!mReader.More()) {
         mToken = 0;
         return false;
     }
@@ -1651,48 +1651,37 @@ bool CSSParser::Advance()
         switch (static_cast<wchar_t>(ch)) {
         case L'#':
             mToken = TokenPound;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'@':
             mToken = TokenAt;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'!':
             mToken = 8;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L':':
             mToken = TokenColon;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L';':
             mToken = TokenSemicolon;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'(':
             mToken = TokenOpenParen;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L')':
             mToken = 0xc;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'{':
             mToken = 0xd;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'}':
             mToken = 0xe;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'[':
             mToken = TokenOpenBracket;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L']':
             mToken = TokenCloseBracket;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'.':
             ((wstring*)&mReader.mMatchText)->push_back(ch);
             if (mReader.MatchDigitPushPred(digitPred)) {
@@ -1701,12 +1690,10 @@ bool CSSParser::Advance()
                 return true;
             }
             mToken = TokenDot;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L',':
             mToken = TokenComma;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'+':
             ((wstring*)&mReader.mMatchText)->push_back(ch);
             if (mReader.MatchDigitPushPred(digitPred)) {
@@ -1717,45 +1704,40 @@ bool CSSParser::Advance()
                 return true;
             }
             mToken = 0x14;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'*':
             mToken = TokenStar;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'/':
             mToken = 0x17;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'%':
             mToken = TokenPercent;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'>':
             mToken = 0x15;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'=':
             mToken = TokenEquals;
-            ((wstring*)&mReader.mMatchText)->push_back(ch);
-            return true;
+            break;
         case L'~':
             if (mReader.MatchCharPush(L'=')) {
                 mToken = TokenIncludes;
-                ((wstring*)&mReader.mMatchText)->push_back(ch);
-                return true;
+                break;
             }
+            ErrorCode(0x23b0000);
             break;
         case L'|':
             if (mReader.MatchCharPush(L'=')) {
                 mToken = TokenDashMatch;
-                ((wstring*)&mReader.mMatchText)->push_back(ch);
-                return true;
+                break;
             }
+            ErrorCode(0x23b0000);
+            break;
+        default:
+            ErrorCode(0x23b0000);
             break;
         }
-
-        ErrorCode(0x23b0000);
         ((wstring*)&mReader.mMatchText)->push_back(ch);
         return true;
     }

@@ -69,3 +69,4 @@
 ../src/game/SPAudio/AudioSound.cpp  __unwindfunclet$??0Sound2@@QAE@XZ$0  01218390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  __unwindfunclet$?ConfigureSound@Sound2@@QAE_NXZ$2  012184d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSound.cpp  ?RouteImpl@Sound2@@QAEXIIPAUIRetailAudioPrimitive@@@Z  00a1e1d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSound.cpp  __unwindfunclet$?RouteImpl@Sound2@@QAEXIIPAUIRetailAudioPrimitive@@@Z$0  01218230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

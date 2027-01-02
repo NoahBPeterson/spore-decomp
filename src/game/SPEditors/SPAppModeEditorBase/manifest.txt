@@ -221,3 +221,5 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SaveModel@cAppModeEditorBase_s0057_f6c0@SP@@QAEXABUResourceKey@@H@Z  0057f6c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnBlockWheel@cAppModeEditorBase_s0058_2250@SP@@QAE_NPAUcSPEditorBlock_s0049_c210@2@PAUHolderA@2@H@Z  00582250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00583900@cEditorGifRecord_583900@@QAEXXZ  00583900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ScoreCreatureForZCorp@LaunchModeOps@SP@@QAEHXZ  00574b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnMouseDown@cAppModeEditorBase_s0058_8570@SP@@QAE_NHMMUKeyState@12@@Z  00588570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

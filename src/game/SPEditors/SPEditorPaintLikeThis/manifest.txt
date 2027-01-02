@@ -20,3 +20,4 @@
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?Cast@cSPPaletteItemUISelectable_s005c6a70@SP@@UBEPAXI@Z  005c6a70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?HandleUIMessage@cSPEditorPaintLikeThis_s005c_0c00@SP@@UAE_NPAVIWindow_s005e_e480@UTFWin@EA@@PBX@Z  005c0d20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?HandleMessage@cSPEditorPaintLikeThis_s005c_0c00@SP@@UAE_NIPAX@Z  005c1870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaintLikeThis.cpp  ?OnPaintThemeSelected@cSPEditorPaintLikeThis_s005c_0c00@SP@@QAEXHIPAVIWindow_s005e_e480@UTFWin@EA@@@Z  005c0c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

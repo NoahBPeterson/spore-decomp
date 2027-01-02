@@ -69,3 +69,4 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?InitParticle@ParticleEmitter_s00a9_ddd0@@QAE_NPAUParticle_s00a9_ddd0@@@Z  00a9ddd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Update@SwarmCtrl@@QAEXMMPAUUpdateCtx@@@Z  00a978d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Constrain@CollidingEmitter_s00a9_bf20@@QAE_NPAUParticle_s00a9_bf20@@M@Z  00a9bf20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?FUN_00a9d640@ParticleEmitter@@QAE_NPAUcParticle_s00a9_ce00@@M@Z  00a9d640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

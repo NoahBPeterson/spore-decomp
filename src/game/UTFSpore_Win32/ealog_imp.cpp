@@ -493,16 +493,19 @@ int LogServerState::ShouldLog(unsigned int category)
 }
 }}  // namespace EA::Trace
 
+namespace EA { namespace Trace {
+struct ServerLock {
+    EA::Thread::Mutex* mpMutex;
+    ServerLock(EA::Trace::Server* server) : mpMutex(&server->mMutex) { mpMutex->Lock(g_mutexInfiniteWait); }
+    ~ServerLock() { mpMutex->Unlock(); }   // 0x00697b70
+};
+}}  // namespace EA::Trace
+
 // @ 0x00697bb0
 namespace EA { namespace Trace {
 void TraceServer::RefreshAsserts()
 {
-    struct AssertLock {
-        EA::Thread::Mutex* m_;
-        AssertLock(EA::Trace::Server* s) : m_(&s->mMutex) { m_->Lock(g_mutexInfiniteWait); }
-        ~AssertLock() { m_->Unlock(); }
-    };
-    AssertLock lock((EA::Trace::Server*)this);
+    ServerLock lock((EA::Trace::Server*)this);
     if (gCommandLine != 0) {
         if (((EA::CommandLine*)gCommandLine)->FindSwitch(L"noAsserts", 0, 0, 0) != -1)
             SetTraceDialogEnabled(false);

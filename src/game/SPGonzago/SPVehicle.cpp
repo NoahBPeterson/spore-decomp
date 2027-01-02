@@ -1464,34 +1464,6 @@ struct cCameraFollow {
     int mMode;             // +0x14
     bool Step(const cSPVector3* pTarget, float dt);
 };
-__forceinline float WrapSigned(float v)
-{
-    float r = (float)fmod((double)v, (double)g_TwoPiA);
-    if (r > g_PiA)
-        r -= g_TwoPiA;
-    else if (-g_PiA > r)
-        r += g_TwoPiA;
-    return r;
-}
-__forceinline float WrapDelta(float v)
-{
-    float r = (float)fmod((double)v, (double)g_TwoPiB);
-    if (r >= g_PiB)
-        r -= g_TwoPiB;
-    return r;
-}
-__forceinline void RotateAbout(Quaternion& cur, const cSPVector3& axis, float angle)
-{
-    float s = (float)sin((double)(angle * 0.5f));
-    float c = (float)cos((double)(angle * 0.5f));
-    Quaternion q;
-    q.x = s * axis.x;
-    q.y = s * axis.y;
-    q.z = s * axis.z;
-    q.w = c;
-    Quaternion out;
-    cur = *FUN_007dcb00(&out, &cur, &q);
-}
 // ---- items of slice s00ca46c0 end
 
 // ---- items of slice s00ca4f90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1507,117 +1479,11 @@ float gRollRate = 0.0f;          // 0x0169a27c
 #define PV2 PV PV
 #define PV4 PV2 PV2
 #define PV8 PV4 PV4
-struct Vector3_s00ca_4f90 {
-    float x, y, z;
-    Vector3_s00ca_4f90() {}
-    Vector3_s00ca_4f90(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
-    Vector3_s00ca_4f90(const Vector3_s00ca_4f90& v) : x(v.x), y(v.y), z(v.z) {}
-    Vector3_s00ca_4f90& operator=(const Vector3_s00ca_4f90& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    Vector3_s00ca_4f90 Cross(const Vector3_s00ca_4f90& b) const
-    {
-        return Vector3_s00ca_4f90(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
-    }
-    float Dot(const Vector3_s00ca_4f90& b) const { return x * b.x + y * b.y + z * b.z; }
-};
-struct Quaternion_s00ca_4f90 {
-    float x, y, z, w;
-    Quaternion_s00ca_4f90() {}
-    Quaternion_s00ca_4f90(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
-    Quaternion_s00ca_4f90(const Quaternion_s00ca_4f90& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
-
-    Quaternion_s00ca_4f90 operator*(const Quaternion_s00ca_4f90& b) const
-    {
-        Vector3_s00ca_4f90 av(x, y, z);
-        Vector3_s00ca_4f90 bv(b.x, b.y, b.z);
-        Vector3_s00ca_4f90 c = av.Cross(bv);
-        return Quaternion_s00ca_4f90(w * b.x + b.w * x + c.x,
-                          w * b.y + b.w * y + c.y,
-                          w * b.z + b.w * z + c.z,
-                          w * b.w - av.Dot(bv));
-    }
-    __forceinline Quaternion_s00ca_4f90& operator*=(const Quaternion_s00ca_4f90& b)
-    {
-        Quaternion_s00ca_4f90 r = *this * b;
-        x = r.x; y = r.y; z = r.z; w = r.w;
-        return *this;
-    }
-    Quaternion_s00ca_4f90 Normalized() const
-    {
-        float inv = 1.0f / sqrtf(w * w + z * z + y * y + x * x);
-        return Quaternion_s00ca_4f90(x * inv, y * inv, z * inv, w * inv);
-    }
-};
-inline Quaternion_s00ca_4f90 AxisAngle(const Vector3_s00ca_4f90& axis, float angle)
-{
-    float h = angle * 0.5f;
-    float s = sinf(h);
-    float c = cosf(h);
-    return Quaternion_s00ca_4f90(axis.x * s, axis.y * s, axis.z * s, c);
-}
-Vector3_s00ca_4f90 RotateByQuaternion(const Vector3_s00ca_4f90& v, const Quaternion_s00ca_4f90& q);                    // 0x0059aed0
 float SignedAngleNormalized(const rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*,
                             const rw::math::fpu::Vector3Template<float, 0>*);   // 0x0069b760
-__forceinline float SignedAngleNormalized(const Vector3_s00ca_4f90& a, const Vector3_s00ca_4f90& b, const Vector3_s00ca_4f90& axis)  // 0x0069b760
-{ return SignedAngleNormalized(AsRwVector3(&a), AsRwVector3(&b), AsRwVector3(&axis)); }
 float AngleStepToward(float a, float b, float maxStep);                               // 0x0069b840
 extern cSPVector3 g_AxisYaw;    // 0x0169a28c
 extern cSPVector3 g_AxisPitch;  // 0x0169a298
-#define kAxisRoll (*(const Vector3_s00ca_4f90*)&g_AxisYaw)
-#define kAxisPitch (*(const Vector3_s00ca_4f90*)&g_AxisPitch)   // also the reference heading
-#define kAxisTurn (*(const Vector3_s00ca_4f90*)&g_AxisRoll)
-struct ILocomotion {
-    PV8 PV2 PV
-    virtual const Vector3_s00ca_4f90& GetPosition();              // +0x2c
-    virtual const Quaternion_s00ca_4f90& GetOrientation();        // +0x30
-    PV2
-    virtual void SetOrientation(const Quaternion_s00ca_4f90& q);  // +0x3c
-    PV4 PV2 PV
-    virtual Vector3_s00ca_4f90 GetFacing();                       // +0x5c
-};
-struct cLocomotionOwner {
-    uint32_t pad00[0xd];
-    ILocomotion mLocomotion;                         // +0x34
-    uint8_t pad38[0xac4];
-    bool mbAFC;                                      // +0xafc
-    int GetMoveType();                               // 0x00c9eaf0
-};
-struct cPathLocomotion {
-    uint32_t vtbl;
-    uint32_t pad04[3];
-    cLocomotionOwner* mpOwner;                       // +0x10
-    uint32_t pad14[0xf];
-    bool mbBankBefore;                               // +0x50
-    bool mbBankAfter;                                // +0x51
-    uint8_t pad52[0x2e];
-    float mSpanStart;                                // +0x80
-    float mBankAfter;                                // +0x84
-    float mSpanLength;                               // +0x88
-    uint32_t pad8c[0x11];
-    float mT;                                        // +0xd0
-
-    void Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int accelSign);
-};
-static inline float WrapAngleMod(float a)
-{
-    float x = (float)fmod((double)a, (double)gVehicleTwoPi);
-    if (x > kPi)
-        x -= gVehicleTwoPi;
-    else if (x < -kPi)
-        x += gVehicleTwoPi;
-    return x;
-}
-static inline float WrapAngle(float x)
-{
-    x = (float)fmod((double)x, (double)kTwoPi);
-    if (kPiB <= x)
-        x -= kTwoPi;
-    return x;
-}
-static inline Vector3_s00ca_4f90 RejectFrom(const Vector3_s00ca_4f90& v, const Vector3_s00ca_4f90& n)
-{
-    float d = v.Dot(n);
-    return Vector3_s00ca_4f90(v.x - d * n.x, v.y - n.y * d, v.z - n.z * d);
-}
 // ---- items of slice s00ca4f90 end
 
 // ---- items of slice s00ca5b10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1748,6 +1614,29 @@ static inline Vector3_s00ca_5b10 RejectFrom_s00ca_5b10(const Vector3_s00ca_5b10&
 {
     return v - v.Dot(n) * n;
 }
+struct cLocomotionOwner {
+    uint32_t pad00[0xd];
+    ILocomotion_s00ca_5b10 mLocomotion;                         // +0x34
+    uint8_t pad38[0xac4];
+    bool mbAFC;                                      // +0xafc
+    int GetMoveType();                               // 0x00c9eaf0
+};
+struct cPathLocomotion {
+    uint32_t vtbl;
+    uint32_t pad04[3];
+    cLocomotionOwner* mpOwner;                       // +0x10
+    uint32_t pad14[0xf];
+    bool mbBankBefore;                               // +0x50
+    bool mbBankAfter;                                // +0x51
+    uint8_t pad52[0x2e];
+    float mSpanStart;                                // +0x80
+    float mBankAfter;                                // +0x84
+    float mSpanLength;                               // +0x88
+    uint32_t pad8c[0x11];
+    float mT;                                        // +0xd0
+
+    void Steer(Vector3_s00ca_5b10 dir, float dt, float speed, int accelSign);
+};
 // ---- items of slice s00ca5b10 end
 
 // ---- items of slice s00ca6630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1757,10 +1646,6 @@ float g_1400a58 = 128.0f;         // 0x01400a58
 unsigned int g_list_a_flags = 0;     // 0x01699adc
 int g_list_a_data[3];            // 0x01699ac8
 extern "C" int g_list_a_alt;                // 0x0169a104
-unsigned int g_list_b_flags = 0;     // 0x01699af8
-extern void* g_list_b_cell;             // 0x01699ae0
-void* g_list_b_zero = 0;             // 0x01699af0
-void* g_list_b_result = 0;           // 0x01699af4
 struct ExtObj {
     void __thiscall ClearCreature();                    // 0x00ca0430
     void __thiscall ResetModel();                       // 0x00ca42c0
@@ -1776,7 +1661,6 @@ struct ExtObj {
 struct EastlString {
 };
 void __cdecl FUN_013c4400(void);
-void __cdecl FUN_013c4420(void);
 extern "C" void* __cdecl GetSystemAT(void) throw(...);                       // EA::Audio::GetSystemAT
 void __cdecl FUN_00d9a290(int a, void* b, void* c, int* d);
 namespace EA { namespace Messaging { class Server; Server* GetServer(); } }   // 0x00883860
@@ -1803,13 +1687,7 @@ struct BlockList;
 struct ObjectAt508 {
     void** mpVtbl;          // +0x00
 };
-struct Object71d0 {
-    char pad00[0x508];
-    ObjectAt508 mObject;    // +0x508
-    char pad50c[0xb68 - 0x50c];
-    void* mpCur;            // +0xb68
-    void* mpEnd;            // +0xb6c
-};
+struct Object71d0;   // the vehicle, as the callers of FUN_00ca71d0 declare it
 struct StringOwner {
     char pad00[0xd14];
     char mString;           // +0xd14
@@ -3210,6 +3088,66 @@ inline Vector3_s00cb_02f0 operator+(const Vector3_s00cb_02f0& a, const Vector3_s
 inline Vector3_s00cb_02f0 operator-(const Vector3_s00cb_02f0& a, const Vector3_s00cb_02f0& b) { return Vector3_s00cb_02f0(a.x - b.x, a.y - b.y, a.z - b.z); }
 inline Vector3_s00cb_02f0 operator*(const Vector3_s00cb_02f0& a, float s) { return Vector3_s00cb_02f0(a.x * s, a.y * s, a.z * s); }
 inline Vector3_s00cb_02f0 operator-(const Vector3_s00cb_02f0& a) { return Vector3_s00cb_02f0(-a.x, -a.y, -a.z); }
+// The vector cFlyingLocomotion::Update works with. Its operators return the base type, which decides where cl makes
+// temporaries. SimPathUpdate and TurnTowards need the plain vector above as it is.
+struct FlightVector3Base_s00cb_02f0 {
+    float x, y, z;
+    FlightVector3Base_s00cb_02f0() {}
+    FlightVector3Base_s00cb_02f0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    FlightVector3Base_s00cb_02f0(const FlightVector3Base_s00cb_02f0& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct FlightVector3_s00cb_02f0 : public FlightVector3Base_s00cb_02f0 {
+    FlightVector3_s00cb_02f0() {}
+    FlightVector3_s00cb_02f0(float px, float py, float pz) : FlightVector3Base_s00cb_02f0(px, py, pz) {}
+    FlightVector3_s00cb_02f0(const FlightVector3Base_s00cb_02f0& v) : FlightVector3Base_s00cb_02f0(v) {}
+    FlightVector3_s00cb_02f0(const FlightVector3_s00cb_02f0& v) : FlightVector3Base_s00cb_02f0(v) {}
+    void Set(const FlightVector3_s00cb_02f0& v) { x = v.x; y = v.y; z = v.z; }
+    void Set(float _x, float _y, float _z) { x = _x; y = _y; z = _z; }
+    FlightVector3_s00cb_02f0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    FlightVector3_s00cb_02f0& operator+=(const FlightVector3Base_s00cb_02f0& b) { x += b.x; y += b.y; z += b.z; return *this; }
+    FlightVector3_s00cb_02f0& operator-=(const FlightVector3Base_s00cb_02f0& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
+    float Dot(const FlightVector3_s00cb_02f0& b) const { return x * b.x + y * b.y + z * b.z; }
+    float LengthSquared() const { return x * x + y * y + z * z; }
+    float Length() const { return sqrtf(LengthSquared()); }
+    FlightVector3_s00cb_02f0 Cross(const FlightVector3_s00cb_02f0& b) const
+    {
+        return FlightVector3Base_s00cb_02f0(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x);
+    }
+    FlightVector3_s00cb_02f0 Normalized() const;
+    bool operator==(const FlightVector3_s00cb_02f0& b) const { return x == b.x && y == b.y && z == b.z; }
+};
+inline FlightVector3_s00cb_02f0 operator+(const FlightVector3Base_s00cb_02f0& a, const FlightVector3Base_s00cb_02f0& b) { return FlightVector3Base_s00cb_02f0(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline FlightVector3_s00cb_02f0 operator-(const FlightVector3Base_s00cb_02f0& a, const FlightVector3Base_s00cb_02f0& b) { return FlightVector3Base_s00cb_02f0(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline FlightVector3_s00cb_02f0 operator*(const FlightVector3Base_s00cb_02f0& a, float s) { return FlightVector3Base_s00cb_02f0(a.x * s, a.y * s, a.z * s); }
+inline FlightVector3_s00cb_02f0 FlightVector3_s00cb_02f0::Normalized() const { return FlightVector3_s00cb_02f0(*this) *= 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f); }
+// Each call takes that many of cl's symbol numbers and emits no code. The numbers decide the operand order of float
+// sums and products.
+struct SymbolNumbers_s00cb_02f0 {
+    static __forceinline void Reserve1()
+    {
+        int n0 = 0;
+    }
+    static __forceinline void Reserve4()
+    {
+        int n0 = 0, n1 = 0, n2 = 0, n3 = 0;
+    }
+    static __forceinline void Reserve16()
+    {
+        int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0;
+        int n8 = 0, n9 = 0, n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0;
+    }
+    static __forceinline void Reserve64()
+    {
+        int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0;
+        int n8 = 0, n9 = 0, n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0;
+        int n16 = 0, n17 = 0, n18 = 0, n19 = 0, n20 = 0, n21 = 0, n22 = 0, n23 = 0;
+        int n24 = 0, n25 = 0, n26 = 0, n27 = 0, n28 = 0, n29 = 0, n30 = 0, n31 = 0;
+        int n32 = 0, n33 = 0, n34 = 0, n35 = 0, n36 = 0, n37 = 0, n38 = 0, n39 = 0;
+        int n40 = 0, n41 = 0, n42 = 0, n43 = 0, n44 = 0, n45 = 0, n46 = 0, n47 = 0;
+        int n48 = 0, n49 = 0, n50 = 0, n51 = 0, n52 = 0, n53 = 0, n54 = 0, n55 = 0;
+        int n56 = 0, n57 = 0, n58 = 0, n59 = 0, n60 = 0, n61 = 0, n62 = 0, n63 = 0;
+    }
+};
 #define kZeroVector_s00cb_02f0 (*(Vector3_s00cb_02f0*)&kZeroVector_s00ca_ded0)
 __forceinline Vector3_s00cb_02f0 NormSafe(const Vector3_s00cb_02f0& v) {  // 0x00449c20
     Vector3_s00cb_02f0 out;
@@ -3218,10 +3156,10 @@ __forceinline Vector3_s00cb_02f0 NormSafe(const Vector3_s00cb_02f0& v) {  // 0x0
 }
 float SignedAngle(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, const Vector3_s00cb_02f0& axis); // 0x006994A0
 struct cPlanetModel_s00cb_02f0 {
-    Vector3_s00cb_02f0 IntersectRay(const Vector3_s00cb_02f0& origin, const Vector3_s00cb_02f0& dir);         // 0x00B82110
+    FlightVector3_s00cb_02f0 IntersectRay(const Vector3_s00cb_02f0& origin, const Vector3_s00cb_02f0& dir);         // 0x00B82110
 };
 struct LocoWaypoint {
-    Vector3_s00cb_02f0 mPosition;              // +0x00
+    FlightVector3_s00cb_02f0 mPosition;              // +0x00
     float mGoalStopDistance;        // +0x0C
     uint32_t pad10[11];
 };
@@ -3236,14 +3174,20 @@ struct cLocomotionRequest {
     float field_64;                 // +0x64
     float mLastDistance;            // +0x68
     float mStallTime;               // +0x6C
+    LocoWaypoint* begin() { return mpBegin; }
+    LocoWaypoint* end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    LocoWaypoint& front() { return *mpBegin; }
+    LocoWaypoint& operator[](int n) { return *(mpBegin + n); }
     void erase(LocoWaypoint* it);                                           // 0x00B47520
 };
 struct cCreatureFlyer_s00cb_02f0;
 struct cLocomotiveObject_s00cb_02f0 {
     PV8 PV2 PV
-    virtual const Vector3_s00cb_02f0* GetPosition();            // +0x2c
+    virtual const FlightVector3_s00cb_02f0* GetPosition();            // +0x2c
     PV8 PV2 PV
-    virtual Vector3_s00cb_02f0 GetFacing();                     // +0x5c
+    virtual FlightVector3_s00cb_02f0 GetFacing();                     // +0x5c
     PV4 PV
     virtual float GetHoverHeight();                  // +0x74
     PV8 PV8
@@ -3267,7 +3211,7 @@ __forceinline Vector3_s00cb_02f0 AvoidSurface(const Vector3_s00cb_02f0& pos, cCr
 extern "C" Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt) throw(...); // 0x00CADF50
 bool SweepTest(cLocomotiveObject_s00cb_02f0* pObject, const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, Vector3_s00cb_02f0* pHit, int flags); // 0x00B53BC0
 struct LocoSteerParams {
-    Vector3_s00cb_02f0 mVelocity;              // +0x00 (out)
+    FlightVector3_s00cb_02f0 mVelocity;              // +0x00 (out)
     float mUnk0c;
     float mDeltaTime;               // +0x10
     cLocomotiveObject_s00cb_02f0* mpObject;    // +0x14
@@ -6041,64 +5985,90 @@ void cGameData_s00ca_3030::FUN_00ca33b0(const Vector3* p)
     FUN_00c9fb40(*p, 0.0f, radius * g_14853e0);
 }
 
+// The goal handed to SubmitGoal: it lies on the stack, and its waypoint vector is freed there.
+struct VehicleGoal {
+    uint32_t* mpBegin;                  // +0x00
+    uint32_t* mpEnd;                    // +0x04
+    uint32_t* mpCapacity;               // +0x08
+    uint32_t  mAllocator[2];            // +0x0c
+    Vector3   mDestination;             // +0x14
+    float     mGoalStopDistance;        // +0x20
+    uint32_t  mWaypointType;            // +0x24
+    uint32_t  mPad28[9];                // +0x28
+    uint8_t   mWaypointFlags;           // +0x4c
+    Vector3   mFacing;                  // +0x50
+    uint32_t  mType;                    // +0x5c
+    float     mAcceptableStopDistance;  // +0x60
+    float     mField64;                 // +0x64
+    float     mPrevDistance;            // +0x68
+    float     mElapsed;                 // +0x6c
+    uint32_t  mField70;                 // +0x70
+
+    VehicleGoal() {}    // empty: Toward fills it in
+    __forceinline VehicleGoal(const Vector3& destination, float stopDistance, float acceptableStop)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mDestination.x = destination.x;
+        mDestination.y = destination.y;
+        mDestination.z = destination.z;
+        mGoalStopDistance = stopDistance;
+        mWaypointType = 0;
+        mWaypointFlags = 0;
+        mFacing.x = 0.0f;
+        mFacing.y = 0.0f;
+        mFacing.z = 0.0f;
+        mType = 1;
+        mAcceptableStopDistance = acceptableStop;
+        mField64 = g_013ec4b4;
+        mPrevDistance = kStimulusMaxDuration_s00ca_3030;
+        mElapsed = 0.0f;
+        mField70 = 0;
+    }
+    __forceinline ~VehicleGoal()
+    {
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    VehicleGoal& Toward(const Vector3& destination, const Vector3& facing, float stopDistance, float acceptableStop)
+    {
+        return *(VehicleGoal*)((cNavigationGoal*)this)->InitToward((float*)&destination, (float*)&facing, stopDistance, acceptableStop);
+    }
+};
+typedef rw::math::fpu::Vector3Template<float, 0> GoalVectorBase;
+static inline GoalVectorBase GoalDifference(const ::cSPVector3& a, const ::cSPVector3& b) { return ::cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline GoalVectorBase GoalScaled(const ::cSPVector3& v, float f) { return ::cSPVector3(v.x * f, v.y * f, v.z * f); }
+static inline float GoalLengthSquared(const ::cSPVector3& v)
+{
+    float sum = v.y * v.y;      // y first, as retail adds them
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    return sum;
+}
+static inline ::cSPVector3 GoalUnit(const ::cSPVector3& v) { const float s = 1.0f / sqrtf(GoalLengthSquared(v) + 1e-8f); return GoalScaled(v, s); }
+static inline ::cSPVector3 GoalDirection(const ::cSPVector3& to, const ::cSPVector3& from) { return GoalUnit(GoalDifference(to, from)); }
+static inline const VehicleGoal& GoalToward(const VehicleGoal& goal, const Vector3& destination, GoalVectorBase facing, float stopDistance, float acceptableStop)
+{
+    return ((VehicleGoal&)goal).Toward(destination, (const Vector3&)::cSPVector3(facing), stopDistance, acceptableStop);
+}
+
 // @ 0x00ca3410
 void cSpatialObject_s00ca_3030::FUN_00ca3410(const Vector3* p, float a, float b, char useCam)
 {
-    cGameData_s00ca_3030& g = cSpatial_Owner(this);
-    cNavGoalBlock block;
-    unsigned flags = 0;
-    if (useCam != 0) {
-        const Vector3* c = GetPosition();
-        float dx = p->x - c->x;
-        float dy = p->y - c->y;
-        float dz = p->z - c->z;
-        float inv = 1.0f / sqrtf((dx * dx + (dz * dz + dy * dy)) + kVectorEpsilon);
-        Vector3 dir;
-        dir.x = dx * inv;
-        dir.y = dy * inv;
-        dir.z = dz * inv;
-        cNavigationGoal_InitToward(&block, p, &dir, a, b);
-        flags |= 2;
-    } else {
-        block.mWord04 = 0;
-        block.mWord08 = 0;
-        block.mWord0c = 0;
-        block.mWord10 = 0;
-        block.mDirect.x = p->x;
-        block.mDirect.y = p->y;
-        block.mDirect.z = p->z;
-        block.mWord20 = (uint32_t&)b;
-        block.mWord24 = 0;
-        block.mWord4c = 0;
-        block.mWord50 = 0;
-        block.mWord54 = 0;
-        block.mWord58 = 0;
-        block.mWord5c = 1;
-        block.mWord60 = (uint32_t&)a;
-        block.mWord64 = (uint32_t&)g_013ec4b4;
-        block.mWord68 = (uint32_t&)kStimulusMaxDuration_s00ca_3030;
-        block.mWord6c = 0;
-        block.mWord70 = 0;
-        flags |= 1;
+    SubmitGoal(&(useCam
+        ? GoalToward(VehicleGoal(), *p, GoalDirection((const ::cSPVector3&)*p, *(const ::cSPVector3*)GetPosition()), a, b)
+        : (const VehicleGoal&)VehicleGoal(*p, a, b)));
+
+    cGameData_s00ca_3030& vehicle = cSpatial_Owner(this);
+    float speedFactor = 1.0f;
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
+        void* const row = ((FieldStub*)*(void**)((char*)g_16c7aa4 + 0x74))->FUN_00f3f950(&vehicle);
+        if (row)
+            speedFactor = *(float*)((char*)row + 0x490);
     }
-    SubmitGoal(&block);
-    if (flags & 2) {
-        flags &= ~2u;
-    } else {
-        if (block.mpBuffer0 != 0)
-            operator delete(block.mpBuffer0);
-        if (block.mpBuffer74 != 0)
-            operator delete(block.mpBuffer74);
-    }
-    float scale = g_1485720_s00ca_3030;
-    SP::eGameMode mode = SP::GetCurrentGameMode();
-    if (mode == 0x1654c10) {
-        void* w = FUN_00f3f950((char*)this - 0x34, 0);
-        if (w != 0)
-            scale = *(float*)((char*)w + 0x490);
-    }
-    ApplyRadius(g.mCameraScale * scale, 0);
-    g.m2a4 = 0;
+    ApplyRadius((float&)vehicle.mCameraScale * speedFactor, 0);
+    *(uint32_t*)((char*)this + 0x270) = 0;
 }
 
 struct il2c_gm0_s00ca3660 { int m(); };
@@ -6347,112 +6317,113 @@ extern "C" __declspec(noinline) void ShiftClosest(RefCounted_s00ca_4600** slot, 
         item->Release();
 }
 
+// RejectFrom with the sum of the dot product grouped as the original groups it for the heading.
+static inline Vector3_s00ca_5b10 RejectHeading(const Vector3_s00ca_5b10& v, const Vector3_s00ca_5b10& n)
+{
+    return v - (v.x * n.x + (v.y * n.y + v.z * n.z)) * n;
+}
+
+static __forceinline ILocomotion_s00ca_5b10& Locomotion(CameraOwner* owner) { return ((cLocomotionOwner_s00ca_5b10*)owner)->mLocomotion; }
+
+static __forceinline void Rotate(Quaternion_s00ca_5b10& q, const QuaternionBase_s00ca_5b10& rotation)
+{
+    Quaternion product;
+    const QuaternionBase_s00ca_5b10& r = *(const QuaternionBase_s00ca_5b10*)FUN_007dcb00(&product, (Quaternion*)&q, (Quaternion*)&rotation);
+    q.x = r.x; q.y = r.y; q.z = r.z; q.w = r.w;
+}
+
+static inline QuaternionBase_s00ca_5b10 AxisRotation(const Vector3_s00ca_5b10& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const Vector3Base_s00ca_5b10 v = sinf(half) * axis;
+    const float c = cosf(half);
+    QuaternionBase_s00ca_5b10 r;
+    r.x = v.x; r.y = v.y; r.z = v.z; r.w = c;
+    return r;
+}
+
+static inline float LengthOf(const Vector3Base_s00ca_5b10& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+static inline QuaternionBase_s00ca_5b10 NormalizedRotation(const QuaternionBase_s00ca_5b10& q)
+{
+    float d = q.x * q.x;
+    d += q.w * q.w;
+    d += q.z * q.z;
+    d += q.y * q.y;
+    float inv = 1.0f / sqrtf(d);
+    QuaternionBase_s00ca_5b10 r;
+    r.x = q.x * inv; r.y = q.y * inv; r.z = q.z * inv; r.w = q.w * inv;
+    return r;
+}
+
+static inline Vector3Base_s00ca_5b10 UpAt(const Vector3Base_s00ca_5b10& v)
+{
+    float inv = 1.0f / sqrtf(v.y * v.y + (v.x * v.x + v.z * v.z) + 1e-8f);
+    return Vector3Base_s00ca_5b10(v.x * inv, v.y * inv, v.z * inv);
+}
+
 // @ 0x00ca46c0
 bool cCameraFollow::Step(const cSPVector3* pTarget, float dt)
 {
-    const cSPVector3* pPos = mpOwner->mState.GetPosition();
-    float px = pPos->x, py = pPos->y, pz = pPos->z;
-    float dy = pTarget->y - py;
-    float dz = pTarget->z - pz;
-    float dx = pTarget->x - px;
-    float len = (float)sqrt((dy * dy + dz * dz) + dx * dx);
-    if (len < 0.01)
+    Vector3_s00ca_5b10 pos = Locomotion(mpOwner).GetPosition();
+    Vector3_s00ca_5b10 dir = *(const Vector3_s00ca_5b10*)pTarget - pos;
+    if (LengthOf(dir) < 0.01)
         return true;
-    float inv = 1.0f / len;
-    cSPVector3 dir;
-    dir.x = inv * dx;
-    dir.y = dy * inv;
-    dir.z = dz * inv;
+    dir = (1.0f / LengthOf(dir)) * dir;
 
-    cSPVector3 look;
-    mpOwner->mState.GetUpReference(&look);
+    Vector3_s00ca_5b10 facing = Locomotion(mpOwner).GetFacing();
+    Vector3_s00ca_5b10 up = UpAt(pos);
+    Vector3Base_s00ca_5b10 heading;
+    Vector3Base_s00ca_5b10 right = facing.Cross(up);
+    Vector3Base_s00ca_5b10 forward = up.Cross(right);
 
-    float ninv = 1.0f / (float)sqrt(((px * px + pz * pz) + py * py) + 1e-8f);
-    cSPVector3 up;
-    up.x = ninv * px;
-    up.y = py * ninv;
-    up.z = pz * ninv;
+    heading = RotateByQuaternion(kAxisPitch_s00ca_5b10, Locomotion(mpOwner).GetOrientation());
+    const float turnRate = mMode == 2 ? g_RateA * 2.0f : g_RateA * 4.0f;
+    float pitch = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, facing, right));
+    float roll = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(right, RejectHeading(heading, forward), forward));
+    float turn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, facing, up));
+    float targetTurn = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, RejectHeading(dir, up), up));
 
-    cSPVector3 right;
-    right.x = look.y * up.z - look.z * up.y;
-    right.y = look.z * up.x - up.z * look.x;
-    right.z = up.y * look.x - look.y * up.x;
-    cSPVector3 fwd;
-    fwd.x = right.z * up.y - right.y * up.z;
-    fwd.y = up.z * right.x - right.z * up.x;
-    fwd.z = right.y * up.x - up.y * right.x;
+    float pitchStep = WrapAngle_s00ca_5b10(AngleStepToward(pitch, 0.0f, gPitchRate * dt) - pitch);
+    float rollStep = WrapAngle_s00ca_5b10(AngleStepToward(roll, 0.0f, gRollRate * dt) - roll);
+    float turnStep = WrapAngle_s00ca_5b10(AngleStepToward(turn, targetTurn, turnRate * dt) - turn);
 
-    cSPVector3 tmp;
-    cSPVector3 ref = *RotateByQuat(&tmp, &g_AxisPitch, mpOwner->mState.GetOrientation());
-
-    float rate = mMode == 2 ? g_RateA * 2.0f : g_RateA * 4.0f;
-
-    float a0 = WrapSigned(SignedAngle(&fwd, &look, &right));
-
-    float rd = (ref.z * fwd.z + ref.y * fwd.y) + ref.x * fwd.x;
-    ref.x = ref.x - rd * fwd.x;
-    ref.y = ref.y - rd * fwd.y;
-    ref.z = ref.z - rd * fwd.z;
-    float a1 = WrapSigned(SignedAngle(&right, &ref, &fwd));
-
-    float a2 = WrapSigned(SignedAngle(&fwd, &look, &up));
-
-    float dd = (up.z * dir.z + up.y * dir.y) + up.x * dir.x;
-    dir.x = dir.x - dd * up.x;
-    dir.y = dir.y - dd * up.y;
-    dir.z = dir.z - dd * up.z;
-    float a3 = WrapSigned(SignedAngle(&fwd, &dir, &up));
-
-    float d0 = WrapDelta(AngleStepToward(a0, 0.0f, gPitchRate * dt) - a0);
-    float d1 = WrapDelta(AngleStepToward(a1, 0.0f, gRollRate * dt) - a1);
-    float d2 = WrapDelta(AngleStepToward(a2, a3, rate * dt) - a2);
-
-    const Quaternion* pq = mpOwner->mState.GetOrientation();
-    Quaternion q;
-    q.x = pq->x; q.y = pq->y; q.z = pq->z; q.w = pq->w;
-    if (d2 != 0.0f)
-        RotateAbout(q, g_AxisRoll, d2);
-    if (d0 != 0.0f)
-        RotateAbout(q, g_AxisPitch, d0);
-    if (d1 != 0.0f)
-        RotateAbout(q, g_AxisYaw, d1);
-
-    float qinv = 1.0f / (float)sqrt(((q.x * q.x + q.w * q.w) + q.z * q.z) + q.y * q.y);
-    q.x = qinv * q.x;
-    q.w = q.w * qinv;
-    q.y = q.y * qinv;
-    q.z = q.z * qinv;
-    mpOwner->mState.SetOrientation(&q);
-    return fabs(a2 - a3) < 0.1f;
+    Quaternion_s00ca_5b10 q = Locomotion(mpOwner).GetOrientation();
+    if (turnStep != 0.0f)
+        Rotate(q, AxisRotation(kAxisTurn_s00ca_5b10, turnStep));
+    if (pitchStep != 0.0f)
+        Rotate(q, AxisRotation(kAxisPitch_s00ca_5b10, pitchStep));
+    if (rollStep != 0.0f)
+        Rotate(q, AxisRotation(kAxisRoll_s00ca_5b10, rollStep));
+    q = NormalizedRotation(q);
+    Locomotion(mpOwner).SetOrientation(q);
+    return fabsf(turn - targetTurn) < 0.1f ? 1 : 0;
 }
 
 // @ 0x00ca4f90
-void cPathLocomotion::Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int accelSign)
+void cPathLocomotion::Steer(Vector3_s00ca_5b10 dir, float dt, float speed, int accelSign)
 {
-    Vector3_s00ca_4f90 facing = mpOwner->mLocomotion.GetFacing();
-    const Vector3_s00ca_4f90& pos = mpOwner->mLocomotion.GetPosition();
-    float inv = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-8f);
-    Vector3_s00ca_4f90 up(pos.x * inv, inv * pos.y, inv * pos.z);
-    Vector3_s00ca_4f90 right = facing.Cross(up);
-    Vector3_s00ca_4f90 forward = up.Cross(right);
+    Vector3_s00ca_5b10 facing = mpOwner->mLocomotion.GetFacing();
+    Vector3_s00ca_5b10 up = mpOwner->mLocomotion.GetPosition().Normalized();
+    Vector3Base_s00ca_5b10 right = facing.Cross(up);
+    Vector3Base_s00ca_5b10 forward = up.Cross(right);
 
-    Vector3_s00ca_4f90 heading;
-    heading = RotateByQuaternion(kAxisPitch, mpOwner->mLocomotion.GetOrientation());
-    float pitch = WrapAngleMod(SignedAngleNormalized(forward, facing, right));
-    float roll = WrapAngleMod(SignedAngleNormalized(right, RejectFrom(heading, forward), forward));
-    float turn = SignedAngleNormalized(forward, RejectFrom(dir, up), up);
+    Vector3Base_s00ca_5b10 heading;
+    heading = RotateByQuaternion(kAxisPitch_s00ca_5b10, mpOwner->mLocomotion.GetOrientation());
+    float pitch = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(forward, facing, right));
+    float roll = WrapAngleMod_s00ca_5b10(SignedAngleNormalized(right, RejectHeading(heading, forward), forward));
+    float turn = SignedAngleNormalized(forward, RejectFrom_s00ca_5b10(dir, up), up);
 
     bool before = mT < mSpanStart;
     bool after = mT > mSpanLength + mSpanStart && mBankAfter > 0.0f;
-    float targetRoll = 0.0f;
+    float targetRoll;
     if (speed > 0.0f && (before || after) && ((cVehicle*)mpOwner)->GetMode() != 4) {
         bool bank = before ? mbBankBefore : mbBankAfter;
-        targetRoll = kQuarterPi;
-        if (!bank)
-            targetRoll = -targetRoll;
-    }
+        targetRoll = bank ? kQuarterPi : -kQuarterPi;
+    } else
+        targetRoll = 0.0f;
 
-    float targetPitch = SignedAngleNormalized(forward, RejectFrom(dir, right), right);
+    float targetPitch = SignedAngleNormalized(forward, RejectFrom_s00ca_5b10(dir, right), right);
     if (((cVehicle*)mpOwner)->GetMode() == 5) {
         if (accelSign > 0)
             targetPitch -= kQuarterPi * 0.75f;
@@ -6460,18 +6431,18 @@ void cPathLocomotion::Steer(Vector3_s00ca_4f90 dir, float dt, float speed, int a
             targetPitch += kQuarterPi * 0.1f;
     }
 
-    float pitchStep = (mpOwner->mbAFC ? gTurnRateScale : 1.0f) * gPitchRate * dt;
+    float pitchRate = (mpOwner->mbAFC ? gTurnRateScale : 1.0f) * gPitchRate;
     float rollRate = (mpOwner->mbAFC ? gTurnRateScale : 1.0f) * gRollRate;
-    pitch = WrapAngle(AngleStepToward(pitch, targetPitch, pitchStep) - pitch);
-    roll = WrapAngle(AngleStepToward(roll, targetRoll, rollRate * dt) - roll);
+    const float pitchStep = WrapAngle_s00ca_5b10(AngleStepToward(pitch, targetPitch, pitchRate * dt) - pitch);
+    const float rollStep = WrapAngle_s00ca_5b10(AngleStepToward(roll, targetRoll, rollRate * dt) - roll);
 
-    Quaternion_s00ca_4f90 q = mpOwner->mLocomotion.GetOrientation();
+    Quaternion_s00ca_5b10 q = mpOwner->mLocomotion.GetOrientation();
     if (turn != 0.0f)
-        q *= AxisAngle(kAxisTurn, turn);
-    if (pitch != 0.0f)
-        q *= AxisAngle(kAxisPitch, pitch);
-    if (roll != 0.0f)
-        q *= AxisAngle(kAxisRoll, roll);
+        q *= AxisAngle_s00ca_5b10(kAxisTurn_s00ca_5b10, turn);
+    if (pitchStep != 0.0f)
+        q *= AxisAngle_s00ca_5b10(kAxisPitch_s00ca_5b10, pitchStep);
+    if (rollStep != 0.0f)
+        q *= AxisAngle_s00ca_5b10(kAxisRoll_s00ca_5b10, rollStep);
     q = q.Normalized();
     mpOwner->mLocomotion.SetOrientation(q);
 }
@@ -7180,32 +7151,23 @@ void Self6ff0::FUN_00ca6ff0(void* arg)
     RecordEvent2(g_1474af8[mB20], GetAudioState_00ca6ff0());
 }
 
+// The vehicle's first order, or "no orders" when it has none (cVehicle::GetFrontOrder in the development build).
+inline SP::tVehicleOrders::tVehicleOrders() {}
+inline SP::tVehicleOrders::~tVehicleOrders() {}
+
 // @ 0x00ca71d0
 extern "C" __declspec(noinline) void* __fastcall FUN_00ca71d0(Object71d0* self) throw(...)
 {
-    int one = 1;
-    if ((g_list_b_flags & one) == 0) {
-        g_list_b_flags |= one;
-        g_list_b_cell = 0;
-        atexit(FUN_013c4420);
-    }
+    static SP::tVehicleOrders sNoOrders;   // 0x01699ae0, its init guard 0x01699af8
 
-    void* cur = self->mpCur;
-    if (cur != self->mpEnd)
-        return cur;
+    VehicleFields* const vehicle = (VehicleFields*)self;
+    if (!vehicle->mOrders.empty())
+        return vehicle->mOrders.begin();
 
-    void* old = g_list_b_cell;
-    if (old != 0) {
-        g_list_b_cell = 0;
-        void** vtbl = *(void***)old;
-        ((void (__thiscall*)(void*))vtbl[1])(old);
-    }
-
-    g_list_b_zero = 0;
-    void* result = ((void* (__thiscall*)(void*))
-                    (*(void***)((char*)self + 0x508))[4])((char*)self + 0x508);
-    g_list_b_result = result;
-    return &g_list_b_cell;
+    sNoOrders.mpTarget = 0;
+    sNoOrders.mAction = SP::kVoNoOrders;
+    sNoOrders.mPlayerID = vehicle->mCombatant.GetOwner();
+    return &sNoOrders;
 }
 
 // @ 0x00ca7250
@@ -10399,10 +10361,9 @@ void Agent34::Update()
             void* t = *it;
             if (t != (void*)R()) {
                 RwVector3* a = PosOf(this);
-                char* sp = (char*)t + 0x34;
-                RwVector3* b = PosOf(sp);
+                RwVector3* b = PosOf((char*)t + 0x34);
                 if (DistXYZ(a, b) < range)
-                    AddUnique(&mNear, sp);
+                    AddUnique(&mNear, (char*)t + 0x34);
             }
             ++it;
         } while (it != end);
@@ -10416,8 +10377,8 @@ void Agent34::Update()
     end = sl->mEnd;
     if (it != end) {
         do {
-            RwVector3* a = PosOf(this);
             void* sp = *it;
+            RwVector3* a = PosOf(this);
             RwVector3* b = PosOf(sp);
             if (DistZYX(a, b) < range)
                 AddUnique(&mNear, sp);
@@ -10452,11 +10413,11 @@ void Agent34::Update()
                 void** me = mv->mEnd;
                 if (mp != me) {
                     do {
+                        char* m = (char*)*mp;
                         RwVector3* a2 = PosOf(this);
-                        char* sp = (char*)*mp + 0x34;
-                        RwVector3* b2 = PosOf(sp);
+                        RwVector3* b2 = PosOf(m + 0x34);
                         if (DistZYX(a2, b2) < range)
-                            AddUnique(&mNear, sp);
+                            AddUnique(&mNear, m + 0x34);
                         ++mp;
                     } while (mp != me);
                 }
@@ -10464,11 +10425,11 @@ void Agent34::Update()
                 void** ae = t->mAgentsEnd;
                 if (ap != ae) {
                     do {
+                        char* m = (char*)*ap;
                         RwVector3* a2 = PosOf(this);
-                        char* sp = (char*)*ap + 0x34;
-                        RwVector3* b2 = PosOf(sp);
+                        RwVector3* b2 = PosOf(m + 0x34);
                         if (DistZYX(a2, b2) < range)
-                            AddUnique(&mNear, sp);
+                            AddUnique(&mNear, m + 0x34);
                         ++ap;
                     } while (ap != ae);
                 }
@@ -10490,52 +10451,40 @@ void Agent34::Update()
     }
 
     // 4. rebuild the creature list from the near list
-    {
-        void** first = mCreatures.mBegin;
-        void** last = mCreatures.mEnd;
-        void** newEnd = CopyPtrRange(last, mCreatures.mEnd, first);
-        void** cEnd = mCreatures.mEnd;
-        for (void** p = newEnd; p < cEnd; ++p)
-            if (*p) CrRelease(*p);
-        mCreatures.mEnd -= (last - first);
-    }
+    CrList* const creatures = &mCreatures;
+    EraseCreatures(creatures, creatures->mBegin, creatures->mEnd);
     int myId = mGauge.GetOwnerId();
     void** np = mNear.mBegin;
     void** ne = mNear.mEnd;
-    if (np != ne) {
-        do {
-            void* item = *np;
-            void* c;
-            if (item && (c = SpCast(item, (uint32_t)&g_13f94d4)) != 0) {
-                void* q1 = CastOrNull(np, 0x4f176642);
-                void* q2 = CastOrNull(np, 0x403df5f);
-                void* q3 = CastOrNull(np, 0x116d858);
-                void* q4 = CastOrNull(np, 0xb033b403);
-                if (!q1 && !q2 && !q3 && !q4) {
-                    bool add = false;
-                    SP::eGameMode mode = SP::GetCurrentGameMode();
-                    int (__thiscall *getOwner)(void*) = (int (__thiscall*)(void*))VSLOT(c, 0x10);
-                    if (mode == 0x1654c10) {
-                        add = getOwner(c) != myId;
+    for (; np != ne; ++np) {
+        void* item = *np;
+        void* c;
+        if (item && (c = SpCast(item, (uint32_t)&g_13f94d4)) != 0) {
+            void* q1 = CastOrNull(np, 0x4f176642);
+            void* q2 = CastOrNull(np, 0x403df5f);
+            void* q3 = CastOrNull(np, 0x116d858);
+            void* q4 = CastOrNull(np, 0xb033b403);
+            if (!q1 && !q2 && !q3 && !q4) {
+                if (SP::GetCurrentGameMode() != 0x1654c10) {
+                    int v = ((int (__thiscall*)(void*))VSLOT(c, 0x10))(c);
+                    if (v != myId && v != -1) {
+                        void* rel = ((void*(__thiscall*)(void*))VSLOT(c, 0xc))(c);
+                        int a = ((int(__thiscall*)(void*))VSLOT(R(), 0x4c))(R());
+                        int b = ((int(__thiscall*)(void*))VSLOT(rel, 0x4c))(rel);
+                        RelBook* rels = (RelBook*)SP::RelationshipManager();
+                        if (rels->GetRelLevel(b, a, 1) > 1)
+                            continue;
                     } else {
-                        int v = getOwner(c);
-                        if (v == myId || v == -1) {
-                            void* r = ((void*(__thiscall*)(void*, uint32_t))VSLOT(c, 0x5c))(c, 0xce9f6639);
-                            if (r)
-                                add = ((C_s00c0_bd70*)r)->Flag388();
-                        } else {
-                            void* rel = ((void*(__thiscall*)(void*))VSLOT(c, 0xc))(c);
-                            int a = ((int(__thiscall*)(void*))VSLOT(R(), 0x4c))(R());
-                            int b = ((int(__thiscall*)(void*))VSLOT(rel, 0x4c))(rel);
-                            add = ((RelBook*)SP::RelationshipManager())->GetRelLevel(b, a, 1) <= 1;
-                        }
+                        void* r = ((void*(__thiscall*)(void*, uint32_t))VSLOT(c, 0x5c))(c, 0xce9f6639);
+                        if (!r || !((C_s00c0_bd70*)r)->Flag388())
+                            continue;
                     }
-                    if (add)
-                        PushCreature(&mCreatures, c);
+                } else if (((int (__thiscall*)(void*))VSLOT(c, 0x10))(c) == myId) {
+                    continue;
                 }
+                PushCreature(creatures, c);
             }
-            ++np;
-        } while (np != ne);
+        }
     }
     R()->FinalStep();
 }
@@ -11351,16 +11300,62 @@ NodeCore* NodeCore::CopyConstruct(const NodeCore& src)
 // @ 0x00cb02f0
 void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
 {
+    struct SpeedRamp {
+        static __forceinline float Approach(float value, float limit, float rate, const float& deltaTime)
+        {
+            if (limit > value) {
+                value += rate * deltaTime;
+                if (value > limit)
+                    value = limit;
+            }
+            else if (value > limit) {
+                value -= rate * deltaTime;
+                if (value < limit)
+                    value = limit;
+            }
+            return value;
+        }
+    };
+    struct AngleWrapper {
+        static __forceinline float Wrap(float angle)
+        {
+            if (angle > kPI)
+                return angle - kTwoPI;
+            if (angle < -kPI)
+                return angle + kTwoPI;
+            return angle;
+        }
+    };
+    struct LiftRamp {
+        static __forceinline float Approach(float& value, float limit, float deltaTime)
+        {
+            if (value > limit) {
+                value -= deltaTime;
+                if (value < 0.0f)
+                    value = 0.0f;
+            }
+            else if (value < limit) {
+                value += deltaTime;
+                if (value > limit)
+                    value = limit;
+            }
+            return value;
+        }
+    };
+    typedef FlightVector3_s00cb_02f0 (__cdecl *ProjectFn)(const FlightVector3_s00cb_02f0&, cCreatureFlyer_s00cb_02f0*);
+#define FLYTO(t) ((cFlyingLocomotion_s00cafe90*)this)->UpdateSteering((cCreatureFlyer_s00cafe90*)pFlyer, (const Vector3_s00cafe90*)t, (SteeringState_s00cafe90*)params)
+#define PROJECTTO ((void (__cdecl*)(FlightVector3_s00cb_02f0*, const FlightVector3_s00cb_02f0&, cCreatureFlyer_s00cb_02f0*))(Vector3_s00ca_ded0 (*)(const Vector3_s00ca_ded0&, cCreatureFlyer*))ProjectToFlightSurface)
+#define PROJECT ((ProjectFn)(Vector3_s00ca_ded0 (*)(const Vector3_s00ca_ded0&, cCreatureFlyer*))ProjectToFlightSurface)
     if (mbReset) {
         cCreatureFlyer_s00cb_02f0* pFlyer = params->mpObject ? params->mpObject->Cast(0x137E8E0) : 0;
         cLocomotionRequest* request = ((cLocomotionRequest*)((Spatial*)params->mpObject)->GetContext());
         if (request->mMode != 0) {
-            int count = (request->mpEnd - request->mpBegin);
+            int count = request->size();
             for (int i = 0; i < count; i++) {
-                LocoWaypoint& point = request->mpBegin[i];
-                point.mPosition = ProjectToFlightSurface(point.mPosition, pFlyer);
+                FlightVector3_s00cb_02f0& position = (*request)[i].mPosition;
+                position = PROJECT((*request)[i].mPosition, pFlyer);
             }
-            request->mGoal.mPosition = ProjectToFlightSurface(request->mGoal.mPosition, pFlyer);
+            request->mGoal.mPosition = PROJECT(request->mGoal.mPosition, pFlyer);
         }
         request->mLastDistance = 0.0f;
         mbReset = false;
@@ -11370,125 +11365,136 @@ void cFlyingLocomotion_s00cb_02f0::Update(LocoSteerParams* params)
     cLocomotiveObject_s00cb_02f0* loco = &pFlyer->mLocomotion;
     cLocomotionRequest* request = ((cLocomotionRequest*)((Spatial*)loco)->GetContext());
     if (request->mMode == 0) {
-        Vector3_s00cb_02f0 target = ProjectToFlightSurface(*loco->GetPosition(), pFlyer);
-        FlyTo(pFlyer, target, params);
+        FlightVector3_s00cb_02f0 idle;
+        PROJECTTO(&idle, *loco->GetPosition(), pFlyer);
+        FLYTO(&idle);
         return;
     }
 
-    Vector3_s00cb_02f0 pos = *loco->GetPosition();
-    Vector3_s00cb_02f0 up = pos.Normalized();
-    Vector3_s00cb_02f0 facing = loco->GetFacing();
-    Vector3_s00cb_02f0 target = request->mGoal.mPosition;
-    Vector3_s00cb_02f0 toTarget = target - pos;
+    FlightVector3_s00cb_02f0 pos = *loco->GetPosition();
+    FlightVector3_s00cb_02f0 up = pos.Normalized();
+    FlightVector3_s00cb_02f0 facing = loco->GetFacing();
+    SymbolNumbers_s00cb_02f0::Reserve64();
+    SymbolNumbers_s00cb_02f0::Reserve1();
+    FlightVector3_s00cb_02f0 target = request->mGoal.mPosition;
+    FlightVector3_s00cb_02f0 toTarget = target - pos;
     float dist = toTarget.Length();
-    if (request->mGoal.mGoalStopDistance > dist ||
-        (request->mStallTime > 0.5f && request->mAcceptableStopDistance > dist)) {
+    bool reached = request->mGoal.mGoalStopDistance > dist ||
+        (request->mStallTime > 0.5f && request->mAcceptableStopDistance > dist);
+    if (reached) {
         mbAligned = false;
-        if (request->mpBegin == request->mpEnd) {
+        if (request->empty()) {
             loco->StopMovement();
-            FlyTo(pFlyer, target, params);
+            FLYTO(&target);
             return;
         }
-        request->mGoal = *request->mpBegin;
-        request->erase(request->mpBegin);
+        request->mGoal = request->front();
+        request->erase(request->begin());
         target = request->mGoal.mPosition;
-        request->mStallTime = 0.0f;
         dist = (target - pos).Length();
+        request->mStallTime = 0.0f;
     }
     else {
-        if (dist >= request->mLastDistance)
-            request->mStallTime += params->mDeltaTime;
-        else
+        if (dist >= request->mLastDistance) {
+            float deltaTime = params->mDeltaTime;
+            request->mStallTime += deltaTime;
+            request->mLastDistance = dist;
+        }
+        else {
             request->mStallTime = 0.0f;
-        request->mLastDistance = dist;
+            request->mLastDistance = dist;
+        }
     }
 
+    SymbolNumbers_s00cb_02f0::Reserve16();
+    SymbolNumbers_s00cb_02f0::Reserve4();
+    SymbolNumbers_s00cb_02f0::Reserve4();
+    SymbolNumbers_s00cb_02f0::Reserve1();
     toTarget = target - pos;
-    Vector3_s00cb_02f0 dir = toTarget.Normalized();
+    FlightVector3_s00cb_02f0 dir = toTarget.Normalized();
     if (pos.Normalized().Dot(up) < 0.97f) {
-        Vector3_s00cb_02f0 avoid = AvoidSurface(pos + dir * 16.0f, pFlyer);
+        FlightVector3_s00cb_02f0 avoid;
+        ((void (__cdecl*)(FlightVector3_s00cb_02f0*, const FlightVector3_s00cb_02f0*, cCreatureFlyer_s00cb_02f0*))ScaleNormalizedVec)(&avoid, &(pos + dir * 16.0f), pFlyer);
         dir = (avoid - pos).Normalized();
         target = avoid;
     }
 
+    SymbolNumbers_s00cb_02f0::Reserve16();
+    SymbolNumbers_s00cb_02f0::Reserve4();
+    SymbolNumbers_s00cb_02f0::Reserve4();
+    SymbolNumbers_s00cb_02f0::Reserve1();
     float alignment = dir.Dot(up);
     if (!mbAligned && (alignment > kFlyAlignThreshold || alignment < -kFlyAlignThreshold))
         mbAligned = true;
     if (mbAligned) {
-        FlyTo(pFlyer, target, params);
+        FLYTO(&target);
         return;
     }
 
     float hover = loco->GetHoverHeight();
-    float lookAhead = Min(dist, pFlyer->GetMaxSpeed() * 2.0f + hover);
+    float cruiseSpeed = pFlyer->GetMaxSpeed();
+    float lookAhead = Min(dist, cruiseSpeed * 2.0f + hover);
     float clearance = Min(dist, pFlyer->GetMaxSpeed() * 4.0f);
-    float altitude = pos.Length() - Max(pFlyer->GetGroundRadius(pos), target.Length());
+    float altitude = pos.Length() - Max(pFlyer->GetGroundRadius((const Vector3_s00cb_02f0&)pos), target.Length());
 
-    Vector3_s00cb_02f0 lateral = (dir - up * dir.Dot(up)).Normalized();
-    Vector3_s00cb_02f0 side = facing.Cross(up).Normalized();
-    Vector3_s00cb_02f0 forward = (facing - up * facing.Dot(up)).Normalized();
-    Vector3_s00cb_02f0 steer;
+    FlightVector3_s00cb_02f0 lateral = (dir - up * dir.Dot(up)).Normalized();
+    SymbolNumbers_s00cb_02f0::Reserve16();
+    FlightVector3_s00cb_02f0 side = facing.Cross(up).Normalized();
+    SymbolNumbers_s00cb_02f0::Reserve16();
+    SymbolNumbers_s00cb_02f0::Reserve4();
+    FlightVector3_s00cb_02f0 forward = (facing - up * facing.Dot(up)).Normalized();
+    // Codeless locals: like SymbolNumbers_s00cb_02f0, they only move cl's symbol numbers.
+    int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0, n8 = 0, n9 = 0;
+    int n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0, n16 = 0, n17 = 0, n18 = 0, n19 = 0;
+    int n20 = 0, n21 = 0, n22 = 0, n23 = 0, n24 = 0, n25 = 0, n26 = 0, n27 = 0, n28 = 0, n29 = 0;
+    int n30 = 0, n31 = 0, n32 = 0;
+    FlightVector3_s00cb_02f0 steer;
     if (forward.Dot(lateral) > 0.0f)
         steer = lateral;
-    else if (side.Dot(lateral) < 0.0f)
-        steer = -side;
+    else if (side.Dot(lateral) < 0.0f) {
+        steer.x = -side.x;
+        steer.y = -side.y;
+        steer.z = -side.z;
+    }
     else
         steer = side;
 
-    Vector3_s00cb_02f0 hitPos;
-    float liftTarget = kFlyLiftRate;
-    if (!SweepTest(loco, pos, pos + dir * lookAhead, &hitPos, 0)) {
-        Vector3_s00cb_02f0 groundHit = ((cPlanetModel_s00cb_02f0*)SP::PlanetModel())->IntersectRay(pos, dir);
-        if (groundHit == kZeroVector_s00cb_02f0 || (groundHit - pos).Length() >= clearance)
-            liftTarget = 0.0f;
+    FlightVector3_s00cb_02f0 hitPos;
+    bool blocked = SweepTest(loco, (const Vector3_s00cb_02f0&)pos, (const Vector3_s00cb_02f0&)(pos + dir * lookAhead), (Vector3_s00cb_02f0*)&hitPos, 0);
+    if (!blocked) {
+        FlightVector3_s00cb_02f0 groundHit = ((cPlanetModel_s00cb_02f0*)SP::PlanetModel())->IntersectRay((const Vector3_s00cb_02f0&)pos, (const Vector3_s00cb_02f0&)dir);
+        SymbolNumbers_s00cb_02f0::Reserve4();
+        SymbolNumbers_s00cb_02f0::Reserve1();
+        SymbolNumbers_s00cb_02f0::Reserve1();
+        blocked = !(groundHit == *(const FlightVector3_s00cb_02f0*)&kZeroVector_s00ca_ded0) && (groundHit - pos).Length() < clearance;
     }
+    float liftTarget = blocked ? kFlyLiftRate : 0.0f;
 
-    if (mLift > liftTarget) {
-        mLift -= params->mDeltaTime;
-        if (mLift < 0.0f)
-            mLift = 0.0f;
-    }
-    else if (mLift < liftTarget) {
-        mLift += params->mDeltaTime;
-        if (mLift > liftTarget)
-            mLift = liftTarget;
-    }
-
-    if (mLift > 0.0f) {
+    if (LiftRamp::Approach(mLift, liftTarget, params->mDeltaTime) > 0.0f) {
         steer = (steer + up * mLift).Normalized();
     }
     else if (altitude > 0.0f) {
         float descent = Min(altitude, 5.0f) * 0.2f;
-        steer = NormSafe(steer - up * descent);
+        FlightVector3_s00cb_02f0 safe;
+        steer = *(FlightVector3_s00cb_02f0*)SP::normalized_safe((RwVector3*)&safe, (const RwVector3*)&(steer - up * descent));
     }
 
-    steer = TurnTowards(facing, steer, pFlyer->mTurnRate, params->mDeltaTime);
-    float speed = ((const Vector3_s00cb_02f0*)((Loco_s00d2_0610*)loco)->GetVelocity())->Length();
+    float turnRate = pFlyer->mTurnRate;
+    steer = ((FlightVector3_s00cb_02f0 (__cdecl*)(const FlightVector3_s00cb_02f0&, const FlightVector3_s00cb_02f0&, float, float))TurnTowards)(facing, steer, turnRate, params->mDeltaTime);
+    float speed = ((const FlightVector3_s00cb_02f0*)((Loco_s00d2_0610*)loco)->GetVelocity())->Length();
     float maxSpeed = pFlyer->GetMaxSpeed();
     float desiredSpeed = maxSpeed;
-    if (request->mpBegin == request->mpEnd && maxSpeed > dist)
+    if (request->empty() && maxSpeed > dist)
         desiredSpeed = dist;
-    float angle = fmodf(SignedAngle(facing, dir, up), kTwoPI);
-    if (angle > kPI)
-        angle -= kTwoPI;
-    else if (angle < -kPI)
-        angle += kTwoPI;
+    float angle = AngleWrapper::Wrap(fmodf(SignedAngle((const Vector3_s00cb_02f0&)facing, (const Vector3_s00cb_02f0&)dir, (const Vector3_s00cb_02f0&)up), kTwoPI));
     float turnSpeed = pFlyer->mTurnRate / fabsf(angle) * dist;
     if (turnSpeed < maxSpeed)
         desiredSpeed = turnSpeed;
-    float accel = maxSpeed * 0.5f;
-    if (desiredSpeed > speed) {
-        speed += accel * params->mDeltaTime;
-        if (speed > desiredSpeed)
-            speed = desiredSpeed;
-    }
-    else if (speed > desiredSpeed) {
-        speed -= accel * params->mDeltaTime;
-        if (speed < desiredSpeed)
-            speed = desiredSpeed;
-    }
-    params->mVelocity = steer * speed;
-    ApplyFacing(pFlyer, steer, params->mDeltaTime);
+    SymbolNumbers_s00cb_02f0::Reserve4();
+    SymbolNumbers_s00cb_02f0::Reserve4();
+    speed = SpeedRamp::Approach(speed, desiredSpeed, maxSpeed * 0.5f, params->mDeltaTime);
+    params->mVelocity.Set(steer * speed);
+    ApplyFacing(pFlyer, (const Vector3_s00cb_02f0&)steer, params->mDeltaTime);
 }
 #pragma pack(pop)
 
@@ -11538,7 +11544,27 @@ __declspec(noinline) TraceCache* FUN_00cb1210(unsigned key)
 }
 
 // ---- items of slice s00cb2480 begin
-struct Vec3_s00cb2770 { float x, y, z; };
+struct Vec3Base_s00cb2770 {
+    float x, y, z;
+    Vec3Base_s00cb2770() {}
+    Vec3Base_s00cb2770(float a, float b, float c) : x(a), y(b), z(c) {}
+    Vec3Base_s00cb2770(const Vec3Base_s00cb2770& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct Vec3_s00cb2770 : public Vec3Base_s00cb2770 {
+    Vec3_s00cb2770() {}
+    Vec3_s00cb2770(float a, float b, float c) : Vec3Base_s00cb2770(a, b, c) {}
+    Vec3_s00cb2770(const Vec3Base_s00cb2770& v) : Vec3Base_s00cb2770(v) {}
+    Vec3_s00cb2770(const Vec3_s00cb2770& v) : Vec3Base_s00cb2770(v) {}
+    Vec3_s00cb2770& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00cb2770& operator-=(const Vec3Base_s00cb2770& v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+};
+inline bool operator==(const Vec3Base_s00cb2770& a, const Vec3Base_s00cb2770& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+inline float LengthSquared(const Vec3Base_s00cb2770& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float Length(const Vec3Base_s00cb2770& v) { return sqrtf(LengthSquared(v)); }
+inline Vec3_s00cb2770 operator-(const Vec3Base_s00cb2770& a, const Vec3Base_s00cb2770& b) { return Vec3_s00cb2770(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vec3_s00cb2770 operator*(const Vec3Base_s00cb2770& a, float s) { return Vec3_s00cb2770(a.x * s, a.y * s, a.z * s); }
+inline Vec3_s00cb2770 Normalized(const Vec3Base_s00cb2770& v) { const float s = 1.0f / sqrtf(LengthSquared(v) + 1e-08f); return Vec3Base_s00cb2770(v.x * s, v.y * s, v.z * s); }
+inline bool operator!=(const Vec3Base_s00cb2770& a, const Vec3Base_s00cb2770& b) { return a.x != b.x || a.y != b.y || a.z != b.z; }
 struct Waypoint_s00cb2770 {
     Vec3_s00cb2770 pos;        // 0x00
     float weight;     // 0x0c
@@ -11549,9 +11575,33 @@ struct Waypoint_s00cb2770 {
     Waypoint_s00cb2770(const Vec3_s00cb2770& p) : pos(p), weight(1.0f), kind(0) { flags = 0; }
     Waypoint_s00cb2770(const Waypoint_s00cb2770& o);                        // 0x00ac1ff0
 };
-bool __cdecl IsFlaggedWaypoint_s00cb2770(const Waypoint_s00cb2770& w);      // 0x00c27ff0
-Waypoint_s00cb2770* __cdecl RemoveCopyIf_s00cb2770(Waypoint_s00cb2770* first, Waypoint_s00cb2770* last, Waypoint_s00cb2770* out,
-                                bool (__cdecl* pred)(const Waypoint_s00cb2770&));   // 0x00c28000
+class cActionCircle;
+extern "C" unsigned char __cdecl FUN_00c27ff0(cActionCircle* pCircle) throw(...);   // 0x00c27ff0 tests bit 0 of +0x38 (Waypoint flags)
+unsigned char* __cdecl FUN_00c28000(unsigned char* pBegin, unsigned char* pEnd, unsigned char* pOut, bool (__cdecl* pPred)(unsigned char*));   // 0x00c28000 eastl::remove_copy_if
+__forceinline Waypoint_s00cb2770* FindFlagged_s00cb2770(Waypoint_s00cb2770* first, Waypoint_s00cb2770* last)
+{
+    while (first != last && !(first->flags & 1))
+        ++first;
+    return first;
+}
+__forceinline Waypoint_s00cb2770* RemoveFlagged_s00cb2770(Waypoint_s00cb2770* first, Waypoint_s00cb2770* last)
+{
+    first = FindFlagged_s00cb2770(first, last);
+    if (first != last) {
+        Waypoint_s00cb2770* i(first);
+        return (Waypoint_s00cb2770*)FUN_00c28000((unsigned char*)++i, (unsigned char*)last, (unsigned char*)first, (bool (__cdecl*)(unsigned char*))FUN_00c27ff0);
+    }
+    return first;
+}
+struct T3c;
+struct SpVec3c { T3c* erase(T3c* first, T3c* last); };                        // 0x00ac4570, SPGonzago/_at_00ac0000.cpp
+struct Vec3c { void DoInsertValue(T3c* position, const T3c& value); };        // 0x00ac45e0, SPGonzago/_at_00ac0000.cpp
+struct Vector003c { void reserve(unsigned n); };                              // 0x00c199e0, SPGonzago/SPCreatureBase.cpp
+namespace port_00b96360 {
+struct Item;
+struct ForwardTag { ForwardTag() {} };                                        // eastl forward_iterator_tag
+struct ItemVector { void DoInsertFromIterator(Item* position, const Item* first, const Item* last, ForwardTag); };  // 0x00b96360
+}
 struct WaypointPath_s00cb2770 {
     Waypoint_s00cb2770* mpBegin;               // +0x00
     Waypoint_s00cb2770* mpEnd;                 // +0x04
@@ -11561,9 +11611,22 @@ struct WaypointPath_s00cb2770 {
     Waypoint_s00cb2770  cur;                   // +0x14 current waypoint
     char      pad50[0x20];
     unsigned  mode;                  // +0x70 (bit 1 = hold)
-    Waypoint_s00cb2770* erase(Waypoint_s00cb2770* first, Waypoint_s00cb2770* last);                    // 0x00ac4570
-    void      InsertRange(Waypoint_s00cb2770* where, Waypoint_s00cb2770* first, Waypoint_s00cb2770* last, float f);   // 0x00b96360
     void      EraseOne(Waypoint_s00cb2770* where);                                  // 0x00b47520
+    Waypoint_s00cb2770& front() { return *mpBegin; }
+    static __forceinline Waypoint_s00cb2770* Copy(Waypoint_s00cb2770* in, Waypoint_s00cb2770* last, Waypoint_s00cb2770* out)
+    {
+        for (; in != last; ++in, ++out)
+            *out = *in;
+        return out;
+    }
+    __forceinline void Advance()
+    {
+        cur = *mpBegin;
+        Waypoint_s00cb2770* where = mpBegin;
+        if (where + 1 < mpEnd)
+            Copy(where + 1, mpEnd, where);
+        --mpEnd;
+    }
 };
 struct LocalWaypoints_s00cb2770 {              // fixed_vector<Waypoint, 8>
     Waypoint_s00cb2770* mpBegin;
@@ -11573,8 +11636,6 @@ struct LocalWaypoints_s00cb2770 {              // fixed_vector<Waypoint, 8>
     int       pad10;
     int       mAlloc;
     uint32_t  storage[8 * 15];
-    void reserve(unsigned n);                                            // 0x00c199e0
-    void DoInsertValue(Waypoint_s00cb2770* where, const Waypoint_s00cb2770& v);              // 0x00ac45e0
     void push_back(const Waypoint_s00cb2770& v)
     {
         if (mpEnd < mpCapacity) {
@@ -11583,7 +11644,7 @@ struct LocalWaypoints_s00cb2770 {              // fixed_vector<Waypoint, 8>
             if (p)
                 new (p) Waypoint_s00cb2770(v);
         } else {
-            DoInsertValue(mpEnd, v);
+            ((Vec3c*)this)->DoInsertValue((T3c*)mpEnd, *(const T3c*)&v);
         }
     }
 };
@@ -11610,6 +11671,7 @@ struct TraceCtx_s00cb2770 {
     Vec3_s00cb2770  pos;
     Vec3_s00cb2770  goal;
     float radius;
+    TraceCtx_s00cb2770(void* s, const Vec3_s00cb2770& p, const Vec3_s00cb2770& g, float r) : self(s), pos(p), goal(g), radius(r) {}
 };
 typedef float (__cdecl* CastFn_s00cb2770)(TraceCtx_s00cb2770*, const Vec3_s00cb2770*, const Vec3_s00cb2770*, float, Hit_s00cb2770*);
 int __cdecl TracePlanetPath_s00cb2770(TraceCtx_s00cb2770* ctx, const Vec3_s00cb2770* initDir, float p3, CastFn_s00cb2770 cast, const Vec3_s00cb2770* start,
@@ -11877,57 +11939,92 @@ unsigned __cdecl UpdatePathAhead_s00cb2770(Creature_s00cb2770* self, const Vec3_
     const Vec3_s00cb2770* pos = loco->GetPosition();
 
     // drop flagged waypoints
-    Waypoint_s00cb2770* first = path->mpBegin;
-    Waypoint_s00cb2770* last = path->mpEnd;
-    if (first != last) {
-        Waypoint_s00cb2770* it = first;
-        while (it != last) {
-            if (it->flags & 1) {
-                if (it != last)
-                    it = RemoveCopyIf_s00cb2770(it + 1, last, it, IsFlaggedWaypoint_s00cb2770);
-                break;
-            }
-            it = it + 1;
-        }
-        if (it == path->mpEnd) {
-            if (cur.flags & 1)
-                cur = *path->mpBegin;
-        } else {
-            path->erase(it, path->mpEnd);
-            cur = *path->mpBegin;
+    if (path->mpBegin != path->mpEnd) {
+        Waypoint_s00cb2770* it = RemoveFlagged_s00cb2770(path->mpBegin, path->mpEnd);
+        if (it != path->mpEnd) {
+            ((SpVec3c*)path)->erase((T3c*)it, (T3c*)path->mpEnd);
+            cur = path->front();
+        } else if (cur.flags & 1) {
+            cur = path->front();
         }
     }
 
     // trace direction
-    const Vec3_s00cb2770* vel = loco->GetVelocity();
-    Vec3_s00cb2770 velDir;
-    const Vec3_s00cb2770* dirp;
-    if (vel->x != kZeroVector_s00cb2770.x || vel->y != kZeroVector_s00cb2770.y || vel->z != kZeroVector_s00cb2770.z) {
-        const Vec3_s00cb2770* v = loco->GetVelocity();
-        float k = 1.0f / sqrtf((v->x * v->x + v->y * v->y) + v->z * v->z + 1e-08f);
-        velDir.x = v->x * k;
-        velDir.y = k * v->y;
-        velDir.z = k * v->z;
-        dirp = &velDir;
-    } else {
-        dirp = fallbackDir;
-    }
+    Vec3_s00cb2770 initDir(!(*loco->GetVelocity() == kZeroVector_s00cb2770) ? Normalized(*loco->GetVelocity()) : *fallbackDir);
 
-    Vec3_s00cb2770 initDir;
-    initDir.x = dirp->x;
-    initDir.y = dirp->y;
-    initDir.z = dirp->z;
-
-    TraceCtx_s00cb2770 ctx;
-    ctx.radius = loco->GetRadius();
-    ctx.self = self;
-    ctx.pos.x = pos->x; ctx.pos.y = pos->y; ctx.pos.z = pos->z;
-    ctx.goal.x = cur.pos.x; ctx.goal.y = cur.pos.y; ctx.goal.z = cur.pos.z;
+    TraceCtx_s00cb2770 ctx(self, *pos, cur.pos, loco->GetRadius());
 
     int n = TracePlanetPath_s00cb2770(&ctx, &initDir, 0.25f, (float (__cdecl*)(TraceCtx_s00cb2770*, const Vec3_s00cb2770*, const Vec3_s00cb2770*, float, Hit_s00cb2770*))SweepTick, pos, &cur.pos, hits, 8, &state, &outLen,
                              cache, 1);
 
-    if (state < 3) {
+    if (state >= 3) {
+        *pScale = 1.0f;
+        self->flags &= 0xffffffe4;
+        if (state != 5 && hits[0].id != 0 &&
+            !(hits[0].normal == kZeroVector_s00cb2770)) {
+            if ((hits[0].id < (unsigned)self || Dot3_s00455cc0(&hits[0].normal, loco->GetVelocity()) > 0.0f) && *pScale > 0.5f) {
+                *pScale = 0.5f;
+                *pKind = 2;
+            }
+        }
+
+        SaveHits_s00cb2770(hits, cache);
+        LocalWaypoints_s00cb2770 vec;
+        vec.mAlloc = 0;
+        vec.mpBegin = (Waypoint_s00cb2770*)vec.storage;
+        vec.mpEnd = vec.mpBegin;
+        vec.mpCapacity = (Waypoint_s00cb2770*)(vec.storage + 8 * 15);
+        ((Vector003c*)&vec)->reserve(n);
+        float limit = cache->f08;
+        int kind = cache->f0c;
+        if (cache->f04 != 0 && limit < *pScale) {
+            *pScale = limit;
+            *pKind = kind;
+        }
+
+        SP::PlanetModel();
+        for (int i = 0; i < n; i++) {
+            const Vec3_s00cb2770* hp = &hits[i].pos;
+            if (LengthSquared(*hp - cur.pos) < 1.5258789e-05f)
+                break;
+            if (!self->IsOnSurface(hp))
+                break;
+            Vec3_s00cb2770 tmp;
+            Vec3_s00cb2770* sp = SnapToSurface_s00cb2770(&tmp, hp, self);
+            Waypoint_s00cb2770 w(*sp);
+            vec.push_back(w);
+            vec.mpEnd[-1].flags |= 1;
+            vec.mpEnd[-1].weight = 0.2f;
+        }
+
+        if (path->mpBegin != path->mpEnd || vec.mpBegin != vec.mpEnd || path->cur.pos != cur.pos) {
+            if (!(path->mpBegin != path->mpEnd && vec.mpBegin != vec.mpEnd)) {
+                if (self->IsOnSurface(&cur.pos)) {
+                    float h = self->SurfaceHeight(&cur.pos);
+                    Vec3_s00cb2770 s = Normalized(cur.pos) * h;
+                    Waypoint_s00cb2770 w(s);
+                    vec.push_back(w);
+                }
+            }
+            if (vec.mpBegin != vec.mpEnd) {
+                ((port_00b96360::ItemVector*)path)->DoInsertFromIterator((port_00b96360::Item*)path->mpBegin, (const port_00b96360::Item*)vec.mpBegin, (const port_00b96360::Item*)vec.mpEnd, port_00b96360::ForwardTag());
+                path->Advance();
+            }
+            *pDist = Length(*pos - path->cur.pos);
+            *pBlocked = 0;
+            if (state == 5 && *pDist <= 0.45f) {
+                Waypoint_s00cb2770* b = path->mpBegin;
+                if ((int)(path->mpEnd - b) == 1) {
+                    path->cur = *b;
+                    path->EraseOne(b);
+                    if (!(path->mode & 2))
+                        self->flags |= 1;
+                }
+            }
+        }
+        if (vec.mpBegin && ((int*)vec.mpBegin)[-1] != 0)
+            ::operator delete[](vec.mpBegin);
+    } else {
         if (path->mode & 2) {
             self->flags &= 0xffffffe4;
         } else {
@@ -11945,104 +12042,6 @@ unsigned __cdecl UpdatePathAhead_s00cb2770(Creature_s00cb2770* self, const Vec3_
                 break;
             }
         }
-    } else {
-        *pScale = 1.0f;
-        self->flags &= 0xffffffe4;
-        if (state != 5 && hits[0].id != 0 &&
-            (hits[0].normal.x != kZeroVector_s00cb2770.x || hits[0].normal.y != kZeroVector_s00cb2770.y ||
-             hits[0].normal.z != kZeroVector_s00cb2770.z)) {
-            bool lower = true;
-            if ((unsigned)self <= hits[0].id) {
-                if (Dot3_s00455cc0(&hits[0].normal, loco->GetVelocity()) <= 0.0f)
-                    lower = false;
-            }
-            if (lower && *pScale > 0.5f) {
-                *pScale = 0.5f;
-                *pKind = 2;
-            }
-        }
-
-        SaveHits_s00cb2770(hits, cache);
-        LocalWaypoints_s00cb2770 vec;
-        vec.mpBegin = (Waypoint_s00cb2770*)vec.storage;
-        vec.mpEnd = vec.mpBegin;
-        vec.mpCapacity = (Waypoint_s00cb2770*)(vec.storage + 8 * 15);
-        vec.mAlloc = 0;
-        vec.reserve(n);
-        if (cache->f04 != 0 && cache->f08 < *pScale) {
-            *pScale = cache->f08;
-            *pKind = cache->f0c;
-        }
-
-        for (int i = 0; i < n; i++) {
-            const Vec3_s00cb2770* hp = &hits[i].pos;
-            float dz = hp->z - cur.pos.z;
-            float dy = hp->y - cur.pos.y;
-            float dx = hp->x - cur.pos.x;
-            if ((dz * dz + dy * dy) + dx * dx < 1.5258789e-05f)
-                break;
-            if (!self->IsOnSurface(hp))
-                break;
-            Vec3_s00cb2770 tmp;
-            Vec3_s00cb2770* sp = SnapToSurface_s00cb2770(&tmp, hp, self);
-            Waypoint_s00cb2770 w(*sp);
-            vec.push_back(w);
-            vec.mpEnd[-1].flags |= 1;
-            vec.mpEnd[-1].weight = 0.2f;
-        }
-
-        bool skipAll = false;
-        if (path->mpBegin == path->mpEnd) {
-            if (vec.mpBegin == vec.mpEnd && path->cur.pos.x == cur.pos.x && path->cur.pos.y == cur.pos.y &&
-                path->cur.pos.z == cur.pos.z)
-                skipAll = true;
-        }
-        if (!skipAll) {
-            if (!(path->mpBegin != path->mpEnd && vec.mpBegin != vec.mpEnd)) {
-                if (self->IsOnSurface(&cur.pos)) {
-                    float h = self->SurfaceHeight(&cur.pos);
-                    float k = 1.0f / sqrtf((cur.pos.z * cur.pos.z + cur.pos.y * cur.pos.y) +
-                                           cur.pos.x * cur.pos.x + 1e-08f);
-                    Vec3_s00cb2770 s;
-                    s.x = (k * cur.pos.x) * h;
-                    s.y = (cur.pos.y * k) * h;
-                    s.z = (cur.pos.z * k) * h;
-                    Waypoint_s00cb2770 w(s);
-                    vec.push_back(w);
-                }
-            }
-            if (vec.mpBegin != vec.mpEnd) {
-                path->InsertRange(path->mpBegin, vec.mpBegin, vec.mpEnd, outLen);
-                Waypoint_s00cb2770* dst = path->mpBegin;
-                Waypoint_s00cb2770* end = path->mpEnd;
-                Waypoint_s00cb2770* src = dst + 1;
-                path->cur = *dst;
-                if (src < end) {
-                    do {
-                        *dst = *src;
-                        src = src + 1;
-                        dst = dst + 1;
-                    } while (src != end);
-                }
-                path->mpEnd = path->mpEnd - 1;
-            }
-            float ex = pos->x - path->cur.pos.x;
-            float ey = pos->y - path->cur.pos.y;
-            float ez = pos->z - path->cur.pos.z;
-            *pDist = sqrtf(ey * ey + (ex * ex + ez * ez));
-            *pBlocked = 0;
-            if (state == 5 && *pDist <= 0.45f) {
-                Waypoint_s00cb2770* b = path->mpBegin;
-                if ((int)(path->mpEnd - b) == 1) {
-                    path->cur = *b;
-                    path->EraseOne(b);
-                    if (!(path->mode & 2))
-                        self->flags |= 1;
-                }
-            }
-        }
-        if (vec.mpBegin && ((int*)vec.mpBegin)[-1] != 0)
-            ::operator delete[](vec.mpBegin);
     }
     return state;
 }
@@ -12119,6 +12118,12 @@ static __forceinline PathSlot* Trace_00cb2f70(SimWorld* vehicle) { return ((Path
 static __forceinline Point_00cb2f70 Minus_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return Point_00cb2f70(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline Point_00cb2f70 Scaled_00cb2f70(const Point_00cb2f70& v, float s) { return Point_00cb2f70(v.x * s, v.y * s, v.z * s); }
 static __forceinline float Dot_00cb2f70(const Point_00cb2f70& a, const Point_00cb2f70& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct Gap_00cb2f70 {                       // the way to a point, with its squared length
+    float mLengthSquared;
+    Point_00cb2f70 mOffset;
+    __forceinline Gap_00cb2f70() {}
+};
+static __forceinline void SetDifference_00cb2f70(Point_00cb2f70& out, const Point_00cb2f70& a, const Point_00cb2f70& b) { out.x = a.x - b.x; out.y = a.y - b.y; out.z = a.z - b.z; }
 static __forceinline const float& Larger_00cb2f70(const float& a, const float& b) { return a < b ? b : a; }
 
 // @ 0x00cb2f70
@@ -12138,10 +12143,11 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
 
     const Point_00cb2f70& goal = *(const Point_00cb2f70*)path->mCurrent.mPoint;
     const Point_00cb2f70 here = position;
-    const Point_00cb2f70 offset = Minus_00cb2f70(goal, here);
-    const float distanceSquared = Dot_00cb2f70(offset, offset);
+    Gap_00cb2f70 gap;
+    SetDifference_00cb2f70(gap.mOffset, goal, here);
+    gap.mLengthSquared = Dot_00cb2f70(gap.mOffset, gap.mOffset);
     const float timeBlocked = mover->mTimeBlocked;
-    float distance = sqrtf(distanceSquared);
+    float distance = sqrtf(gap.mLengthSquared);
 
     const bool isNew = timeBlocked == 0.0f;
     bool checks = isNew;
@@ -12170,7 +12176,7 @@ void __cdecl FUN_00cb2f70(NavObj* obj)
             tolerance = slowness * 2.0f;
         const bool hasArrived = ((Mover_00cb2f70*)obj->mp14)->HasArrived(distance, tolerance);
         SimPathUpdate((SimStepProvider*)obj, (SimObjA*)vehicle, (SimObjB*)path, hasArrived, distance);
-        if ((slowness > distance && 0.9f > Dot_00cb2f70(heading, Scaled_00cb2f70(offset, 1.0f / sqrtf(distanceSquared + 1e-08f)))) || hasArrived) {
+        if ((slowness > distance && 0.9f > Dot_00cb2f70(heading, Scaled_00cb2f70(gap.mOffset, 1.0f / sqrtf(gap.mLengthSquared + 1e-08f)))) || hasArrived) {
             if (path->mpBegin == path->mpEnd) {
                 Mover_00cb2f70* const self = MoverOf_00cb2f70(vehicle);
                 self->Move(Request_00cb2f70());
@@ -12886,7 +12892,6 @@ void FUN_01357eb0(void)
 // globals this file uses, with the values the game starts with
 float g_013eb1bc = -1.0f;  // 0x013eb1bc
 float g_0157c908 = -1.0f;  // 0x0157c908
-void* g_list_b_cell = 0;  // 0x01699ae0
 float g_1699b08 = 0.0f;  // 0x01699b08
 float g_1699b0c = 0.0f;  // 0x01699b0c
 float g_1699b10 = 0.0f;  // 0x01699b10

@@ -104,9 +104,9 @@ typedef void* (__cdecl *png_malloc_ptr)(png_structp, png_uint_32);
 typedef void  (__cdecl *png_free_ptr)(png_structp, void*);
 typedef void  (__cdecl *png_rw_ptr)(png_structp, png_bytep, png_size_t);
 typedef void  (__cdecl *png_flush_ptr)(png_structp);
-png_structp __cdecl png_create_write_struct_2(const char*, png_voidp, png_error_ptr,
+extern "C" png_structp __cdecl png_create_write_struct_2(const char*, png_voidp, png_error_ptr,
                                                          png_error_ptr, png_voidp, png_malloc_ptr,
-                                                         png_free_ptr);                // 0x0086d3c0
+                                                         png_free_ptr) throw(...);                // 0x0086d3c0
 extern "C" png_infop   __cdecl png_create_info_struct(png_structp);                    // 0x0086af20
 extern "C" void        __cdecl png_set_write_fn(png_structp, png_voidp, png_rw_ptr,
                                                 png_flush_ptr);                        // 0x008773d0
@@ -128,9 +128,9 @@ extern "C" void __cdecl PNGREAD_write_data(png_structp, png_bytep, png_size_t); 
 // ---- items of slice s0084dcd0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-png_structp __cdecl png_create_write_struct_2(const char*, png_voidp, png_error_ptr,
+extern "C" png_structp __cdecl png_create_write_struct_2(const char*, png_voidp, png_error_ptr,
                                                          png_error_ptr, png_voidp, png_malloc_ptr,
-                                                         png_free_ptr);                // 0x0086d3c0
+                                                         png_free_ptr) throw(...);                // 0x0086d3c0
 extern "C" png_infop   __cdecl png_create_info_struct(png_structp);                    // 0x0086af20
 extern "C" void        __cdecl png_set_write_fn(png_structp, png_voidp, png_rw_ptr,
                                                 png_flush_ptr);                        // 0x008773d0

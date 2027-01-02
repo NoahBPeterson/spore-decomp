@@ -4,3 +4,4 @@ slices/s00bb4f30/s00bb4f30.cpp  ?UpdateStarItemTarget@cStarManager@@QAEXPAUcStar
 slices/s00bb4f30/s00bb4f30.cpp  ?FindStarItem@cStarManager@@QAEXH@Z  00bb5b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00bb4f30/s00bb4f30.cpp  ?GetMatchingItem@cStarManager@@QAEPAUcStarItem@@PAU2@@Z  00bb5ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 slices/s00bb4f30/s00bb4f30.cpp  ?UnlinkStar@StarManager@port_00bb5640@@QAEXPBUItem@2@@Z  00bb5640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+slices/s00bb4f30/s00bb4f30.cpp  ?TestIfAllStarsAreReachable@cStarManager@@QAEXIM_N@Z  00bb4f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

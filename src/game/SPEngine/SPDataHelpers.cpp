@@ -33,6 +33,7 @@
 #include "EA/IO/StreamAdapter.h"
 #include "eastl/string.h"
 #include "SP/SPUILayoutHelpers.h"
+namespace EA { namespace IO { wchar_t * FullPath(wchar_t *, wchar_t const *, wchar_t const *, int); }}
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
     WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
 };
@@ -140,15 +141,10 @@ struct VecBuf {
     ~VecBuf() { if (b && b[-1]) EASTL_dealloc(b); }
 };
 void __cdecl SHA1(const void* data, int len, void* md);                            // 0x0117b180
-void* __cdecl FUN_01179f50();                                                      // 0x01179f50 (RSA_new)
-int* BN_bin2bn_s0117ac80(unsigned char* s, int len, int* ret);                      // 0x0117ac80, UTFSpore_Win32/SSLManager.cpp
-__forceinline void* BN_bin2bn(const void* s, int len, void* ret) { return BN_bin2bn_s0117ac80((unsigned char*)s, len, (int*)ret); }
+extern "C" void* __cdecl RSA_new();                                                // 0x01179f50
+extern "C" void* __cdecl BN_bin2bn(const void* s, int len, void* ret);              // 0x0117ac80
 int  __cdecl BN_dec2bn(void** a, const char* str);                                 // 0x0117a720
-int __cdecl FUN_0117a150(int type, int m, int mlen, int sig, int* siglen, int rsa);  // 0x0117a150, UTFSpore_Win32/SSLManager.cpp
-__forceinline int RSA_verify(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa)
-{
-    return FUN_0117a150(type, (int)m, (int)mlen, (int)sig, (int*)siglen, (int)rsa);
-}
+extern "C" int __cdecl RSA_verify(int type, const void* m, uint32_t mlen, void* sig, uint32_t siglen, void* rsa);  // 0x0117a150
 struct RSAKey { uint32_t pad[4]; void* n; void* e; };                              // +0x10 n, +0x14 e
 void* operator new(unsigned size, const char* tag, int a, int b, int c, int d);   // 0x00f473a0
 struct ResKey { uint32_t instance, type, group; };
@@ -158,7 +154,6 @@ __forceinline bool GetBoolProperty(cPropertyList* list, uint32_t id, bool* out) 
 bool __cdecl GetPropertyAsUint32Array(cPropertyList*, uint32_t id, int* count, uint32_t** out); // 0x006a0840
 uint32_t* __cdecl FindU32(uint32_t* first, uint32_t* last, const uint32_t& v);     // 0x005c1cc0
 uint32_t __cdecl SPIDFromName(const char*);                                        // 0x00571cf0
-void __cdecl FullPath(wchar_t* out, const wchar_t* in, int a, int b);              // 0x00930670
 bool __cdecl RegGetU32(void* root, const wchar_t* path, const wchar_t* name, uint32_t* out); // 0x006ab6c0
 struct PLPtr {
     cPropertyList* p;
@@ -261,7 +256,7 @@ bool ReadPropRecords(void* src, int dflt) {
                                         SP::GetPropertyAsString16(&plB, 0x6ef59ea, (eastl::basic_string<wchar_t, eastl::allocator>*)&S1) &&
                                         SP::GetPropertyAsString16(&plB, 0x6ef59e9, (eastl::basic_string<wchar_t, eastl::allocator>*)&S2)) {
                                         wchar_t buf[260];
-                                        FullPath(buf, ((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src), 0, 4);
+                                        EA::IO::FullPath(buf, ((const wchar_t* (__thiscall*)(void*))VT(src)[0x28 / 4])(src), 0, 4);
                                         uint32_t seed = 0x811c9dc5;
                                         if (buf[1] == 0x3a && (buf[2] == 0x5c || buf[2] == 0x2f))
                                             seed = FUN_006b8ca0(*(uint32_t*)buf);
@@ -634,7 +629,7 @@ __declspec(noinline) unsigned char DecodeRecord(void* rd, uint32_t key, uint32_t
                     stream->Read(sig.b, m);
                     unsigned char digest[20];
                     SHA1(sig.b, m, digest);
-                    RSAKey* rsa = (RSAKey*)FUN_01179f50();
+                    RSAKey* rsa = (RSAKey*)RSA_new();
                     rsa->n = BN_bin2bn((const void*)key, (int)size, 0);
                     BN_dec2bn(&rsa->e, "65537");
                     if (RSA_verify(0x40, digest, 0x14, data.b, sz, rsa) != 0)

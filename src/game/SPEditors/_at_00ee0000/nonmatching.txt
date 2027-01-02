@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00eeaf00 913 View::Rebuild: complete; the in-place store is guarded by a non-null slot and increments the end pointer first, the grow path goes through the retail vector helper, and the tail (Release, NotifyEntryChanged, MessageServer vtable slot 0x14) is thiscall-faithful; size 1031 vs 882 because retail folds the interpolation into fewer registers; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (944 valid, 58.2% cov, no mismatch)
 00eeee80  0  other: moved from match/slices/s00eeebd0/s00eeebd0.cpp
 00eef170  373  Editor-model record refresh: colour/type lookup, point-list erase, transformed-point append through the real 0x4b5ad0 DoInsertValue path, planet-surface BuildPoint/BuildFrame; struct layout and field offsets matched; equiv WEAK (43 valid, 96.8% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00eef570  584  Apply the current gadget to every model record and the selection, append Entry32 via Build/Select/0x00eee530; thiscall 0x006c0200 and selection base-pointer argument matched; equiv WEAK (205 valid, 36.6% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

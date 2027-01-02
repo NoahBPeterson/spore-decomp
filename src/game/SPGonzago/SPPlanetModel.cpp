@@ -1089,7 +1089,7 @@ namespace SP {
 }
 struct CubeCell {
     int x, y, face;
-    __forceinline void Set(int cellX, int cellY, int cellFace) { y = cellY; face = cellFace; x = cellX; }
+    __forceinline void Set(int cellX, int cellY, int cellFace) { x = cellX; y = cellY; face = cellFace; }
 };
 // The unit direction of a corner of the 64 x 64 cells of a cube face.
 static __forceinline void VertexDirection(int face, int x, int y, float* direction)
@@ -1631,7 +1631,7 @@ struct cPlanetModel_s00b8_15a0 {
     Vec3* FUN_00b816f0(Vec3* out, const Vec3* dir);                  // 0x00b816f0
     void  FUN_00b81720(Vec3* out);                                   // 0x00b81720
     void  MakeRandomWorldPosition(Vec3* out, const Vec3* dir, float a, float b); // 0x00b81780
-    void  FUN_00b81a40(Vec3* out, const Vec3* dir, float a, float b);            // 0x00b81a40
+    cSPVector3 FUN_00b81a40(const cSPVector3& center, float distance, float angle);   // 0x00b81a40
     void  FUN_00b81c80(Vec3* out, const Vec3* a, const Vec3* b, float s);        // 0x00b81c80
     int   IsPositionBelowSurface(const Vec3* dir);                   // 0x00b81f90
     Vec3* FUN_00b82060(Vec3* out, int a, int b);                     // 0x00b82060
@@ -5094,6 +5094,12 @@ static __forceinline cSPVector3 OnSphere(const cSPVector3& v, float radius) { re
 
 // @ 0x00b8a760
 namespace SP {
+static __forceinline void WrapCell(CubeCell& cell)
+{
+    if ((cell.x | cell.y) & ~63)
+        WrapCubeFace(64, &cell.face, &cell.x, &cell.y, 0, 0);
+}
+static __forceinline int CellIndex(const CubeCell& cell) { return (cell.face * 64 + cell.y) * 64 + cell.x; }
 void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
 {
     float radius = GetRadius();
@@ -5111,19 +5117,15 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
                 cells[1].Set(x, y - 1, face);
                 cells[2].Set(x, y, face);
                 cells[3].Set(x - 1, y, face);
-                if ((cells[0].x | cells[0].y) & ~63)
-                    WrapCubeFace(64, &cells[0].face, &cells[0].x, &cells[0].y, 0, 0);
-                if ((cells[1].x | cells[1].y) & ~63)
-                    WrapCubeFace(64, &cells[1].face, &cells[1].x, &cells[1].y, 0, 0);
-                if ((cells[2].x | cells[2].y) & ~63)
-                    WrapCubeFace(64, &cells[2].face, &cells[2].x, &cells[2].y, 0, 0);
-                if ((cells[3].x | cells[3].y) & ~63)
-                    WrapCubeFace(64, &cells[3].face, &cells[3].x, &cells[3].y, 0, 0);
+                WrapCell(cells[0]);
+                WrapCell(cells[1]);
+                WrapCell(cells[2]);
+                WrapCell(cells[3]);
                 char c[4];
-                c[0] = zoneMap[(cells[0].face * 64 + cells[0].y) * 64 + cells[0].x];
-                c[1] = zoneMap[(cells[1].face * 64 + cells[1].y) * 64 + cells[1].x];
-                c[2] = zoneMap[(cells[2].face * 64 + cells[2].y) * 64 + cells[2].x];
-                c[3] = zoneMap[(cells[3].face * 64 + cells[3].y) * 64 + cells[3].x];
+                c[0] = zoneMap[CellIndex(cells[0])];
+                c[1] = zoneMap[CellIndex(cells[1])];
+                c[2] = zoneMap[CellIndex(cells[2])];
+                c[3] = zoneMap[CellIndex(cells[3])];
                 if (c[0] != c[1] || c[0] != c[2] || c[0] != c[3]) {
                     TileKey wrapped;
                     wrapped.x = x; wrapped.y = y; wrapped.z = face;
@@ -5178,9 +5180,10 @@ void cPlanetModel_s00b8_a760::RebuildPoliticalZones()
             cSPVector3 direction;
             VertexDirection(node->mKey.z, node->mKey.x, node->mKey.y, &direction.x);
             const cSPVector3 position = ScaleVec3(direction, radius);
-            node->mValue.mPos.x = position.x;
-            node->mValue.mPos.y = position.y;
-            node->mValue.mPos.z = position.z;
+            Vec3& corner = node->mValue.mPos;
+            corner.x = position.x;
+            corner.y = position.y;
+            corner.z = position.z;
         }
     }
 
@@ -8440,4 +8443,82 @@ bool LoadedPlanetModel::FinishLoadGeneratedPlanet()
         }
     }
     return mpSphere != 0;
+}
+
+float __cdecl RandomRange(float a, float b);   // 0x00572a10
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }   // 0x0059c190
+namespace PlanetOffset {
+typedef rw::math::fpu::Matrix33Template<float, 0> Basis;
+static inline void SetVec(cSPVector3& v, float x, float y, float z) { v.x = x; v.z = z; v.y = y; }
+static inline cSPVector3 Rotated(const cSPVector3& v, const Basis& m)
+{
+    return cSPVector3(m.yAxis.x * v.y + m.zAxis.x * v.z + m.xAxis.x * v.x,
+                      m.yAxis.y * v.y + m.zAxis.y * v.z + m.xAxis.y * v.x,
+                      m.yAxis.z * v.y + m.zAxis.z * v.z + m.xAxis.z * v.x);
+}
+static inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Times(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Unit(const cSPVector3& v)
+{
+    return Times(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
+}
+static inline cSPVector3 Scaled(const cSPVector3& v, float s) { const cSPVector3 r(v.x * s, v.y * s, v.z * s); return cSPVector3(r); }
+}  // namespace PlanetOffset
+
+// A point on the surface at a random distance between the two limits from the given one, in a random direction.
+// Without a given point (at the planet's centre) any point of the surface.
+// @ 0x00b81780
+cSPVector3 SP::cPlanetModel::MakeRandomWorldPosition(cSPVector3 const & center, float minDistance, float maxDistance) const
+{
+    using namespace PlanetOffset;
+    cSPVector3 offset;
+    Quaternion orientation;
+    if (center.x * center.x + center.y * center.y + center.z * center.z <= 1.0f) {
+        cSPVector3 random;
+        RandomDirection3(&random);
+        const float radius = (float)((cPlanetModel_s00b8_15a0*)this)->GetRadiusAt((uint)&random);
+        return Scaled(random, radius);
+    } else {
+        if (maxDistance <= 0.0f) {
+            offset = *(const cSPVector3*)&g_InvalidPosition;
+        } else {
+            if (maxDistance > minDistance)
+                maxDistance = RandomRange(minDistance, maxDistance);
+            else
+                maxDistance = minDistance;
+            const float angle = RandomRange(0.0f, kSpiralMaxAngle);
+            SetVec(offset, cosf(angle) * maxDistance, sinf(angle) * maxDistance, 0.0f);
+        }
+                ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2(&orientation, (const Vec3*)&center,
+            (const Vec3*)&SP::QuaternionFromDirections(*(const RwVector3*)&kQuatRef, center));
+        Basis basis;
+        SP::Matrix3FromQuaternion(&basis, orientation);
+        AssignVec3(offset, Sum(center, Rotated(offset, basis)));
+        const float radius = (float)((cPlanetModel_s00b8_15a0*)this)->GetRadiusAt((uint)&offset);
+        return Scaled(Unit(offset), radius);
+    }
+}
+
+// The point on the surface at the given distance and angle from the given one; any point of the surface without one.
+// @ 0x00b81a40
+cSPVector3 cPlanetModel_s00b8_15a0::FUN_00b81a40(const cSPVector3& center, float distance, float angle)
+{
+    using namespace PlanetOffset;
+    cSPVector3 offset;
+    Quaternion orientation;
+    if (center.x * center.x + center.y * center.y + center.z * center.z <= 1.0f) {
+        cSPVector3 random;
+        RandomDirection3(&random);
+        const float radius = (float)GetRadiusAt((uint)&random);
+        return Scaled(random, radius);
+    } else {
+        SetVec(offset, cosf(angle) * distance, sinf(angle) * distance, 0.0f);
+        ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2(&orientation, (const Vec3*)&center,
+            (const Vec3*)&SP::QuaternionFromDirections(*(const RwVector3*)&kQuatRef, center));
+        Basis basis;
+        SP::Matrix3FromQuaternion(&basis, orientation);
+        AssignVec3(offset, Sum(center, Rotated(offset, basis)));
+        const float radius = (float)GetRadiusAt((uint)&offset);
+        return Scaled(Unit(offset), radius);
+    }
 }

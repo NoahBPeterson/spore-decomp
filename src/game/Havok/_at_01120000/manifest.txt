@@ -149,3 +149,4 @@
 ../src/game/Havok/_at_01120000.cpp  ?sampleSupportDistance@s01123850@@YAXPBUhkConvexShape_s0112@1@0PBUhkTransform_s0112@1@ABUhkVector4_s0112@1@AAUhkSample_s0112@1@@Z  01123710  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?_hkCvxCvxDistByHeuristicSampling@s01123850@@YAXPBUhkConvexShape_s0112@1@0PBUhkTransform_s0112@1@PAUhkVector4_s0112@1@2PAUhkSamplingResult_s0112@1@@Z  01123850  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?find2ClosestMultiTriangles@s01122d50@@YAXAAVhkWingedEdge@1@0AAVhkVector4_s0112@1@AAPAVTriangle@21@2@Z  011231a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?audio_cmd_releaseVoices@s0112be40@@YAIPAX@Z  0112c5a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

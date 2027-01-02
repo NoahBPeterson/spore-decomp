@@ -378,6 +378,10 @@ float gRealOne;               // _HK_REAL_ONE, 0x01485720
 #include "eastl/vector.h"
 #include "eastl/hash_map.h"
 #include "SP/cLocalInputState.h"
+#include "eastl/vector_map_search.h"
+typedef eastl::pair<uint32_t, int> ActionCostPair;
+// The cost map of the action cost count is a local: its storage goes back with operator delete[], in line.
+template <> inline eastl::vector<ActionCostPair>::~vector() { if (mpBegin) operator delete[](mpBegin); }
 namespace SP { class cGonzagoPhysics; cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 struct IdObj;
 char * uninitCopy188(char *, char *, char *);
@@ -860,31 +864,27 @@ int C::AddPosseMember(void* species)
     return result;
 }
 
-struct Node4e0_00f40bb0 { uint8_t flag; char pad[0x4df]; };
-struct Obj_00f40bb0 {
-    char pad[0x70];
-    Node4e0_00f40bb0* mpBegin;
-    Node4e0_00f40bb0* mpEnd;
-    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    __forceinline Node4e0_00f40bb0& at(uint32_t i) { return mpBegin[i]; }
-};
+// one act of a scenario character; the list is indexed by the active act
+struct ActState_s00f4_0bb0 { bool mbHidden; char pad001[0x4df]; };
+struct ScenarioCharacter_s00f4_0bb0 { char pad000[0x70]; eastl::vector<ActState_s00f4_0bb0> mActs; };
 struct Castable_00f40bb0 {
     virtual void m0(); virtual void m1(); virtual void m2(); virtual void* Cast(uint32_t typeId);
 };
+struct SpatialObject_s00f4_0bb0 { char pad000[0x78]; bool mbVisible; };
 // @ 0x00f40bb0
-void C::FUN_00f40bb0(int* a, void* b)
+// Shows or hides the object of a scenario character as the active act asks.
+void C::FUN_00f40bb0(int* characterId, void* object)
 {
-    if (!a) return;
-    Obj_00f40bb0* obj = (Obj_00f40bb0*)FUN_00f3e8a0(*a);
-    if (!obj) return;
-    uint32_t u = ScenarioTutorials_GetActive();
-    if (u >= obj->size()) return;
-    _ReadWriteBarrier();
-    Node4e0_00f40bb0* node = &obj->at(u);
-    if (!b) return;
-    void* r = ((Castable_00f40bb0*)b)->Cast(0x01186577);
-    if (!r) return;
-    *(uint8_t*)((char*)r + 0x78) = (node->flag == 0);
+    if (!characterId) return;
+    ScenarioCharacter_s00f4_0bb0* character = (ScenarioCharacter_s00f4_0bb0*)((::s00f3de30::cX*)this)->FUN_00f3e8a0(*characterId);
+    if (!character) return;
+    const uint32_t act = ScenarioTutorials_GetActive();
+    if (act >= (uint32_t)character->mActs.size()) return;
+    const ActState_s00f4_0bb0& state = character->mActs[act];
+    if (!object) return;
+    SpatialObject_s00f4_0bb0* spatial = (SpatialObject_s00f4_0bb0*)((Castable_00f40bb0*)object)->Cast(0x01186577);
+    if (!spatial) return;
+    spatial->mbVisible = !state.mbHidden;
 }
 
 struct SlotHeader_s00f4_0c20 { uint32_t mIndex : 30; uint32_t mLast : 1; uint32_t mFree : 1; bool IsLast() const { return mLast; } bool IsFree() const { return mFree; } };
@@ -4780,6 +4780,14 @@ struct Action {
 struct ActionBudget { int32_t mUnused0; int32_t mBudget; };
 struct EvalObj { bool FUN_00f25ed0(); };
 struct Tutorial;
+// What an action's object id leads to; EvalObj is the part of it this file uses.
+struct __declspec(align(8)) ActionRecordData : EvalObj { char pad00[0x27e0]; };
+// The comparison of the record map has a byte of state that the searches pass on.
+struct ActionIdLess {
+    uint8_t mFlag;
+    bool operator()(const long& a, const long& b) const { return a < b; }
+};
+typedef eastl::vector_map<long, ActionRecordData, ActionIdLess> ActionRecordMap;
 struct ScenarioManager {
     char     pad00[0x178];          // +0x000
     int32_t  mSpanBegin178;         // +0x178
@@ -4789,10 +4797,7 @@ struct ScenarioManager {
     Tutorial* mTutorialBegin;       // +0x23c
     Tutorial* mTutorialEnd;         // +0x240
     char     pad244[0x2bf4 - 0x244];// +0x244
-    void*    mRecordBegin;          // +0x2bf4
-    void*    mRecordEnd;            // +0x2bf8
-    char     pad2bfc[0x2c08 - 0x2bfc]; // +0x2bfc
-    uint8_t  mRecordFlag;           // +0x2c08
+    ActionRecordMap mRecords;       // +0x2bf4
 };
 struct ScenarioMember { char pad00[0x38]; };
 struct PosseSim { int FUN_00d52df0(); };
@@ -4808,7 +4813,7 @@ struct ActionExtra {
     int32_t mCost;                 // +0x004
     char    pad08[0x1ac - 0x08];   // +0x008
 };
-struct ActionExtraTable { ActionExtra mEntries[1]; };
+struct ActionProgress { ActionExtra* mpEntries; };
 struct ActionInfoEntry {
     uint16_t pad00;                // +0x000
     uint8_t  mFlag;                // +0x002
@@ -4818,33 +4823,15 @@ struct ActionInfoHolder {
     char pad00[0x70];              // +0x000
     ActionInfoEntry* mEntries;     // +0x070
 };
-struct ActionRecord {
-    int32_t mKey;                  // +0x000
-    int32_t mPad04;                // +0x004
-    void*   mObject;               // +0x008
-    char    pad0c[0x27e8 - 0x0c];  // +0x00c
+// Object id to the count already spent on it.
+struct ActionCostMap : eastl::vector_map<uint32_t, int> {
+    __declspec(noalias) int& operator[](const uint32_t& key);   // 0x00f41aa0
 };
-struct CostEntry { int32_t mKey, mValue; };
-static int CostFind(const CostEntry* e, int n, int key) {
-    int lo = 0, hi = n;
-    while (lo < hi) { int mid = (lo + hi) >> 1; if (e[mid].mKey < key) lo = mid + 1; else hi = mid; }
-    return (lo < n && e[lo].mKey == key) ? e[lo].mValue : 0;
-}
-#define COST_MAP_CAPACITY 128
-static void CostAdd(CostEntry* e, int* n, int key, int add) {
-    int lo = 0, hi = *n;
-    while (lo < hi) { int mid = (lo + hi) >> 1; if (e[mid].mKey < key) lo = mid + 1; else hi = mid; }
-    if (lo < *n && e[lo].mKey == key) { e[lo].mValue += add; return; }
-    if (*n >= COST_MAP_CAPACITY) return;
-    for (int i = *n; i > lo; --i) e[i] = e[i-1];
-    e[lo].mKey = key; e[lo].mValue = add; ++*n;
-}
 extern "C" char FUN_00f3b370(int);
-extern "C" void* FUN_00ed29b0(void*, void*, int*, unsigned char);
 extern "C" int  FUN_00d52df0();
 struct ScenarioObj {
     char  pad00[0x10];              // +0x000
-    void* mpManager;                // +0x010
+    ScenarioManager* mpManager;     // +0x010
     void* CallE8a0(int param);                          // 0x00f3e8a0
     int  FUN_00f416b0(int idx, Action* a, int param, void* extra,
                       int zero1, int zero2, char* out, int flag); // 0x00f416b0
@@ -4853,6 +4840,15 @@ struct ScenarioObj {
     __forceinline bool HasLeft(int id) { EvalObj* const object = (EvalObj*)((s00f3de30::cX*)this)->FUN_00f3e8a0(id); return object && object->FUN_00f25ed0(); }
     __forceinline bool IsLeftLater(int id, int act) { return !FUN_00f404d0(id, act) && HasLeft(id); }
     bool f_41dc0(Action* action, int act, void* pv);
+    // The record of an object id, or null.
+    __forceinline EvalObj* FindRecord(long id)
+    {
+        EvalObj* object = 0;
+        ActionRecordMap::iterator it = mpManager->mRecords.find(id);
+        if (mpManager->mRecords.end() != it)
+            object = &it->second;
+        return object;
+    }
     bool f_420d0(int idx, Action* fixed, int n, int* out, void* p);
     bool Eval427c0();
 };
@@ -4917,11 +4913,11 @@ bool ScenarioObj::f_41dc0(Action* action, int act, void* pv)
         if (action->mType == 5) {
             int room;
             if (budget) {
-                room = ((ScenarioManager*)mpManager)->mCount238;
+                room = mpManager->mCount238;
                 room -= ((PosseSim*)PosseSim_Instance())->FUN_00d52df0();
             } else {
-                room = ((ScenarioManager*)mpManager)->mCount238;
-                room -= (int)((ScenarioMember*)((ScenarioManager*)mpManager)->mSpanEnd17c - (ScenarioMember*)((ScenarioManager*)mpManager)->mSpanBegin178);
+                room = mpManager->mCount238;
+                room -= (int)((ScenarioMember*)mpManager->mSpanEnd17c - (ScenarioMember*)mpManager->mSpanBegin178);
             }
             if (needed > room && valid) {
                 valid = false;
@@ -4933,133 +4929,106 @@ bool ScenarioObj::f_41dc0(Action* action, int act, void* pv)
     return valid;
 }
 
+static inline bool IsCountedType(int type) { return type == 3 || type == 7 || type == 6 || type == 10 || type == 9; }
+static inline bool IsPlainType(const Action* a) { return a->mType != 4 && a->mType != 5 && a->mType != 11; }
+static inline bool IsShownIn(ActionInfoHolder* info, int act) { return info && info->mEntries[act].mFlag; }
+
 // @ 0x00f420d0
+// Counts, over the actions of one act, how much of each object they ask for, and flags the actions that ask for more
+// than is left. Retail tests the same set of types twice (the second result picks the pass), so every counted
+// action is handled in the first pass and the second finds nothing to do. With `fixed`, that action stands in for
+// the one at index n, and the result says whether it is among the flagged ones.
 bool ScenarioObj::f_420d0(int idx, Action* fixed, int n, int* out, void* pv)
 {
-    ActionExtraTable* extraTable = (ActionExtraTable*)pv;
-    bool local_39 = false;
-    bool local_3a = false;
-    char local_3b = 0;
-    Tutorial* tutorial = (Tutorial*)FUN_00f3be60(idx);
+    ActionProgress* const progress = (ActionProgress*)pv;
+    bool any = false, chosen = false;
+    char open;
+    ActionCostMap costs;
+    Tutorial* const tutorial = FUN_00f3be60(idx);
     int count = (int)(tutorial->mActionEnd - tutorial->mActionBegin);
-    if (count <= n)
+    if (n >= count)
         count = n + 1;
-    if (out != 0)
+    if (out)
         *out = -1;
-
-    CostEntry costs[COST_MAP_CAPACITY];
-    int costCount = 0;
-
     for (int pass = 0; pass < 2; ++pass) {
         for (int i = 0; i < count; ++i) {
-            Action* a;
-            if (fixed == 0 || n != i)
-                a = &tutorial->mActionBegin[i];
-            else
-                a = fixed;
-
-            bool active;
-            if (a->mType == 3)
-                active = true;
-            else if (a->mType == 7 || a->mType == 6 ||
-                     a->mType == 10 || a->mType == 9)
-                active = false;
-            else
+            Action* const a = fixed && n == i ? fixed : &tutorial->mActionBegin[i];
+            if (!IsCountedType(a->mType))
                 continue;
-
-            if (pass != (active ? 0 : 1))
+            if (pass != !IsCountedType(a->mType))   // as retail has it: the same test again
                 continue;
-
-            ActionExtra* extra = 0;
-            if (extraTable != 0) {
-                extra = &extraTable->mEntries[i];
-                if (extra->mExcluded != 0)
-                    continue;
-            }
-
+            if (progress && progress->mpEntries[i].mExcluded)
+                continue;
             if (a->mParam1 != -1) {
-                int cost1 = FUN_00f416b0(idx, a, a->mParam1, extra, 0, 0, &local_3b, 0);
-
-                ScenarioManager* mgr = (ScenarioManager*)mpManager;
-                ActionRecord* recEnd = (ActionRecord*)mgr->mRecordEnd;
-                ActionRecord* rec = (ActionRecord*)FUN_00ed29b0(
-                    mgr->mRecordBegin, mgr->mRecordEnd, &a->mParam1, mgr->mRecordFlag);
-                if (rec == recEnd || a->mParam1 < rec->mKey)
-                    rec = recEnd;
-                void* found = (rec == recEnd) ? 0 : (void*)&rec->mObject;
-
-                if (pass == 0 && local_3b != 0 && extraTable != 0 &&
-                    a->mType != 4 && a->mType != 5 && a->mType != 0xb) {
-                    ActionInfoHolder* holder = (ActionInfoHolder*)CallE8a0(a->mParam1);
-                    bool noFlag = (holder == 0) ||
-                                  (holder->mEntries[idx].mFlag == 0);
-                    if (noFlag &&
-                        (found == 0 || ((EvalObj*)found)->FUN_00f25ed0()))
-                        cost1 = 0x7fffffff;
+                int cost = FUN_00f416b0(idx, a, a->mParam1, progress ? &progress->mpEntries[i] : 0, 0, 0, &open, 0);
+                EvalObj* const object = FindRecord(a->mParam1);
+                if (cost == 0 && open && progress && IsPlainType(a)) {
+                    if (!IsShownIn((ActionInfoHolder*)CallE8a0(a->mParam1), idx) && (!object || object->FUN_00f25ed0()))
+                        cost = 0x7fffffff;
                 }
-
-                int value1 = CostFind(costs, costCount, a->mParam1);
-
-                int limit1 = a->mParam3;
-                if (limit1 == 0)
-                    limit1 = cost1;
-                if (extraTable != 0)
-                    limit1 -= extra->mCost;
-
-                if (cost1 - value1 < limit1 && value1 > 0) {
-                    local_39 = true;
-                    if (fixed == 0 || a == fixed) {
+                int used = 0;
+                {
+                    const eastl::pair<ActionCostPair*, ActionCostPair*> range = costs.equal_range(a->mParam1);
+                    if (range.first != range.second)
+                        used = range.first->second;
+                }
+                const int rest = cost - used;
+                int need = a->mParam3;
+                if (need == 0)
+                    need = cost;
+                if (progress)
+                    need -= progress->mpEntries[i].mCost;
+                if (need > rest && used > 0) {
+                    any = true;
+                    if (!fixed || a == fixed) {
                         a->mFlags |= 1;
                         if (a->mState == -1)
                             a->mState = 0x18;
                         if (a == fixed)
-                            local_3a = true;
-                        if (out != 0 && *out == -1)
+                            chosen = true;
+                        if (out && *out == -1)
                             *out = i;
                     }
                 }
                 if (pass == 0)
-                    CostAdd(costs, &costCount, a->mParam1, limit1);
+                    costs[a->mParam1] += need;
             }
-
-            if ((a->mType == 9 || a->mType == 6 || a->mType == 10) &&
-                a->mParam2 != -1) {
-                int cost2 = FUN_00f416b0(idx, a, a->mParam2, extra, 0, 0, &local_3b, 0);
-                EvalObj* obj = (EvalObj*)CallE8a0(a->mParam2);
-
-                if (cost2 == 0 && local_3b != 0 && extraTable != 0 &&
-                    a->mType != 4 && a->mType != 5 && a->mType != 0xb &&
-                    FUN_00f404d0(a->mParam2, idx) == 0 &&
-                    (obj == 0 || obj->FUN_00f25ed0()))
-                    cost2 = 0x7fffffff;
-
-                int value2 = CostFind(costs, costCount, a->mParam2);
-
-                int limit2 = a->mParam3;
-                if (limit2 == 0)
-                    limit2 = cost2;
-                if (extraTable != 0)
-                    limit2 -= extra->mCost;
-
-                if (cost2 - value2 < limit2 && value2 > 0) {
-                    local_39 = true;
-                    if (fixed == 0 || a == fixed) {
+            if ((a->mType == 9 || a->mType == 6 || a->mType == 10) && a->mParam2 != -1) {
+                int cost = FUN_00f416b0(idx, a, a->mParam2, progress ? &progress->mpEntries[i] : 0, 0, 0, &open, 0);
+                const int id = a->mParam2;
+                EvalObj* const object = (EvalObj*)CallE8a0(id);
+                if (cost == 0 && open && progress && IsPlainType(a) && !FUN_00f404d0(id, idx) && (!object || object->FUN_00f25ed0()))
+                    cost = 0x7fffffff;
+                int used = 0;
+                {
+                    const eastl::pair<ActionCostPair*, ActionCostPair*> range = costs.equal_range(a->mParam2);
+                    if (range.first != range.second)
+                        used = range.first->second;
+                }
+                const int rest = cost - used;
+                int need = a->mParam3;
+                if (need == 0)
+                    need = cost;
+                if (progress)
+                    need -= progress->mpEntries[i].mCost;
+                if (need > rest && used > 0) {
+                    any = true;
+                    if (!fixed || a == fixed) {
                         a->mFlags |= 1;
                         if (a->mState == -1)
                             a->mState = 0x18;
                         if (a == fixed)
-                            local_3a = true;
-                        if (out != 0 && *out == -1)
+                            chosen = true;
+                        if (out && *out == -1)
                             *out = i;
                     }
                 }
                 if (pass == 0)
-                    CostAdd(costs, &costCount, a->mParam2, limit2);
+                    costs[a->mParam2] += need;
             }
         }
     }
-
-    return fixed != 0 ? local_3a : local_39;
+    return fixed ? chosen : any;
 }
 
 extern "C" int  FUN_00efc520();

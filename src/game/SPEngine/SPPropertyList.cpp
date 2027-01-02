@@ -27,6 +27,7 @@
 #include <intrin.h>
 #include "SP/Accessor.h"
 #include "SP/cSPEditorBlockCollision.h"
+#include "SP/UIStateMachineBuilder.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 unsigned int * Memset32(unsigned int *, unsigned int, int);
 using EA::Variant;
@@ -1535,7 +1536,6 @@ void * operator new[](unsigned int, char const *, int, unsigned int, char const 
 extern "C" unsigned char g_013eb430[];
 extern "C" unsigned char g_013ebb38[];
 extern "C" void __cdecl FUN_00612b60(...);
-extern "C" int __cdecl FUN_00612d50(...);
 struct il2c_m1_00613240 {
     __forceinline void f_s00613240(int t1004) {
         int t1010;
@@ -1609,7 +1609,7 @@ void eastl::PropVector_s0061_3240::DoInsertValue(PropPair_s0061_3240* position, 
         t1080 = 0;
     }
     int t1049 = *(int*)t1003;
-    int t1053 = (int)FUN_00612d50(t1049, position, t1080);
+    int t1053 = (int)UninitializedCopy((const PropPair *)t1049, position, (PropPair *)t1080);
     DestructRange((eastl::pair<unsigned int, EA::Variant> *)t1049, (eastl::pair<unsigned int, EA::Variant> *)position, (eastl::pair<unsigned int, EA::Variant> *)t1080);
     if (t1053 != 0) {
         *(int*)t1053 = *(int*)((char*)&value);
@@ -1617,7 +1617,7 @@ void eastl::PropVector_s0061_3240::DoInsertValue(PropPair_s0061_3240* position, 
     }
     int t1067 = t1053 + 24;
     int t1066 = *(int*)((char*)t1003 + 4);
-    int t1079 = (int)FUN_00612d50(position, t1066, t1067);
+    int t1079 = (int)UninitializedCopy(position, (const PropPair *)t1066, (PropPair *)t1067);
     DestructRange((eastl::pair<unsigned int, EA::Variant> *)position, (eastl::pair<unsigned int, EA::Variant> *)t1066, (eastl::pair<unsigned int, EA::Variant> *)t1067);
     ((il2c_m3_00613240*)t1003)->f_s00613240();
     *(int*)t1003 = t1080;
@@ -3124,7 +3124,6 @@ void SP::cDirectPropertyList::GetPropertyIDs(eastl::vector<unsigned int, eastl::
 }
 
 #define APP_ALLOCATOR_FILE_006a84f0 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h"
-void relocateA_006a84f0(void* first, void* last, void* dest);
 
 struct PropVec {
     char* mpBegin;      // +0
@@ -3143,7 +3142,7 @@ void PropVec::reserve(uint32_t n)
     char* pNewData = n ? (char*)operator new[](n * 0x18, "App", 0, 0, APP_ALLOCATOR_FILE_006a84f0, 0xd1) : 0;
     char* pEnd   = mpEnd;
     char* pBegin = mpBegin;
-    relocateA_006a84f0(pBegin, pEnd, pNewData);
+    UninitializedCopy((const PropPair *)pBegin, (const PropPair *)pEnd, (PropPair *)pNewData);
     DestructRange((PropPair *)pBegin, (PropPair *)pEnd, (PropPair *)pNewData);
     if (mpBegin)
         operator delete[](mpBegin);

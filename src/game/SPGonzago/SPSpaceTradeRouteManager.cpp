@@ -3,6 +3,7 @@
 // between two star systems, and SP::cSpaceTradeRouteManager, the map of all of them.
 
 #include "game/types.h"
+#include "SP/SlotMessage.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cStarManager.h"
@@ -115,46 +116,6 @@ static __forceinline const Vector3_s01038410& GetStarPosition(SP::cStarRecord* s
 {
     return ((cStarRecord_s01038410*)star)->GetPosition();
 }
-
-// ---- stand-ins of SP::cSpaceTradeRouteManager::AddTradeRoute (0x010393a0, proved equivalent)
-struct cSpatialEntity {
-    const Vector3& GetPosition();                                            // 0x005c65e0
-};
-struct cStarRecord_s0103_93a0 : cSpatialEntity {
-    uint32_t pad00[0x70 / 4];
-    uint32_t mKey;                                                           // +0x70
-};
-struct TradeKey { uint32_t first, second; };
-namespace eastl {
-struct rbtree_node_base_s0103_93a0 {
-    rbtree_node_base_s0103_93a0* mpNodeRight;
-    rbtree_node_base_s0103_93a0* mpNodeLeft;
-    rbtree_node_base_s0103_93a0* mpNodeParent;
-    char mColor;
-};
-}
-struct TradeRouteNode : eastl::rbtree_node_base_s0103_93a0 {
-    TradeKey mKey;                                                           // +0x10
-    SP::cTradeRouteData mValue;                                                  // +0x18
-};
-struct TradeRouteMap {
-    uint32_t mCompare;                                                       // +0x04
-    eastl::rbtree_node_base_s0103_93a0 mAnchor;                                         // +0x08
-    uint32_t mnSize;                                                         // +0x18
-    uint32_t mAllocator;                                                     // +0x1c
-
-    TradeRouteNode* end() { return (TradeRouteNode*)&mAnchor; }
-    void Find(TradeRouteNode** pOut, const TradeKey& key);                   // 0x00d00f80
-};
-struct cSpaceTradeRouteManager_s0103_93a0 {
-    virtual ~cSpaceTradeRouteManager_s0103_93a0();
-    TradeRouteMap mTradeRoutes;                                              // +0x04
-    uint32_t mLastStarID;                                                    // +0x20
-
-    void UpdateRouteLength(SP::cTradeRouteData* route, Vector3 pos);             // 0x01037c30
-    void AddTradeRoute(cStarRecord_s0103_93a0* pStar1, uint32_t politicalID1,
-                       cStarRecord_s0103_93a0* pStar2, uint32_t politicalID2);
-};
 
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
@@ -1078,98 +1039,56 @@ cTradeRouteData& cTradeRouteMap::operator[](const key_type& key)
 
 }  // namespace SP
 
-// The slot message (size 0x40): the payload base is constructed first and laid out after the interface.
-struct MessageData_010393a0 {
-    unsigned int mData[12];
-    MessageData_010393a0(unsigned int id) { mData[10] = id; }
-    void SetUint(int i, unsigned int v) { *(unsigned int*)&mData[i * 2] = v; }
+extern "C" char vtbl_UI_BehaviorMessage[], vtbl_SlotMessage[];
+
+// The trade notification has five slots and no owned listeners.
+struct TradeRouteMessage {
+    struct Slot { uint32_t value, extra; };
+    const void* mpVtable;
+    volatile long mRefCount;
+    Slot mSlots[5];
+    uint32_t mMessageID;
+    uint32_t mExtra;
+    uint32_t mOwnedMask;
+    uint32_t mReserved;
+
+    explicit TradeRouteMessage(uint32_t id) : mMessageID(id)
+    {
+        mpVtable = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mRefCount, 0);
+        mpVtable = vtbl_SlotMessage;
+        mOwnedMask = 0;
+    }
 };
-struct AtomicInt_010393a0 {
-    volatile long mnValue;
-    AtomicInt_010393a0(long value) { _InterlockedExchange(&mnValue, value); }
-};
-struct MessageInterface_010393a0 {
-    virtual void Slot0() = 0;
-    virtual void AddRef();
-    virtual void Release();
-    AtomicInt_010393a0 mnRefCount;   // +0x04
-    MessageInterface_010393a0() : mnRefCount(0) {}
-};
-struct SlotMessage_010393a0 : MessageData_010393a0, MessageInterface_010393a0 {
-    unsigned int mField38;   // +0x38
-    unsigned int mField3C;   // +0x3c
-    SlotMessage_010393a0(unsigned int id) : MessageData_010393a0(id), mField38(0) {}
-    ~SlotMessage_010393a0();   // 0x00421cf0
-    virtual void Slot0();
-};
-struct Vec3_010393a0 {
-    float x, y, z;
-    Vec3_010393a0() {}
-    Vec3_010393a0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
-    Vec3_010393a0(const Vec3_010393a0& v) : x(v.x), y(v.y), z(v.z) {}
-};
-inline Vec3_010393a0 operator-(const Vec3_010393a0& a, const Vec3_010393a0& b) { return Vec3_010393a0(a.x - b.x, a.y - b.y, a.z - b.z); }
 struct Rec1021230 {
-    const Vec3_010393a0& GetGalaxyPosition();       // 0x00c8b360
+    void GetPosition();       // 0x00c8b360
 };
-struct StarRecord_010393a0 {
-    uint32_t pad00[0x70 / 4];
-    uint32_t mKey;                            // +0x70
-    const Vec3_010393a0& GetRecordPosition();             // 0x005c65e0
-};
-struct TradeKey_010393a0 {
-    uint32_t mFirst, mSecond;
-    TradeKey_010393a0(uint32_t a, uint32_t b) : mFirst(a), mSecond(b) {}
-};
-struct RouteIterator_010393a0 {
-    TradeRouteNode* mpNode;
-    RouteIterator_010393a0() : mpNode(0) {}
-    RouteIterator_010393a0(TradeRouteNode* node) : mpNode(node) {}
-    RouteIterator_010393a0(const RouteIterator_010393a0& other) : mpNode(other.mpNode) {}
-};
-inline bool operator!=(RouteIterator_010393a0 a, RouteIterator_010393a0 b) { return a.mpNode != b.mpNode; }
-inline bool operator==(RouteIterator_010393a0 a, RouteIterator_010393a0 b) { return a.mpNode == b.mpNode; }
-struct RouteMap_010393a0 {
-    uint32_t mCompare;                                    // +0x00
-    eastl::rbtree_node_base_s0103_93a0 mAnchor;           // +0x04
-    uint32_t mnSize;
-    uint32_t mAllocator;
-    RouteIterator_010393a0 end() { return RouteIterator_010393a0((TradeRouteNode*)&mAnchor); }
-    RouteIterator_010393a0 find(const TradeKey_010393a0& key);        // 0x00d00f80
-    SP::cTradeRouteData& GetOrInsertRoute(const TradeKey_010393a0& key)    // 0x010392f0
-    {
-        return ((SP::cTradeRouteMap*)this)->operator[](*(const SP::cTradeRouteMap::key_type*)&key);
-    }
-};
-// Retail calls 0x01037c30 as a member (ecx = this) with the position by value: declared only here, and
-// aliased for the link to the definition above.
-#pragma comment(linker, "/alternatename:?UpdateRouteLength@RouteManager_010393a0@@QAEXPAVcTradeRouteData@SP@@UVec3_010393a0@@@Z=?MarkRouteInDetectableRange@cSpaceTradeRouteManager@SP@@QAE_NAAVcTradeRouteData@2@UcSPVector3@@@Z")
-struct RouteManager_010393a0 {
-    void* mpVtable;
-    RouteMap_010393a0 mRoutes;                    // +0x04
-    void UpdateRouteLength(SP::cTradeRouteData* route, Vec3_010393a0 position);   // 0x01037c30
-    bool HasRoute(uint32_t star1, uint32_t star2)
-    {
-        if (star1 > star2) {
-            const uint32_t swap = star2;
-            star2 = star1;
-            star1 = swap;
-        }
-        const RouteIterator_010393a0& route = mRoutes.find(TradeKey_010393a0(star1, star2));
-        return route != mRoutes.end();
-    }
-    SP::cTradeRouteData* AddRoute(uint32_t star1, uint32_t star2)
-    {
-        return &mRoutes.GetOrInsertRoute(TradeKey_010393a0(star1, star2));
-    }
+struct RelTree {
+    RBNode** find(RBNode** out, const uint32_t* key);   // 0x00d00f80
 };
 
-// @ 0x010393a0
-void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* pStar1, uint32_t politicalID1, cStarRecord_s0103_93a0* pStar2, uint32_t politicalID2)
+static inline bool HasRoute(SP::cSpaceTradeRouteManager* manager, uint32_t star1, uint32_t star2,
+                            SP::cTradeRouteMap::key_type& key)
 {
-    uint32_t star2 = ((StarRecord_010393a0*)pStar2)->mKey;
-    uint32_t star1 = ((StarRecord_010393a0*)pStar1)->mKey;
-    if (!((RouteManager_010393a0*)this)->HasRoute(((StarRecord_010393a0*)pStar1)->mKey, ((StarRecord_010393a0*)pStar2)->mKey)) {
+    if (star1 > star2) {
+        const uint32_t swap = star2;
+        star2 = star1;
+        star1 = swap;
+    }
+    key.first = star1;
+    key.second = star2;
+    RBNode* route;
+    ((RelTree*)&manager->mTradeRoutes)->find(&route, &key.first);
+    return route != (RBNode*)&manager->mTradeRoutes.mAnchor;
+}
+
+// @ 0x010393a0
+void SP::cSpaceTradeRouteManager::AddTradeRoute(SP::cStarRecord* pStar1, uint32_t politicalID1, SP::cStarRecord* pStar2, uint32_t politicalID2)
+{
+    uint32_t star2 = pStar2->mKey;
+    uint32_t star1 = pStar1->mKey;
+    SP::cTradeRouteMap::key_type key;
+    if (!HasRoute(this, pStar1->mKey, pStar2->mKey, key)) {
         if (star1 > star2) {
             const uint32_t star = star2;
             star2 = star1;
@@ -1178,7 +1097,9 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
             star1 = star;
             politicalID1 = politicalID;
         }
-        SP::cTradeRouteData* const route = ((RouteManager_010393a0*)this)->AddRoute(star1, star2);
+        key.first = star1;
+        key.second = star2;
+        SP::cTradeRouteData* const route = &mTradeRoutes[key];
         route->mPoliticalID1 = politicalID1;
         route->mStarID1 = star1;
         route->mStarID2 = star2;
@@ -1186,18 +1107,24 @@ void cSpaceTradeRouteManager_s0103_93a0::AddTradeRoute(cStarRecord_s0103_93a0* p
         route->mTradeRouteProgress = 0.0f;
         route->mTimeSinceLastUFOMS = 0;
         route->mTimeSinceLastSimMS = 0;
-        const Vec3_010393a0& position2 = ((StarRecord_010393a0*)pStar2)->GetRecordPosition();
-        const Vec3_010393a0& position1 = ((StarRecord_010393a0*)pStar1)->GetRecordPosition();
-        const Vec3_010393a0 d = position1 - position2;
+        // Reload the star pointer here so the map lookup can keep the manager in ebp.
+        const cSPVector3& position2 = ((SP::cStarRecord* volatile&)pStar2)->GetPosition();
+        const cSPVector3& position1 = pStar1->GetPosition();
+        const cSPVector3 d(position1.x - position2.x, position1.y - position2.y, position1.z - position2.z);
         route->mRouteLength = (float)sqrt((double)((d.z * d.z + d.y * d.y) + d.x * d.x));
-        ((RouteManager_010393a0*)this)->UpdateRouteLength(route, ((Rec1021230*)::SP::GetActiveStarID())->GetGalaxyPosition());
+        Rec1021230* activeStar = (Rec1021230*)::SP::GetActiveStarID();
+        // The shared GetPosition wrapper is declared void, but its tail call returns the position.
+        typedef const cSPVector3& (Rec1021230::*PositionGetter)();
+        const cSPVector3& pos = (activeStar->*(PositionGetter)&Rec1021230::GetPosition)();
+        MarkRouteInDetectableRange(*route, pos);
 
-        SlotMessage_010393a0 message(0xf46092d1);
-        message.SetUint(0, star1);
-        message.SetUint(1, star2);
-        message.SetUint(2, politicalID1);
-        message.SetUint(3, politicalID2);
-        SP::MessageServer()->MessageSend(message.mData[10], &message, 0);
+        TradeRouteMessage message(0xf46092d1);
+        message.mSlots[0].value = star1;
+        message.mSlots[1].value = star2;
+        message.mSlots[2].value = politicalID1;
+        message.mSlots[3].value = politicalID2;
+        SP::MessageServer()->MessageSend(message.mMessageID, &message, 0);
+        ((SlotMessage*)&message)->Destruct();
     }
 }
 

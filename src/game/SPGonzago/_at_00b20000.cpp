@@ -37,6 +37,13 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 #include "EA/Messaging/Server.h"
 #include "EA/Stopwatch.h"
 #include "SP/cBaseCOMFactory.h"
+#include "EA/IO/FileUtil.h"
+bool CopyDirectoryTree(wchar_t const *, wchar_t const *, bool, bool);
+struct EntryFindData;
+EntryFindData * EntryFindFirst(wchar_t const *, wchar_t const *, EntryFindData *, bool);
+struct EntryFindData;
+EntryFindData * EntryFindNext(EntryFindData *, bool);
+bool CreateDirectoryPath(wchar_t const *);
 extern bool sRebuildBuildingBodies;                            // 0x0167ece0
 float* Matrix33ToQuaternion(float* out, const float* m);       // 0x0046d660
 namespace port_00799320 { float* FUN_00799320(float* out, float* in); }  // 0x00799320: out = in normalised
@@ -921,14 +928,7 @@ extern "C" WStr* __cdecl PathJoin(WStr*, const WStr*, const wchar_t*);
 extern "C" WStr* __cdecl PathPick(WStr*, const WStr*, const WStr*);
 extern "C" bool __cdecl EA_IO_File_Exists(const wchar_t*);
 extern "C" bool __cdecl EA_IO_File_Remove(const wchar_t*);
-extern "C" bool __cdecl EA_IO_File_Copy(const void*, const void*, bool);
-extern "C" bool __cdecl EA_IO_File_Copy4(const wchar_t*, const wchar_t*, int, int);
 extern "C" uint8_t __cdecl EA_IO_File_Touch(const wchar_t*, int);
-extern "C" bool __cdecl EA_IO_Dir_Exists(const wchar_t*);
-extern "C" void __cdecl EA_IO_Dir_Remove(const wchar_t*, int);
-extern "C" void __cdecl EA_IO_Dir_Create(const wchar_t*);
-extern "C" void* __cdecl EA_IO_EntryFindFirst(const wchar_t*, const wchar_t*, int, int);
-extern "C" void* __cdecl EA_IO_EntryFindNext(void*, int);
 extern "C" void __cdecl EA_IO_EntryFindFinish(void*);
 extern "C" void* __stdcall FUN_00b3d320(const void*);
 extern "C" void __fastcall SetPlayMode(void*);
@@ -1107,7 +1107,7 @@ int GameModeSave::FUN_00b28070() {
     if (!sm->FUN_00ba9bc0())
         return 2;
     const uint32_t last = path.size() - 1;
-    if (EA_IO_Dir_Exists((TrimAt(path, last) + L".old\\").c_str())) {
+    if (EA::IO::Directory::Exists((TrimAt(path, last) + L".old\\").c_str())) {
         if (EA::IO::File::Exists((TrimAt(path, last) + L".old\\complete").c_str()))
             return 0;
         if (EA::IO::File::Exists((TrimAt(path, last) + L".old\\valid").c_str()))
@@ -1124,15 +1124,15 @@ uint8_t GameModeSave::FUN_00b282e0() {
     GetSavePath(this, &path);
     const uint32_t last = path.size() - 1;
     const WString oldDir = TrimAt(path, last) + L".old\\";
-    EA_IO_Dir_Remove(oldDir.c_str(), 1);
-    EA_IO_Dir_Create(oldDir.c_str());
-    bool ok = EA_IO_File_Copy((path + L"planetRecords.pkp").c_str(), (oldDir + L"planetRecords.pkp").c_str(), true);
-    ok = ok && EA_IO_File_Copy((path + L"planetscripts.pld").c_str(), (oldDir + L"planetscripts.pld").c_str(), true);
-    ok = ok && EA_IO_File_Copy((path + L"stars.db").c_str(), (oldDir + L"stars.db").c_str(), true);
-    ok = ok && EA_IO_File_Copy((path + L"GGEUserData.dat").c_str(), (oldDir + L"GGEUserData.dat").c_str(), true);
-    void* const first = EA_IO_EntryFindFirst(path.c_str(), L"*.spo", 0, 0);
-    for (void* entry = first; entry != 0; entry = EA_IO_EntryFindNext(first, 0))
-        ok = ok && EA_IO_File_Copy((path + (const wchar_t*)entry).c_str(), (oldDir + (const wchar_t*)entry).c_str(), true);
+    RemoveDirectoryRecursive(oldDir.c_str(), 1);
+    CreateDirectoryPath(oldDir.c_str());
+    bool ok = EA::IO::File::Copy((path + L"planetRecords.pkp").c_str(), (oldDir + L"planetRecords.pkp").c_str(), true);
+    ok = ok && EA::IO::File::Copy((path + L"planetscripts.pld").c_str(), (oldDir + L"planetscripts.pld").c_str(), true);
+    ok = ok && EA::IO::File::Copy((path + L"stars.db").c_str(), (oldDir + L"stars.db").c_str(), true);
+    ok = ok && EA::IO::File::Copy((path + L"GGEUserData.dat").c_str(), (oldDir + L"GGEUserData.dat").c_str(), true);
+    void* const first = EntryFindFirst(path.c_str(), L"*.spo", 0, 0);
+    for (void* entry = first; entry != 0; entry = EntryFindNext((EntryFindData *)first, 0))
+        ok = ok && EA::IO::File::Copy((path + (const wchar_t*)entry).c_str(), (oldDir + (const wchar_t*)entry).c_str(), true);
     EA_IO_EntryFindFinish(first);
     ok = ok && ::File::Create((oldDir + L"valid").c_str(), true);
     return ok;
@@ -1181,21 +1181,21 @@ uint8_t GameModeSave::FUN_00b289e0() {
     using port_00688f00::operator+;
     SavePathStr path;
     GetSavePath(this, &path);
-    EA_IO_Dir_Remove(path.c_str(), 1);
+    RemoveDirectoryRecursive(path.c_str(), 1);
     bool result = true;
-    result = result && !EA_IO_Dir_Exists(path.c_str());
+    result = result && !EA::IO::Directory::Exists(path.c_str());
     if (result) {
     const uint32_t last = path.size() - 1;
     const WString oldDir = TrimAt(path, last) + L".old\\";
-    if (EA_IO_Dir_Exists(oldDir.c_str())) {
-        result = result && EA_IO_File_Copy4((TrimAt(path, last) + L".old\\").c_str(), path.c_str(), 1, 1) != 0;
+    if (EA::IO::Directory::Exists(oldDir.c_str())) {
+        result = result && CopyDirectoryTree((TrimAt(path, last) + L".old\\").c_str(), path.c_str(), 1, 1) != 0;
         WString marker = path + L"dbreadinitiated";
         EA::IO::File::Remove(marker.c_str());
         marker = path + L"dbreadcompleted";
         EA::IO::File::Remove(marker.c_str());
         result = result && FUN_00b28750();
     } else {
-        EA_IO_Dir_Create(path.c_str());
+        CreateDirectoryPath(path.c_str());
     }
     }
     return result;
@@ -4901,10 +4901,9 @@ struct il2c_vc1_s00b2f140 {
     virtual void s92(int, unsigned char);
 };
 struct C_00ad2800_s00b2f140 { int FUN_00ad2800(); };
-extern "C" int __cdecl FUN_00b3d3c0(...);
 // @ 0x00b2f140
 void SpaceTool::FUN_00b2f140() {
-    int t1007 = (int)((C_00ad2800_s00b2f140*)FUN_00b3d3c0())->FUN_00ad2800();
+    int t1007 = (int)((C_00ad2800_s00b2f140*)SP::ObstacleManager())->FUN_00ad2800();
     int t1011 = *(int*)((char*)t1007 + 4);
     int t1012 = *(int*)t1011;
     int t1013 = t1011;
@@ -5765,7 +5764,6 @@ struct Vec3;
 #include "SP/cPlanetModel.h"
 #include "SPGonzago/InteractableObjectCallees.h"
 namespace s00b2dac0 {
-struct cPlanetPositions { cSPVector3 MakeRandomWorldPosition(const cSPVector3& position, float minDistance, float maxDistance); };   // 0x00b81780
 struct cPlacement {                                 // cNoun's placement part, at +0x34
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
     virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
@@ -6006,7 +6004,7 @@ void Spawner::Spawn(int type, int count, unsigned __int64 key, const cSpawnRecor
         for (unsigned int i = 0; i < recordCount; ++i) {
             const cSpawnTransform transform(records[i].mTransform);
             for (int j = 0; j < count; ++j) {
-                cSPVector3 position = ((cPlanetPositions*)::SP::PlanetModel())->MakeRandomWorldPosition(transform.mTranslation, scale * 2.0f, scale * 3.0f);
+                cSPVector3 position = ((SP::cPlanetModel*)::SP::PlanetModel())->MakeRandomWorldPosition(transform.mTranslation, scale * 2.0f, scale * 3.0f);
                 Quat_s00b2dac0 orientation;
                 if (upright) {
                     const cSPVector3 up = ((const ::SP::cPlanetModel*)::SP::PlanetModel())->GetNormal(position);   // 0x00b7e3b0

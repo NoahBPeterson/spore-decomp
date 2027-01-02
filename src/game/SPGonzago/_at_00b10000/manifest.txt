@@ -112,3 +112,4 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b17c10@@YADPAUToolShape@@PAUHitReport_b172b0@@@Z  00b17c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?FUN_00b14520@cTerrainCameraController_b137d0@@QAEXPBUVec3_b137d0@@0@Z  00b14520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?UpdateEditedScript@cStateMachineHost@@QAE_NPAUElem38Vector_s00b1b980@@HHPAUIPropertyTarget@@PBUcSPVector3@@II@Z  00b1bb40  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?DoInsertValueHint_s00b1b980@StrIntMap@@QAE?AUStrIntIter_s00b1b980@@U2@ABUStrIntPair_s00b1b980@@UStrIntTrueType_s00b1b980@@@Z  00b1b980  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

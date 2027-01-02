@@ -1,4 +1,3 @@
-00ec1830 22 schedule: SP::PICK_UP_OBJECT_Tick, same size and instruction count as retail (97% closeness). Fixed logic: target pointer at state+0xc, the 0x100000 flags are the fourth argument, MoveToPointAndFacingAtSpeed takes the goal then the direction, a found slot skips AnimationFinished. Left: load order in Length(creature position), the Normalize x term (movaps/mulss) and toTarget (ours y,z,x); c2force stuck on the Normalize copy (bdiff 13). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec3b70  0  migrate: byte-exact in match/slices/s00ec30e0/s00ec30e0.cpp, not yet in src/game: the slice reaches its common b=true/false merge with two gotos, which are forbidden here; every goto-free spelling tried is 1-2 bytes shorter than retail
 00ec2250  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ec2a70  0  other: restored from match/slices/s00ec2250/s00ec2250.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
