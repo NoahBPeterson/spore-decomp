@@ -2390,6 +2390,31 @@ struct ToolItemRef_s0102_34a0 {                                      // EA::Auto
     cInvItem* operator->() const { return mpObject; }
     operator cInvItem*() const { return mpObject; }
 };
+// SPLinkMissingB.cpp, storage for vectors of four-byte references.
+struct V_00b93c60 {
+    __declspec(noalias) V_00b93c60* init(size_t count, int allocator);
+};
+
+struct ToolItemIterator {
+    cInvItem** current;
+    explicit ToolItemIterator(cInvItem** p) : current(p) {}
+};
+struct ToolItemCopyTag {};
+extern "C" ToolItemIterator __cdecl FUN_01022c60(ToolItemIterator first, ToolItemIterator last,
+                                                ToolItemIterator dest, ToolItemCopyTag) throw(...);
+
+// @ 0x01023100
+__declspec(noinline) ToolItemVector_s0102_34a0::ToolItemVector_s0102_34a0(const ToolItemVector_s0102_34a0& source)
+{
+    reinterpret_cast<V_00b93c60*>(this)->init(source.mpEnd - source.mpBegin, reinterpret_cast<int>(source.mAllocator));
+    ToolItemCopyTag tag;
+    ToolItemIterator dest(mpBegin);
+    ToolItemIterator last(source.mpEnd);
+    ToolItemIterator first(source.mpBegin);
+    const ToolItemIterator copied = FUN_01022c60(first, last, dest, tag);
+    mpEnd = copied.current;
+}
+
 struct ToolName16_s0102_34a0 : public eastl::basic_string<wchar_t> {
     __forceinline ToolName16_s0102_34a0(const wchar_t* text) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; ((::cWString*)this)->RangeInitialize(text); }
     __forceinline ~ToolName16_s0102_34a0() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
