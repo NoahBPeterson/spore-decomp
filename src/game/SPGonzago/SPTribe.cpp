@@ -920,6 +920,8 @@ struct cFishingHotSpot_s00c9_0b40 {
 struct cGameNounManager_s00c9_0b40 {
   void* CreateNoun(u32 id);              // 0x00b20c60
 };
+struct TM { unsigned int F_cd4460(int key); };                       // SPGonzago/SPTribeModeStrategy.cpp
+struct cTribeModeStrategy_s00cd6980 { void RaiseEvent(u32 eventHash); };   // SPGonzago/SPTribeModeStrategy.cpp
 struct cTribeModeStrategy {
 virtual void* v00();
 virtual void* v04();
@@ -948,8 +950,6 @@ virtual void* v5c();
 virtual void* v60();
 virtual void* v64();
 virtual void* v68();
-  u8   TerrainHasKey(u32 key);           // 0x00cd4460
-  void SignalTribeEvent(u32 key);        // 0x00cd6980
 };
 struct cGameData {
 };
@@ -1664,7 +1664,6 @@ struct cCitizen {
   u8             mPad_b24[0x30];  // 0xb24
   cTarget180*    mpB54;        // 0xb54
 
-  cSub34* sub() { return (cSub34*)((char*)this + 0x34); }
   void SetToolEffect(u32 tool, int slot);      // 0x00c24f40
 };
 struct CitizenVec {
@@ -1696,7 +1695,6 @@ struct cTribe_s00c9_3a40 {
   u8                mPad_36c[0x1560]; // 0x36c .. 0x18cb
   cSpeciesProfile*  mpSpeciesProfile; // 0x18cc
 
-  cSub34* sub() { return (cSub34*)((char*)this + 0x34); }
   cGameNounManager* nounManager() { return mNameMap230.mpNounManager; }
 };
 extern "C" RwVector3* __cdecl FUN_00b6f0c0(cGameNounManager* mgr);            // 0x00b6f0c0
@@ -3171,7 +3169,8 @@ static inline bool GetPropOf(cPropertyList* pl, uint32_t id, Property*& out)
 {
     return pl->GetProperty(id, (EA::Variant const**)&out);
 }
-bool __cdecl GetPropertyAsUint32Array(cPropertyList* pl, uint32_t id, int* count, uint32_t** data);   // 0x006a0840
+namespace SP { bool GetPropertyAsUint32Array(const cPropertyList* list, unsigned int id, unsigned int& count, unsigned int*& values); }
+static __forceinline bool GetPropertyAsUint32Array(cPropertyList* pl, uint32_t id, int* count, uint32_t** data) { return SP::GetPropertyAsUint32Array((const SP::cPropertyList*)pl, id, *(uint32_t*)count, *data); }   // 0x006a0840
 extern "C" void __cdecl GetPropertyAsVector2(cPropertyList* pl, uint32_t id, Vector2* out);                        // 0x006a10c0
 void operator delete[](void* p);                                                 // 0x00f47380
 class cPropertyManager_s00c9_7220 {
@@ -4671,12 +4670,12 @@ extern "C" int __cdecl FUN_00c8e3a0(int a4, int a8)
     int t1046;
     int t1047;
     int t1052;
-    t1001 = (int)((int)(a4));
+    t1001 = (int)((a4));
     t1005 = (int)(t1001);
     t1008 = (int)((il2c_vc0_s8e3a0*)(t1005))->s8();
     t1010 = (int)(t1008);
     t1014 = (int)((il2c_vc1_s8e3a0*)(t1010))->s6();
-    t1015 = (int)((int)(a8));
+    t1015 = (int)((a8));
     EA::IO::ReadInt32((EA::IO::IStream *)((unsigned int)(t1014)), (int32_t *)((unsigned int)(t1015)), (unsigned int)((int)1), (unsigned int)((int)0));
     t1021 = (int)(t1001);
     t1024 = (int)((il2c_vc2_s8e3a0*)(t1021))->s8();
@@ -4768,7 +4767,7 @@ struct il2c_vc2_s00c8e4f0 {
 };
 struct C_00b20790_s00c8e4f0 { int FUN_00b20790(unsigned int); };
 struct C_00b23560_s00c8e4f0 { int FUN_00b23560(unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
+static __forceinline int FUN_00b3d300() { return (int)SP::NounManager(); }
 struct C_00ba6630_s00c8e4f0 { int FUN_00ba6630(unsigned int); };
 // @ 0x00c8e4f0
 void __fastcall Tribe_InitRelationships(Tribe* pSelf)
@@ -5020,7 +5019,7 @@ bool __fastcall GetTribeSpeciesKey(Tribe* pSelf, int, Vec3* pOut)
 }
 
 // @ 0x00c8eb90
-bool __fastcall F8eb90(Tribe* pSelf)
+bool __fastcall FUN_00c8eb90(Tribe* pSelf)
 {
     int* pPlayer = (int*)SP::NounManager()->GetPlayerTribe();
     if ((int*)pSelf == pPlayer) {
@@ -5382,7 +5381,7 @@ extern "C" int __fastcall FUN_00c8efc0(char* self, int edx_unused)
     int t1029;
     int t1034;
     int t17;
-    t1002 = (int)((int)(self));
+    t1002 = (int)((self));
     t1003 = (int)(*(int*)((char*)(t1002) + 36));
     if (t1003 != (int)0) {
         t1006 = (int)((C_00b3d300*)((int)(self)))->FUN_00b3d300((unsigned int)(t1003));
@@ -5390,7 +5389,7 @@ extern "C" int __fastcall FUN_00c8efc0(char* self, int edx_unused)
         ((C_00b225d0*)(t1007))->FUN_00b225d0();
         t1011 = (int)(*(int*)((char*)(t1002) + 36));
         if (t1011 != (int)0) {
-            *(int*)((char*)(t1002) + 36) = (int)((int)0);
+            *(int*)((char*)(t1002) + 36) = (int)(0);
             ((il2c_vc0*)(t1011))->s1();
         }
     }
@@ -5401,16 +5400,16 @@ extern "C" int __fastcall FUN_00c8efc0(char* self, int edx_unused)
         t1017 = (int)((C_00b225d0*)(t1021))->FUN_00b225d0();
         t1024 = (int)(*(int*)((char*)(t1002) + 40));
         if (t1024 != (int)0) {
-            *(int*)((char*)(t1002) + 40) = (int)((int)0);
+            *(int*)((char*)(t1002) + 40) = (int)(0);
             t1017 = (int)((il2c_vc1*)(t1024))->s1();
         }
     }
     t1029 = (int)(*(int*)((char*)(t1002) + 60));
     if (t1029 != (int)0) {
-        t1017 = (int)((il2c_vc2*)(t1029))->s3((int)((int)1));
+        t1017 = (int)((il2c_vc2*)(t1029))->s3((int)(1));
         t1034 = (int)(*(int*)((char*)(t1002) + 60));
         if (t1034 != (int)0) {
-            *(int*)((char*)(t1002) + 60) = (int)((int)0);
+            *(int*)((char*)(t1002) + 60) = (int)(0);
             t17 = (int)((il2c_vc3*)(t1034))->s1();
             return (int)(t17);
         }
@@ -6572,8 +6571,8 @@ void cTribe_s00c9_0b40::CheckFoodTutorialComplete()
   if (value < price)
     return;
 
-  if (((cTribeModeStrategy*)SP::TribeModeStrategy())->TerrainHasKey(0x14363974) == 0) {
-    ((cTribeModeStrategy*)SP::TribeModeStrategy())->SignalTribeEvent(0x14363974);
+  if ((u8)((TM*)SP::TribeModeStrategy())->F_cd4460(0x14363974) == 0) {
+    ((cTribeModeStrategy_s00cd6980*)SP::TribeModeStrategy())->RaiseEvent(0x14363974);
   }
 }
 
@@ -7235,9 +7234,9 @@ extern "C" void __stdcall FUN_00c93700(int a4, int a8)
     int t1006;
     int t1007;
     int t1008;
-    t1001 = (int)((int)0);
+    t1001 = (int)(0);
     if ((unsigned int)((int)(a8)) > (unsigned int)(t1001)) {
-        t1003 = (int)((int)(a4));
+        t1003 = (int)((a4));
         do {
             t1006 = (int)(*(int*)((char*)(t1003) + (t1001)*4));
             if (t1006 != (int)0) {
@@ -7249,7 +7248,7 @@ extern "C" void __stdcall FUN_00c93700(int a4, int a8)
                     operator delete[]((void*)(unsigned int)(t1007));
                 } while (t1006 != (int)0);
             }
-            *(int*)((char*)(t1003) + (t1001)*4) = (int)((int)0);
+            *(int*)((char*)(t1003) + (t1001)*4) = (int)(0);
             t1001 = (int)(t1001 + (int)1);
         } while ((unsigned int)(t1001) < (unsigned int)((int)(a8)));
     }
@@ -7286,7 +7285,7 @@ Thing* __thiscall Thing::FUN_00c93750(int32_t* p2)
     int t3 = t1002 + 8;
     int t4 = (int)p2 + 24;
     int t5 = (int)p2 + 8;
-    ((void(__cdecl*)(unsigned int, il2c_bv16_s00c93750, il2c_bv16_s00c93750, il2c_bv16_s00c93750))&FUN_00c908a0)((unsigned int)(((int)((int)&v_l16))), (*(il2c_bv16_s00c93750*)t5), (*(il2c_bv16_s00c93750*)t4), (*(il2c_bv16_s00c93750*)t3));
+    ((void(__cdecl*)(unsigned int, il2c_bv16_s00c93750, il2c_bv16_s00c93750, il2c_bv16_s00c93750))&FUN_00c908a0)((unsigned int)(((int)(&v_l16))), (*(il2c_bv16_s00c93750*)t5), (*(il2c_bv16_s00c93750*)t4), (*(il2c_bv16_s00c93750*)t3));
     return (Thing*)t1002;
 }
 
@@ -7765,7 +7764,7 @@ int cSpatialView::GetDebugToolTip(cString* out)
         }
         break;
       case 23415812:
-        obj3 = (((Event_s00c94470*)obj6)->*text2.mCall)((int)&buf3, (int)obj5 + -288, (int)((SP::cGameNounManager*)SP::NounManager())->GetPlayerCivilization());
+        obj3 = (((Event_s00c94470*)obj6)->*text2.mCall)((int)&buf3, (int)obj5 + -288, (int)(SP::NounManager())->GetPlayerCivilization());
         obj4 = (String*)&buf1;
         if (obj3 != obj4) {
             ((BasicString*)obj4)->assign(obj3->b, obj3->e);
@@ -7778,7 +7777,7 @@ int cSpatialView::GetDebugToolTip(cString* out)
         }
         break;
       case 23415810:
-        String* obj7 = (((Event_s00c94470*)obj6)->*text2.mCall)((int)&n4, (int)obj5 + -288, (int)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe());
+        String* obj7 = (((Event_s00c94470*)obj6)->*text2.mCall)((int)&n4, (int)obj5 + -288, (int)(SP::NounManager())->GetPlayerTribe());
         String* obj8 = (String*)&buf1;
         if (obj7 != obj8) {
             ((BasicString*)obj8)->assign(obj7->b, obj7->e);
@@ -7802,7 +7801,7 @@ int cSpatialView::GetDebugToolTip(cString* out)
         if ((unsigned char)obj5->IsSelected() == 0) {
             ((BasicString*)out)->append((const char*)g_01473cb0, (const char*)g_01473cc5);
             ((SP::cString*)&n4)->SP::cString::cString();
-            Tribe_s00c94470* obj11 = (Tribe_s00c94470*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe();
+            Tribe_s00c94470* obj11 = (Tribe_s00c94470*)(SP::NounManager())->GetPlayerTribe();
             FUN_005f9450(out, (const char*)g_01473c84, (double)((RelBook*)SP::RelationshipManager())->GetRel(obj9->GetID(), obj11->GetID(), 0));
             int r2 = (int)GetRelationshipEvents();
             int n10 = *(int*)r2;
@@ -8897,7 +8896,7 @@ extern "C" int __fastcall FUN_00c967a0(char* self, int edx_unused)
     int t1034;
     int t1040;
     int t1045;
-    t1003 = (int)((int)(self));
+    t1003 = (int)((self));
     t1004 = (int)(*(int*)((char*)(t1003) + 232));
     t1005 = (int)(*(int*)((char*)(t1003) + 228));
     t1007 = (int)(t1003 + (int)228);
@@ -8929,7 +8928,7 @@ extern "C" int __fastcall FUN_00c967a0(char* self, int edx_unused)
                             ((il2c_vc1_s967a0*)(t1029))->s0();
                         }
                     } else {
-                        t1033 = (int)((int)&v_l4);
+                        t1033 = (int)(&v_l4);
                         t1034 = (int)(t1007);
                         ((C_00aea5d0*)(t1034))->FUN_00aea5d0((unsigned int)(t1025), (unsigned int)(t1033));
                         t1014 = (int)(v_l4);
@@ -10620,7 +10619,7 @@ uint32_t cTribe_s00c9_afb0::SetupHotSpot(const RwVector3& dir, int force)
     bool bWater = false;
     HotSpot spot;
     RwVector3 direction;
-    const uint64_t now = ((SP::cGameTimeManager*)SP::GameTimeManager())->GetTimeAtStartOfFrame();
+    const uint64_t now = (SP::GameTimeManager())->GetTimeAtStartOfFrame();
     for (int i = xStart; i < xEnd && !bFound; ++i) {
         for (int j = yStart; j < yEnd && !bFound; ++j) {
             int cellX = i;
@@ -10726,7 +10725,7 @@ void SP::cTribe::HotSpotsUpdate(float dt)
                 continue;
             EA::AutoRefCount<EA::Swarm::cIVisualEffect>& marker = (EA::AutoRefCount<EA::Swarm::cIVisualEffect>&)spot.mpOrnament;
             if (!marker) {
-                const cSPVector3 position = ((SP::cPlanetModel*)SP::PlanetModel())->DirectionToSurfaceOrWaterPosition((const cSPVector3&)spot.mPos);
+                const cSPVector3 position = (SP::PlanetModel())->DirectionToSurfaceOrWaterPosition((const cSPVector3&)spot.mPos);
                 if (SP::EffectsManager()->CreateVisualEffect(0x89c75e7f, 0, marker.AsPPTypeParam())) {
                     HotSpotMarkerMove move;
                     move.Transform().SetTranslation(position);
