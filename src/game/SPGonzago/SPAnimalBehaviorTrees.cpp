@@ -573,7 +573,7 @@ struct CB {
   __forceinline int GetSpeciesProfile() { return (int)((const ::SP::cSPCreatureBase*)this)->GetSpeciesProfile(); }          // 00c0bbd0
   __forceinline void* GetTargetAsCreature() { return ((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }        // 00c0ee70
   __forceinline void ClampHunger(float value) { ((::Simulator::cCreatureBase*)this)->ClampHunger(value); }           // 00c0b9d0
-  bool  __thiscall Prox(void*, float, float);    // 00c0d560
+  __forceinline bool Prox(void* a0, float a1, float a2) { return ((::SP::cSPCreatureBase*)this)->CanHear((const ::SP::cSPCreatureBase*)a0, a1, a2); }    // 00c0d560
   bool  __thiscall AnimationFinished(int);       // 00c123f0
   bool  __thiscall AnimationFinishedX(int);      // 00c12400
   __forceinline int InterruptAnimation(int anim, int first, int second) { return ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(anim, first, second); }   // 0x00c12310
@@ -871,11 +871,11 @@ virtual void* vcc();
     __forceinline void MoveToPointAtSpeed(int32_t nMode, Vector3* pPoint, float fA, float fB) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)nMode, (::Vec3f*)pPoint, fA, fB); }   // 0x00c1c1d0
     bool     IsAnimFinished(uint32_t nAnim);                        // 0x00c12400
     bool     AnimationFinished(uint32_t nAnim);                     // 0x00c123f0
-    bool     FUN_00c0d560(void* pTarget, float fA, float fB);       // 0x00c0d560
+    __forceinline bool FUN_00c0d560(void* pTarget, float fA, float fB) { return ((::SP::cSPCreatureBase*)this)->CanHear((const ::SP::cSPCreatureBase*)pTarget, fA, fB); }       // 0x00c0d560
     __forceinline void* GetTargetAsCreature() { return ((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }                                 // 0x00c0ee70
     __forceinline cNearNoun* FUN_00c04590() { return (cNearNoun*)((::COps_s00c0_4590*)this)->FUN_00c04590(); }                                      // 0x00c04590
     void     PlayAnimationWithTarget(uint32_t nAnim, void* pTarget, int32_t nA, int32_t nB);
-    void     SetStealthed(bool bStealthed, bool bPlayEffect);       // 0x00c1aed0
+    __forceinline void SetStealthed(bool bStealthed, bool bPlayEffect) { ((::SP::cSPCreatureBase*)this)->SetStealthed(bStealthed, bPlayEffect); }       // 0x00c1aed0
 };
 class cCreatureNotify {
 public:
@@ -1208,12 +1208,12 @@ virtual void ve0();
     bool AnimationFinishedById(int32_t nAnim);  // 0x00c123f0
     __forceinline void* InterruptAnimation(int32_t nId, int32_t nA, int32_t nB) { return (void*)((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(nId, nA, nB); }   // 0x00c12310
     __forceinline void* PlayAnimation(int32_t nId, int32_t nA, int32_t nB) { return (void*)((::CreatureBase*)this)->PlayAnimation(nId, nA, nB); }   // 0x00c12190
-    void Hover(int32_t nA);                     // 0x00c13a30
+    __forceinline void Hover(int32_t nA) { ((::SP::cSPCreatureBase*)this)->Hover(nA != 0); }                     // 0x00c13a30
     void UpdateLocomotion(bool bForceAnimation);              // 0x00c14750
     void FUN_00c17350(uint32_t nBitsA, int32_t nB);   // 0x00c17350
     __forceinline void FUN_00c1d460(uint32_t nBitsA, uint32_t nBitsB) { ((::cSPCreatureBase_s00c1_c9f0*)this)->FUN_00c1d460(nBitsA, nBitsB); }   // 0x00c1d460
     void MoveToPointAtSpeed(int32_t nMode, float* pPoint);           // 0x00c1c1d0
-    void SetStealthed(int32_t nA, int32_t nB);  // 0x00c1aed0
+    __forceinline void SetStealthed(int32_t nA, int32_t nB) { ((::SP::cSPCreatureBase*)this)->SetStealthed(nA != 0, nB != 0); }  // 0x00c1aed0
     __forceinline bool WaitForAnimEventOrEnd(int32_t nEvent, uint32_t* phAnim, int32_t nA, int32_t nB, int32_t nC) { return ((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(nEvent, phAnim, nA, nB, nC) != 0; }   // 0x00c14ef0
     void* Get();                                // 0x00c04590
     void* GetInRange(float fA, float fB);       // 0x00c04590
@@ -2550,7 +2550,7 @@ class cSPCreatureBase_s00d8_24a0 { public:
     __forceinline void InterruptAnimation(uint32_t id, int a, int b) { ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, a, b); }   // 0x00c12310
     bool AnimationFinished(uint32_t id);                                  // 0xc123f0
     bool AnimationFinished(int handle);                                   // 0xc12400
-    void Hover(bool b);                                                   // 0xc13a30
+    __forceinline void Hover(bool b) { ((::SP::cSPCreatureBase*)this)->Hover(b); }                                                   // 0xc13a30
     __forceinline void FUN_00c14750(bool b) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(b); }   // 0x00c14750
     void TryJumpToTarget(int a, const Vec3Pod* p, const Vec3Pod* d, float f, int b);  // 0xc190e0
     __forceinline void MoveToPointAtSpeed(int mode, const Vec3Pod* p, float speed, float f) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)mode, (::Vec3f*)p, speed, f); }   // 0x00c1c1d0
@@ -2657,9 +2657,9 @@ struct Creature {
     __forceinline bool FUN_00c159c0(void* p, int a, int b) { return ((::cSPCreatureBase_s00c1_5310*)this)->FUN_00c159c0((unsigned int)p, a, b) != 0; }   // 0x00c159c0
     __forceinline void FUN_00c14750(int a) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a); }   // 0x00c14750
     void* FUN_00c04590();                                                  // 0xc04590
-    void SetStealthed(int a, int b);                                       // 0xc1aed0
+    __forceinline void SetStealthed(int a, int b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a != 0, b != 0); }                                       // 0xc1aed0
     Creature* GetTargetAsCreature();                                       // 0xc0ee70
-    bool FUN_00c0d560(void* obj, float a, float b);                        // 0xc0d560
+    __forceinline bool FUN_00c0d560(void* obj, float a, float b) { return ((::SP::cSPCreatureBase*)this)->CanHear((const ::SP::cSPCreatureBase*)obj, a, b); }                        // 0xc0d560
     bool FUN_00c0b7a0();                                                   // 0xc0b7a0
 };
 struct S1 { int state; int target; };
@@ -2929,7 +2929,7 @@ virtual void* v104();
     __forceinline bool WaitForAnimEventOrEnd(uint32_t nEvent, int32_t* pnOut, int32_t nA, int32_t nB, int32_t nC) { return ((::CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(nEvent, (unsigned int*)pnOut, nA, nB, nC) != 0; }   // 0x00c14ef0
     bool     AnimationFinished(uint32_t nAnim);                 // 0x00c123f0
     bool     IsAnimFinished(uint32_t nAnim);                    // 0x00c12400
-    bool     FUN_00c0d560(void* pTarget, float fA, float fB);   // 0x00c0d560
+    __forceinline bool FUN_00c0d560(void* pTarget, float fA, float fB) { return ((::SP::cSPCreatureBase*)this)->CanHear((const ::SP::cSPCreatureBase*)pTarget, fA, fB); }   // 0x00c0d560
     bool     FUN_00c0c130();                                    // 0x00c0c130
     __forceinline void* GetTargetAsCreature() { return ((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }                             // 0x00c0ee70
     __forceinline void MoveToPointAtSpeed(int32_t nMode, Vector3* pPoint, float fA, float fB) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)nMode, (::Vec3f*)pPoint, fA, fB); }   // 0x00c1c1d0
@@ -3132,7 +3132,7 @@ public:
     __forceinline int FUN_00c0f8f0(void* obj) { return (int)((::Simulator_cCreatureBase*)this)->FindByCombatant((int)obj); }     // 0x00c0f8f0, ret 4
     __forceinline int FUN_00c0f4f0() { return ((const ::S_00c0f4f0*)this)->Count(); }              // 0x00c0f4f0, ret 0
     __forceinline void FUN_00c19940(int a) { ((::cSPCreatureBase_s00c1_8b40*)this)->FUN_00c19940(a); }   // 0x00c19940
-    void  __thiscall SetStealthed(int a, int b);  // 0x00c1aed0, ret 8
+    __forceinline void SetStealthed(int a, int b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a != 0, b != 0); }  // 0x00c1aed0, ret 8
     __forceinline int InterruptAnimation(unsigned id, int a, int b) { return ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, a, b); }   // 0x00c12310
     __forceinline int PlayAnimation(unsigned id, int a, int b) { return ((::CreatureBase*)this)->PlayAnimation(id, a, b); }   // 0x00c12190, ret 0xc
     __forceinline void* GetTargetAsCreature() { return ((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }       // 0x00c0ee70, ret 0
@@ -3630,7 +3630,7 @@ struct COps_s00d8_85a0 {
     bool  FUN_00c0e0c0(s32);                     // 0x00c0e0c0
     __forceinline void FUN_00c14940(u32 n, void* p, s32 a, s32 b) { ((void(__thiscall*)(void*, u32, void*, s32, s32))::FUN_00c14940)(this, n, p, a, b); }    // 0x00c14940 PlayAnimationWithTarget
     __forceinline void FUN_00c1c1d0(u32 anim, Vec3Pod* first, f32 second, f32 third) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)anim, (::Vec3f*)first, second, third); }   // 0x00c1c1d0
-    bool  FUN_00c0d560(void*, f32, f32);         // 0x00c0d560
+    __forceinline bool FUN_00c0d560(void* a0, f32 a1, f32 a2) { return ((::SP::cSPCreatureBase*)this)->CanHear((const ::SP::cSPCreatureBase*)a0, a1, a2); }         // 0x00c0d560
     void* FUN_00ac9850();                        // 0x00ac9850 cLocomotionRequest ctor
     __forceinline void FUN_007a41a0() { ::FreeArrayBlock((void**)this); }
     __forceinline Vec3Pod* DirectionToSurfacePosition(Vec3Pod* value, Vec3Pod* flag) { return PlanetDirectionToSurface(this, value, flag); }            // 0x00b815a0 DirectionToSurfacePosition
@@ -3877,8 +3877,8 @@ struct Citizen_s00d8_a2a0 {
     __forceinline void FUN_00c14750(int a) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a); }   // 0x00c14750
     __forceinline void FUN_00c0cff0(int a) { ((::CCB_s00c0_ce80*)this)->cff0(a); }                              // 0x00c0cff0, ret 4
     void __thiscall FUN_00c0d240();                                   // 0x00c0d240, ret 0
-    void __thiscall SetStealthed(int a, int b);                       // 0x00c1aed0, ret 8
-    void __thiscall Hover(int a);                                     // 0x00c13a30, ret 4
+    __forceinline void SetStealthed(int a, int b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a != 0, b != 0); }                       // 0x00c1aed0, ret 8
+    __forceinline void Hover(int a) { ((::SP::cSPCreatureBase*)this)->Hover(a != 0); }                                     // 0x00c13a30, ret 4
     __forceinline void InterruptAnimation(unsigned id, int a, int b) { ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, a, b); }   // 0x00c12310
     __forceinline int PlayAnimation(unsigned id, int a, int b) { return ((::CreatureBase*)this)->PlayAnimation(id, a, b); }   // 0x00c12190
     bool __thiscall AnimationFinished(int handle);                    // 0x00c12400, ret 4
@@ -4232,7 +4232,7 @@ public:
     __forceinline uint32_t GetSpeciesProfile() { return (uint32_t)((const ::SP::cSPCreatureBase*)this)->GetSpeciesProfile(); }                                    // 0x00c0bbd0
     __forceinline char Flag388() { return (char)((::C_s00c0_bd70*)this)->Flag388(); }                                                  // 0x00c0c0e0
     __forceinline char AcceptTarget(cCreature_s00d8_cbb0* pOther) { return (char)((::Simulator::cCreatureBase*)this)->CheckTargetC(pOther); }                            // 0x00c0b860
-    char IsProximityClose(cCreature_s00d8_cbb0* pOther, float fA, float fB);    // 0x00c0d560
+    __forceinline char IsProximityClose(cCreature_s00d8_cbb0* pOther, float fA, float fB) { return (char)((::SP::cSPCreatureBase*)this)->CanHear((const ::SP::cSPCreatureBase*)pOther, fA, fB); }    // 0x00c0d560
     int FindNearby(const uint32_t* pAbilityMask, float fDistance,
                    int nA, int nB, int nC, int nD, int nE);          // 0x00c12410
     __forceinline void PlayAnimation(uint32_t nAnimationId, int nA, int nFlags) { ((::CreatureBase*)this)->PlayAnimation(nAnimationId, nA, nFlags); }   // 0x00c12190
@@ -4525,7 +4525,7 @@ struct cCreature_s00d8_e8d0 {
     __forceinline double GetTime() { return ::SP::cSPCreatureBase::GetTime(); }                                  // 0x00c0e480
     __forceinline void* GetCurrentAnimationGUID() { return ((::CCM*)this)->e040(); }                  // 0x00c0e040
     __forceinline void PlayAnimation(u32 guid, int a, u32 b) { ((::CreatureBase*)this)->PlayAnimation(guid, a, b); }   // 0x00c12190
-    void             SetStealthed(int a, int b);                 // 0x00c1aed0
+    __forceinline void SetStealthed(int a, int b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a != 0, b != 0); }                 // 0x00c1aed0
     void             CreateBodyEffect(void* a, u32 b, u32 c);    // 0x00c1b0c0
     CreatureContext* Get();                                      // 0x00c04590
     __forceinline cCreature_s00d8_e8d0* GetTargetAsCreature() { return (cCreature_s00d8_e8d0*)((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }                      // 0x00c0ee70
@@ -5425,7 +5425,7 @@ struct Creature_s00d8_0a50 {
     __forceinline void InterruptAnimation(int id, int a, int b) { ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, a, b); }   // 0x00c12310
     __forceinline void* CreateBodyEffectByIndex(int idx, int a, int b) { return ((::CreatureBase_s00c1_4350*)this)->CreateBodyEffectByIndex(idx, a, b); }   // 0x00c14f70
     bool DetachBodyEffectById(int id, int a);                     // 0x00c15150
-    bool FUN_00c0d560(void* target, float a, float b);            // 0x00c0d560
+    __forceinline bool FUN_00c0d560(void* target, float a, float b) { return ((::SP::cSPCreatureBase*)this)->CanHear((const ::SP::cSPCreatureBase*)target, a, b); }            // 0x00c0d560
     bool MoveToPointAtSpeed(int mode, Vec3Pod* point, float a, float b); // 0x00c1c1d0
     bool FUN_00c0e0c0(int id);                                    // 0x00c0e0c0
     int  FUN_00c149c0(int id, void* target, int a, int b);        // 0x00c149c0
@@ -5663,7 +5663,7 @@ struct Creature_s00d8_3230 {
     __forceinline int GetCurrentAnimationGUID() { return (int)((::CCM*)this)->e040(); }                          // 0x00c0e040
     __forceinline void PlayAnimation(int guid, int loop, int blend) { ((::CreatureBase*)this)->PlayAnimation(guid, loop, blend); }   // 0x00c12190
 
-    void SetStealthed(int a, int b);                         // 0x00c1aed0
+    __forceinline void SetStealthed(int a, int b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a != 0, b != 0); }                         // 0x00c1aed0
     CreatureTuning_s00d8_3230* Get();                                   // 0x00c04590
     __forceinline int SpeedClass() { return ((::cSPCreatureBase_s00c0_b750*)this)->FUN_00c0b750(); }                                       // 0x00c0b750
     bool AcceptTarget(int handle);                           // 0x00c0b7c0
@@ -5729,8 +5729,8 @@ struct cSPCreatureBase_s00d8_9430 {
     char pad00[0xb4c];
     cBehaviorTreeObj* mpBehavior;       // +0xb4c
 
-    void SetStealthed(bool a, bool b);  // 0x00c1aed0 (thiscall, ret 8)
-    void Hover(bool b);                 // 0x00c13a30 (thiscall, ret 4)
+    __forceinline void SetStealthed(bool a, bool b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a, b); }  // 0x00c1aed0 (thiscall, ret 8)
+    __forceinline void Hover(bool b) { ((::SP::cSPCreatureBase*)this)->Hover(b); }                 // 0x00c13a30 (thiscall, ret 4)
 };
 namespace SP {
 }
@@ -5906,7 +5906,7 @@ public:
     uint32_t* mpE40;                                        // +0xe40  36-byte-stride table
 
     char  FUN_00c0e070(AnimHandle_T handle);                // 0x00c0e070
-    void  Hover(int b);                                     // 0x00c13a30
+    __forceinline void Hover(int b) { ((::SP::cSPCreatureBase*)this)->Hover(b != 0); }                                     // 0x00c13a30
     __forceinline void* PlayAnimation(uint32_t id, int a, int b) { return (void*)((::CreatureBase*)this)->PlayAnimation(id, a, b); }   // 0x00c12190
     __forceinline void MoveToPointAtSpeed(int mode, const cSPVector3* pos, float speed, float arg) { ((::cSPCreatureBase_s00c1_bad0*)this)->MoveToPointAtSpeed((void*)mode, (::Vec3f*)pos, speed, arg); }   // 0x00c1c1d0
     void  MoveToPointAndFacingAtSpeed(int mode, const cSPVector3* pos, const cSPVector3* facing,
@@ -6256,7 +6256,7 @@ struct cCreatureBase_s00d8_b220 {
     i32  GetPoliticalID() { return ((i32(__thiscall*)(void*))VFUNC(this, 0x4c))(this); }
     __forceinline void* GetTargetAsCreature() { return ((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }              // 0x00c0ee70
     __forceinline i32 PlayAnimation(u32 id, i32 a, i32 b) { return ((::CreatureBase*)this)->PlayAnimation(id, a, b); }   // 0x00c12190
-    void SetStealthed(bool a, bool b);        // 0x00c1aed0
+    __forceinline void SetStealthed(bool a, bool b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a, b); }        // 0x00c1aed0
     __forceinline i32 InterruptAnimation(i32 id, i32 a, i32 b) { return ((::cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(id, a, b); }   // 0x00c12310
     bool AnimationFinished(i32 id);           // 0x00c123f0
     bool AnimationFinishedA(i32 id);          // 0x00c12400
@@ -9457,7 +9457,7 @@ struct cCreature_s00d7c340 {
     cSpatial_s00d7c340 mSpatial;  // +0xc0
     char padc4[0xa88];
     cQueueOwner_s00d7c340* mpQueueOwner;  // +0xb4c
-    void SetStealthed(int a, int b);          // 0x00c1aed0
+    __forceinline void SetStealthed(int a, int b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a != 0, b != 0); }          // 0x00c1aed0
 };
 extern "C" float FUN_00c0b440(u32 v) throw(...);                // 0x00c0b440
 
@@ -12950,9 +12950,9 @@ struct Creature {
     __forceinline void FUN_00c14750(int a) { ((::CreatureBase_s00c1_4350*)this)->UpdateLocomotion(a); }   // 0x00c14750
     __forceinline bool IsAvatar() const { unsigned f = AT(unsigned, this, 0xb58); return ((f >> 9) & 1) != 0; }
     __forceinline void* FUN_00c04590() { return ((::COps_s00c0_4590*)this)->FUN_00c04590(); }                                                  // 0xc04590
-    void SetStealthed(int a, int b);                                       // 0xc1aed0
+    __forceinline void SetStealthed(int a, int b) { ((::SP::cSPCreatureBase*)this)->SetStealthed(a != 0, b != 0); }                                       // 0xc1aed0
     __forceinline Creature* GetTargetAsCreature() { return (Creature*)((::Simulator_cCreatureBase*)this)->GetTargetAsCreature(); }                                       // 0xc0ee70
-    bool FUN_00c0d560(void* obj, float a, float b);                        // 0xc0d560
+    __forceinline bool FUN_00c0d560(void* obj, float a, float b) { return ((::SP::cSPCreatureBase*)this)->CanHear((const ::SP::cSPCreatureBase*)obj, a, b); }                        // 0xc0d560
     __forceinline bool FUN_00c0b7a0() { return ::FUN_00c0b7a0(this); }                                                   // 0xc0b7a0
 };
 
