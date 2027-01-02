@@ -42,8 +42,8 @@
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_0045f5e0@@YA_NPAUMeshDesc@@PAUMeshOut@@PAUXform@@@Z  0045f5e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ??1BoundsVector@eastl@@QAE@XZ  00453dc0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_00453e20@D_00453e20@@QAEXH@Z  00453e20  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
-../src/game/SPBake/_at_00450000.cpp  ?push_back@BlockVector@eastl@@QAEXABV?$AutoRefCount@UcSPEditorBlock_s004541f0@SP@@@EA@@@Z  004541f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
-../src/game/SPBake/_at_00450000.cpp  ?erase@BlockVector@eastl@@QAEPAV?$AutoRefCount@UcSPEditorBlock_s004541f0@SP@@@EA@@PAV34@0@Z  00454280  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?push_back@BlockVector@eastl@@QAEXABV?$AutoRefCount@VcSPEditorBlock@SP@@@EA@@@Z  004541f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?erase@BlockVector@eastl@@QAEPAV?$AutoRefCount@VcSPEditorBlock@SP@@@EA@@PAV34@0@Z  00454280  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_00454330@D_00454330@@QAEHH@Z  00454330  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?SlotInit_Wrapper@@YIPAXPAX@Z  00454400  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_00454640@UIntMap@@QAEXH@Z  00454640  /Od /Ob1 /arch:SSE /GS- /Gy /fp:fast /Isrc/game/include
