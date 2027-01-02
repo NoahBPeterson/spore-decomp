@@ -93,3 +93,4 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?AddGeometryFromArena@cModelInstanceRetail@SP@@QAEXPAUcSrcModel@@@Z  00741210  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  __unwindfunclet$?AddGeometryFromArena@cModelInstanceRetail@SP@@QAEXPAUcSrcModel@@@Z$0  01211a70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  __unwindfunclet$?GetBakedMeshes@cModelInstanceRetail@SP@@QAE_NPAUcTransformData@@PAUcRefVecL@@@Z$0  01211b30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?AddAnimationsFromArena@cModelInstance_s741b10@SP@@QAEXPAUArenaOwner_s741b10@2@HPAG1@Z  00741b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
