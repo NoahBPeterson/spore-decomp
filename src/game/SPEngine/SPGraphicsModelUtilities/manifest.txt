@@ -119,3 +119,4 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?SaveModelResources@@YA_NIIPAVDatabase@ResourceMan@EA@@D@Z$0  01212600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?FUN_00756a20@CModelRegion@@QAE_NPAVcJob@SP@@@Z$0  01212680  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0JobObj@@QAE@XZ  00755070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTreeResource@@YAXPAPAXPAX@Z  00753fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

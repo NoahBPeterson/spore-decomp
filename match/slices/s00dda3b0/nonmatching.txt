@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00ddab10  568  FUN_00ddab10 (__stdcall, CObj* + float): approximate. Quaternion integrate (x87 fsin/fcos plus the original's SSE mul/add tree), the len>1 normalise block (0x016a0ff8 / 1/sqrt(...+1e-8)) and the trailing negative-0x00dd9080 call. equiv FAIL: 5/5 valid inputs (100% coverage, 145/145 insns); ours faults at eip=00dd9080 because 0x00dd9080 also reads the object from EDI (custom/LTCG ABI, docs/codegen.md s11.4), which our cdecl call cannot supply. Original 643 B, ours 493 B. Flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast.

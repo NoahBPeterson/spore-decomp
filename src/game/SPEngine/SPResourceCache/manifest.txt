@@ -50,3 +50,4 @@
 ../src/game/SPEngine/SPResourceCache.cpp  ?Notify@ResourceCache@@QAEXPAUCacheEvent@@@Z  006b18c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?InsertKey@ResourceCache@@QAE?AUAreaIterator@@_K@Z  006b0da0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPResourceCache.cpp  ?CanRelease@AreaRec@@QAE_NPAX@Z  006b10a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPResourceCache.cpp  ?FlushStream@ResourceCache@@QAEXXZ  006afe80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

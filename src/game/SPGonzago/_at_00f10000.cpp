@@ -29,6 +29,7 @@ extern "C" char g_148be34[];
 extern "C" char g_148be24[];
 extern "C" char g_148be14[];
 
+#include "cSPBoundingBox.h"
 #include "game/types.h"
 #include "SP/cSPPaletteItem.h"
 #include "SP/cSPPaletteItemUI.h"
@@ -2364,6 +2365,7 @@ public:
     void  FUN_00f1a7f0(void* p);                     // 0x00f1a7f0
     void  FUN_00f1aae0(int a);                       // 0x00f1aae0
     int   EachChild(int id, int b);                  // 0x00f19660
+    float FUN_00f1aa10(bool bLast, void* pNoun);     // 0x00f1aa10
     bool  FireType3(PBEl* e, bool* pFlag, void** ppA, void** ppB);   // 0x00f1d5d0
     void  FireType4(PBPacket* pPacket);                   // 0x00f1d430
     void  FireType5(PBPacket* pPacket);                   // 0x00f1d500
@@ -3575,7 +3577,6 @@ struct CardLayout
     void  FUN_00f1f3b0();
     void  FUN_00f1f4e0(int index);
     void  FUN_00f1f600();
-    float FUN_00f1aa10(int flag, void* p);
 
     // ---- external collaborators (never defined here) ----
     void  FUN_00f1e020();
@@ -9601,45 +9602,28 @@ extern "C" unsigned char g_015ad930[];
 extern "C" unsigned char g_015ad934[];
 extern "C" unsigned char g_015ad938[];
 
+static __forceinline cSPVector3 Difference_00f1aa10(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length_00f1aa10(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+// How near the avatar goes to a noun for a command: the larger the noun's box, the farther away it stays.  Command 7
+// (bLast) has limits of its own.
 // @ 0x00f1aa10
-extern "C" float __stdcall FUN_00f1aa10(int a4, float a8)
+float PB::FUN_00f1aa10(bool bLast, void* pNoun)
 {
-    int t1000;
-    float t1001;
-    float t1002;
-    float t1003;
-    int t1006;
-    float t4;
-    float t5;
-    float t6;
-    double t12;
-    float v_l16;
-    float t1009;
-    float t1011;
-    t1000 = (int)((int)(*(int*)&a8));
-    if (t1000 != (int)0) {
-        if ((unsigned char)(a4) != (unsigned char)0) {
-            t1001 = (float)((float)(*(float*)g_015ad92c));
-            *(float*)&(a8) = (float)(t1001);
-            t1002 = (float)((float)(*(float*)g_015ad930));
+    if (pNoun) {
+        float nearest, farthest;
+        if (bLast) {
+            nearest = *(float*)g_015ad92c;
+            farthest = *(float*)g_015ad930;
         } else {
-            t1003 = (float)((float)(*(float*)g_015ad934));
-            *(float*)&(a8) = (float)(t1003);
-            t1002 = (float)((float)(*(float*)g_015ad938));
+            nearest = *(float*)g_015ad934;
+            farthest = *(float*)g_015ad938;
         }
-        *(float*)&(a4) = (float)(t1002);
-        t1006 = (int)((VtblStub_s00f1aa10*)(t1000))->s26();
-        t4 = (float)((float)*(float*)((char*)(t1006) + 12) - (float)*(float*)((char*)(t1006)));
-        t5 = (float)((float)*(float*)((char*)(t1006) + 16) - (float)*(float*)((char*)(t1006) + 4));
-        t6 = (float)((float)*(float*)((char*)(t1006) + 20) - (float)*(float*)((char*)(t1006) + 8));
-        t12 = (double)sqrt((double)((((t4 * t4) + (t5 * t5)) + (t6 * t6))));
-        v_l16 = (float)(t12);
-        t1009 = (float)(v_l16);
-        t1011 = (float)SseClamp((float)(t1009), (float)((float)(*(float*)g_015ad924)), (float)((float)(*(float*)g_015ad928)));
-        v_l16 = (float)(t1011);
-        return (float)(((float)(a8) + (((*(float*)&a4) - (float)(a8)) * ((v_l16 - (float)(*(float*)g_015ad924)) / ((float)(*(float*)g_015ad928) - (float)(*(float*)g_015ad924))))));
+        const cSPBoundingBox* const box = (const cSPBoundingBox*)((VtblStub_s00f1aa10*)pNoun)->s26();
+        float size = Length_00f1aa10(Difference_00f1aa10(box->mMax, box->mMin));
+        size = SseClamp(size, *(float*)g_015ad924, *(float*)g_015ad928);
+        return nearest + (farthest - nearest) * ((size - *(float*)g_015ad924) / (*(float*)g_015ad928 - *(float*)g_015ad924));
     }
-    return (float)((float)0);
+    return 0.0f;
 }
 
 // @ 0x00f1aae0
@@ -11567,36 +11551,7 @@ extern float g_15ad93c;              // 0x015ad93c
 extern float g_15ad944;              // 0x015ad944
 extern float g_14853e0;              // 0x014853e0
 extern float g_13eb95c;              // 0x013eb95c
-extern char  g_16c826c;             // 0x016c826c  global handed to the "set target" call
-
-// The link block every noun carries for the interaction system; only two of its virtuals are
-// used by the commands (slot +0x18 "set target" and slot +0x58 "value against the avatar").
-struct cNounLink {
-    virtual void  Unused00();                                        // +0x00
-    virtual void  Unused04();                                        // +0x04
-    virtual void  Unused08();                                        // +0x08
-    virtual void  Unused0c();                                        // +0x0c
-    virtual void  Unused10();                                        // +0x10
-    virtual void  Unused14();                                        // +0x14
-    // (float value, mode, global handed in by the caller, the other side's link block)
-    virtual void  SetTarget(float fValue, int nMode, void* pGlobal, cNounLink* pOther);   // +0x18
-    virtual void  Unused1c();                                        // +0x1c
-    virtual void  Unused20();                                        // +0x20
-    virtual void  Unused24();                                        // +0x24
-    virtual void  Unused28();                                        // +0x28
-    virtual void  Unused2c();                                        // +0x2c
-    virtual void  Unused30();                                        // +0x30
-    virtual void  Unused34();                                        // +0x34
-    virtual void  Unused38();                                        // +0x38
-    virtual void  Unused3c();                                        // +0x3c
-    virtual void  Unused40();                                        // +0x40
-    virtual void  Unused44();                                        // +0x44
-    virtual void  Unused48();                                        // +0x48
-    virtual void  Unused4c();                                        // +0x4c
-    virtual void  Unused50();                                        // +0x50
-    virtual void  Unused54();                                        // +0x54
-    virtual float GetValue(void* pActive);                           // +0x58
-};
+extern cSPVector3 g_16c826c;        // 0x016c826c  hit position handed to TakeHit
 
 // A world noun.  Only the interface query (slot +0x0c) and three fields are touched here.
 struct cNoun_s00f1_d430 {
@@ -11613,34 +11568,30 @@ struct cNoun_s00f1_d430 {
 struct cSPCreatureBase_s00c1_5310;                                                      // see below
 struct cNoun_s00f1_d430;
 
-// Animal / object / building instances each embed the link block at their own offset.
-struct cCreature {
-    char      mPad00[0x5a8];                                         // +0x00
-    cNounLink mLink;                                                 // +0x5a8
-    char      mPad604[0xb58 - 0x604];                                // +0x604
+// Animal / object / building instances each carry the combatant interface (SP/cCombatant.h) as a
+// base at their own offset.
+template <int kCombatantOffset> struct cNounHead {                 // what lies in front of the combatant base
+    virtual void Unused00();                                         // +0x00
+    char      mPad04[kCombatantOffset - 4];                          // +0x04
+};
+struct cCreature : cNounHead<0x5a8>, SP::cCombatant {                // combatant at +0x5a8
+    char      mPad670[0xb58 - 0x5a8 - sizeof(SP::cCombatant)];       // +0x670
     uint      mnFlagsB58;                                            // +0xb58
     bool      TryInteract(cNoun_s00f1_d430* pNoun, int nMode, int nFlags);      // 0x00c159c0
 };
 
-struct cPlainObject {
-    char      mPad00[0x508];                                         // +0x00
-    cNounLink mLink;                                                 // +0x508
+struct cPlainObject : cNounHead<0x508>, SP::cCombatant {             // combatant at +0x508
     bool      TryInteract(cNoun_s00f1_d430* pNoun);                             // 0x00ca4320
 };
 
-struct cBuilding_s00f1_d430 {
-    char      mPad00[0x120];                                         // +0x00
-    cNounLink mLink;                                                 // +0x120
+struct cBuilding_s00f1_d430 : cNounHead<0x120>, SP::cCombatant {     // combatant at +0x120
     bool      TryInteract(cNoun_s00f1_d430* pNoun);                             // 0x00bcf490
 };
 
-// The player avatar record: it carries its own link block at +0x5a8 and the interaction list at
-// +0xe40 that 0x00c15d50 edits.
-struct cSPCreatureBase_s00c1_5310 { public: unsigned char FUN_00c15d50(unsigned int, unsigned int, unsigned int); 
-    char      mPad00[0x5a8];                                         // +0x00
-    cNounLink mLink;                                                 // +0x5a8
-    char      mPad604[0xe40 - 0x604];                                // +0x604
-    unsigned char ForgetNoun(unsigned int pNoun, unsigned int nMode, unsigned int nFlags);       // 0x00c15d50
+// The player avatar record: 0x00c15d50 edits its interaction list at +0xe40.
+struct cSPCreatureBase_s00c1_5310 : cNounHead<0x5a8>, SP::cCombatant {   // combatant at +0x5a8
+    char      mPad670[0xe40 - 0x5a8 - sizeof(SP::cCombatant)];       // +0x670
+    unsigned char FUN_00c15d50(unsigned int pNoun, unsigned int nMode, unsigned int nFlags);   // 0x00c15d50  forget a noun
 };
 
 // Result of 0x00ad7380: a noun that keeps a back-pointer to the avatar-like record.
@@ -11655,32 +11606,25 @@ struct cWrapper {
     int   mnKind38;                                                  // +0x38
 };
 
-struct cGameNounManager_s00f1_d430 {
-    cSPCreatureBase_s00c1_5310*   GetAvatar();                                          // 0x00b1fdb0
-    cCreature* GetActiveObject();                                    // 0x00b1f9d0
-};
-
 struct cPosseSimulator {
     int  Count();                                                    // 0x00d52df0
     bool AddPosseMember(cCreature* pAnimal);                         // 0x00d54330
 };
 
-cPosseSimulator*  __cdecl PosseSimulator();                           // 0x00d539d0
 
 void        __cdecl ApproachNoun(void* pMover, void* pTarget, float fDistance);  // 0x00f19270
-cCreature*  __cdecl AvatarCreature(cSPCreatureBase_s00c1_5310* pAvatar);                 // 0x00f19200
-cNoun_s00f1_d430*      __cdecl GetNounRef(cNoun_s00f1_d430* pNoun);                         // 0x00b18e00
-cCreature*  __cdecl AsCreature(cNoun_s00f1_d430* pNoun);                         // 0x00ac8960
-cPlainObject* __cdecl AsObject(cNoun_s00f1_d430* pNoun);                         // 0x00ae6760
-cBuilding_s00f1_d430*  __cdecl AsBuilding(cNoun_s00f1_d430* pNoun);                         // 0x00b67720
 cNounHolder* __cdecl AsHolder(cNoun_s00f1_d430* pNoun);                          // 0x00ad7380
-cWrapper*   __cdecl AsWrapper(cNoun_s00f1_d430* pNoun);                          // 0x00bd8460
 void *__cdecl UnwrapNoun(void *pWrapper);                   // 0x00f20d20
 
-static inline float ScoreNoun(bool bLast, cNoun_s00f1_d430* pNoun)
-{
-    return ((float (__stdcall*)(char, cNoun_s00f1_d430*))FUN_00f1aa10)(bLast, pNoun);   // 0x00f1aa10
-}
+// The casts and accessors FireType3 calls.  They are called by these names on purpose: an inline
+// wrapper around any of them changes the scratch registers of the whole function.
+extern "C" void* FUN_00ac8960(void*);     // 0x00ac8960  noun as creature (cCreature)
+extern "C" void* FUN_00ae6760(void*);     // 0x00ae6760  noun as vehicle or object (cPlainObject)
+extern "C" void* FUN_00b67720(void*);     // 0x00b67720  noun as building
+extern "C" void* FUN_00bd8460(void*);     // 0x00bd8460  noun as wrapper (cWrapper)
+void* PosseSim_Instance();                // 0x00d539d0  the posse simulator (cPosseSimulator)
+struct T00a18440 { void* FUN_00a18440(void*, int); };   // 0x00a18440  the event set's insert: (result, address of the key)
+
 // @ 0x00f1d5d0
 // Interaction-command switch: `e->type` (1..11) selects what the entry does with the nouns it
 // refers to.  Every command resolves those nouns through the manager, positions them relative to
@@ -11692,195 +11636,184 @@ bool PB::FireType3(PBEl* e, bool* pFlag, void** ppA, void** ppB)
     *pFlag = true;
     *ppA = 0;
     *ppB = 0;
-    S_00f3bf60* pGame = (S_00f3bf60*)GlobalUIAs<GBlock>()->f74;
+    S_00f3bf60* const pGame = (S_00f3bf60*)GlobalUIAs<GBlock>()->f74;
     bool  bResult = false;
     cNoun_s00f1_d430* pNoun = 0;                 // handed back through ppA
     cNoun_s00f1_d430* pSecond = 0;               // handed back through ppB
 
     switch (e->type) {
     case 1:
-    case 7: {
-        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
-        if (!pNoun)
-            return false;
-        const bool bLast = e->type == 7;
-        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, ScoreNoun(bLast, GetNounRef(pNoun)));
-        if (bLast)
-            UI::cScenarioPlayProgressBar_Link(pNoun, GetNounRef(pNoun));
-        // record the noun's type in the entry's event map, keyed by that type
-        const int nKey = pNoun->mnType24;
-        int nToken;
-        e->mEvents.LookupToken(nKey, &nToken);
-        bResult = true;
+    case 7:
+        pNoun = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->id, 0);
+        if (pNoun) {
+            const bool bLast = e->type == 7;
+            ApproachNoun(SP::NounManager()->GetAvatar(), pNoun, FUN_00f1aa10(bLast, (cNoun_s00f1_d430*)FUN_00b18e00(pNoun)));
+            if (bLast)
+                UI::cScenarioPlayProgressBar_Link(pNoun, (cNoun_s00f1_d430*)FUN_00b18e00(pNoun));
+            {
+                // record the noun's type in the entry's event set
+                const int nKey = pNoun->mnType24;
+                EvIter inserted;
+                ((T00a18440*)&e->mEvents)->FUN_00a18440(&inserted, (int)&nKey);
+            }
+            bResult = true;
+        }
         break;
-    }
     case 2:
-        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
-        if (!pNoun)
-            return false;
-        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, g_15ad93c * 0.75f);
-        if (f_ec) {
-            *pFlag = true;
-            bResult = true;
+        pNoun = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->id, 0);
+        if (pNoun) {
+            ApproachNoun(SP::NounManager()->GetAvatar(), pNoun, g_15ad93c * 0.75f);
+            if (f_ec) {
+                bResult = true;
+                *pFlag = bResult;
+            } else {
+                ((Simulator::cScenarioPlayMode_s00f1_9e70*)this)->FUN_00f1a120(e, (cScenarioClassRef*)pNoun);
+                bResult = false;
+                *pFlag = bResult;
+            }
+        }
+        break;
+    case 3:
+        // destroy the noun: hit it with its own maximum health in the player's name
+        pNoun = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->id, 0);
+        if (pNoun) {
+            ApproachNoun(SP::NounManager()->GetAvatar(), pNoun, g_14853e0);
+            cWrapper* const pWrapper = (cWrapper*)FUN_00bd8460(pNoun);
+            if (pWrapper && pWrapper->mnKind38 == 9)
+                pNoun = (cNoun_s00f1_d430*)UnwrapNoun(pWrapper);
+            cCreature* const pAnimal = (cCreature*)FUN_00ac8960(pNoun);
+            cPlainObject* const pObject = (cPlainObject*)FUN_00ae6760(pNoun);
+            cBuilding_s00f1_d430* const pBuilding = (cBuilding_s00f1_d430*)FUN_00b67720(pNoun);
+            if (pAnimal) {
+                pAnimal->TakeHit(pAnimal->GetMaxHealthPoints(), SP::NounManager()->GetPlayerPoliticalID(),
+                                 SP::cCombatant::kMelee, g_16c826c, (cSPCreatureBase_s00c1_5310*)SP::NounManager()->GetAvatar());
+                bResult = true;
+            } else if (pObject) {
+                pObject->TakeHit(pObject->GetMaxHealthPoints(), SP::NounManager()->GetPlayerPoliticalID(),
+                                 SP::cCombatant::kExplosive, g_16c826c, (cSPCreatureBase_s00c1_5310*)SP::NounManager()->GetAvatar());
+                bResult = true;
+            } else if (pBuilding) {
+                pBuilding->TakeHit(pBuilding->GetMaxHealthPoints(), SP::NounManager()->GetPlayerPoliticalID(),
+                                   SP::cCombatant::kExplosive, g_16c826c, (cSPCreatureBase_s00c1_5310*)SP::NounManager()->GetAvatar());
+                bResult = true;
+            }
+            *pFlag = false;
+        }
+        break;
+    case 4:
+        pNoun = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->id, 0);
+        if (pNoun) {
+            ApproachNoun(SP::NounManager()->GetAvatar(), pNoun, g_1470f1c);
+            cCreature* const pAnimal = (cCreature*)FUN_00ac8960(pNoun);
+            if (pAnimal) {
+                pAnimal->mnFlagsB58 |= 0x80;
+                {
+                    const int nKey = pNoun->mnType24;
+                    EvIter inserted;
+                    ((T00a18440*)&e->mEvents)->FUN_00a18440(&inserted, (int)&nKey);
+                }
+                bResult = true;
+                *pFlag = bResult;
+            }
+        }
+        break;
+    case 5:
+        if (((cPosseSimulator*)PosseSim_Instance())->Count() < pGame->get()) {
+            pNoun = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->id, 0);
+            if (pNoun) {
+                ApproachNoun(SP::NounManager()->GetAvatar(), pNoun, g_1470f1c);
+                cCreature* const pAnimal = (cCreature*)FUN_00ac8960(pNoun);
+                if (pAnimal) {
+                    bResult = ((cPosseSimulator*)PosseSim_Instance())->AddPosseMember(pAnimal);
+                    *pFlag = false;
+                }
+            }
         } else {
-            FUN_00f1a120(e, pNoun);
             *pFlag = false;
         }
         break;
-    case 3: {
-        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
-        if (!pNoun)
-            return false;
-        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, g_14853e0);
-        cWrapper* pWrapper = AsWrapper(pNoun);
-        if (pWrapper != 0 && pWrapper->mnKind38 == 9)
-            pNoun = (cNoun_s00f1_d430 *)(UnwrapNoun(pWrapper));
-        cCreature*    pAnimal = AsCreature(pNoun);
-        cPlainObject* pObject = AsObject(pNoun);
-        cBuilding_s00f1_d430*    pBuilding = AsBuilding(pNoun);
-        cNounLink* pLink;
-        cNounLink* pOther = 0;
-        int nMode;
-        cSPCreatureBase_s00c1_5310* pAvatar;
-        if (pAnimal != 0) {
-            pAvatar = ((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar();
-            pOther = pAvatar != 0 ? &pAvatar->mLink : 0;
-            pLink = &pAnimal->mLink;
-            nMode = 2;
-        } else if (pObject != 0) {
-            pAvatar = ((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar();
-            pOther = pAvatar != 0 ? &pAvatar->mLink : 0;
-            pLink = &pObject->mLink;
-            nMode = 0;
-        } else if (pBuilding != 0) {
-            pAvatar = ((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar();
-            pOther = pAvatar != 0 ? &pAvatar->mLink : 0;
-            pLink = &pBuilding->mLink;
-            nMode = 0;
-        } else {
-            *pFlag = false;
-            break;
-        }
-        pLink->SetTarget(pLink->GetValue(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetActiveObject()), nMode,
-                         &g_16c826c, pOther);
-        bResult = true;
-        *pFlag = false;
-        break;
-    }
-    case 4: {
-        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
-        if (!pNoun)
-            return false;
-        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, g_1470f1c);
-        cCreature* pAnimal = AsCreature(pNoun);
-        if (pAnimal != 0) {
-            pAnimal->mnFlagsB58 |= 0x80;
-            const int nKey = pNoun->mnType24;
-            int nToken;
-            e->mEvents.LookupToken(nKey, &nToken);
-            *pFlag = true;
-            bResult = true;
-        }
-        break;
-    }
-    case 5: {
-        if (PosseSimulator()->Count() >= pGame->get()) {
-            *pFlag = false;
-            return false;
-        }
-        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
-        if (!pNoun)
-            return false;
-        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, g_1470f1c);
-        cCreature* pAnimal = AsCreature(pNoun);
-        if (pAnimal != 0) {
-            bResult = PosseSimulator()->AddPosseMember(pAnimal);
-            *pFlag = false;
-        }
-        break;
-    }
     case 6:
-        pSecond = (cNoun_s00f1_d430*)FindNearest(e, e->aux, 0);
-        if (!pSecond)
-            return false;
-        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, pSecond);
-        if (!pNoun)
-            break;
-        if (AsBuilding(pNoun) != 0) {
-            // the building becomes the second noun and the first one the mover
-            cNoun_s00f1_d430* pTmp = pSecond;
-            pSecond = pNoun;
-            pNoun = pTmp;
-        }
-        if (AsBuilding(pNoun) != 0) {
-            *pFlag = false;
-            break;
-        }
-        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pSecond, g_13eb95c);
-        ApproachNoun(pNoun, pSecond, g_15ad944 * 0.75f);
-        bResult = true;
-        *pFlag = true;
-        break;
-    case 8: {
-        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
-        if (!pNoun)
-            return false;
-        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pNoun, 1.0f);
-        cCreature* pActive = AvatarCreature(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar());
-        if (pActive == 0)
-            break;
-        cNoun_s00f1_d430* pKey = GetNounRef(pNoun);
-        if ((pKey->mnFlags50 & 0x100) != 0) {
-            cNounHolder* pHolder = AsHolder(pNoun);
-            if (pHolder != 0 && pHolder->mpAvatar != 0)
-                pHolder->mpAvatar->ForgetNoun((unsigned int)pKey, 1, 0);
-        }
-        pActive->TryInteract(pKey, 0, 1);
-        bResult = true;
-        break;
-    }
-    case 9: {
-        pSecond = (cNoun_s00f1_d430*)FindNearest(e, e->aux, 0);
-        if (!pSecond)
-            return false;
-        pNoun = (cNoun_s00f1_d430*)FindNearest(e, e->id, 0);
-        if (!pNoun)
-            break;
-        ApproachNoun(((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar(), pSecond, g_13eb95c);
-        cCreature*    pAnimal = AsCreature(pSecond);
-        cPlainObject* pObject = AsObject(pSecond);
-        cBuilding_s00f1_d430*    pBuilding = AsBuilding(pSecond);
-        cNoun_s00f1_d430*   pKey = GetNounRef(pNoun);
-        cSPCreatureBase_s00c1_5310* pAvatar = ((cGameNounManager_s00f1_d430*)SP::NounManager())->GetAvatar();
-        if (pBuilding != 0) {
-            pAvatar->ForgetNoun((unsigned int)pKey, 1, 0);
-            bResult = pBuilding->TryInteract(pNoun);
-            *pFlag = bResult;
-        } else if (pObject != 0) {
-            pAvatar->ForgetNoun((unsigned int)pKey, 1, 0);
-            bResult = pObject->TryInteract(pNoun);
-            *pFlag = bResult;
-        } else if (pAnimal != 0) {
-            pAvatar->ForgetNoun((unsigned int)pKey, 1, 0);
-            bResult = pAnimal->TryInteract(pKey, 0, 1);
-            *pFlag = bResult;
-        } else {
-            *pFlag = false;
+        pSecond = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->aux, 0);
+        if (pSecond) {
+            pNoun = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->id, pSecond);
+            if (pNoun) {
+                if ((cBuilding_s00f1_d430*)FUN_00b67720(pNoun)) {
+                    // the building becomes the second noun and the first one the mover
+                    cNoun_s00f1_d430* const pSwap = pNoun;
+                    pNoun = pSecond;
+                    pSecond = pSwap;
+                }
+                if ((cBuilding_s00f1_d430*)FUN_00b67720(pNoun)) {
+                    *pFlag = false;
+                } else {
+                    ApproachNoun(SP::NounManager()->GetAvatar(), pSecond, g_13eb95c);
+                    ApproachNoun(pNoun, pSecond, g_15ad944 * 0.75f);
+                    bResult = true;
+                    *pFlag = bResult;
+                }
+            }
         }
         break;
-    }
+    case 8:
+        pNoun = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->id, 0);
+        if (pNoun) {
+            ApproachNoun(SP::NounManager()->GetAvatar(), pNoun, 1.0f);
+            cCreature* const pActive = (cCreature*)FUN_00f19200((VObj*)SP::NounManager()->GetAvatar());
+            if (pActive) {
+                cNoun_s00f1_d430* const pKey = (cNoun_s00f1_d430*)FUN_00b18e00(pNoun);
+                if (pKey->mnFlags50 & 0x100) {
+                    cNounHolder* const pHolder = AsHolder(pNoun);
+                    if (pHolder && pHolder->mpAvatar)
+                        pHolder->mpAvatar->FUN_00c15d50((unsigned int)pKey, 1, 0);
+                }
+                pActive->TryInteract(pKey, 0, 1);
+                bResult = true;
+            }
+        }
+        break;
+    case 9:
+        pSecond = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->aux, 0);
+        if (pSecond) {
+            pNoun = (cNoun_s00f1_d430*)((PB_s00f1_ae10*)this)->FindNearest(e, e->id, 0);
+            if (pNoun) {
+                ApproachNoun(SP::NounManager()->GetAvatar(), pSecond, g_13eb95c);
+                cCreature* const pAnimal = (cCreature*)FUN_00ac8960(pSecond);
+                cPlainObject* const pObject = (cPlainObject*)FUN_00ae6760(pSecond);
+                cBuilding_s00f1_d430* const pBuilding = (cBuilding_s00f1_d430*)FUN_00b67720(pSecond);
+                cNoun_s00f1_d430* const pKey = (cNoun_s00f1_d430*)FUN_00b18e00(pNoun);
+                cSPCreatureBase_s00c1_5310* const pAvatar = (cSPCreatureBase_s00c1_5310*)SP::NounManager()->GetAvatar();
+                if (pBuilding) {
+                    pAvatar->FUN_00c15d50((unsigned int)pKey, 1, 0);
+                    bResult = pBuilding->TryInteract(pNoun);
+                    *pFlag = bResult;
+                } else if (pObject) {
+                    pAvatar->FUN_00c15d50((unsigned int)pKey, 1, 0);
+                    bResult = pObject->TryInteract(pNoun);
+                    *pFlag = bResult;
+                } else if (pAnimal) {
+                    pAvatar->FUN_00c15d50((unsigned int)pKey, 1, 0);
+                    bResult = pAnimal->TryInteract(pKey, 0, 1);
+                    *pFlag = bResult;
+                } else {
+                    *pFlag = false;
+                }
+            }
+        }
+        break;
     case 10:
     case 11:
-        *pFlag = false;
-        return false;
+        bResult = false;
+        *pFlag = bResult;
+        break;
     }
 
-    if (pNoun != 0)
+    if (pNoun)
         *ppA = pNoun->Query(kPacketRef);
-    if (pSecond != 0)
+    if (pSecond)
         *ppB = pSecond->Query(kPacketRef);
     return bResult;
 }
+
 
 #endif
 #if _MSC_VER < 1400
@@ -12961,7 +12894,6 @@ struct EntryIter {          // SPCreatureAnimManager.cpp: a 4-byte class with a 
     EntryIter(const EntryIter& o) : p(o.p) {}
 };
 struct EntryMap { EntryIter Find(const unsigned int& key); };                                       // 0x00e5c780
-struct T00a18440 { void* FUN_00a18440(void*, int); };                                               // 0x00a18440
 struct StrObj { bool fn278b0(); };                                                                  // 0x00f278b0
 namespace ns_f40d00 { struct NodeVec; struct C_00f40d00 { bool FUN_00f40d00(void*, NodeVec*); }; }  // 0x00f40d00
 namespace s00f3b0c0 { bool __cdecl FUN_00f3b2f0(int); }                                             // 0x00f3b2f0
@@ -13007,13 +12939,6 @@ static __forceinline bool Contains(NounSet_00f1f600& set, unsigned int id) { ret
 static __forceinline cSPVector3 Difference_00f1f600(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 static __forceinline float Dot_00f1f600(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static __forceinline float Length_00f1f600(rw::math::fpu::Vector3Template<float, 0> v) { return sqrtf(Dot_00f1f600(v, v)); }
-// Retail calls 0x00f1aa10 as a member, although its body does not use `this`.
-static __forceinline float (CardLayout::*SearchRadiusMethod())(bool, void*)
-{
-    union { float (__stdcall* mFree)(int, float); float (CardLayout::*mMember)(bool, void*); } method;
-    method.mFree = &::FUN_00f1aa10;
-    return method.mMember;
-}
 // @ 0x00f1f600
 __declspec(noinline) void CardLayout::FUN_00f1f600()
 {
@@ -13047,7 +12972,7 @@ __declspec(noinline) void CardLayout::FUN_00f1f600()
                         Spatial_00f1f600* const spatial = (Spatial_00f1f600*)noun->AsInterface(0x1186577);
                         if (!spatial)
                             continue;
-                        const float radius = (this->*SearchRadiusMethod())(isLink, spatial);
+                        const float radius = ((PB*)this)->FUN_00f1aa10(isLink, spatial);
                         const Vector3& from = avatar->mSpatial.GetPosition();
                         const float distance = Length_00f1f600(Difference_00f1f600(spatial->GetPosition(), from));
                         if (distance < mNearestDist) {
@@ -13678,8 +13603,6 @@ __forceinline void SlotHolder::Update490(uint a0) { ((::Ns00ae8390::Host*)this)-
 __forceinline void SlotHolder::BindSlotCreature(void* a0, int a1, float* a2, void* a3, int a4, IWin_s00f1_7f70* a5) { ((::Ns00ae8390::Host*)this)->FUN_00ae8d00((int*)a0, a1, (int*)a2, (int)a3, a4, (int*)a5); }
 __forceinline void SlotHolder::SetSerializer() { NoOp(); }
 __forceinline int TerrainMgr::GetTerrain() { return Fn2(); }
-__forceinline cCreature* cGameNounManager_s00f1_d430::GetActiveObject() { return (cCreature*)((::SP::cGameNounManager*)this)->GetPlayerPoliticalID(); }
-__forceinline cSPCreatureBase_s00c1_5310* cGameNounManager_s00f1_d430::GetAvatar() { return (cSPCreatureBase_s00c1_5310*)((::SP::cGameNounManager*)this)->GetAvatar(); }
 __forceinline s00f0f8f0::Avatar* s00f0f8f0::NounManager::GetAvatar() { return (Avatar*)((::SP::cGameNounManager*)this)->GetAvatar(); }
 __forceinline int C_00b1fdb0::FUN_00b1fdb0() { return (int)((::SP::cGameNounManager*)this)->GetAvatar(); }
 __forceinline void Owner_s00f1_95a0::RefreshModelKeys() { ((::cOwnerT*)this)->RefreshModelKeys(); }
@@ -13692,7 +13615,6 @@ __forceinline int Simulator_cCreatureBase::Count2() { return ((::S_00c0f4f0*)thi
 __forceinline int cCreatureBase::GetPosseCount() { return ((::S_00c0f4f0*)this)->Count(); }
 __forceinline int Creature::Next(int a0) { return ((::Simulator_cCreatureBase*)this)->FindNextValid(a0); }
 __forceinline int Avatar_s00f1_9e70::Next(int a0) { return ((::Simulator_cCreatureBase*)this)->FindNextValid(a0); }
-__forceinline unsigned char cSPCreatureBase_s00c1_5310::ForgetNoun(unsigned int a0, unsigned int a1, unsigned int a2) { return FUN_00c15d50(a0, a1, a2); }
 __forceinline void UI::Xc15d50::Add(void* a0, int a1, int a2) { ((::cSPCreatureBase_s00c1_5310*)this)->FUN_00c15d50((unsigned int)a0, a1, a2); }
 __forceinline void Obj_s00f1_95a0::ProcessEA() { ((::Obj*)this)->ProcessEA(); }
 __forceinline void tCamCtrl::SetMaxDistance(float a0) { FUN_00d20910(a0); }
@@ -13812,14 +13734,8 @@ __forceinline void FUN_006572b0(void* a) { LogEvent_3475365((unsigned int)a); }
 __forceinline void* FUN_005507a0(void* h) { return ((S_005507a0*)h)->f(); }
 __forceinline void StringVec__resize(void* vec, unsigned n) { ((D_00553be0*)vec)->FUN_00553be0((int)n); }
 __forceinline float* GetProperty(void* prop) { return ((const EA::Variant*)prop)->GetFloat(); }
-__forceinline cCreature* AsCreature(cNoun_s00f1_d430* n) { return (cCreature*)FUN_00ac8960(n); }
-__forceinline cPlainObject* AsObject(cNoun_s00f1_d430* n) { return (cPlainObject*)FUN_00ae6760(n); }
-__forceinline cBuilding_s00f1_d430* AsBuilding(cNoun_s00f1_d430* n) { return (cBuilding_s00f1_d430*)FUN_00b67720(n); }
-__forceinline cWrapper* AsWrapper(cNoun_s00f1_d430* n) { return (cWrapper*)FUN_00bd8460(n); }
-__forceinline cNoun_s00f1_d430* GetNounRef(cNoun_s00f1_d430* n) { return (cNoun_s00f1_d430*)FUN_00b18e00(n); }
 __forceinline cScenarioModel* GetClassModel(VObj* ref) { return (cScenarioModel*)FUN_00b18e00(ref); }
 __forceinline tCamCtrl* GetCameraController(void* view) { return (tCamCtrl*)GetCameraController((VObj*)view); }
-__forceinline cPosseSimulator* PosseSimulator() { return (cPosseSimulator*)PosseSim_Instance(); }
 __forceinline void FUN_00dd1c50(unsigned int a, unsigned int b) { SP::FUN_00dd1c50(a, b); }
 __forceinline void* f_00e09ca0(void* layout, int col, int row) { return ((port_00e09ca0::Grid*)layout)->GetCell(col, (unsigned int)row); }
 extern "C" __forceinline void* __fastcall eastl_vector_dtor(void* p) { return (((cVectorBase*)p)->DtorSharedLibVec(), p); }
@@ -13836,7 +13752,6 @@ __forceinline void* AllocSim(size_t size, const char* name, int a, int b, int c,
 extern "C" __forceinline void FUN_00f12a60(void* self) { ((Host*)self)->FUN_00f12a60(); }
 extern "C" __forceinline void FUN_00f12700(void* self, void* parent) { ((Host*)self)->FUN_00f12700(parent); }
 __forceinline bool __cdecl cScenarioPlayProgressBar_Pred(void* a) { return FUN_00f19e00((int)a); }
-__forceinline cCreature* AvatarCreature(cSPCreatureBase_s00c1_5310* p) { return (cCreature*)FUN_00f19200((VObj*)p); }
 __forceinline void* ScenarioEffectTarget::CreateEffect(unsigned int a0, int a1, unsigned int a2) { return ((Simulator::cSpatialObject*)this)->CreateAndStartEffect((void*)a0, a1, (void*)a2); }
 __forceinline cTriggerMgr* TribeRelationshipManager() { return (cTriggerMgr*)SP::TribeRelationshipManager(); }
 __forceinline SlotHolder* GetUpdater490() { return (SlotHolder*)GetUiCtl(); }

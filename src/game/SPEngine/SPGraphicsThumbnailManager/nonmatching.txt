@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
 007b3a70 2695 complete behavioural reconstruction (every call/path/output slot) of the 3966-byte FP layer draw; exact register allocation and FP evaluation order of the four make-quad blocks not reproduced
 007b4e10 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01214830 (the fragment is 21 bytes, retail has 18): an object's type, destructor or order of construction is not the original's
-007b8b30 ~0 other: the function's own bytes match, but not its exception cleanup at 0x01214be0 (the fragment is 93 bytes, retail has 43): an object's type, destructor or order of construction is not the original's

@@ -412,36 +412,6 @@ void FUN_00ddaa20(void* self, void* arg)
 }
 
 // ==================================================================== 0x00ddab10
-// @ 0x00ddab10
-char __stdcall FUN_00ddab10(CObj* p, float dt)
-{
-    float f7 = p->f4c;
-    float f1 = p->f48;
-    float ang = p->dc * DAT_016a0b58 * dt * 0.5f;
-    float s = sin(ang);
-    float c = cos(ang);
-    float a = p->ec * s;
-    float b = p->e8 * s;
-    float d = p->f0 * s;
-    float f2 = p->f50;
-    float f3 = p->f54;
-    p->f48 = f3 * b + c * f1 + (f7 * d - f2 * a);
-    p->f4c = f3 * a + f7 * c + (f2 * b - d * f1);
-    p->f50 = f3 * d + f2 * c + (a * f1 - f7 * b);
-    p->f54 = p->f54 * c - (f2 * d + f7 * a + f1 * b);
-
-    float len = p->f0c * p->f0c + p->f10 * p->f10 + p->f14 * p->f14;
-    if (1.0f < len) {
-        float inv = DAT_016a0ff8 / len;
-        float x = p->f0c;
-        float n = 1.0f / sqrt(x * x + p->f10 * p->f10 + p->f14 * p->f14 + 1e-8f);
-        p->f24 = -(x * n) * inv;
-        p->f28 = -(p->f10 * n) * inv;
-        p->f2c = -(p->f14 * n) * inv;
-    }
-    FUN_00dd9080();
-    return 1;
-}
 
 // ==================================================================== 0x00ddada0
 // @ 0x00ddada0

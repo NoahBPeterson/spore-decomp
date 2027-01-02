@@ -2675,9 +2675,13 @@ struct MWGroupFixedVecStorage {
   void* mpInline;                        // +0x10
   ~MWGroupFixedVecStorage();
 };
+struct MWGroupTransforms {
+  char pad_0[0x44];
+  MWGroupFixedVecStorage mVec;           // +0x44
+};
 struct cMWGroupInternal_00753580 {
-  char pad_0[0x4c];
-  MWGroupFixedVecStorage mVec;           // +0x4c
+  char pad_0[8];
+  MWGroupTransforms mTransforms; // +0x08
   __declspec(noinline) ~cMWGroupInternal_00753580();
 };
 struct Matrix3_41cb40 { float m[9]; __forceinline void Assign(const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } };   // 0x0041cb40
@@ -3743,10 +3747,11 @@ static inline void* operator new(unsigned n, const char* name, int a, int b, con
 static inline void operator delete(void* p, const char*, int, int, const char*, int) {
     EA_Free(p);
 }
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47410
 // @ 0x007453d0
 extern "C" void __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
 {
-    ModelInstRef_7453d0 inst((cModelInstance_s0074_4ad0*)new("Graphics/ModelManager/Animations", 0, 0, 0, 0) SP::cModelAnimData());
+    ModelInstRef_7453d0 inst((cModelInstance_s0074_4ad0*)new("Graphics/ModelManager/Animations", 0, 0u, (const char*)0, 0) SP::cModelAnimData());
     inst.mp->SetFlags((flags & 1) != 0, ((flags >> 1) & 1) != 0);
     void* h = GetThing(arg2);
     void* r1 = h ? (void*)((int (__thiscall*)(void*, int))((*(void***)h)[3]))(h, 0x2f4e681b) : 0;
@@ -5089,10 +5094,13 @@ struct InstanceRef_00747270 {
     void* mpObject;
     __forceinline ~InstanceRef_00747270() { ((RefPtr*)this)->Release(); }   // 0x0073a820
 };
-struct LoadingModel_00747270 {
+struct LoadingRequest {
     int mnState;                  // +0x00
     ObjectRef_00747270 mpRequest;        // +0x04
     char mPad08[0x18];
+};
+struct LoadingModel_00747270 {
+    LoadingRequest mRequest;    // +0x00
     JobRef_00747270 mpLoadJob;           // +0x20
     JobRef_00747270 mpBuildJob;          // +0x24
     SharedModelRef_00747270 mpModel;     // +0x28
@@ -6258,7 +6266,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SubA490(void* model, void* outp)
     char* base = model ? (char*)model - 8 : 0;
     Hull* hull = *(Hull**)outp;
     if (hull == 0) {
-        hull = new ("Graphics", 0, 0, 0, 0) Hull;
+        hull = new ("Graphics", 0, 0u, (const char*)0, 0) Hull;
         void* arg = base ? base + 8 : 0;
         ((void(__thiscall*)(void*, void*, void*))VT(this)[0xd8 / 4])(this, arg, hull);
         hull->mSourceStride = hull->mStride;

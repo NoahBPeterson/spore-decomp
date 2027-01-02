@@ -181,7 +181,7 @@ struct Cdf20 {
 struct cObjectDatabaseBase0 { virtual void Slot0() = 0; ~cObjectDatabaseBase0() {} };
 struct cObjectDatabaseBase1 { virtual void Slot0() = 0; ~cObjectDatabaseBase1() {} };
 struct cObjectDatabaseBase2 { virtual void Slot0() = 0; VP mReservedC; ~cObjectDatabaseBase2() {} };
-struct cObjectDatabaseBase3 { virtual void Slot0() = 0; VP mReserved14; };
+struct cObjectDatabaseBase3 { virtual void Slot0() = 0; VP mReserved14; ~cObjectDatabaseBase3() {} };
 struct IObjectDatabaseRel { virtual void Slot0(); virtual void Release(); };
 struct cObjectDatabaseOwnerRef {
     char* mp;
@@ -191,8 +191,8 @@ struct cObjectDatabaseRef {
     IObjectDatabaseRel* mp;
     ~cObjectDatabaseRef() { if (mp) mp->Release(); }
 };
-struct cObjectDatabaseMid : cObjectDatabaseBase2, cObjectDatabaseBase3 { ~cObjectDatabaseMid() {} };
-struct cObjectDatabaseObj : cObjectDatabaseBase0, cObjectDatabaseBase1, cObjectDatabaseMid {
+struct cObjectDatabaseMid : cObjectDatabaseBase1, cObjectDatabaseBase2 { ~cObjectDatabaseMid() {} };
+struct cObjectDatabaseObj : cObjectDatabaseBase0, cObjectDatabaseMid, cObjectDatabaseBase3 {
     cObjectDatabaseOwnerRef p18;    // +0x18
     cObjectDatabaseRef p1c;         // +0x1c
     float f20;
