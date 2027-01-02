@@ -649,7 +649,7 @@ jobs:
         if: always() && steps.refs.outcome == 'success'
         run: |
           if python3 tools/ci/license_check.py "${{ steps.refs.outputs.base }}" "${{ steps.refs.outputs.head }}" --handwritten > "$RUNNER_TEMP/handwritten.txt"; then
-            echo "No handwritten versions of OpenSSL, libpng, zlib or libjpeg functions added." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "No handwritten versions of OpenSSL, libpng, zlib, libjpeg or expat functions added." | tee -a "$GITHUB_STEP_SUMMARY"
           else
             { echo "This pull request adds our own version of $(wc -l < "$RUNNER_TEMP/handwritten.txt") published library function(s) (first 20):"
               head -20 "$RUNNER_TEMP/handwritten.txt" | sed 's/^/    /'

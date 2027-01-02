@@ -937,8 +937,6 @@
 0117b9d0 lib_openssl::SSL_SESSION_hash  # lib ssl_ssl_lib.obj byte-exact from upstream openssl
 0117b930 lib_openssl::SSL_SESSION_cmp  # lib ssl_ssl_lib.obj byte-exact from upstream openssl
 0117ba10 lib_openssl::SSL_CTX_free  # lib ssl_ssl_lib.obj byte-exact from upstream openssl
-009033b0 lib_openssl::SSL_CTX_set_default_passwd_cb_userdata  # lib ssl_ssl_lib.obj byte-exact from upstream openssl
-00903390 lib_openssl::SSL_CTX_set_cert_verify_callback  # lib ssl_ssl_lib.obj byte-exact from upstream openssl
 0117bb10 lib_openssl::SSL_CTX_set_verify  # lib ssl_ssl_lib.obj byte-exact from upstream openssl
 0117bb50 lib_openssl::ssl_set_cert_masks  # lib ssl_ssl_lib.obj byte-exact from upstream openssl
 0117beb0 lib_openssl::check_srvr_ecc_cert_and_alg  # lib ssl_ssl_lib.obj byte-exact from upstream openssl
@@ -957,7 +955,6 @@
 01181750 lib_openssl::SSL_SESSION_free  # lib ssl_ssl_sess.obj byte-exact from upstream openssl
 01181930 lib_openssl::SSL_SESSION_list_remove  # lib ssl_ssl_sess.obj byte-exact from upstream openssl
 011819c0 lib_openssl::SSL_SESSION_list_add  # lib ssl_ssl_sess.obj byte-exact from upstream openssl
-009033c0 lib_openssl::SSL_CTX_set_cookie_generate_cb  # lib ssl_ssl_sess.obj byte-exact from upstream openssl
 01181be0 lib_openssl::remove_session_lock  # lib ssl_ssl_sess.obj byte-exact from upstream openssl
 01181c90 lib_openssl::timeout  # lib ssl_ssl_sess.obj byte-exact from upstream openssl
 01181cf0 lib_openssl::timeout_LHASH_DOALL_ARG  # lib ssl_ssl_sess.obj byte-exact from upstream openssl
@@ -974,6 +971,279 @@
 011bd270 lib_openssl::tls1_alert_code  # lib ssl_t1_enc.obj byte-exact from upstream openssl
 011a26d0 lib_openssl::tls1_new  # lib ssl_t1_lib.obj byte-exact from upstream openssl
 011a2710 lib_openssl::tls1_clear  # lib ssl_t1_lib.obj byte-exact from upstream openssl
+009032b0 lib_expat::destroyBindings  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009032e0 lib_expat::XML_SetUserData  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903300 lib_expat::XML_SetElementHandler  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903320 lib_expat::XML_SetCharacterDataHandler  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903330 lib_expat::XML_SetProcessingInstructionHandler  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903340 lib_expat::XML_SetCommentHandler  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903350 lib_expat::XML_SetDefaultHandlerExpand  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903370 lib_expat::XML_SetDoctypeDeclHandler  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903390 lib_expat::XML_SetNamespaceDeclHandler  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009033b0 lib_expat::XML_SetExternalEntityRefHandler  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009033c0 lib_expat::XML_SetSkippedEntityHandler  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009033d0 lib_expat::XML_SetParamEntityParsing  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903400 lib_expat::XML_GetBuffer  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903550 lib_expat::XML_StopParser  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009035d0 lib_expat::XML_GetParsingStatus  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009035f0 lib_expat::XML_GetCurrentByteIndex  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903610 lib_expat::XML_GetCurrentLineNumber  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903660 lib_expat::XML_GetCurrentColumnNumber  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009036b0 lib_expat::storeRawNames  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903750 lib_expat::externalEntityContentProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009037a0 lib_expat::addBinding  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009038f0 lib_expat::handleUnknownEncoding  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903a10 lib_expat::processInternalEntity  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903b40 lib_expat::XML_GetErrorCode  # lib xmlparse.obj byte-exact from upstream expat 1.95.8; errorProcessor has the same bytes
+00903b50 lib_expat::normalizeLines  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903bb0 lib_expat::reportDefault  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903c60 lib_expat::defineAttribute  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903d30 lib_expat::normalizePublicId  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903da0 lib_expat::hash  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903dd0 lib_expat::lookup  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009040b0 lib_expat::hashTableClear  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009040f0 lib_expat::poolClear  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904130 lib_expat::poolDestroy  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904170 lib_expat::poolGrow  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009042e0 lib_expat::nextScaffoldPart  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904400 lib_expat::build_node  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904510 lib_expat::build_model  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904580 lib_expat::XML_ParseBuffer  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904680 lib_expat::XML_DefaultCurrent  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009046d0 lib_expat::doCdataSection  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009049e0 lib_expat::doIgnoreSection  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904b40 lib_expat::initializeEncoding  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904be0 lib_expat::setElementTypePrefix  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904cb0 lib_expat::getContext  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00904fe0 lib_expat::dtdCreate  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009050d0 lib_expat::dtdReset  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009051c0 lib_expat::dtdDestroy  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009053b0 lib_expat::poolAppend  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905410 lib_expat::poolCopyString  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905450 lib_expat::poolCopyStringN  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009054b0 lib_expat::poolAppendString  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905500 lib_expat::poolStoreString  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905540 lib_expat::getElementType  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009055d0 lib_expat::XML_ParserFree  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905740 lib_expat::XML_Parse  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905870 lib_expat::cdataSectionProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905930 lib_expat::ignoreSectionProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905990 lib_expat::processXmlDecl  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00905bd0 lib_expat::appendAttributeValue  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00906030 lib_expat::storeEntityValue  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009064c0 lib_expat::reportProcessingInstruction  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009065e0 lib_expat::reportComment  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00906680 lib_expat::getAttributeId  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00906890 lib_expat::setContext  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00906b10 lib_expat::copyEntityTable  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00906c60 lib_expat::externalEntityInitProcessor3  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00906d60 lib_expat::entityValueProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00906e00 lib_expat::epilogProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00907000 lib_expat::storeAttributeValue  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00907070 lib_expat::dtdCopy  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00907420 lib_expat::externalEntityInitProcessor2  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+009074d0 lib_expat::storeAtts  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00907e10 lib_expat::entityValueInitProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00907f70 lib_expat::externalEntityInitProcessor  # lib xmlparse.obj same bytes as another function; placed by the order of the functions in the object
+00907fb0 lib_expat::doContent  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00908bb0 lib_expat::contentProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00908c00 lib_expat::doProlog  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090a400 lib_expat::prologProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090a460 lib_expat::internalEntityProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090a5e0 lib_expat::prologInitProcessor  # lib xmlparse.obj same bytes as another function; placed by the order of the functions in the object
+0090a620 lib_expat::externalParEntProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090a6f0 lib_expat::parserInit  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090a870 lib_expat::XML_ParserReset  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090a990 lib_expat::externalParEntInitProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090a9f0 lib_expat::parserCreate  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090ac10 lib_expat::XML_ExternalEntityParserCreate  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090aed0 lib_expat::XML_ParserCreate_MM  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090af20 lib_expat::XML_ParserCreate  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+0090af70 lib_expat::prolog2  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090aff0 lib_expat::doctype5  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b040 lib_expat::entity10  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b0a0 lib_expat::attlist9  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b0e0 lib_expat::condSect1  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b120 lib_expat::condSect2  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b160 lib_expat::declClose  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b1c0 lib_expat::entity6  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b210 lib_expat::entity9  # lib xmlrole.obj same bytes as another function; placed by the order of the functions in the object
+0090b250 lib_expat::notation3  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b2a0 lib_expat::notation4  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b310 lib_expat::attlist8  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b400 lib_expat::element5  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b460 lib_expat::element7  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b570 lib_expat::condSect0  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b610 lib_expat::entity5  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b6a0 lib_expat::entity8  # lib xmlrole.obj same bytes as another function; placed by the order of the functions in the object
+0090b6e0 lib_expat::notation2  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b720 lib_expat::attlist4  # lib xmlrole.obj same bytes as another function; placed by the order of the functions in the object
+0090b780 lib_expat::attlist7  # lib xmlrole.obj same bytes as another function; placed by the order of the functions in the object
+0090b7e0 lib_expat::element4  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b830 lib_expat::element6  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090b900 lib_expat::entity4  # lib xmlrole.obj same bytes as another function; placed by the order of the functions in the object
+0090b940 lib_expat::entity7  # lib xmlrole.obj same bytes as another function; placed by the order of the functions in the object
+0090ba00 lib_expat::notation1  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090baa0 lib_expat::attlist3  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090bb20 lib_expat::attlist6  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090bb60 lib_expat::element3  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090bc10 lib_expat::entity1  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090bc50 lib_expat::entity3  # lib xmlrole.obj same bytes as another function; placed by the order of the functions in the object
+0090bc90 lib_expat::notation0  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090bce0 lib_expat::attlist5  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090bd20 lib_expat::element2  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090be40 lib_expat::entity2  # lib xmlrole.obj same bytes as another function; placed by the order of the functions in the object
+0090bf00 lib_expat::attlist2  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090bfd0 lib_expat::element1  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c0a0 lib_expat::entity0  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c100 lib_expat::attlist1  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c1a0 lib_expat::element0  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c1f0 lib_expat::attlist0  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c240 lib_expat::internalSubset  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c3d0 lib_expat::externalSubset1  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c480 lib_expat::doctype4  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c4e0 lib_expat::externalSubset0  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c510 lib_expat::XmlPrologStateInitExternalEntity  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c530 lib_expat::doctype3  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c570 lib_expat::doctype2  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c5b0 lib_expat::doctype1  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c6b0 lib_expat::doctype0  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c700 lib_expat::prolog1  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c7d0 lib_expat::prolog0  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c8d0 lib_expat::XmlPrologStateInit  # lib xmlrole.obj byte-exact from upstream expat 1.95.8
+0090c8f0 lib_expat::utf8_isName2  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+0090c930 lib_expat::utf8_isName3  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+0090c980 lib_expat::utf8_isNmstrt2  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+0090c9c0 lib_expat::utf8_isNmstrt3  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+0090ca10 lib_expat::utf8_isInvalid2  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090ca30 lib_expat::utf8_isInvalid3  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090cab0 lib_expat::utf8_isInvalid4  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090cb20 lib_expat::normal_scanComment  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090cc60 lib_expat::normal_scanDecl  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090cd70 lib_expat::normal_checkPiTarget  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090cdd0 lib_expat::normal_scanPi  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090d100 lib_expat::normal_cdataSectionTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090d320 lib_expat::normal_scanEndTag  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090d580 lib_expat::normal_scanHexCharRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090d5d0 lib_expat::normal_scanCharRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090d630 lib_expat::normal_scanRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090d830 lib_expat::normal_scanAtts  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090dd30 lib_expat::normal_scanLt  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090e1f0 lib_expat::normal_contentTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090e490 lib_expat::normal_scanPercent  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090e6a0 lib_expat::normal_scanPoundName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090e890 lib_expat::normal_scanLit  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090e9f0 lib_expat::normal_prologTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f080 lib_expat::normal_attributeValueTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f1a0 lib_expat::normal_entityValueTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f2c0 lib_expat::normal_ignoreSectionTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f430 lib_expat::normal_isPublicId  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f4d0 lib_expat::normal_getAtts  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f720 lib_expat::normal_predefinedEntityName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f7b0 lib_expat::normal_sameName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f8b0 lib_expat::normal_nameMatchesAscii  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f8f0 lib_expat::normal_nameLength  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f980 lib_expat::normal_skipS  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090f9b0 lib_expat::normal_updatePosition  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090fa40 lib_expat::utf8_toUtf8  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090fab0 lib_expat::utf8_toUtf16  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090fbe0 lib_expat::latin1_toUtf8  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090fc40 lib_expat::latin1_toUtf16  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090fc80 lib_expat::ascii_toUtf8  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090fcb0 lib_expat::unicode_byte_type  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090fd30 lib_expat::little2_toUtf8  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090ff70 lib_expat::little2_toUtf16  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+0090ffe0 lib_expat::big2_toUtf8  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910220 lib_expat::big2_toUtf16  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910290 lib_expat::little2_scanComment  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009103a0 lib_expat::little2_scanDecl  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009104f0 lib_expat::little2_checkPiTarget  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910570 lib_expat::little2_scanPi  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910890 lib_expat::little2_scanCdataSection  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009108d0 lib_expat::little2_cdataSectionTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910ac0 lib_expat::little2_scanEndTag  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910cd0 lib_expat::little2_scanHexCharRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910d40 lib_expat::little2_scanCharRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910dd0 lib_expat::little2_scanRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00910fa0 lib_expat::little2_scanAtts  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00911480 lib_expat::little2_scanLt  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00911880 lib_expat::little2_contentTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00911ae0 lib_expat::little2_scanPercent  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00911c90 lib_expat::little2_scanPoundName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00911e40 lib_expat::little2_scanLit  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00911f60 lib_expat::little2_prologTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009125f0 lib_expat::little2_attributeValueTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00912750 lib_expat::little2_entityValueTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009128b0 lib_expat::little2_ignoreSectionTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009129f0 lib_expat::little2_isPublicId  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00912ad0 lib_expat::little2_getAtts  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00912d70 lib_expat::little2_predefinedEntityName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00912e90 lib_expat::little2_sameName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00912fa0 lib_expat::little2_nameMatchesAscii  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00912fe0 lib_expat::little2_nameLength  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913060 lib_expat::little2_skipS  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009130a0 lib_expat::little2_updatePosition  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913150 lib_expat::big2_scanComment  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913270 lib_expat::big2_scanDecl  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009133c0 lib_expat::big2_checkPiTarget  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913440 lib_expat::big2_scanPi  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913750 lib_expat::big2_scanCdataSection  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913790 lib_expat::big2_cdataSectionTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913980 lib_expat::big2_scanEndTag  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913b90 lib_expat::big2_scanHexCharRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913c10 lib_expat::big2_scanCharRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913ca0 lib_expat::big2_scanRef  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00913e60 lib_expat::big2_scanAtts  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00914360 lib_expat::big2_scanLt  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00914760 lib_expat::big2_contentTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009149c0 lib_expat::big2_scanPercent  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00914b70 lib_expat::big2_scanPoundName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00914d20 lib_expat::big2_scanLit  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00914e40 lib_expat::big2_prologTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009154e0 lib_expat::big2_attributeValueTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00915630 lib_expat::big2_entityValueTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00915790 lib_expat::big2_ignoreSectionTok  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009158d0 lib_expat::big2_isPublicId  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009159b0 lib_expat::big2_getAtts  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00915c50 lib_expat::big2_predefinedEntityName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00915d70 lib_expat::big2_sameName  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00915e90 lib_expat::big2_nameMatchesAscii  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00915ed0 lib_expat::big2_nameLength  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00915f60 lib_expat::big2_skipS  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00915fb0 lib_expat::big2_updatePosition  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916060 lib_expat::streqci  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009160a0 lib_expat::initUpdatePosition  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009160b0 lib_expat::toAscii  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916100 lib_expat::isSpace  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916140 lib_expat::parsePseudoAttribute  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916460 lib_expat::doParseXmlDecl  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916700 lib_expat::XmlUtf8Encode  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009167c0 lib_expat::XmlUtf16Encode  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916820 lib_expat::XmlSizeOfUnknownEncoding  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916830 lib_expat::unknown_isName  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00916890 lib_expat::unknown_isNmstrt  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+009168f0 lib_expat::unknown_isInvalid  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916960 lib_expat::unknown_toUtf8  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916a00 lib_expat::unknown_toUtf16  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916a70 lib_expat::XmlInitUnknownEncoding  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916cb0 lib_expat::getEncodingIndex  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916cf0 lib_expat::initScan  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+00916f00 lib_expat::XmlGetUtf16InternalEncoding  # lib xmltok.obj same bytes as other functions; placed by the order of the functions in the object
+00916f10 lib_expat::initScanProlog  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00916f40 lib_expat::initScanContent  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00916f70 lib_expat::XmlInitEncoding  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00916fe0 lib_expat::findEncoding  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00917080 lib_expat::XmlParseXmlDecl  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+009170c0 lib_expat::XmlGetUtf16InternalEncodingNS  # lib xmltok.obj same bytes as other functions; placed by the order of the functions in the object
+009170d0 lib_expat::initScanPrologNS  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00917100 lib_expat::initScanContentNS  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00917130 lib_expat::XmlInitEncodingNS  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+009171a0 lib_expat::findEncodingNS  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00917240 lib_expat::XmlParseXmlDeclNS  # lib xmltok.obj same bytes as another function; placed by the order of the functions in the object
+00917280 lib_expat::XmlInitUnknownEncodingNS  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009172b0 lib_expat::normal_charRefNumber  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009173c0 lib_expat::little2_charRefNumber  # lib xmltok.obj byte-exact from upstream expat 1.95.8
+009174e0 lib_expat::big2_charRefNumber  # lib xmltok.obj byte-exact from upstream expat 1.95.8
 # Open-source C library block 0x1176a90-0x11e2000 (OpenSSL 0.9.8-era + zlib/png/jpeg; contiguous in link
 # order, no Spore/EA code matched inside). Not individually identified; excluded as third-party.
 01176a90 lib_openssl::EVP_CIPHER_CTX_ctrl  # byte-exact from upstream openssl crypto/evp/evp_enc.c

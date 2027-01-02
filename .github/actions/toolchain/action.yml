@@ -82,7 +82,7 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: work/toolchain/downloads/oss
-        key: oss-sources-v1
+        key: oss-sources-v2
 
     - name: Unpack and configure the open-source library sources
       shell: bash

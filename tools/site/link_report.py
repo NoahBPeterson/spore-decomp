@@ -9,6 +9,8 @@ library defines.  Each is put under the first reason that fits, by the retail ad
   library   the address is open-source library or C runtime code
   missing   the function is not in src/game yet (it may be in match/slices, or not written at all)
   unknown   no evidence says which address the name stands for
+The libraries in LINKED are compiled from their published sources and linked with the game's files, as a build would:
+a reference to one of their functions resolves when the caller uses the library's own name for it.
 The address comes from a matched function that uses the name (its fingerprint holds retail's addresses), from the name
 itself (FUN_00abcdef), from a manifest, symbols/ or data.txt row that names it, or from the address in a comment beside
 its declaration.
@@ -31,11 +33,12 @@ import argparse, bisect, collections, concurrent.futures as cf, datetime, glob, 
 import atexit, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path[:0] = [os.path.join(ROOT, "tools", d) for d in ("ci", "matching", "difftest", "site")]
+sys.path[:0] = [os.path.join(ROOT, "tools", d) for d in ("ci", "matching", "difftest", "site", "link")]
 import build as B               # noqa: E402
 import fingerprint as F         # noqa: E402
 import run_all as R             # noqa: E402
 from coff import Coff, REL_DIR32, REL_REL32, SCN_LNK_COMDAT   # noqa: E402
+import libs as L                # noqa: E402
 
 NODUPLICATES = 1                # a COMDAT section the linker refuses to find twice
 DATA_LO = 0x013cc000            # where retail's read-only data starts (its vtables and strings)
@@ -46,6 +49,7 @@ SYSTEM = ("msvcrt", "msvcprt", "oldnames", "kernel32", "user32", "gdi32", "advap
           "comdlg32", "comctl32", "dsound", "uuid", "rpcrt4", "dinput8", "dxguid", "d3d9")
 MARK = re.compile(r"//[ \t]*@[ \t]*0x([0-9a-fA-F]{6,8})\b")
 LINK_LIBS = ("msvcrt.lib", "kernel32.lib", "user32.lib", "oldnames.lib")
+LINKED = ("lib_expat",)          # the published libraries (tools/link/libs.py) that are part of the link
 HEX = re.compile(r"^[?_@]*(?:FUN|sub|g|DAT)_0*([0-9a-fA-F]{6,8})(?![0-9A-Za-z])")
 
 
@@ -55,6 +59,18 @@ def sources():
     files = (os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "src", "game", "**", "*.cpp"), recursive=True)
              if os.path.isfile(p))
     return sorted(f for f in files if os.path.basename(os.path.dirname(f)) != "ltcg")
+
+
+def library_sources():
+    """{file: flags} of the published libraries in the link; stops when tools/ci/setup_oss.sh has not fetched one"""
+    out = {}
+    for lib in LINKED:
+        paths, flags = L.LIBS[lib]
+        for p in (os.path.join("work", "third_party", *p.split("/")) for p in paths):
+            if not os.path.isfile(os.path.join(ROOT, p)):
+                sys.exit("%s is missing: run tools/ci/setup_oss.sh" % p)
+            out[p] = (*L.BASE, *flags)
+    return out
 
 
 def rows():
@@ -271,6 +287,10 @@ def measure(jobs, listing=None, defs=None, names=None, do_link=False, aliases=No
     R.OBJ_DIR = tmp
     with cf.ThreadPoolExecutor(jobs) as pool:
         for f, r in pool.map(lambda s: one(s, flags.get(s, DEFAULT), prints, per.get(s, ()), keep), files):
+            out[f] = r
+        for f, r in pool.map(lambda s: one(s[0], s[1], prints, (), keep), library_sources().items()):
+            if r is None:
+                sys.exit("%s does not compile" % f)
             out[f] = r
     bad = [f for f in files if out[f] is None]
     if len(bad) * 4 > len(files):

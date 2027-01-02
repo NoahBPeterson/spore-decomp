@@ -121,7 +121,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: work/toolchain/downloads/oss
-          key: oss-sources-v1
+          key: oss-sources-v2
 
       - name: Download and verify the open-source library sources
         timeout-minutes: 10
@@ -132,7 +132,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: work/toolchain/downloads/oss
-          key: oss-sources-v1
+          key: oss-sources-v2
 
       - name: Look up the c2force compiler
         id: c2fcache
