@@ -85,7 +85,6 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 class cStarRecord {
 public:
-    u32 GetStarID();        // 0x00b8de30
     int GetCommContext();   // 0x00ce6950
 };
 struct cPlanet {
@@ -463,19 +462,11 @@ extern const float g_FloatOne;                          // 0x0146d130  1.0f
 struct cSPUIEventLog {
     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9)
     PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19)
-    void PostFeedbackEvent();                           // 0x00dd8640
 };
 struct MessageServer;
 struct cSPMission_s00c4_7a10;
 namespace SP {
     void* GetMissionManager();                          // 0x00feb9f0
-}
-namespace SP {
-    cSPSimulatorSpaceGame* SpaceGameGet();              // 0x01002bd0
-}
-namespace SP {
-    cSPUIEventLog* __stdcall EventLog(uint32_t a, uint32_t b, uint32_t c,
-                                      uint32_t d, uint32_t e, uint32_t f); // 0x00b3d3e0
 }
 namespace SP {
     void  GetPropertyAsKeyInstance(void* props, uint32_t id, void* out); // 0x006a12a0
@@ -504,12 +495,6 @@ struct cString_s006b_47a0 {                             // SP::cString (0x18 byt
     void Destruct();                                    // 0x006b5240
     const wchar_t* GetText();                           // 0x006b55c0
 };
-struct cTextFormatter {                                 // localized text builder
-    PV(0) PV(1) PV(2)
-    virtual void* v3(void* a, void* b, void* c, void* d);           // +0x0c
-    PV(4) PV(5) PV(6) PV(7) PV(8)
-    virtual void* v9(void* a, void* b, void* c, void* d, void* e, void* f); // +0x24
-};
 namespace SP {
 struct MissionIntVector {
     int32_t* mBegin;                                    // +0x00
@@ -519,10 +504,6 @@ struct MissionIntVector {
     void resize(uint32_t count);                        // 0x007eb820
 };
 }
-struct SimGame {
-    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7)
-    void* f5180(int a);                                 // 0x01005180
-};
 struct GuildRecord {                                    // record behind SP::MissionIntVector::mData
     uint8_t mPad00[0x1c];
     int32_t mField1C;                                   // +0x1c
@@ -948,9 +929,6 @@ struct SorterObj {
     void* operator()();                                          // 0x00b8de30
     MissionWideStringAlloc* FUN_00bb9de0();                                        // 0x00bb9de0
 };
-struct MissionPlanet {
-    MissionWideStringAlloc* GetName();                                             // 0x00c707e0
-};
 struct ToolSet {
     char  HasTag(u32 tag) {                                      // vtable +0x1c
         return ((char (__thiscall*)(void*, u32))*((void***)*(void**)this + 0x1c / 4))(this, tag);
@@ -964,25 +942,6 @@ struct ToolSet {
 };
 struct MissionIntProperty {
     int* GetInt();                                               // 0x0041e990
-};
-struct UnlockEntry {                // 0x18-byte record written by ToolSet::GetEntry
-    MissionIntProperty* mpProperty;           // 0x00
-    u32    mField4;
-    u32    mField8;
-    u32    mFieldC;
-    u16    mField10;
-    u16    mField12;                // must equal 9
-    u16    mField14;
-    u16    mField16;
-};
-struct MissionKeyList {                    // list returned by ToolSet::GetList
-    Entry12* mpData;                // 0x00
-    u32    mField4;                 // 0x04
-    int    mCount;                  // 0x08
-    u16    mFieldC;                 // 0x0c
-    u16    mFieldE;                 // 0x0e
-    u16    mFlags10;                // 0x10  (bit 0x30 set => vector payload)
-    u16    mField12;                // 0x12
 };
 struct RandomLC {
     u32 RandomUint32Uniform(u32 n);                              // 0x00a68fb0
@@ -1564,15 +1523,6 @@ virtual void v1b8();
     void BaseHandleMessage(uint32_t nMessage, void* pMessage);   // 0x00c4a6b0
     cSPMissionMultiDelivery* GetMission() { return (cSPMissionMultiDelivery*)((char*)this - 0x34); }
 };
-struct cMissionMessage {
-    uint32_t mPad00;
-    uint32_t mPad04;
-    void*    mpPlanetRef;                                   // +0x08
-    uint32_t mPad0c;
-    uint32_t mField10;                                      // +0x10
-    uint32_t mPad14;
-    uint32_t mField18;                                      // +0x18
-};
 struct cPlanetSearch {                                      // pick request built by cMissionBalance::Init
     uint32_t mKind;                                         // +0x00 (0x20 / 0x38)
     char     mPad004[0x40];                                 // +0x004
@@ -1679,16 +1629,8 @@ struct cIOStream;
 struct cStreamHost {
     void** mpVtbl;                                          // +0x00
 };
-struct cStreamHostVtbl {
-    void* mpSlots00[6];                                     // +0x00 .. +0x17
-    cIOStream* (__fastcall* pGetStream)(cStreamHost* pThis);   // +0x18
-};
 struct cArchive {
     void** mpVtbl;                                          // +0x00
-};
-struct cArchiveVtbl {
-    void* mpSlots00[8];                                     // +0x00 .. +0x1f
-    cStreamHost* (__fastcall* pGetStreamHost)(cArchive* pThis);   // +0x20
 };
 static bool GetBoolProperty(cPropertyList_s00c4_a850* pList, uint32_t nKey)
 {
@@ -1853,10 +1795,6 @@ struct cPlayerInventory {
     void* GetToolByKeySlot68(void* key);        // vtable +0x68 (this, key)
     void* GetToolByKey(u32 which, void* key);   // vtable +0x64 (this, which, key)
     void* ResolveTool(void* item);              // vtable +0x60 (this, item)
-    void  AddTool(MissionKey* key);                  // 0x00ff45e0
-};
-struct cSimSpaceGame {
-    cPlayerInventory* GetPlayerInventory();     // 0x00a1ad60
 };
 struct cGameDataBase {
     void Ctor();           // 0x00b18660
@@ -1990,10 +1928,8 @@ cStarMap* __cdecl GetStarMap();                          // 0x01046fc0 (no args,
 struct cTerrainSphere {
     f32 GetValue(u32 key);                               // 0x00c75c30
 };
-struct MissionNounManager {
-    cTerrainSphere* GetCurrentTerrainSphere();           // 0x00f67d90 ([this+0x74])
-};
-void* __cdecl SpaceGameGet();                            // 0x01002bd0
+namespace SP { class cSPSimulatorSpaceGame; }
+extern "C" SP::cSPSimulatorSpaceGame* __cdecl SpaceGameGet();   // 0x01002bd0
 void* __cdecl SpaceGameGet(int a);                       // 0x01002bd0
 void* __cdecl FUN_010666a0(void* p);                     // 0x010666a0
 void  __cdecl FUN_0106f120(void* p);                     // 0x0106f120
@@ -2042,13 +1978,6 @@ struct Obj00c44c30 { char pad[0x16c]; int value; int Get(); };
 
 // ---- items of slice s00c44c70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-class cSPMission_s00c4_4c70 {
-public:
-    uint32_t mUnknown000[0x84 / sizeof(uint32_t)];
-    eMissionState mState;
-
-    eMissionState GetState() const;
-};
 }
 // ---- items of slice s00c44c70 end
 
