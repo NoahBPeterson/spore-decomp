@@ -1587,9 +1587,9 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 
 			case 0x04:          // single contact (non-penetration)
 			{
-				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 				do
 				{
+					hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
 					float rhs = j->getRhs() - getRelVel(*j, a, b);
 					if (!(rhs < 0.0f))
 					{
@@ -1598,10 +1598,9 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 						tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
 					}
 					schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + 4);
-					j++;
+					jac = j + 1;
 					tmp++;
 				} while (schema->m_type == 0x04);
-				jac = j;
 				break;
 			}
 
@@ -1637,9 +1636,9 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 
 			case 0x0b:          // angular friction
 			{
-				hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
 				do
 				{
+					hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
 					hkJacobianFrictionSchema_s010b8b30* s = (hkJacobianFrictionSchema_s010b8b30*)schema;
 					float impulse = (j->getRhs() - getRelVel(*j, a, b)) * j->getInvJacDiag();
 					impulse = clampFrictionImpulse(*s, impulse);
@@ -1647,17 +1646,16 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 					applyImpulse(*j, a, b, impulse);
 					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
 					tmp++;
-					j++;
+					jac = j + 1;
 				} while (schema->m_type == 0x0b);
-				jac = j;
 				break;
 			}
 
 			case 0x0c:          // angular limits (stabilised)
 			{
-				hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
 				do
 				{
+					hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
 					const hkJacobianAngularLimitsSchema_s010b8b30* s = static_cast<const hkJacobianAngularLimitsSchema_s010b8b30*>(schema);
 					float rhs = s->m_tau * j->getRhs() - getStabilizedRelVel(*j, a, b, s->m_tau, info.m_invIntegrateVelocityFactor.x, info.m_damping);
 					float over = rhs - s->m_maxLimit;
@@ -1677,19 +1675,18 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 							tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
 						}
 					}
-					j++;
+					jac = j + 1;
 					schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + sizeof(hkJacobianAngularLimitsSchema_s010b8b30));
 					tmp++;
 				} while (schema->m_type == 0x0c);
-				jac = j;
 				break;
 			}
 
 			case 0x06:          // angular motor
 			{
-				hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
 				do
 				{
+					hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
 					hkJacobianMotorSchema_s010b8b30* s = (hkJacobianMotorSchema_s010b8b30*)schema;
 					float rhs = s->m_velocityDelta + j->getRhs();
 					j->getRhs() = rhs;
@@ -1699,25 +1696,23 @@ hkBool32 hkSolveConstraints(hkSolverInfo_s010b8b30& info, const hkJacobianSchema
 					applyImpulse(*j, a, b, impulse);
 					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
 					tmp++;
-					j++;
+					jac = j + 1;
 				} while (schema->m_type == 0x06);
-				jac = j;
 				break;
 			}
 
 			case 0x0e:          // 1D angular bilateral
 			{
-				hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
 				do
 				{
+					hk2AngJacobian_s010b8b30* j = static_cast<hk2AngJacobian_s010b8b30*>(jac);
 					float impulse = (j->getRhs() - getRelVel(*j, a, b)) * j->getInvJacDiag();
 					applyImpulse(*j, a, b, impulse);
 					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
 					schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + 4);
-					j++;
+					jac = j + 1;
 					tmp++;
 				} while (schema->m_type == 0x0e);
-				jac = j;
 				break;
 			}
 
