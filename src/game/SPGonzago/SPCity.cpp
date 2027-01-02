@@ -90,6 +90,7 @@ using SP::cDirectPropertyList;
 #include "EA/ResourceMan/Key.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/AutoRefCount.h"
+#include "SP/tVehicleOrders.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "EA/Swarm/cIEffectsManager.h"
@@ -6658,8 +6659,8 @@ struct TerrainEdSph { __forceinline void* GetCurrentTerrainSphere() { return ((S
 __forceinline NounMgr_s00be_88d0__g7* NounManager_s00be_88d0__g7() { return (NounMgr_s00be_88d0__g7*)SP::NounManager(); }                     // 0xb3d300
 __forceinline MsgServer_s00be_88d0__g7* MessageServer_s00be_88d0__g7() { return (MsgServer_s00be_88d0__g7*)SP::MessageServer(); }
 __forceinline TriggerMgr* GetTriggerMgr() { return (TriggerMgr*)SP::TribeRelationshipManager(); }                // 0xb3d4d0
-extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter) throw(...);   // 0x00be45b0
-__forceinline void Fn_00be45b0(int a, City_s00be_88d0__g7* c) { FUN_00be45b0((SP::cCivilization*)a, (int)c); }                        // 0xbe45b0
+extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, City_s00be_88d0__g7* city) throw(...);   // 0x00be45b0
+__forceinline void Fn_00be45b0(int a, City_s00be_88d0__g7* c) { FUN_00be45b0((SP::cCivilization*)a, c); }                        // 0xbe45b0
 __forceinline void Fn_00be2440(City_s00be_88d0__g7* c, int a, int b) { ((void (__cdecl*)(City_s00be_88d0__g7*, int, int))&ns00be2070::F_be2440)(c, a, b); }                 // 0xbe2440
 // ---- items of slice s00be88d0_g7 end
 
@@ -19532,8 +19533,8 @@ void _E445()
     gPropDesc_mMessiahTimer = d;
 }
 
-// ---- 0x00be45b0: types of the city's vehicle dispatch
-// A noun as the dispatch reads it: the interfaces of INoun_s00be4000 and the part lookup behind them.
+// ---- 0x00be45b0: types of the handler for a city that changes hands
+// A noun as this function reads it: the interfaces of INoun_s00be4000 and the part lookup behind them.
 struct IDispatchNoun : INoun_s00be4000 {
   virtual void v88();
   virtual void v8c();
@@ -19549,24 +19550,26 @@ struct IDispatchNoun : INoun_s00be4000 {
   virtual void vb4();
   virtual void* GetPart(uint32_t partID);          // +0xb8
 };
-// The counted interface the city simulator keeps of a building.
+// The counted part of a tool projectile (at +0x504) that the simulator singleton is given.
 struct IDispatchSubsystem {
   virtual void v00();
   virtual void v04();
   virtual int Release();                           // +0x08
   virtual int AddRef();                            // +0x0c
 };
-struct DispatchSite {
+// The space tool a projectile was fired with (SP::cSPSpaceToolData), as far as this function reads it.
+struct DispatchTool {
   char pad000[0x114];
-  IDispatchNoun* mpOccupant;             // +0x114
+  IDispatchNoun* mpToolOwner;            // +0x114
 };
-struct DispatchBuilding {
+// A cDefaultToolProjectile (noun 0x24270c5), as far as this function reads it.
+struct DispatchProjectile {
   char pad000[0x504];
   IDispatchSubsystem mSubsystem;              // +0x504
   char pad508[0x518 - 0x508];
-  DispatchSite* mpSite;                  // +0x518
+  DispatchTool* mpTool;                  // +0x518
   char pad51c[0x5d8 - 0x51c];
-  IDispatchNoun* mpOwnerNoun;            // +0x5d8
+  IDispatchNoun* mpLinkedNoun;           // +0x5d8: only tested here for being a building or a turret of the city
 };
 struct DispatchVehicleOwner {
   virtual void v00();
@@ -19582,9 +19585,9 @@ struct DispatchVehicleHead {
 struct DispatchVehicle : DispatchVehicleHead, DispatchVehicleOwner {   // the owner part is a base class at +0x508
   char pad50c[0xb20 - 0x50c];
   int mType;                                       // +0xb20
-  __forceinline Order_s00be4000* GetOrder() { return (Order_s00be4000*)::FUN_00ca71d0((Object71d0*)this); }   // 0x00ca71d0
+  __forceinline SP::tVehicleOrders* GetOrders() { return (SP::tVehicleOrders*)::FUN_00ca71d0((Object71d0*)this); }   // 0x00ca71d0
 };
-typedef eastl::vector<DispatchBuilding*, eastl::sp_vector_allocator> DispatchBuildings;
+typedef eastl::vector<DispatchProjectile*, eastl::sp_vector_allocator> DispatchProjectiles;
 typedef eastl::vector<DispatchVehicle*, eastl::sp_vector_allocator> DispatchVehicles;
 
 // The create and clear callbacks of a game data vector exist once per noun type; the linker kept one copy of each.
@@ -19601,7 +19604,9 @@ template <typename T> void __cdecl ClearNounVector(SP::cGameNounManager::tGameDa
 }
 
 struct DispatchSubsystemRef { IDispatchSubsystem* mpObject; };
-// The local list of counted references (an eastl vector with the game's allocator).
+// The local list of counted references: an eastl vector with the game's allocator, written as a view of its
+// layout because this tree's eastl::vector has no push_back, and because the out-of-line insert (0x00ae6d20) has
+// to be declared noalias for the compiler to keep the list and the pushed reference in registers as retail does.
 struct DispatchSubsystemRefs {
   DispatchSubsystemRef* mpBegin;
   DispatchSubsystemRef* mpEnd;
@@ -19627,43 +19632,47 @@ struct DispatchSubsystemRefs {
   }
 };
 
-// Registers the buildings of one civilization (or of one owner) with the city simulator, then sends every
-// vehicle of that civilization whose order points at the owner back to its base.
+// Called with a city when that city changes its civilization (the other caller form passes a civilization).
+// First every tool projectile that belongs to it is handed to the simulator singleton (0x00ae7100): with a city,
+// the projectiles linked to one of its buildings or turrets; without, those whose tool is owned by a vehicle of
+// the civilization. Then every vehicle of the civilization with an order against the city (attack on one of its
+// buildings or turrets, attack or conversion of the city itself or of its cultural target) stops all its weapons
+// (0x00c9f250, SP::cVehicle::StopAllWeapons) and gets a new order with no target (0x00cac000, SP::cVehicle::SetOrders).
 // @ 0x00be45b0
-extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter) throw(...)
+extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, City_s00be_88d0__g7* city) throw(...)
 {
-  DispatchBuildings& buildings = (DispatchBuildings&)NounsOf(SP::NounManager())->GetGameDataVector(
-      &CreateNounVector<DispatchBuilding>, &ClearNounVector<DispatchBuilding>,
+  DispatchProjectiles& projectiles = (DispatchProjectiles&)NounsOf(SP::NounManager())->GetGameDataVector(
+      &CreateNounVector<DispatchProjectile>, &ClearNounVector<DispatchProjectile>,
       (tDataVectorAddFn)&FUN_00be2e60, (tNounFilterFn)&FUN_00b1e500, 0x24270c5)->mObjects;
   DispatchSubsystemRefs subsystems;
   subsystems.mpBegin = 0;
   subsystems.mpEnd = 0;
   subsystems.mpCapacity = 0;
-  const int buildingCount = (int)buildings.size();
-  for (int i = 0; i < buildingCount; ++i) {
-    DispatchBuilding* building = buildings[i];
-    if (ownerFilter != 0) {
-      IDispatchNoun* ownerNoun = building->mpOwnerNoun;
-      if (!ownerNoun)
+  const int projectileCount = (int)projectiles.size();
+  for (int i = 0; i < projectileCount; ++i) {
+    DispatchProjectile* projectile = projectiles[i];
+    if (city != 0) {
+      IDispatchNoun* linkedNoun = projectile->mpLinkedNoun;
+      if (!linkedNoun)
         continue;
-      INoun_s00be4000* owner = (INoun_s00be4000*)ownerNoun->GetPart(0x17f243b);
-      if (!owner)
+      INoun_s00be4000* linked = (INoun_s00be4000*)linkedNoun->GetPart(0x17f243b);
+      if (!linked)
         continue;
-      INoun_s00be4000* city = (INoun_s00be4000*)owner->Cast(0xe9cb8ba);
-      cCreatureLike_s00bc_e5c0* creature = (cCreatureLike_s00bc_e5c0*)owner->Cast(0x436f315);
-      if (!(city && (int)city->v84() == ownerFilter) && !(creature && (int)creature->GetCommunity() == ownerFilter))
+      INoun_s00be4000* building = (INoun_s00be4000*)linked->Cast(0xe9cb8ba);                 // cBuilding
+      cCreatureLike_s00bc_e5c0* turret = (cCreatureLike_s00bc_e5c0*)linked->Cast(0x436f315);   // cTurret
+      if (!(building && building->v84() == city) && !(turret && (void*)turret->GetCommunity() == city))
         continue;
-      subsystems.push_back(&building->mSubsystem);
+      subsystems.push_back(&projectile->mSubsystem);
     } else {
-      IDispatchNoun* occupant = building->mpSite->mpOccupant;
-      if (occupant) {
-        DispatchVehicle* vehicle = (DispatchVehicle*)occupant->GetPart(0x137e8e0);
+      IDispatchNoun* toolOwner = projectile->mpTool->mpToolOwner;
+      if (toolOwner) {
+        DispatchVehicle* vehicle = (DispatchVehicle*)toolOwner->GetPart(0x137e8e0);            // cVehicle
         if (vehicle && (vehicle->mType == 0 || vehicle->mType == 1)) {
           if (civFilter != 0) {
             if (SP::NounManager()->GetCivilizationById(vehicle->GetCivilizationId()) != civFilter)
               continue;
           }
-          subsystems.push_back(&building->mSubsystem);
+          subsystems.push_back(&projectile->mSubsystem);
         }
       }
     }
@@ -19690,25 +19699,26 @@ extern "C" void FUN_00be45b0(SP::cCivilization* civFilter, int ownerFilter) thro
       if (SP::NounManager()->GetCivilizationById(vehicle->GetCivilizationId()) != civFilter)
         continue;
     }
-    Order_s00be4000* order = vehicle->GetOrder();
-    if (order->mType == (vehicle->mType != 0) + 2) {
-      INoun_s00be4000* building = CastNoun_s00be4000<INoun_s00be4000>(order->mpTarget, 0x3d5c477);
-      if (ownerFilter != 0 && (int)order->mpTarget != ownerFilter) {
-        if (!building)
+    SP::tVehicleOrders* orders = vehicle->GetOrders();
+    // vehicle type 0 attacks a city, type 1 converts it
+    if (orders->mAction == (vehicle->mType != 0) + SP::kVoAttackCity) {
+      INoun_s00be4000* culturalTarget = CastNoun_s00be4000<INoun_s00be4000>((INoun_s00be4000*)orders->mpTarget.mpObject, 0x3d5c477);   // cCulturalTarget
+      if (city != 0 && (void*)orders->mpTarget.mpObject != city) {
+        if (!culturalTarget)
           continue;
-        if ((int)CastNoun_s00be4000<void>(building->v30(), 0xee9b2232) != ownerFilter)
+        if (CastNoun_s00be4000<void>(culturalTarget->v30(), 0xee9b2232) != city)                          // cCity
           continue;
       }
     } else {
-      if (order->mType != 1)
+      if (orders->mAction != SP::kVoAttack)
         continue;
-      INoun_s00be4000* city = CastNoun_s00be4000<INoun_s00be4000>(order->mpTarget, 0xe9cb8ba);
-      cCreatureLike_s00bc_e5c0* creature = CastNoun_s00be4000<cCreatureLike_s00bc_e5c0>(order->mpTarget, 0x436f315);
-      if (!(city && (int)city->v84() == ownerFilter) && !(creature && (int)creature->GetCommunity() == ownerFilter))
+      INoun_s00be4000* building = CastNoun_s00be4000<INoun_s00be4000>((INoun_s00be4000*)orders->mpTarget.mpObject, 0xe9cb8ba);        // cBuilding
+      cCreatureLike_s00bc_e5c0* turret = CastNoun_s00be4000<cCreatureLike_s00bc_e5c0>((INoun_s00be4000*)orders->mpTarget.mpObject, 0x436f315);   // cTurret
+      if (!(building && building->v84() == city) && !(turret && (void*)turret->GetCommunity() == city))
         continue;
     }
-    ((CStub_s00c9_ef20*)vehicle)->FUN_00c9f250();
-    ((VehicleExt_s00cab550*)vehicle)->FUN_00cac000(0, 0xc, 0);
+    ((CStub_s00c9_ef20*)vehicle)->FUN_00c9f250();                 // StopAllWeapons
+    ((VehicleExt_s00cab550*)vehicle)->FUN_00cac000(0, 0xc, 0);   // SetOrders: no target; 12 is past the named actions
   }
   DispatchSubsystemRef* const first = subsystems.mpBegin;
   DispatchSubsystemRef* const last = subsystems.mpEnd;
