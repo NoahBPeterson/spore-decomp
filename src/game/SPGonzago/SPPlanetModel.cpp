@@ -7630,22 +7630,47 @@ void __stdcall BuildPathRibbonOnShell(RB::PathVector* path, unsigned color)
 
 // ===================== migrated from match/slices/s00b872c0/s00b872c0.cpp =====================
 namespace Ribbon_s00b86500 {
-// Same product as Cross, with each component in its own local as retail keeps them here.
-static __forceinline RwVector3 CrossByParts(const RwVector3& a, const RwVector3& b)
+static __forceinline cSPVector3 DirectionTo(const RwVector3& a, const RwVector3& b)
 {
-    const float x = a.y * b.z - a.z * b.y;
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline float DotProduct(RwVector3 a, const cSPVector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static __forceinline float Magnitude(RwVector3 a)
+{
+    return (float)sqrt(DistanceDot(a, a));
+}
+static __forceinline RwVector3 UnitNormal(cSPVector3 a)
+{
+    const float t = a.x * a.x + a.z * a.z;
+    const float r = 1.0f / (float)sqrt(t + a.y * a.y + 1e-08f);
+    return cSPVector3(a.x * r, a.y * r, a.z * r);
+}
+static __forceinline float DistanceYZX(const cSPVector3& a, const cSPVector3& b)
+{
+    return LengthYZX(Offset(a, b));
+}
+static __forceinline cSPVector3 CrossByParts(const RwVector3& a, const RwVector3& b)
+{
     const float y = a.z * b.x - a.x * b.z;
+    const float x = a.y * b.z - a.z * b.y;
     const float z = a.x * b.y - a.y * b.x;
-    RwVector3 r;
+    cSPVector3 r;
     r.x = x;
     r.y = y;
     r.z = z;
     return r;
 }
-static __forceinline RwVector3 NormalizedYZX(const RwVector3& a)
+static __forceinline cSPVector3 NormalizedPoint(const RwVector3& a)
 {
-    const float t = a.y * a.y + a.z * a.z;
-    return Scaled(a, 1.0f / (float)sqrt(t + a.x * a.x));
+    const float inverse = 1.0f / (float)sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    return Scaled(a, inverse);
 }
 }
 
@@ -7655,8 +7680,8 @@ void __stdcall BuildPathRibbon(RB::PathVector* path, unsigned color)
     if ((unsigned)path->size() < 2u)
         return;
 
-    RB::cStaticBufferDraw_s00b86500* draw = (RB::cStaticBufferDraw_s00b86500*)::gStaticBufferDraw;
     color |= 0xff000000;
+    RB::cStaticBufferDraw_s00b86500* draw = (RB::cStaticBufferDraw_s00b86500*)::gStaticBufferDraw;
 
     // The terrain's slot 3 returns its map set, which GetParams shows as a plain struct.
     SP::cTerrainMapSet* maps = (SP::cTerrainMapSet*)RB::PlanetModel()->mpTerrain->GetParams();
@@ -7668,28 +7693,29 @@ void __stdcall BuildPathRibbon(RB::PathVector* path, unsigned color)
     RB::RibbonVertex* out = verts.mpBegin;
     float length = 0.0f;
     cSPVector3 prevPos, prevMiter;
-    const int count = path->size();
 
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0, count = path->size(); i < count; ++i) {
         const cSPVector3* point = path->mpBegin + i;
-        const cSPVector3* prev = i == 0 ? point : point - 1;
-        const cSPVector3* next = i == count - 1 ? point : point + 1;
+        const cSPVector3& prev = i == 0 ? *point : point[-1];
+        const cSPVector3& next = i == count - 1 ? *point : point[1];
 
-        const RwVector3 sideIn = RB::UnitNormalXZY(RB::CrossByParts(*prev, *point));
-        const RwVector3 sideOut = RB::UnitNormalXZY(RB::CrossByParts(*point, *next));
+        const cSPVector3 normalIn = RB::CrossByParts(prev, *point);
+        const RwVector3 sideIn = RB::UnitNormal(normalIn);
+        const cSPVector3 normalOut = RB::CrossByParts(*point, next);
+        const RwVector3 sideOut = RB::UnitNormal(normalOut);
 
         float cosine;
         if (i != 0 && i != count - 1) {
-            const cSPVector3 toNext = RB::Offset(*next, *point);
-            const cSPVector3 toPrev = RB::Offset(*prev, *point);
-            const float ratio = RB::DotYZX(toNext, toPrev) /
-                (RB::LengthYZX(RB::Offset(*prev, *point)) * RB::LengthYZX(RB::Offset(*next, *point)));
-            cosine = Clamp(ratio, -1.0f, 0.999f);
+            const RwVector3 toNext = RB::DirectionTo(next, *point);
+            const cSPVector3 toPrev = RB::DirectionTo(prev, *point);
+            const float ratio = RB::DotProduct(toNext, toPrev) /
+                (RB::DistanceYZX(prev, *point) * RB::DistanceYZX(next, *point));
+            cosine = SseClamp(ratio, -1.0f, 0.999f);
         } else {
             cosine = -1.0f;
         }
 
-        const cSPVector3 dir = RB::NormalizedYZX(*point);
+        const cSPVector3 dir = RB::NormalizedPoint(*point);
         const float height = maps->GetHeightAt(dir) + 4.0f;
         const cSPVector3 pos = RB::Multiply(dir, height);
         const cSPVector3 side = RB::Add(sideIn, sideOut);
@@ -7708,7 +7734,7 @@ void __stdcall BuildPathRibbon(RB::PathVector* path, unsigned color)
             out->uv = RibbonUV(1.0f, length);
             ++out;
 
-            length += RB::Distance(RB::Subtract(pos, prevPos));
+            length += RB::Magnitude(RB::Subtract(pos, prevPos));
 
             RB::Store(out->pos, RB::Add(pos, miter));
             out->miter = miter;

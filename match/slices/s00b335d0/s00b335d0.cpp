@@ -562,85 +562,152 @@ void __fastcall FUN_00b33f50(ViewerHost* self, int dummy, int flags, int code, C
 // ---------------------------------------------------------------------------
 // 0x00b34380 -- per-noun draw/particle pass over the current draw list.
 // ---------------------------------------------------------------------------
-struct ObjVec {
-    void** mpBegin;                    // +0x00
-    void** mpEnd;                      // +0x04
+struct Vec3_b343 {
+    float x, y, z;
+    Vec3_b343() {}
+    Vec3_b343(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_b343(const Vec3_b343& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3_b343& operator=(const Vec3_b343& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vec3_b343 operator*(float s) const { return Vec3_b343(s * x, s * y, s * z); }
+};
+
+struct Quat_b343 {
+    float x, y, z, w;
+    Quat_b343(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+};
+
+struct Noun_b343 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void* Cast(unsigned id);
+};
+
+struct IPawn_b343 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual const Quat_b343& GetOrientation();
+    virtual void v34();
+    virtual void SetPosition(const Vec3_b343& position);
+    virtual void SetOrientation(const Quat_b343& orientation);
+    char pad04[0x71];
+    bool m75;
+    bool m76;
+    bool m77;
+};
+
+template <class T> struct Ref_b343 {
+    T* mpObject;
+    operator T*() const { return mpObject; }
+    bool operator!() const { return mpObject == 0; }
+    T* operator->() const { return mpObject; }
+};
+typedef Ref_b343<Noun_b343> NounRef_b343;
+
+struct NounOwner_b343 {
+    char pad00[0x64];
+    NounRef_b343 mpNoun;
 };
 
 struct DrawEnt {
-    char  mPad00[4];
-    float m4;                          // +0x04
-    char  mPad08[8];
-    float m10, m14, m18, m1c;          // +0x10 orientation
-    float m20, m24, m28;               // +0x20 direction
-    char  mPad2c[0x64 - 0x2c];
-    u8    m64;                         // +0x64
-    char  mPad65[0x180 - 0x65];
-    char* m180;                        // +0x180
+    int   m0;
+    Vec3_b343 mPosition;
+    Quat_b343 mOrientation;
+    Vec3_b343 mVelocity;
+    char  pad2c[0x64 - 0x2c];
+    bool  m64;
+    char  pad65[0x180 - 0x65];
+    NounOwner_b343* mpOwner;
+};
+typedef Ref_b343<DrawEnt> DrawRef_b343;
+
+struct ObjVec {
+    DrawRef_b343* mpBegin;
+    DrawRef_b343* mpEnd;
+    DrawRef_b343& operator[](unsigned i) { return mpBegin[i]; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
 };
 
-float __cdecl FUN_004885d0(const float*);            // SP::Dot3
-void* __cdecl FUN_0059aed0(float*, float*, void*);
-struct MarkerOps { void FUN_00c446d0(float*, int); };   // 0x00c446d0 cMarkerOwner::AddMarker
-void* __cdecl FUN_00b33e40(void*);
-void* __cdecl FUN_00b33e60(void*);
-void* __cdecl FUN_00ae66f0(void*);                   // CastCreature
+struct DrawSource_b343 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40();
+    virtual ObjVec* GetEntries();
+};
+
+struct DrawMode_b343 {
+    char pad00[0x2c];
+    int  mMode;
+};
+
+struct Creature_b343 {
+    char pad00[0xd04];
+    int  md04;
+};
+
+struct MarkerOps {
+    char pad00[0x1f0];
+    int  m1f0;
+    void FUN_00c446d0(const Vec3_b343& heading, int flag);
+};
+
+float __cdecl FUN_004885d0(const Vec3_b343& v);
+Vec3_b343 __cdecl FUN_0059aed0(const Vec3_b343& v, const Quat_b343& q);
+MarkerOps* __cdecl FUN_00b33e40(IPawn_b343* pawn);
+Creature_b343* __cdecl FUN_00b33e60(IPawn_b343* pawn);
+void* __cdecl FUN_00ae66f0(IPawn_b343* pawn);
+
+inline IPawn_b343* CastPawn(const NounRef_b343& ref)
+{
+    return ref ? (IPawn_b343*)ref->Cast(0x1186577) : 0;
+}
 
 // @ 0x00b34380
-void __cdecl FUN_00b34380(int* self, float dt)
+void __cdecl FUN_00b34380(DrawSource_b343* source, float dt)
 {
-    int mode = *(int*)((char*)FUN_00b3d310() + 0x2c);
-    ObjVec* vec = VSLOT(self, 0x44, ObjVec*(__thiscall*)(void*))(self);
-    unsigned count = (unsigned)(vec->mpEnd - vec->mpBegin);
-    for (unsigned i = 0; i < count; i++) {
-        DrawEnt* e = (DrawEnt*)vec->mpBegin[i];
-        if (e == 0)
+    const int mode = ((DrawMode_b343*)FUN_00b3d310())->mMode;
+    ObjVec* list = source->GetEntries();
+    const unsigned count = list->size();
+    for (unsigned i = 0; i < count; ++i) {
+        if (!(*list)[i])
             continue;
-        if (e->m64 == 0)
+        DrawEnt* ent = (*list)[i];
+        if (!ent->m64)
             continue;
-        char* p180 = e->m180;
-        if (p180 == 0)
+        if (!(*list)[i]->mpOwner || !(*list)[i]->mpOwner->mpNoun)
             continue;
-        void* q = *(void**)(p180 + 0x64);
-        if (q == 0)
-            continue;
-        void* r = VSLOT(q, 0xc, void*(__thiscall*)(void*, void*))(q, (void*)0x1186577);
-        if (r == 0)
-            continue;
-        if (*(u8*)((char*)r + 0x75) == 0)
+        IPawn_b343* pawn = CastPawn(ent->mpOwner->mpNoun);
+        if (!pawn || !pawn->m75)
             continue;
 
-        if (mode == 0) {
-            if (dt > 0.0f && FUN_004885d0(&e->m20) > 1.5258789e-05f) {
-                *(u8*)((char*)r + 0x77) = 0;
-                void* c = FUN_00b33e40(r);
-                if (c != 0) {
-                    float inv = 1.0f / dt;
-                    float v[3];
-                    v[0] = -(e->m20 * inv);
-                    v[1] = -(e->m24 * inv);
-                    v[2] =  (e->m28 * inv);
-                    void* obj = VSLOT(r, 0x30, void*(__thiscall*)(void*))(r);
-                    float out[3];
-                    FUN_0059aed0(out, v, obj);
-                    ((MarkerOps*)c)->FUN_00c446d0(out, 1);
-                    *(int*)((char*)c + 0x1f0) = 3;
+        switch (mode) {
+        case 1: {
+            pawn->SetPosition(ent->mPosition);
+            Quat_b343 q(ent->mOrientation.x, ent->mOrientation.y, ent->mOrientation.z, ent->mOrientation.w);
+            Creature_b343* owner = FUN_00b33e60(pawn);
+            if (FUN_00ae66f0(pawn) || (owner && owner->md04))
+                q = Quat_b343(q.y, -q.x, q.w, -q.z);
+            pawn->SetOrientation(q);
+            break;
+        }
+        case 0:
+            if (dt > 0.0f && FUN_004885d0(ent->mVelocity) > 1.5258789e-05f) {
+                pawn->m77 = 0;
+                MarkerOps* owner = FUN_00b33e40(pawn);
+                if (owner) {
+                    Vec3_b343 velocity = ent->mVelocity * (1.0f / dt);
+                    velocity.x = -velocity.x;
+                    velocity.y = -velocity.y;
+                    Vec3_b343 heading;
+                    heading = FUN_0059aed0(velocity, pawn->GetOrientation());
+                    owner->FUN_00c446d0(heading, 1);
+                    owner->m1f0 = 3;
                 }
             }
-        } else if (mode == 1) {
-            VSLOT(r, 0x38, void(__thiscall*)(void*, void*))(r, &e->m4);
-            float qv[4] = { e->m10, e->m14, e->m18, e->m1c };
-            void* a = FUN_00b33e60(r);
-            void* b = FUN_00ae66f0(r);
-            if (b != 0 || (a != 0 && *(int*)((char*)a + 0xd04) != 0)) {
-                float q0 = qv[0];
-                qv[0] = qv[1];
-                qv[1] = -q0;
-                float q2 = qv[2];
-                qv[2] = qv[3];
-                qv[3] = -q2;
-            }
-            VSLOT(r, 0x3c, void(__thiscall*)(void*, float*))(r, qv);
+            break;
         }
     }
 }
