@@ -1,5 +1,5 @@
 // src/game/include/SPGonzago/UpgradeConstraints.h -- hand-written (not generated): the search constraint and the vector of
-// constraints that EditorValidity::AddCellUpgradeParts (0x00e44d20, SPGonzago/_at_00e40000.cpp) builds for the object template
+// constraints that EditorValidity::AddModelKeysForMode (0x00e44d20, SPGonzago/_at_00e40000.cpp) builds for the object template
 // database.  The constraint is declared as SPEditors/SPObjectTemplateDB.cpp defines its constructor, the vector's out-of-line
 // functions as SPBake/_at_004e0000.cpp defines them.  The vector is a template so that its members are compiled after the
 // constraint's destructor, as in retail, where the destructor has the destroy loop expanded (0x006066f0) and

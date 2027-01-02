@@ -325,7 +325,7 @@ virtual void v07();
     virtual void QueryMatchingParts(TemplateKeyVector* pOut, int count, ConstraintVector* pConstraints);
 };
 namespace SP { extern "C" ObjectTemplateDB* ObjectTemplateDB_0067cb40(); }   // 0x0067cb40
-extern "C" void __cdecl CollectUpgradeLimb(TemplateKeyVector* pSlots);     // 0x00e3ede0
+void FUN_00e3ede0(KeyVector* pKeys);                         // 0x00e3ede0 (SPGonzago/SPUITimeline.cpp): the civilization mode's collector
 struct cUITimedTooltip { bool UpdateA(); bool UpdateB(); bool UpdateC(); };   // 0x00e36cd0, 0x00e36d30, 0x00e36d80
 struct Timeline_s00e3_7f90 { bool Step(); };                                  // 0x00e38c90
 struct cSPUITimeline_s00e3_a990 { bool ShowNextPlayItem(); void UpdateState(); void HandleMessage(int arg1, int arg2, int arg3); };  // 0x00e3b0b0, 0x00e3afb0, 0x00e3b390
@@ -338,7 +338,7 @@ struct EditorValidity {
     float mField450;                                         // +0x450
     uchar mDone;                                             // +0x454
     char mPad455[0x45c - 0x455];
-    int  mCell;                                              // +0x45c
+    SP::eGameMode mGameMode;                                 // +0x45c
     TemplateKeyVector mUpgradeSlots;                         // +0x460
     TemplateKeyVector mShownSlots;                           // +0x474
     char mPad488[0x494 - 0x488];
@@ -360,16 +360,11 @@ struct EditorValidity {
     void ShowValidity();                                     // 0x00e39200
     void RefreshLayout();                                    // 0x00e40420
 
-    void AddCellUpgradeParts(int cell);                      // 0x00e44d20
+    void AddModelKeysForMode(SP::eGameMode mode);            // 0x00e44d20 (the name is made up)
     void Tick();                                             // 0x00e45460
 };
 const int kMaxUpgradeParts = 15;
 enum UpgradeRound { kFirstRound, kSecondRound };
-const int kCellUpgradeHead     = 0x1654c00;
-const int kCellUpgradeHeadAlt  = 0x1654c01;
-const int kCellUpgradeBody     = 0x1654c02;
-const int kCellUpgradeLimb     = 0x1654c04;
-const int kCellUpgradeCreature = 0x1654c05;
 // ---- items of slice s00e44d20 end
 
 // ---- items of slice s00e45760 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1889,43 +1884,46 @@ void cSPUITimelineShutdown::Destroy()
 }
 
 // @ 0x00e44d20
-void EditorValidity::AddCellUpgradeParts(int cell)
+// Collects the model keys the given game mode offers, up to fifteen, and makes them unique.  The name is made up.
+void EditorValidity::AddModelKeysForMode(SP::eGameMode mode)
 {
-    TemplateKeyVector spareKeys;      // never filled: only its destructor's loop heads are left, as the two pads at the exit
+    // Inferred: retail has two alignment pads at the exit, where the compiler deleted a destroy loop.  A local key
+    // vector that is never filled gives them; what it was for is not known.
+    TemplateKeyVector spareKeys;
     ConstraintVector constraints;
     int rounds;
 
     constraints.clear();
-    switch (cell) {
-    case kCellUpgradeHead:
+    switch (mode) {
+    case SP::kCellMode:
         CollectSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
         if (mUpgradeSlots.size() < kMaxUpgradeParts)
             constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0xdfad9f51));
         rounds = 1;
         break;
 
-    case kCellUpgradeHeadAlt:
+    case SP::kCreatureMode:
         CollectSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
         if (mUpgradeSlots.size() < kMaxUpgradeParts)
             constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x9ea3031a));
         rounds = 1;
         break;
 
-    case kCellUpgradeBody:
+    case SP::kTribeMode:
         CollectAllSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
         if (mUpgradeSlots.size() < kMaxUpgradeParts)
             constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
         rounds = 2;
         break;
 
-    case kCellUpgradeLimb:
-        CollectUpgradeLimb(&mUpgradeSlots);
+    case SP::kCivMode:
+        FUN_00e3ede0((KeyVector*)&mUpgradeSlots);
         if (mUpgradeSlots.size() < kMaxUpgradeParts)
             constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x24682294));
         rounds = 3;
         break;
 
-    case kCellUpgradeCreature:
+    case SP::kSpaceMode:
         CollectCivilizationModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
         if (mUpgradeSlots.size() < kMaxUpgradeParts)
             constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x476a98c7));
@@ -1948,13 +1946,13 @@ void EditorValidity::AddCellUpgradeParts(int cell)
                 mUpgradeSlots.push_back(key);
             }
 
-            // each later round asks with the cell's next wider constraint; the body cell's test stands alone
-            if (cell == kCellUpgradeBody) {
+            // each later round asks with the mode's next wider constraint; the tribe mode's test stands alone
+            if (mode == SP::kTribeMode) {
                 constraints.clear();
                 if (round == 0)
                     constraints.push_back(Constraint(0x2dc9d1e, kEqualConstraint, 0x372e2c04));
             }
-            if (cell == kCellUpgradeLimb) {
+            if (mode == SP::kCivMode) {
                 constraints.clear();
                 switch (round) {
                 case kFirstRound:
@@ -1964,7 +1962,7 @@ void EditorValidity::AddCellUpgradeParts(int cell)
                     constraints.push_back(Constraint(0x2dd90af, kEqualConstraint, 0x2399be55));
                     break;
                 }
-            } else if (cell == kCellUpgradeCreature) {
+            } else if (mode == SP::kSpaceMode) {
                 constraints.clear();
                 switch (round) {
                 case kFirstRound:
@@ -2036,7 +2034,7 @@ void EditorValidity::Tick()
 
     case 8:
         if (gPendingUpgrade != 0) {
-            AddCellUpgradeParts(mCell);
+            AddModelKeysForMode(mGameMode);
             gPendingUpgrade = 0;
         }
         if (Tooltip()->UpdateC()) {
@@ -2063,7 +2061,7 @@ void EditorValidity::Tick()
             return;
         }
         if (mUpgradeSlots.Count() == 0)
-            AddCellUpgradeParts(mCell);
+            AddModelKeysForMode(mGameMode);
         if (Tooltip()->UpdateB()) {
             mField450 = gkHoldTime;
             if (StepBack())
@@ -2233,7 +2231,7 @@ bool cSPUITimeline_s00e4_5760::DoMessage(EA::UTFWin::IWindow* pWindow, const Tim
 
     case EA::UTFWin::Message::kTypeTick:
         if (pWindow == mpWindow1) {
-            if ((int)SP::GetCurrentGameMode() == kCellUpgradeHead) {
+            if (SP::GetCurrentGameMode() == SP::kCellMode) {
                 BASE(this)->FUN_00e423a0(0x14);
                 return false;
             }
