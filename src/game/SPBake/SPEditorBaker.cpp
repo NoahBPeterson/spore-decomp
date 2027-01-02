@@ -76,6 +76,9 @@ bool gbLoadExtraResources = false;  // 0x015D115C
 #include "SP/EditorUtils/EditorExportUtilities.h"
 
 // SPEngine/SPPropertyHelpers.cpp
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList const* list, unsigned int id, unsigned int& count, unsigned int*& data); }  // 0x006a0840
+
+// SPEngine/SPPropertyHelpers.cpp
 namespace SP { bool GetPropertyAsKeyArray(cPropertyList const* list, unsigned int id, int* count, EA::ResourceMan::Key** values); }  // 0x006a0ae0
 // shared callees that other files define
 struct OwnPtrV1 {                           // retail's smart-pointer out-slot
@@ -2839,7 +2842,6 @@ inline void* operator new(unsigned size, const char* name) {
 }
 extern "C" void __cdecl BakeMeshTexCoords(Key* key, PartXform38* xf, int mode) throw(...);     // 0x006DBED0
 void __cdecl FitPart(PartXform38* xf, Key* key);                 // 0x00734D00
-int __cdecl QueryPart(Key* key, int a, int b, int c, int d);     // 0x0071DDC0
 void __cdecl Collect(void* vec, Source* src, unsigned key, int flag);  // 0x004303E0
 struct HolderVec {
     uint32_t d[3];
@@ -3268,7 +3270,6 @@ struct SkinObj : DefaultRefCounted_s0041_45c0 {   // 0x84 bytes
     unsigned pad6c[(0x84 - 0x6c) / 4];
     SkinObj();
 };
-bool GetArrayImpl(SP::cPropertyList* l, unsigned int id, int* count, int** arr);   // 0x6a0840
 struct SlotTail { int a; int b; ip<IRefCounted_s0041_45c0> cb; SlotTail(ip<SkinObj>* pe); };
 struct Slot_s0041_45c0 {  // 0x24 bytes
     ResourceKey_s0041_45c0 key; ExtraInfo extra; int pad; SlotTail tail;
@@ -4020,7 +4021,6 @@ struct PropEntry {                                   // 0x20 bytes
     uint32_t pad2[3];
 };
 extern "C" uint32_t* FindStream_0071de40(SP::cMeshData* list, int id, int a, int b, int c) throw(...);   // FUN_0071de40
-int FindPropIndex(SP::cMeshData* list, int id, int a, int b, int c);    // FUN_0071ddc0
 struct PropKey { uint32_t a, b, c; };
 struct RefVector_s0041_7d60 {
     __forceinline void push_back(const intrusive_ptr_s0041_7d60<RefCounted_s0041_7d60>& p) { ((PropListVec_s004b4930*)this)->push_back(*(const PropListRef_s004b4930*)&p); }           // FUN_004b54b0
@@ -5017,7 +5017,6 @@ struct BlockContainer {
     int mUnk4;
     BlockArray mEntries;
 };
-int FindBlock(BlockContainer* c, int type, int index, int a, int b);  // 0x0071DDC0
 struct Thing {
     uint32_t pad[2];
     uint32_t mFlags;
@@ -6650,7 +6649,6 @@ struct IWriter {
     virtual void Write(const void* data, int size);                                 // slot 14, 0x38
 };
 BoundsVec3* __cdecl Vec3Sub_s0041_aaa0(BoundsVec3* out, const BoundsVec3* a, const BoundsVec3* b); // 0x41db10
-int   __cdecl FindComponentIndex(unsigned id, int a, int b, int c, int d); // 0x71ddc0
 struct ParamSweep {
     BoundsBox* begin;        // 0x00
     BoundsBox* end;          // 0x04
@@ -6846,7 +6844,7 @@ struct Handler_s0041_57d0 {
 // @ 0x00401990
 void ConvertObjectIdsToIndices(BlockContainer* container)
 {
-    int i0 = FindBlock(container, 0x15, 0, 6, 8);
+    int i0 = SP::FindEltArrayIndex(reinterpret_cast<SP::cMeshData const*>(container), SP::tMDSemantic(0x15), 0, SP::tMDDataType(6), SP::tMDElementClass(8));
     if (i0 < 0)
         return;
     TypedBlock a(container->mEntries.mpBegin[i0].mBlock);
@@ -9173,8 +9171,8 @@ void HandlerA::ProcessCurrentPart(void* arg)
     if (v17) {
         ConvertObjectIdsToIndices(v28);
 
-        int streamIdxA = FindBlock(v28, 0x14, 0, 6, 8);
-        int streamIdxB = FindBlock(v28, 0x15, 0, 6, 8);
+        int streamIdxA = SP::FindEltArrayIndex(reinterpret_cast<SP::cMeshData const*>(v28), SP::tMDSemantic(0x14), 0, SP::tMDDataType(6), SP::tMDElementClass(8));
+        int streamIdxB = SP::FindEltArrayIndex(reinterpret_cast<SP::cMeshData const*>(v28), SP::tMDSemantic(0x15), 0, SP::tMDDataType(6), SP::tMDElementClass(8));
         if (streamIdxA >= 0 && streamIdxB >= 0) {
             StreamInfoLocal streamA;
             StreamInfoLocal streamB;
@@ -9823,10 +9821,10 @@ __declspec(noinline) bool EditorPartList::ProcessBatch()
             UpdateModelSlotEntry((int)((Key*)hold.mp), 0, 2);
             mHolders.push_back(&hold.mp);
             IntVec vec;
-            int x0 = QueryPart(key, 0x14, 0, 0, 0xe);
+            int x0 = SP::FindEltArrayIndex(reinterpret_cast<SP::cMeshData const*>(key), SP::tMDSemantic(0x14), 0, SP::tMDDataType(0), SP::tMDElementClass(0xe));
             if (x0 >= 0)
                 vec.push_back(x0);
-            b = QueryPart(key, 8, 2, 0, 0xe);
+            b = SP::FindEltArrayIndex(reinterpret_cast<SP::cMeshData const*>(key), SP::tMDSemantic(8), 2, SP::tMDDataType(0), SP::tMDElementClass(0xe));
             if (b >= 0)
                 vec.push_back(b);
             if (!vec.empty()) {
@@ -10567,7 +10565,7 @@ bool PaletteEditor::AddEntry(DefRef* src, ExtraInfo* extra, IRefCounted_s0041_45
         ip<SP::cPropertyList> otherList;
         if (SP::PropertyManager()->GetPropertyList(SP::Editor::GetConfigFromModelType(rank->nameHash), g_015d13e8, (SP::cPropertyList **)otherList.AsOutParam())) {
             PropArray a2;
-            if (GetArrayImpl(otherList.get(), 0x5e68c2e, &a2.count, &a2.data)) {
+            if (SP::GetPropertyAsUint32Array(otherList.get(), 0x5e68c2e, reinterpret_cast<unsigned int&>(a2.count), reinterpret_cast<unsigned int*&>(a2.data))) {
                 for (int jj = 0; jj < 3 && jj < a2.count; jj++) {
                     if (self->ids[jj] == 0) self->ids[jj] = a2.data[jj];
                 }
@@ -11527,7 +11525,7 @@ __declspec(noinline) void D_00418240::FUN_00418240()
 bool CheckMatchingProps(SP::cMeshData* list)
 {
     uint32_t* pValue = FindStream_0071de40(list, 1, -1, 0, 14);
-    int firstIndex = FindPropIndex(list, 9, -1, 0, 14);
+    int firstIndex = SP::FindEltArrayIndex(list, SP::tMDSemantic(9), -1, SP::tMDDataType(0), SP::tMDElementClass(14));
     if (firstIndex < 0)
         return false;
     PropEntry* firstProp = (PropEntry *)&list->mEltArrays[firstIndex];
@@ -11535,7 +11533,7 @@ bool CheckMatchingProps(SP::cMeshData* list)
     uint32_t propertyValue = firstProp->mValue;
     if (firstKey != propertyValue)
         return false;
-    int indexB = FindPropIndex(list, 10, -1, 0, 14);
+    int indexB = SP::FindEltArrayIndex(list, SP::tMDSemantic(10), -1, SP::tMDDataType(0), SP::tMDElementClass(14));
     if (firstIndex < 0)
         return true;
     PropEntry* entryB = (PropEntry *)&list->mEltArrays[indexB];
@@ -11889,7 +11887,6 @@ struct DefaultRefCounted_s0041_9780 {
 };   // @ 0x00453540
 struct BehaviorRef_s0041_9780  { IRefObject_s0041_9780* p;      void* Get() { return ((OwnPtrV1*)this)->Reset(); } void* GetOther(); };  // 0x0041D870
 struct CounterRef_s0041_9780   { DefaultRefCounted_s0041_9780* p; void* Get() { return ((cMeshRef*)this)->Reset(); } };                  // 0x0041D900
-int  GetIntProperty(SP::cPropertyList* p, uint32_t key, int* count, int** values);      // 0x006A0840 cdecl
 template<class T> inline T ClampF_s0041_9780(T v, T lo, T hi) {
     T r = lo;
     if (lo <= v) r = v;
@@ -12054,7 +12051,7 @@ bool Updater::UpdateModels(RequestState* st)
             int numIds = 0;
             int numW = 0;
             int numT = 0;
-            GetIntProperty(Props_s0041_9780(tableA[i]), 0x59348b4, &numIds, &idv);
+            SP::GetPropertyAsUint32Array(Props_s0041_9780(tableA[i]), 0x59348b4, reinterpret_cast<unsigned int&>(numIds), reinterpret_cast<unsigned int*&>(idv));
             SP::GetPropertyAsFloatArray(Props_s0041_9780(tableA[i]), 0x59348b5, &numW, &wtsB);
             SP::GetPropertyAsFloatArray(Props_s0041_9780(tableA[i]), 0x6861c1e, &numT, &tgtsX);
 
@@ -12239,7 +12236,7 @@ static void ExtendByComponents(BoundsBox& box, const CompVec& comps)
     int cnt = (int)(((char*)comps.mpEnd - (char*)comps.mpBegin) >> 2);
     for (int i = 0; i < cnt; i++) {
         char* model = ((char**)comps.mpBegin)[i];
-        int e = FindComponentIndex((unsigned)model, 1, -1, 3, 0xe);
+        int e = SP::FindEltArrayIndex(reinterpret_cast<SP::cMeshData const*>(model), SP::tMDSemantic(1), -1, SP::tMDDataType(3), SP::tMDElementClass(0xe));
         if (e < 0)
             continue;
         char* stream = *(char**)(model + 8) + e * 0x20 + 0x10;
