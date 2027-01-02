@@ -106,8 +106,8 @@ class cGameEditInputStrategy : public SP::cInputStrategy /* +0x0 */, public EA::
 
   void Paste(cSPVector3 const &);                                        // 0x00572c50, private
   void RotateSelected(bool);                                             // 0x00d15c00, private
-  void RotateObject(cSPVector3 const &);                                 // 0x00d15330, private
-  int StartSelection(SP::cGameData *, int, cSPVector3 const &);          // 0x00d15ab0
+  void RotateObject(cSPVector3 const &);                                 // 0x00d16f40, private
+  int StartSelection(SP::cGameData *, int, cSPVector3 const &);          // 0x00d15af0
   unsigned int GetGameplayMarkerTypeFromUI();                            // 0x00d15fb0, private
   void HotloadLevelEditorProp();                                         // 0x00d160c0, private
   void PopulateLoadDialogGridWithLevels();                               // 0x00d16960, private
@@ -122,23 +122,23 @@ class cGameEditInputStrategy : public SP::cInputStrategy /* +0x0 */, public EA::
   void ShowGameplayMarkerProperties(SP::cGameplayMarker *, bool, bool);  // 0x00d1a2b0, private
   void CreateTemplateInstance(cSPVector3 const &, unsigned int);         // 0x00d15160, private
   int EndSelection(SP::cGameData *, int, cSPVector3 const &);            // 0x00d15280
-  void StartRotatingObject(cSPVector3 const &);                          // dev only, private
+  void StartRotatingObject(cSPVector3 const &);                          // 0x00d15440, private
   void ShowOptionsPanel(unsigned int);                                   // dev only, private
-  void HideGameplayMarkerProperties();                                   // dev only, private
-  void AddGameplayMarkerLabel(wchar_t const *, float &, float &);        // dev only, private
-  unsigned int AddGameplayMarkerComboBox(unsigned int, float &, float &); // dev only, private
+  void HideGameplayMarkerProperties();                                   // 0x00d15600, private
+  void AddGameplayMarkerLabel(wchar_t const *, float &, float &);        // 0x00d15630, private
+  unsigned int AddGameplayMarkerComboBox(unsigned int, float &, float &); // 0x00d15780, private
   unsigned int GetGameplayMarkerTriggerIdFromUI(unsigned int);           // dev only, private
   bool GetGameplayMarkerTriggerUsageFromUI();                            // dev only, private
   void GetGameplayMarkerTriggerIdsFromUI(eastl::vector<unsigned int, eastl::sp_vector_allocator> &); // dev only, private
-  void DoObjectDeletion(unsigned int, void *);                           // dev only, private
-  void LoadObjectResource(EA::ResourceMan::Key &);                       // dev only, private
+  void DoObjectDeletion(unsigned int, void *);                           // 0x00d15980, private
+  void LoadObjectResource(EA::ResourceMan::Key &);                       // 0x00d15a10, private
   void DoSaveFile(eastl::basic_string<wchar_t, eastl::allocator> const &); // dev only, private
-  int UpdateSelection(SP::cGameData *, int, cSPVector3 const &);         // dev only
+  int UpdateSelection(SP::cGameData *, int, cSPVector3 const &);         // 0x00d15ab0
   void ClipGameplayMarkerProperties();                                   // dev only, private
   void DeleteSelected();                                                 // dev only, private
   cGameEditInputStrategy();                                              // dev only
-  void AddGameplayMarkerValue(unsigned int, unsigned int, unsigned int *, float &, float &); // dev only, private
-  unsigned int GetGameplayMarkerDefinitionFromUI();                      // dev only, private
+  void AddGameplayMarkerValue(unsigned int, unsigned int, unsigned int *, float &, float &); // 0x00d17550, private
+  unsigned int GetGameplayMarkerDefinitionFromUI();                      // 0x00d16820, private
 
  public:  // data (retail offsets)
   EA::AutoRefCount<SP::cSpatialObject> mpSelectedObject;       // 0x04c relaid

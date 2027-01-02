@@ -8,3 +8,6 @@
 0167ade8 port_00d1afe0::gGameplayMarkerPlacing
 0169dc1c gMarkerVisibilityMode
 0169dc20 gEditorFlag20
+0169dc21 sLoadObjectResource
+0169dc64 sObjectToLoadResourceOnto
+0169dc68 objectList

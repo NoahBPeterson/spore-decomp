@@ -40,6 +40,7 @@ class cGameplayMarker : public cGameData /* +0x0 */, public cSpatialObject /* +0
   cNounConstructionData mNounData;                // +0x114
   EA::AutoRefCount<cGameplayMarker> mpNextMarker; // +0x19c
   EA::AutoRefCount<cGameplayMarker> mpHeadMarker; // +0x1a0
+  EA::AutoRefCount<cGameData> mpAssociatedNoun;   // +0x1a4
 };
 
 }  // namespace SP
