@@ -111,6 +111,7 @@ struct CmdQueue {
     void RewindRead();
     void Clear();
     void Swap(CmdQueue* other);
+    bool Reset(unsigned int capacity);     // 0x00a102a0
     void AddUint32(unsigned int tag, unsigned int value);
 };
 struct Serializer { void BeginTree(unsigned int tag); void WriteFloat(int id, float value); };
@@ -15960,3 +15961,15 @@ namespace FixedHash {
 template<> __forceinline void HashTable<10, 12, 4>::Rehash(unsigned int n) { ((HTable28*)this)->Rehash(n); }
 }
 __forceinline void cSystem::PreloadConfigurations() { ((EA::Audio::System*)this)->PreloadConfigurations(); }
+
+#include "EA/IO/StreamAdapter.h"
+#include "EA/EAString.h"
+
+__forceinline void Queue::Init(int n) { ((CmdQueue*)this)->Reset(n); }
+__forceinline void IdPool::Init(unsigned capacity) { ((CmdQueue*)this)->Reset(capacity); }
+__forceinline void IdPoolShort::Init(unsigned capacity) { ((CmdQueue*)this)->Reset(capacity); }
+__forceinline void IdPool::Reset() { ((CmdQueue*)this)->Clear(); }
+__forceinline unsigned int __cdecl ReadLine(void* s, char* b, int n) { return EA::IO::ReadLine((EA::IO::IStream*)s, b, n); }
+__forceinline void* __cdecl ObjectError() { return EA::ResourceMan::GetManager(); }
+__forceinline void* __cdecl ConvertToString8Impl(void* out, const wchar_t* s, uint len)
+    { return EA::ConvertToString8((eastl::string8*)out, s, len); }
