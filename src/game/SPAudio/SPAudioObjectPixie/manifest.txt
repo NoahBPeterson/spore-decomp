@@ -18,3 +18,4 @@
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?GetToken@@YG_NAAUTokenString@@0@Z  00a3d920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?pixie_read@@YAXPAUPixieObject@port_00a3dbd0@@Ut_symbol@Eapd@Audio@EA@@HPAUt_atom@456@@Z  00a3dbd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/SPAudioObjectPixie.cpp  ?Read@Pixie@@QAE_NXZ  00a3e930  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/SPAudioObjectPixie.cpp  ??0TrackMember@@QAE@ABU0@@Z  00a3d5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

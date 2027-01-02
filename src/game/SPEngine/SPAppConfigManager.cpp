@@ -3106,7 +3106,7 @@ cConfigScriptStateDtor::~cConfigScriptStateDtor()
 namespace SP {
 struct ConfigMgrI0 { virtual void i0() = 0; };
 struct ConfigMgrBase : ConfigMgrI0 { ~ConfigMgrBase() {} };
-struct ConfigMgrRefCount { virtual void i1() = 0; unsigned int v; ~ConfigMgrRefCount() { _ReadWriteBarrier(); } };
+struct ConfigMgrRefCount { unsigned int v; virtual ~ConfigMgrRefCount() {} };
 struct ConfigMgrStateDtor { char d[0x80]; ~ConfigMgrStateDtor() { ((cConfigScriptStateDtor*)this)->~cConfigScriptStateDtor(); } }; // @ 0x007cc190
 struct ConfigMgrUnk { virtual void AddRef(); virtual void Release(); };
 struct cConfigManagerDtor : ConfigMgrBase, ConfigMgrRefCount {  // the count is at +0x08

@@ -1,4 +1,4 @@
-#include "vector_copy.h"
+#include "assign_vector_range.h"
 // src/game/SPEngine/SPArithmetica.cpp -- migrated from slice(s) s007f2340, s007f1220 by tools/migrate/rewrite.py
 // Object file: SPEngine/SPArithmetica.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -94,16 +94,17 @@ struct ArithCode {
   uint32_t f3;   // +0xc
 };
 struct ArithCodeVec {
-  ArithCode* b;  // +0
-  ArithCode* e;  // +4
-  ArithCode* c;  // +8
-  unsigned size() const { return (unsigned)(e - b); }
-  const ArithCode& operator[](unsigned i) const { return b[i]; }
-  ArithCodeVec() : b(0), e(0), c(0) {}
+  ArithCode* mpBegin;     // +0
+  ArithCode* mpEnd;       // +4
+  ArithCode* mpCapacity;  // +8
+  unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  const ArithCode& operator[](unsigned i) const { return mpBegin[i]; }
+  ArithCodeVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   void insert(ArithCode* pos, unsigned n, const ArithCode* value); // 0x007f1bf0
   void resize(unsigned n);           // 0x007f1f60
   void sub_553be0(int n);            // resize (0x00553be0)
-  void FUN_007f19e0(const ArithCodeVec& other);   // 0x007f19e0, copy-assign
+  ArithCodeVec& operator=(const ArithCodeVec& other);                             // 0x007f19e0
+  ArithCode* AllocateAndCopy(unsigned n, ArithCode* first, ArithCode* last);      // 0x007f1920
 };
 struct EString {
   char*  begin;  // +0
@@ -341,6 +342,16 @@ __declspec(noinline) PairVec::Pair* PairVec::AllocateAndCopy(unsigned n, const P
     return data;
 }
 
+typedef VectorCopy::CopyIterator<ArithCode> ArithCodeIterator;
+typedef ArithCodeIterator (__cdecl* ConstructArithCodes)(ArithCodeIterator, ArithCodeIterator, ArithCodeIterator, VectorCopy::Tag);
+typedef ArithCode* (__cdecl* CopyArithCodes)(ArithCode*, ArithCode*, ArithCode*);
+// @ 0x007f19e0 ??4ArithCodeVec@@QAEAAU0@ABU0@@Z
+ArithCodeVec& ArithCodeVec::operator=(const ArithCodeVec& other)
+{
+    return VectorCopy::assign(*this, other, &ArithCodeVec::AllocateAndCopy, reinterpret_cast<CopyArithCodes>(copy_705250),
+                              reinterpret_cast<ConstructArithCodes>(UninitCopy16), operator delete[]);
+}
+
 // @ 0x007f1ac0
 PairVec& PairVec::assign(const PairVec& other)
 {
@@ -372,38 +383,38 @@ PairVec& PairVec::assign(const PairVec& other)
 // @ 0x007f1bf0
 void ArithCodeVec::insert(ArithCode* pos, unsigned n, const ArithCode* value)
 {
-  if (n <= (unsigned)(c - e)) {
+  if (n <= (unsigned)(mpCapacity - mpEnd)) {
     if (n != 0) {
       const ArithCode temp = *value;   // the value may live inside the vector
-      const unsigned nExtra = (unsigned)(e - pos);
-      ArithCode* const pEnd = e;
+      const unsigned nExtra = (unsigned)(mpEnd - pos);
+      ArithCode* const pEnd = mpEnd;
       char slot[4], tagSlot[4];
       if (n < nExtra) {
         ((UninitCopy16Call)UninitCopy16)(slot, pEnd - n, pEnd, pEnd, *(void**)tagSlot);
-        e += n;
+        mpEnd += n;
         do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pos, (EA::Text::Typesetter::RunInfo*)(pEnd - n), (EA::Text::Typesetter::RunInfo*)pEnd);
         FUN_00898580(pos, pos + n, &temp);
       } else {
         FUN_0088f820(pEnd, n - nExtra, &temp, *(void**)tagSlot);
-        e += n - nExtra;
-        ((UninitCopy16Call)UninitCopy16)(slot, pos, pEnd, e, *(void**)tagSlot);
-        e += nExtra;
+        mpEnd += n - nExtra;
+        ((UninitCopy16Call)UninitCopy16)(slot, pos, pEnd, mpEnd, *(void**)tagSlot);
+        mpEnd += nExtra;
         FUN_00898580(pos, pEnd, &temp);
       }
     }
   } else {
-    const unsigned nPrevSize = (unsigned)(e - b);
+    const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
     const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
     const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
     ArithCode* const pNewData = nNewSize ? (ArithCode*)EastlAlloc(nNewSize * sizeof(ArithCode)) : 0;
-    ArithCode* pNewEnd = (ArithCode*)FUN_00c7ea30((int*)b, (int*)pos, (int*)pNewData);
+    ArithCode* pNewEnd = (ArithCode*)FUN_00c7ea30((int*)mpBegin, (int*)pos, (int*)pNewData);
     char growTag[4];
     FUN_0088f820(pNewEnd, n, value, *(void**)growTag);
-    pNewEnd = (ArithCode*)FUN_00c7ea30((int*)pos, (int*)e, (int*)(pNewEnd + n));
-    EastlFree(b);
-    b = pNewData;
-    e = pNewEnd;
-    c = pNewData + nNewSize;
+    pNewEnd = (ArithCode*)FUN_00c7ea30((int*)pos, (int*)mpEnd, (int*)(pNewEnd + n));
+    EastlFree(mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
   }
 }
 namespace EA { namespace IO { class IStream; } }
@@ -487,8 +498,8 @@ bool VFactory::Create(void* param2, void* out, void* param4, void* param5)
 void ArithCodeVec::resize(unsigned n)
 {
     int v_l16[4];
-    int t1005 = *(int*)&e;
-    int t1006 = *(int*)&b;
+    int t1005 = *(int*)&mpEnd;
+    int t1006 = *(int*)&mpBegin;
     int t1009 = (t1005 - t1006) >> 4;
     if ((unsigned int)n > t1009) {
         (v_l16[0]) = 9;
@@ -499,7 +510,7 @@ void ArithCodeVec::resize(unsigned n)
     }
     int t1022 = ((int)n * 16) + t1006;
     copy_705250((Quad16 const*)t1005, (Quad16 const*)t1005, (Quad16*)t1022);
-    *(int*)&e += (-((t1005 - t1022) >> 4) * 16);
+    *(int*)&mpEnd += (-((t1005 - t1022) >> 4) * 16);
 }
 
 // @ 0x007f1fe0
@@ -594,7 +605,7 @@ void cArithmeticaProgram::LookupRun(void* key)
 void cArithmeticaProgram::Copy(const cArithmeticaProgram& other)
 {
   pad54 = other.pad54;
-  mInstructions.FUN_007f19e0(other.mInstructions);
+  mInstructions = other.mInstructions;
   mLabels.assign(other.mLabels);
   const VMContext* const src = &other.mVM;
   VMContext* const dst = &mVM;
@@ -826,14 +837,14 @@ void VarMap_s00b2f870::SetVar(const char* name, float v)
 
 // The program's vectors as the loader uses them: resize out of line, clear (an erase of the whole range) inline.
 struct InstructionList : ArithCodeVec {
-    ArithCode& operator[](unsigned i) { return b[i]; }
+    ArithCode& operator[](unsigned i) { return mpBegin[i]; }
     __forceinline ArithCode* erase(ArithCode* first, ArithCode* last)
     {
-        copy_705250((Quad16 const*)last, (Quad16 const*)e, (Quad16*)first);
-        e -= last - first;
+        copy_705250((Quad16 const*)last, (Quad16 const*)mpEnd, (Quad16*)first);
+        mpEnd -= last - first;
         return first;
     }
-    void clear() { erase(b, e); }
+    void clear() { erase(mpBegin, mpEnd); }
 };
 struct LabelList : PairVec {
     Pair& operator[](unsigned i) { return b[i]; }
@@ -1008,7 +1019,7 @@ static __forceinline void Push(Vec4& stack, const float& value) { Vec4& containe
 static __forceinline unsigned Size(const SpUIntVector& stack) { return (unsigned)(stack.e - stack.b); }
 static __forceinline uint32_t Top(const SpUIntVector& stack) { return *(stack.e - 1); }
 static __forceinline void PopBack(SpUIntVector& stack) { --stack.e; }
-static __forceinline const ArithCode& Fetch(const ArithCodeVec& program, unsigned index) { const ArithCode* const first = program.b; return first[index]; }
+static __forceinline const ArithCode& Fetch(const ArithCodeVec& program, unsigned index) { const ArithCode* const first = program.mpBegin; return first[index]; }
 
 // @ 0x007f2a70
 uint32_t VMContext::Execute(const ArithCodeVec* code, float* mem, int start, int end)
@@ -1111,9 +1122,9 @@ uint32_t VMContext::Execute(const ArithCodeVec* code, float* mem, int start, int
       }
       case 0x12:   // else: skip to the end of the if
       {
-        const ArithCode* const last = code->e;
+        const ArithCode* const last = code->mpEnd;
         int nesting = 0;
-        while (!(((unsigned)i >= (unsigned)(last - code->b) || Fetch(*code, i).op == 0x13) && nesting < 0)) {
+        while (!(((unsigned)i >= (unsigned)(last - code->mpBegin) || Fetch(*code, i).op == 0x13) && nesting < 0)) {
           ++i;
           if (Fetch(*code, i).op == 0x11)
             ++nesting;

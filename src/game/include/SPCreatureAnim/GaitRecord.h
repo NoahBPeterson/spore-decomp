@@ -128,6 +128,7 @@ struct GaitVec {
 
   GaitVec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   GaitVec(UninitTag) {}
+  GaitVec(const GaitVec& o);
   ~GaitVec() {
     if (mpBegin && ((int*)mpBegin)[-1] != 0)
       operator delete[](mpBegin);

@@ -7290,3 +7290,11 @@ __declspec(noinline) inline bool BuildJob::Run(HandlerFunctor_00475650* pDepende
 namespace BM {
 __declspec(noinline) inline bool BuildJob::Prep(HandlerFunctor_00475650* pJob) { return ((::cUploadCleanup&)*this).Cleanup(&((::CleanupArg&)*pJob)); }
 }
+
+// ---------------------------------------------------------------------------
+// vector<cSerializedBlockPOD>: copy, fill and relocate into raw memory
+// ---------------------------------------------------------------------------
+#include "uninitialized_ranges.h"
+
+// @ 0x004b03f0
+template cSerializedBlockPOD* uninitialized_ranges::range<cSerializedBlockPOD, 2>::Move(cSerializedBlockPOD* first, cSerializedBlockPOD* last, cSerializedBlockPOD* dest);

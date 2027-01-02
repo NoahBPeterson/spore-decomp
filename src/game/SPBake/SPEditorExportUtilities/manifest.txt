@@ -83,3 +83,4 @@
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??0cBuildCreatureObj@@QAE@ABU0@@Z  0046a510  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ??0cResourceBaseCopy@@QAE@ABU0@@Z  0046a750  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorExportUtilities.cpp  ?FUN_0046d6c0@@YA_NPAPAUcRetailEditorBlock@@H@Z  0046d6c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy- /Isrc/game/include
+../src/game/SPBake/SPEditorExportUtilities.cpp  ?Move@?$range@UcSerializedBlockPOD@@$01U1@$0A@U1@@uninitialized_ranges@@SAPAUcSerializedBlockPOD@@PAU3@00@Z  004b03f0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

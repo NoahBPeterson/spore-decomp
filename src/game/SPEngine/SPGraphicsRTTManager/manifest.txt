@@ -40,3 +40,4 @@
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?GetScaledRect@cRTTManager@@QAE_NHHPAM0@Z  0076e040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Execute@cRTTCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  0076eb00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?RTTBigJob@cRTTManager@@QAE?AURTTRect@@HHHIHH@Z  0076f280  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Assign@RecordVector_0076e670@@QAEAAU1@ABU1@@Z  0076e4b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
