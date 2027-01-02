@@ -305,6 +305,7 @@ class hkGroupFilter
 {
 public:
     hkGroupFilter();                    // 0x010c3cb0
+    void finishLoadedObject();
     virtual void v0();
     virtual void v1();
     virtual hkBool_s010c_3860 isCollisionEnabled(const hkCollisionInput_s010c_3860& input, const hkCdBody_s010c_3860& bodyA,
@@ -6659,8 +6660,7 @@ hkSphere* hkSphereShape_s010c_3860::getCollisionSpheres(hkSphere* spheres) const
     return spheres;
 }
 
-// @ 0x010c3cb0
-hkGroupFilter::hkGroupFilter()
+__forceinline void hkGroupFilter::finishLoadedObject()
 {
     *(volatile uint16_t*)&m_lockCount = 1;
     *(const void* volatile*)((char*)this + 8) = hkGroupFilter_vtbl_filters;
@@ -6672,6 +6672,21 @@ hkGroupFilter::hkGroupFilter()
     *(const void**)((char*)this + 0x0c) = hkGroupFilter_vtbl2;
     *(const void**)((char*)this + 0x10) = hkGroupFilter_vtbl3;
     *(const void**)((char*)this + 0x14) = hkGroupFilter_vtbl4;
+}
+
+// @ 0x010c3f40
+// Deserialization keeps the saved collision masks.
+hkGroupFilter* FinishLoadedGroupFilter(hkGroupFilter* filter)
+{
+    if (filter)
+        filter->finishLoadedObject();
+    return filter;
+}
+
+// @ 0x010c3cb0
+hkGroupFilter::hkGroupFilter()
+{
+    finishLoadedObject();
     for (int i = 0; i < 32; i++)
         m_groupBits[i] = 0xffffffffu;
     m_defaultIsColliding = 0;
