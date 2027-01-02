@@ -2599,9 +2599,9 @@ struct cOptionCommand_s007e51c0 : public EA::ArgScript::cCommandBase {
 void* ForceOptionCommand_s007e51c0() { return new cOptionCommand_s007e51c0(); }
 void ForceOptionCommandDel_s007e51c0(cOptionCommand_s007e51c0* p) { delete p; }
 
-// Member initialisers for SP::cAppStateManager::cAppStateManager(): eastl::basic_string, eastl::vector and
-// eastl::hashtable have no constructors in our headers, so the constructor writes their empty states itself.
-// Each _ReadWriteBarrier() stands where retail's object finishes constructing (an EH state change for a member
+// Member initialisers for SP::cAppStateManager::cActions::cActions(): its eastl::basic_string and eastl::vector members
+// have no constructors in our headers, so the constructor writes their empty states itself.
+// The _ReadWriteBarrier() stands where retail's object finishes constructing (an EH state change for a member
 // with a destructor), which is what keeps retail's store order.
 static inline void InitEmptyString(eastl::string8& s)
 {
@@ -2615,30 +2615,6 @@ template <typename V> static inline void InitEmptyVector(V& v)
     v.mpBegin = 0;
     v.mpEnd = 0;
     v.mpCapacity = 0;
-}
-// eastl::hashtable(nBucketCount): the bucket-allocating branch is dead for nBucketCount 0, but operator new can throw,
-// which is what gives retail's constructor its EH frame (with no state stores left).
-template <typename H> static inline void InitHashMap(H& h, uint32_t nBucketCount)
-{
-    _ReadWriteBarrier();
-    h.mRehashPolicy.mfMaxLoadFactor = 1.0f;
-    h.mRehashPolicy.mfGrowthFactor = 2.0f;
-    _ReadWriteBarrier();
-    if (nBucketCount < 2) {
-        h.mnBucketCount = 1;
-        h.mpBucketArray = (typename H::node_type**)&gVtbl_154df28;
-        h.mnElementCount = 0;
-        h.mRehashPolicy.mnNextResize = 0;
-    } else {
-        // DoAllocateBuckets(nBucketCount), as rehash (0x007e1950) allocates its buckets
-        char* p = (char*)operator new((nBucketCount + 1) * sizeof(void*), "App", 0, 0, kEaStlAllocH, 0xd1);
-        memset(p, 0, nBucketCount * sizeof(void*));
-        ((uint32_t*)p)[nBucketCount] = 0xffffffff;
-        h.mpBucketArray = (typename H::node_type**)p;
-        h.mnBucketCount = nBucketCount;
-        h.mnElementCount = 0;
-        h.mRehashPolicy.mnNextResize = nBucketCount;
-    }
 }
 inline SP::cIAppStateManager::cIAppStateManager() {}
 inline EA::Messaging::IHandler::IHandler() {}
@@ -2654,21 +2630,14 @@ inline SP::cAppStateManager::cActions::cActions()
 SP::cAppStateManager::cAppStateManager()
     : EA::ArgScript::cState(kStateID),
       mDispatchMethod(kPost),
-      mCurrentStateID((InitEmptyString(mCurrentName), 0xffffffff)),
+      mCurrentStateID(0xffffffff),
       mChainState(0xffffffff),
       mOnExit(false),
       mSendTransitionMessages(false),
       mCheatName(0),
       mCurrentState(0xffffffff),
-      // the containers between mNextState and mAutoMessages have no constructors here: set them up after mNextState,
-      // which then keeps the value it was given first
-      mNextState((mNextState = 0xffffffff, InitEmptyVector(mPreviousStates), InitEmptyVector(mActionsList),
-                  InitHashMap(mStateActionsMap, 0), InitHashMap(mTransitionActionsMap, 0), InitHashMap(mStateNameMap, 0),
-                  InitEmptyVector(mStateEffects), InitEmptyVector(mSectionEffects), mNextState))
+      mNextState(0xffffffff)
 {
-    mLCName.mpBegin = kEmptyString;
-    mLCName.mpEnd = kEmptyString;
-    mLCName.mpCapacity = kEmptyString + 1;
 }
 
 namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }   // 0x008408d0

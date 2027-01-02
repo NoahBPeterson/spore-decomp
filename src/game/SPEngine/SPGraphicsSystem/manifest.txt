@@ -67,3 +67,4 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  __unwindfunclet$??1cGraphicsSystemView@@QAE@XZ$0  01213e30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  __unwindfunclet$?CreateBuiltinModels@cGraphicsSystemModelBuilder@SP@@QAEXXZ$0  01213f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  __unwindfunclet$?Init@cGraphicsSystemStartupView@@QAE_NXZ$0  01214160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  ??0cGraphicsSystemBakeView@SP@@QAE@XZ  007a6010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

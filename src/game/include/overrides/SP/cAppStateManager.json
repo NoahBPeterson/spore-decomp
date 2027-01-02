@@ -14,6 +14,62 @@
         "evidence": "retail vtable 0x01413628 slot 9 = 0x007e27d0 (takes one unsigned int arg, ret 4, returns bool in al)"
       }
     ],
-    "evidence": "vtable only: matches retail SP::cAppStateManager primary vtable 0x01413628 (17 slots, 0..16)"
+    "evidence": "vtable: matches retail SP::cAppStateManager primary vtable 0x01413628 (17 slots, 0..16); retype: the containers have constructors and destructors in retail (0x007e5220 and its exception cleanup 0x01216810), sizes unchanged",
+    "retype": [
+      {
+        "name": "mCurrentName",
+        "size": 16,
+        "type": "struct:eastl::cleared_string8",
+        "evidence": "the exception cleanup of the constructor 0x007e5220 (0x01216810) destroys this member in place, and the constructor sets it to its empty state"
+      },
+      {
+        "name": "mPreviousStates",
+        "size": 20,
+        "type": "struct:eastl::cleared_vector<unsigned int>",
+        "evidence": "the exception cleanup of the constructor 0x007e5220 (0x01216810) destroys this member in place, and the constructor sets it to its empty state"
+      },
+      {
+        "name": "mActionsList",
+        "size": 20,
+        "type": "struct:eastl::cleared_vector<SP::cAppStateManager::cActions>",
+        "evidence": "the exception cleanup of the constructor 0x007e5220 (0x01216810) destroys this member in place, and the constructor sets it to its empty state"
+      },
+      {
+        "name": "mStateActionsMap",
+        "size": 32,
+        "type": "struct:eastl::cleared_hash_map<unsigned int,int>",
+        "evidence": "the exception cleanup of the constructor 0x007e5220 (0x01216810) destroys this member in place, and the constructor sets it to its empty state"
+      },
+      {
+        "name": "mTransitionActionsMap",
+        "size": 32,
+        "type": "struct:eastl::cleared_hash_map<eastl::pair<unsigned int,unsigned int>,unsigned int,SP::cAppStateManager::cTransitionHash>",
+        "evidence": "the exception cleanup of the constructor 0x007e5220 (0x01216810) destroys this member in place, and the constructor sets it to its empty state"
+      },
+      {
+        "name": "mStateNameMap",
+        "size": 32,
+        "type": "struct:eastl::cleared_hash_map<eastl::basic_string<char,eastl::allocator>,unsigned int>",
+        "evidence": "the constructor 0x007e5220 sets this member to its empty state in line, as the members around it"
+      },
+      {
+        "name": "mStateEffects",
+        "size": 20,
+        "type": "struct:eastl::cleared_vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect> >",
+        "evidence": "the constructor 0x007e5220 sets this member to its empty state in line, as the members around it"
+      },
+      {
+        "name": "mSectionEffects",
+        "size": 20,
+        "type": "struct:eastl::cleared_vector<EA::AutoRefCount<EA::Swarm::cIVisualEffect> >",
+        "evidence": "the constructor 0x007e5220 sets this member to its empty state in line, as the members around it"
+      },
+      {
+        "name": "mLCName",
+        "size": 16,
+        "type": "struct:eastl::cleared_string8",
+        "evidence": "the constructor 0x007e5220 sets this member to its empty state in line, as the members around it"
+      }
+    ]
   }
 }
