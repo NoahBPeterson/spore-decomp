@@ -17,7 +17,7 @@ namespace SP { class cSPUINewProgressBar; struct cHealthUI; }
 
 namespace SP {
 
-// dev size 0x338 -> retail size 0x93c (override)
+// dev size 0x338 -> retail size 0x944 (override)
 // evidence: override applied: retail layout from byte-exact users: the constructor 0x00e61aa0 and destructor 0x00e61b00 hold three references at +0x90/+0x94/+0x98, a pool at +0x9c, the string at +0x910 and the cString at +0x920; OnMouseUp 0x00e5c0f0 fills 0x200 picked handles at +0x100 and stores their count at +0x900 and the time at +0x904; the camera update 0x00e600a0 advances a float blend at +0xbc with the frame time, which 0x00e750c0 starts at 1 where it clears the target at +0xb8; the follow target at +0xe0, a flag and a fixed focus point at +0xe4/+0xe8, the follow speed at +0xf4, the zoom at +0xf8 and the zoom factor at +0x908; 0x00e50940, 0x00e50f60 and 0x00e52c70 use the flags at +0x936..+0x938. Between +0x90c and the string there is no room for the five dev members removed here; which of them the flags at +0x936.. are is not known.
 #pragma pack(push, 8)
 struct cCellUI {
@@ -65,9 +65,11 @@ struct cCellUI {
   bool mbRetail936;                                            // 0x936 (dev 0x93e) relaid
   bool mbRetail937;                                            // 0x937 (dev 0x93f) relaid
   bool mbRetail938;                                            // 0x938 (dev 0x940) relaid
+  float mRetailBlinkTimer93c;                                  // 0x93c relaid
+  float mRetailBlinkTimer940;                                  // 0x940 relaid
 };
 #pragma pack(pop)
-// sizeof(cCellUI) expected 0x93c (unverified)
+// sizeof(cCellUI) expected 0x944 (unverified)
 
 }  // namespace SP
 

@@ -1,1 +1,2 @@
 # source  symbol  original VA  [flags override]
+slices/s00e52d80/s00e52d80.cpp  ?FUN_00e52d80@@YAXM@Z  00e52d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
