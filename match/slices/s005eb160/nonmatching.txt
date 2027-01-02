@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-005eb540  873  complete CreateRandomCompoundName (3 list picks, format, dup/excluded checks, suffixing); EASTL string temps differ; difftest WEAK (191 valid, 26.8% coverage) after mapping operator new/delete[], RandomUint32Uniform (0xa68fb0) and declaring tolower dllimport
 005ebe90  98  complete LoadProperty (single key or key array); cl folds the mode test differently (movzx cx)
