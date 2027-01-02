@@ -1631,7 +1631,7 @@ struct cPlanetModel_s00b8_15a0 {
     Vec3* FUN_00b816f0(Vec3* out, const Vec3* dir);                  // 0x00b816f0
     void  FUN_00b81720(Vec3* out);                                   // 0x00b81720
     void  MakeRandomWorldPosition(Vec3* out, const Vec3* dir, float a, float b); // 0x00b81780
-    void  FUN_00b81a40(Vec3* out, const Vec3* dir, float a, float b);            // 0x00b81a40
+    cSPVector3 FUN_00b81a40(const cSPVector3& center, float distance, float angle);   // 0x00b81a40
     void  FUN_00b81c80(Vec3* out, const Vec3* a, const Vec3* b, float s);        // 0x00b81c80
     int   IsPositionBelowSurface(const Vec3* dir);                   // 0x00b81f90
     Vec3* FUN_00b82060(Vec3* out, int a, int b);                     // 0x00b82060
@@ -8440,4 +8440,82 @@ bool LoadedPlanetModel::FinishLoadGeneratedPlanet()
         }
     }
     return mpSphere != 0;
+}
+
+float __cdecl RandomRange(float a, float b);   // 0x00572a10
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }   // 0x0059c190
+namespace PlanetOffset {
+typedef rw::math::fpu::Matrix33Template<float, 0> Basis;
+static inline void SetVec(cSPVector3& v, float x, float y, float z) { v.x = x; v.z = z; v.y = y; }
+static inline cSPVector3 Rotated(const cSPVector3& v, const Basis& m)
+{
+    return cSPVector3(m.yAxis.x * v.y + m.zAxis.x * v.z + m.xAxis.x * v.x,
+                      m.yAxis.y * v.y + m.zAxis.y * v.z + m.xAxis.y * v.x,
+                      m.yAxis.z * v.y + m.zAxis.z * v.z + m.xAxis.z * v.x);
+}
+static inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Times(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 Unit(const cSPVector3& v)
+{
+    return Times(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z));
+}
+static inline cSPVector3 Scaled(const cSPVector3& v, float s) { const cSPVector3 r(v.x * s, v.y * s, v.z * s); return cSPVector3(r); }
+}  // namespace PlanetOffset
+
+// A point on the surface at a random distance between the two limits from the given one, in a random direction.
+// Without a given point (at the planet's centre) any point of the surface.
+// @ 0x00b81780
+cSPVector3 SP::cPlanetModel::MakeRandomWorldPosition(cSPVector3 const & center, float minDistance, float maxDistance) const
+{
+    using namespace PlanetOffset;
+    cSPVector3 offset;
+    Quaternion orientation;
+    if (center.x * center.x + center.y * center.y + center.z * center.z <= 1.0f) {
+        cSPVector3 random;
+        RandomDirection3(&random);
+        const float radius = (float)((cPlanetModel_s00b8_15a0*)this)->GetRadiusAt((uint)&random);
+        return Scaled(random, radius);
+    } else {
+        if (maxDistance <= 0.0f) {
+            offset = *(const cSPVector3*)&g_InvalidPosition;
+        } else {
+            if (maxDistance > minDistance)
+                maxDistance = RandomRange(minDistance, maxDistance);
+            else
+                maxDistance = minDistance;
+            const float angle = RandomRange(0.0f, kSpiralMaxAngle);
+            SetVec(offset, cosf(angle) * maxDistance, sinf(angle) * maxDistance, 0.0f);
+        }
+                ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2(&orientation, (const Vec3*)&center,
+            (const Vec3*)&SP::QuaternionFromDirections(*(const RwVector3*)&kQuatRef, center));
+        Basis basis;
+        SP::Matrix3FromQuaternion(&basis, orientation);
+        AssignVec3(offset, Sum(center, Rotated(offset, basis)));
+        const float radius = (float)((cPlanetModel_s00b8_15a0*)this)->GetRadiusAt((uint)&offset);
+        return Scaled(Unit(offset), radius);
+    }
+}
+
+// The point on the surface at the given distance and angle from the given one; any point of the surface without one.
+// @ 0x00b81a40
+cSPVector3 cPlanetModel_s00b8_15a0::FUN_00b81a40(const cSPVector3& center, float distance, float angle)
+{
+    using namespace PlanetOffset;
+    cSPVector3 offset;
+    Quaternion orientation;
+    if (center.x * center.x + center.y * center.y + center.z * center.z <= 1.0f) {
+        cSPVector3 random;
+        RandomDirection3(&random);
+        const float radius = (float)GetRadiusAt((uint)&random);
+        return Scaled(random, radius);
+    } else {
+        SetVec(offset, cosf(angle) * distance, sinf(angle) * distance, 0.0f);
+        ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2(&orientation, (const Vec3*)&center,
+            (const Vec3*)&SP::QuaternionFromDirections(*(const RwVector3*)&kQuatRef, center));
+        Basis basis;
+        SP::Matrix3FromQuaternion(&basis, orientation);
+        AssignVec3(offset, Sum(center, Rotated(offset, basis)));
+        const float radius = (float)GetRadiusAt((uint)&offset);
+        return Scaled(Unit(offset), radius);
+    }
 }
