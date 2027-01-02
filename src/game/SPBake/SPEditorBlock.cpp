@@ -86,6 +86,7 @@ namespace SP { class cISPEditorTactilityManager; }
 namespace SP { ::SP::cISPEditorTactilityManager* EditorTactilityManager(); }  // 0x00401060
 void KillSeti(int);  // 0x004a88d0
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
+struct D_00440090 { void FUN_00440090(float a4, int a8); };
 using EA::COM::IUnknown32;
 
 // ---- items of slice s00438440 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1120,7 +1121,6 @@ public:
     bitset_s0043_d690<60> mBooleanAttributes;                   // +0xdc8
 
     bool SetMorphHandleWeight(int index, float weight, int arg3, bool updateChildren, bool updateSymmetric);
-    void UpdateMorphs();                                   // 0x0043D420
     Vector3 GetSocketConnectorPosition();                  // 0x0043E080
     void UpdateBoundingBox();                              // 0x0044D570
     void SyncTransform(bool b);                            // 0x00437400 (on a child block)
@@ -3769,8 +3769,6 @@ struct EditorBlockCloneSourceView {
     ResourceKey GetMirroredKey(int sign, int flags);                    // 0x00438f20
     void BuildBlock(uint32_t instance, uint32_t group, cIModelWorld* world, int a4,
                     float a5, bool a6, bool a7, bool a8);               // 0x00441440
-    void Sub_447030(int v);                                             // 0x00447030
-    void SetMorphHandleDelta(int index, float delta, bool a, bool b, bool c);  // 0x0043d690
     __forceinline void UpdateAfterClone() { ViewAs< ::Blk_s0044_9ed0>(this)->UpdateAfterClone(); }                                            // 0x0044a070
     __forceinline void RebuildPhysics();                                              // 0x00452040
     __forceinline void CopyPaintFrom(EditorBlockCloneSourceView* src) { ViewAs< ::SP::cBlockF40b90>(this)->CopyPaintFrom(ViewAs< SP::cBlockF40b90 >(src)); }                            // 0x00440e00
@@ -6798,7 +6796,7 @@ bool SnapBlock::SetMorphHandleWeight(int index, float weight, int arg3, bool upd
         mpModelWorld->GetAnimationRange(mpModel, mMorphHandles[index]->mAnimID, &q_p7, &q_t13, 0);
         float q_n23 = (q_t13 - q_p7) * mMorphHandles[index]->mWeight + q_p7;
         mpModelWorld->MoveToTime(mpModel, mMorphHandles[index]->mAnimID, q_n23, 0);
-        UpdateMorphs();
+        ViewAs< ::SP::EditorBlock>(this)->F3d420();
 
         if (mpModel && mBooleanAttributes.test(0x36) && mCSnapBoneIndex != -1) {
             int q_n23 = mpModelWorld->GetNumBones(mpModel);
@@ -7496,9 +7494,6 @@ struct RefCount_s0043_fc20 {
     }
 };
 struct Model_s0043_fc20 : ModelBase_s0043_fc20, RefCount_s0043_fc20 {
-    float F_004adaa0();                 // 0x004adaa0
-    float F_004adb00();                 // 0x004adb00
-    float F_004adb40();                 // 0x004adb40
     void SetUsingSymmetry(bool b);      // 0x004adc20
     bool UsingSymmetry();               // 0x004adc40
 };
@@ -7536,7 +7531,7 @@ bool cSPEditorBlock_s0043_f3a0::CanStayAtPosition(const BoundsVec3* pPos)
     if (!bits.test(7)) {
         BoundsVec3 local(pPos == 0 ? mV48 : *pPos);
         Matrix3_s0043_f3a0 out;
-        int r = ClassifyAgainstSymmetryPlane((V3 *)&local, editorModel->F_004adaa0(), editorModel->F_004adb00(), editorModel->F_004adb40(), (Basis *)&out);
+        int r = ClassifyAgainstSymmetryPlane((V3 *)&local, ViewAs< ::SP::cSPEditorModel>(editorModel)->GetBounds(), ViewAs< ::SP::cSPEditorModel>(editorModel)->GetMinHeight(), ViewAs< ::SP::cSPEditorModel>(editorModel)->GetMaxHeight(), (Basis *)&out);
         bool hit = r != 3;
         if (hit && !flag33)
             blocked = true;
@@ -7749,7 +7744,6 @@ struct Fr0_00440090 {
     int v_l8;
 };
 
-struct D_00440090 { void FUN_00440090(float a4, int a8); };
 
 
 // Declarations the functions below use (from _at_00440020.cpp).
@@ -11313,7 +11307,7 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
             reinterpret_cast< ::D_00440090*>(block)->FUN_00440090(mScale, 0);
             reinterpret_cast< ::SP::cSPEditorBlock_s004a_c610*>(block)->F_43eb50(mBaseMuscleScale);
         }
-        block->Sub_447030(1);
+        ViewAs< ::Binder>(block)->Method(1);
         reinterpret_cast< ::SP::cSPEditorBlock_s004a_c610*>(block)->F_43eae0(mMuscleScale);
 
         ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0), mBooleanAttributes.test(0));
@@ -11332,7 +11326,7 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
         int numHandles = block->mMorphHandles.size();
         if (numHandles == mMorphHandles.size()) {
             for (int i = 0; i < numHandles; ++i)
-                block->SetMorphHandleDelta(i, mMorphHandles[i]->mDelta, 0, 0, 1);
+                ViewAs< ::SP::SnapBlock>(block)->SetMorphHandleWeight(i, mMorphHandles[i]->mDelta, 0, 0, 1);
         }
         for (int j = 0; j < numHandles; ++j)
             block->mMorphHandles[j]->Update();
@@ -12059,7 +12053,6 @@ public:
     HandleVector<EA::AutoRefCount<cSPEditorHandleDeform_s00452080> > mDeformationHandles;  // +0x6cc
 
     BoundingBox GetBBox(int type, bool a, bool b);                   // 0x0044AE00
-    void SetDeformationHandleValue(int idx, float value, float* a, bool b, bool c);  // 0x0043D690
     mig_00452080::hkRigidBody_s00452080 *BuildNewPhysicsShape();
 };
 
@@ -12073,7 +12066,7 @@ hkRigidBody_s00452080* cSPEditorBlock_s00452080::BuildNewPhysicsShape()
     hkRigidBody_s00452080* body = 0;
 
     for (int i = 0, count = mDeformationHandles.size(); i < count; ++i)
-        SetDeformationHandleValue(i, mDeformationHandles[i]->mValue, 0, false, false);
+        ViewAs< ::SP::SnapBlock>(this)->SetMorphHandleWeight(i, mDeformationHandles[i]->mValue, 0, false, false);
 
     bool useHull;
     if (!GetBool(mpPropList, 0x590aa7f, useHull))
