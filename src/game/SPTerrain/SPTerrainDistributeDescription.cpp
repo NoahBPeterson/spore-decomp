@@ -11,20 +11,14 @@
 #include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cIBlockCommand.h"
 #include "EA/ArgScript/cIParser.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "EA/Variant.h"
 #include "eastl/cleared_string8.h"
 #include <intrin.h>
 #include <math.h>
 #include <new>
 #include <string.h>
-struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
-    void InstallA(char const*, int, int);  // 0x00a6f9c0
-};
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Swarm {
-struct cEffectsParser {  // defined in Swarm/_at_00a60000.cpp
-    int MapFindA(char const*);  // 0x00a6eaf0
-}; } }
 struct Quad16;
 extern "C" Quad16* copy_705250(Quad16 const*, Quad16 const*, Quad16*) throw(...);  // 0x00705250
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -56,18 +50,6 @@ static __forceinline void EA_IO_WriteUint32(void* writer, const void* src, int c
 extern "C" char ParseEnum(const char* text, const void* enumTable);  // 0x00840bb0
 namespace EA { namespace ResourceMan { struct Key; } }
 extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const*, unsigned int, EA::ResourceMan::Key*) throw(...);
-
-namespace EA { namespace Swarm {
-class cEffectsParser_s535880 {   // defined in Swarm/EffectsParser.cpp
-public:
-    int GetInheritedDescription(int a, int depth, void* c);   // 0x00a6f090
-};
-} }
-struct cEffectsParser {
-    void* GetInheritedDescription(const char* const* args, int count, int typeId) {   // 0x00a6f090
-        return (void*)((EA::Swarm::cEffectsParser_s535880*)this)->GetInheritedDescription((int)args, count, (void*)typeId);
-    }
-};
 
 // Local view of SP::cTerrainDistributeInfo with a constructor for the entries that the functions here inline.
 
@@ -226,11 +208,11 @@ struct cTerrainDistributeState : EA::ArgScript::cState {
     cTerrainDistributeState() : EA::ArgScript::cState(kStateID), mpEffectsParser(0) {}
     SP::cTerrainDistributeDescription mDesc;          // +0x04
     int mLevelIndex;                                  // +0xd8
-    cEffectsParser* mpEffectsParser;                  // +0xdc
+    EA::Swarm::cEffectsParser* mpEffectsParser;       // +0xdc
 };
 
 // "terrainDistribute ... end"
-struct cTerrainDistributeCommand : EA::ArgScript::cCommandStateT<cEffectsParser, EA::ArgScript::cBlockCommandBase> {  // vtable 0x0148f28c
+struct cTerrainDistributeCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cBlockCommandBase> {  // vtable 0x0148f28c
     cTerrainDistributeState mDistributeState;         // +0x34 .. +0x113
     eastl::cleared_string8 mDescName;                 // +0x114
 
@@ -241,7 +223,7 @@ struct cTerrainDistributeCommand : EA::ArgScript::cCommandStateT<cEffectsParser,
 };
 
 // "terrainDistribute" inside an effect
-struct cGroupTerrainDistributeCommand : EA::ArgScript::cCommandStateT<cEffectsParser, EA::ArgScript::cCommandBase> {  // vtable 0x0148f270
+struct cGroupTerrainDistributeCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cCommandBase> {  // vtable 0x0148f270
     virtual void Execute(cArguments* args);                                                  // 0x00f62d50
     virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x0052e520
 };
@@ -512,10 +494,17 @@ void cTDFacingCommand::Execute(cArguments* args)
     data->mDesc.mLevelInfo[data->mLevelIndex].mChildActiveFacing = parser->ParseFloat(arguments[0]);
 }
 
+// @ 0x00f62d50
+void cGroupTerrainDistributeCommand::Execute(cArguments* args)
+{
+    const char* const* main = args->MainArguments(1);
+    mState->AddDescription(args, main[0], kSPCmptTerrainDistribute, false);
+}
+
 // @ 0x00f633a0
 void cTerrainDistributeCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = state ? (cEffectsParser*)((char*)state - 0xc) : 0;
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
     mDistributeState.mpEffectsParser = mState;
     SetChildState(&mDistributeState);
@@ -552,7 +541,7 @@ void cTDEffectCommand::Execute(cArguments* args)
 {
     const char* const* arguments = args->MainArguments(1);
     SP::RunInfo info;
-    info.mEffectIndex = ((EA::Swarm::cEffectsParser*)mState->mpEffectsParser)->MapFindA(arguments[0]);
+    info.mEffectIndex = mState->mpEffectsParser->GetEffectDescriptionIndex(arguments[0]);
 
     const char* const* option = args->OptionArguments("heightRange", 2);
     if (option != 0) {
@@ -593,7 +582,7 @@ void cTerrainDistributeCommand::OnEndBlock(bool failed)
                 description.mLevelInfo[i].mScale = 0.0f;
         }
         SP::cTerrainDistributeDescription* const copy = new ("Swarm", 0, 0, 0, 0) SP::cTerrainDistributeDescription(description);
-        ((::DescInstaller*)mState)->InstallA(mDescName.mpBegin, 0x2a, (int)copy);
+        mState->AddComponentDescription(mDescName.mpBegin, kSPCmptTerrainDistribute, &reinterpret_cast<EA::Swarm::cDescription&>(*copy));
     }
     mDescName.clear();
 }
@@ -628,9 +617,9 @@ void cTerrainDistributeCommand::Execute(cArguments* args)
 
     mDistributeState.mDesc = SP::cTerrainDistributeDescription();
     if (count > 1) {
-        void* inherited = mState->GetInheritedDescription(argv, count, 0x2a);
+        const EA::Swarm::cDescription* inherited = mState->GetInheritedDescription(argv, count, kSPCmptTerrainDistribute);
         if (inherited)
-            mDistributeState.mDesc = *(SP::cTerrainDistributeDescription*)inherited;
+            mDistributeState.mDesc = reinterpret_cast<const SP::cTerrainDistributeDescription&>(*inherited);
     }
     mDistributeState.mLevelIndex = 0;
     mParser->StartBlock(this);

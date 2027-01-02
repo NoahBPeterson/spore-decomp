@@ -5,15 +5,11 @@
 #include "game/types.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "eastl/string.h"
 namespace EA { namespace ResourceMan { class Key; }}
 bool SPKeyFromNameW(EA::ResourceMan::Key *, wchar_t const *, unsigned int, unsigned int);
 void operator delete[](void*);  // 0x00f47380
-
-// unnamed retail callees and globals (address in the comment)
-struct cEffectsParser_s00a6_f110__g7 {
-    void AddAnonDescription(EA::ArgScript::cArguments* args, int type, int desc, bool flag);   // 0x00a6fd40
-};
 
 // ---- items of slice s00f94660 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short wchar16;
@@ -87,7 +83,7 @@ struct String_00f94df0 {
 struct SequenceCommand_00f94df0 {
     virtual void Execute(EA::ArgScript::cArguments* arguments);
     char mPad04[8];
-    cEffectsParser_s00a6_f110__g7* mpParser;         // +0x0c
+    EA::Swarm::cEffectsParser* mpParser;             // +0x0c
 };
 // @ 0x00f94df0
 void SequenceCommand_00f94df0::Execute(EA::ArgScript::cArguments* arguments)
@@ -110,5 +106,5 @@ void SequenceCommand_00f94df0::Execute(EA::ArgScript::cArguments* arguments)
             sequence->mFlags |= 8;
         if (arguments->HasFlag("overlap"))
             sequence->mFlags |= 8;
-        mpParser->AddAnonDescription(arguments, 0x21, reinterpret_cast<int>(sequence.mpObject), false);
+        mpParser->AddAnonDescription(arguments, kSPCmptSequence, &reinterpret_cast<EA::Swarm::cDescription&>(*sequence.mpObject), false);
 }

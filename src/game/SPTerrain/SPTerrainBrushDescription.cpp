@@ -14,13 +14,10 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include <string.h>
 extern "C" void* ReadIntVector(EA::IO::IStream* stream, void* vec) throw(...);  // 0x007d27d0
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace Swarm {
-struct cEffectsParser {  // defined in SPEngine/SPAppCloudDescription.cpp
-    __int64 LookupRes(int, char const*);  // 0x00a6ec40
-}; } }
 namespace eastl { class allocator; }
 void* Ser250(EA::IO::IStream*, eastl::vector<float, eastl::allocator> const*);  // 0x007d0250
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
@@ -273,15 +270,6 @@ extern "C" char  ParseEnum(const char* s, const void* table) throw(...);        
 extern "C" bool  LookupName8(const char* s, const void* table, int* out) throw(...);          // 0x008407c0
 extern "C" float ParseRangedFloat(void* parser, const char* s, float lo, float hi) throw(...); // 0x00840d50
 
-namespace EA { namespace Swarm {
-class cEffectsParser_s535880 {   // defined in Swarm/EffectsParser.cpp
-public:
-    int GetInheritedDescription(int a, int depth, void* c);   // 0x00a6f090
-};
-} }
-struct DescInstaller {   // defined in Swarm/EffectsParser.cpp
-    void InstallA(const char* name, int index, int arg);   // 0x00a6f9c0
-};
 // What the commands of a "brushEffect" block fill in.
 struct cTerrainBrushState : EA::ArgScript::cState {
     enum { kStateID = 0xb51bc6 };
@@ -594,7 +582,7 @@ void cBrushTextureCommand::Execute(cArguments* args)
     const char* const* a = args->MainArguments(&count, 0, 1);
     mState->mDesc.mLevelVary = 0.0f;
     if (count > 0)
-        mState->mDesc.mTexture = static_cast<uint64>(mState->mParser->LookupRes(0, a[0]));
+        mState->mDesc.mTexture = mState->mParser->ResourceIDFromName(kFXTextureResource, a[0]);
 
     const char* const* d = args->OptionArguments("draw", &count, 1, 3);
     if (d != 0) {
@@ -764,7 +752,7 @@ void cBrushGradientCondRangeCommand::Execute(cArguments* args)
 // @ 0x00f49cf0
 void cBrushEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
     mBrushState.mParser = mState;
     SetChildState(&mBrushState);
@@ -944,6 +932,13 @@ cTerrainBrushDescription::cTerrainBrushDescription(const cTerrainBrushDescriptio
 {
 }
 
+// @ 0x00f48b50
+void cGroupBrushCommand::Execute(cArguments* args)
+{
+    const char* const* main = args->MainArguments(1);
+    mState->AddDescription(args, main[0], kSPCmptTerrainBrush, false);
+}
+
 // @ 0x00f4aaf0
 void cBrushEffectCommand::Execute(cArguments* args)
 {
@@ -953,9 +948,9 @@ void cBrushEffectCommand::Execute(cArguments* args)
     mDescName.assign(name, name + strlen(name));
     mBrushState.mDesc = cTerrainBrushDescription();
     if (count > 1) {
-        const void* inherited = (const void*)((EA::Swarm::cEffectsParser_s535880*)mState)->GetInheritedDescription((int)names, count, (void*)0x20);
+        const EA::Swarm::cDescription* inherited = mState->GetInheritedDescription(names, count, kSPCmptTerrainBrush);
         if (inherited)
-            mBrushState.mDesc = *static_cast<const cTerrainBrushDescription*>(inherited);
+            mBrushState.mDesc = reinterpret_cast<const cTerrainBrushDescription&>(*inherited);
     }
     mBrushState.mDesc.mWaterLevelIsZero = false;
     if (args->OptionArguments("waterLevelIsZero", 0))
@@ -969,7 +964,7 @@ void cBrushEffectCommand::OnEndBlock(bool failed)
     if (!failed) {
         cTerrainBrushDescription* desc = new ("Terrain/TerrainBrushDescription/cTerrainBrushDescription", 0, 0, 0, 0)
             cTerrainBrushDescription(mBrushState.mDesc);
-        ((DescInstaller*)mState)->InstallA(mDescName.mpBegin, 0x20, (int)desc);
+        mState->AddComponentDescription(mDescName.mpBegin, kSPCmptTerrainBrush, &reinterpret_cast<EA::Swarm::cDescription&>(*desc));
     }
 }
 

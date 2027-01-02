@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cArguments.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include <math.h>
 
 // ---- items of slice s00a7c630 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -140,7 +141,6 @@ struct il2c_vc11_s00a7d280 {
     virtual void s35(); virtual void s36(); virtual void s37();
     virtual float s38(int);
 };
-namespace EA { namespace Swarm { struct cEffectsParser { int MapFindA(char const *); }; } }
 extern "C" unsigned char g_013f2dc4[];
 extern "C" unsigned char g_01412cec[];
 extern "C" unsigned char g_01457824[];
@@ -241,11 +241,11 @@ void __cdecl ParseSurfaceOptions(void* a, void* b, uint32* opts, int* owner)
                             }
                             t1148 = (int)((EA::ArgScript::cArguments*)b)->OptionArguments((char const *)g_01457cac, 1);
                             if (t1148 != 0) {
-                                *(int*)((char*)t1006 + 56) = ((int)((EA::Swarm::cEffectsParser*)(int)owner)->MapFindA((char const *)(*(int*)t1148)));
+                                *(int*)((char*)t1006 + 56) = ((EA::Swarm::cEffectsParser*)(int)owner)->GetEffectDescriptionIndex((char const *)(*(int*)t1148));
                             }
                             t1157 = (int)((EA::ArgScript::cArguments*)b)->OptionArguments((char const *)g_01457ca0, 1);
                             if (t1157 != 0) {
-                                *(int*)((char*)t1006 + 60) = ((int)((EA::Swarm::cEffectsParser*)(int)owner)->MapFindA((char const *)(*(int*)t1157)));
+                                *(int*)((char*)t1006 + 60) = ((EA::Swarm::cEffectsParser*)(int)owner)->GetEffectDescriptionIndex((char const *)(*(int*)t1157));
                             }
                         }
                     }

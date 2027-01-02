@@ -22,3 +22,4 @@
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?SWARM_TerrainBrushAddCommands@@YAXPAVcIBlockCommand@ArgScript@EA@@PAVcIParser@23@@Z  00f4ac10  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?ReadTerrainBrushDesc@@YAXPAVIStream@IO@EA@@HPAX@Z  00f4adf0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ??0cTerrainBrushDescription@@QAE@ABU0@@Z  00f4a810  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainBrushDescription.cpp  ?Execute@cGroupBrushCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f48b50  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

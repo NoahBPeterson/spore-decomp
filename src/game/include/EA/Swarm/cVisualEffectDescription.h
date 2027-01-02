@@ -83,7 +83,7 @@ struct cVisualEffectDescription {
 
    public:  // data (retail offsets)
     tFXComponentType mCmptType;                                  // 0x000 relaid
-    unsigned char mFlags[0x4] /* eastl::bitset<8>: no hand template for eastl::bitset */; // 0x004 relaid
+    unsigned int mFlags;                                         // 0x004 relaid, eastl::bitset<8> of tDRFlags
     EA::Swarm::cTransform mLocalXform;                           // 0x008 relaid
     unsigned char mLODBegin;                                     // 0x040 relaid
     unsigned char mLODEnd;                                       // 0x041 relaid

@@ -13,6 +13,8 @@
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/ArgScript/cIBlockCommand.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cEffectsParser.h"
 #include "eastl/cleared_string8.h"
 #include <string.h>
 #include <intrin.h>
@@ -21,16 +23,6 @@ void NoOp(void);
 extern "C" void* const kRefCountBaseVtbl[];
 extern wchar_t gEmptyString16[];
 struct BasicString;
-namespace EA {
-namespace Swarm {
-struct cEffectsParser_s535880 {  // defined in Swarm/EffectsParser.cpp
-    int GetInheritedB(int, int, void*);  // 0x00a6f0d0
-    int GetInheritedDescription(int, int, void*);  // 0x00a6f090
-}; } }
-struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
-    void InstallA(char const*, int, int);  // 0x00a6f9c0
-    void InstallB(char const*, int, int);  // 0x00a6fa50
-};
 void operator delete[](void*);  // 0x00f47380
 extern "C" int* ErrorStringCtor(int* out, const char* fmt, ...) throw(...);  // 0x0052df30
 
@@ -86,13 +78,6 @@ namespace IO {
 bool ReadInt32(IStream* s, int32_t* p, unsigned n, int endian);                              // 0x0093a780
 }  // namespace IO
 
-namespace Swarm {
-
-class cEffectsParser {
-public:
-    void AddAnonDescription(void* args, int type, void* desc, int flag);  // 0x00a6fd40
-};
-}  // namespace Swarm
 }  // namespace EA
 
 
@@ -167,6 +152,19 @@ struct cSafeDynamicKernelStorage {
     void Read(EA::IO::IStream* stream);                                     // 0x007e06b0
 };
 
+namespace EA {
+template <> inline int RefCountTemplate<int>::AddRef() { return ++mRefCount; }
+template <> inline int RefCountTemplate<int>::Release()
+{
+    const int count = mRefCount - 1;
+    mRefCount = mRefCount - 1;
+    if (count == 0) {
+        mRefCount = 1;
+        delete this;
+    }
+    return count;
+}
+}
 namespace EA { namespace Swarm {
 inline cDescription::cDescription() {}
 inline cDescription::~cDescription() {}
@@ -206,6 +204,11 @@ struct cSplitControllerEffectCommand : EffectBlockCommand {   // vtable 0x01412e
     virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state); // 0x007e0160
     virtual void Execute(EA::ArgScript::cArguments* args);   // 0x007e07f0
     virtual void OnEndBlock(bool failed);                    // 0x007e01a0
+};
+
+// "ArgScript/GroupSplitController": the command inside an effect
+struct cGroupSplitControllerCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cCommandBase> {   // vtable 0x01412d4c
+    virtual void Execute(EA::ArgScript::cArguments* args);   // 0x007dfd90
 };
 
 struct cSplitModelKernelTypeCommand : public EA::ArgScript::cCommandBase {
@@ -277,56 +280,17 @@ cSafeDynamicKernelStorage::cSafeDynamicKernelStorage(const cSafeDynamicKernelSto
     mKernelType = other.mKernelType;
 }
 
-// declarations for cDescCtx::FUN_007dfd90 (slice s007df780), shared with _at_007d0000.cpp
-struct cEffectsParser_s00a6_f110__g7 {  // defined in Swarm/EffectsParser.cpp
-    void AddDescription(EA::ArgScript::cArguments*, char const*, int, bool);  // 0x00a6fc30
-    void AddAnonDescription(EA::ArgScript::cArguments*, int, int, bool);      // 0x00a6fd40
-};
-inline void EA::Swarm::cEffectsParser::AddAnonDescription(void* args, int type, void* desc, int flag)
-{
-    ((cEffectsParser_s00a6_f110__g7*)this)->AddAnonDescription((EA::ArgScript::cArguments*)args, type, (int)desc, flag != 0);
-}
-namespace EA { namespace ArgScript {
-class cArguments_s007d_f780 { public: };
-} }
-struct GmeRefCount {                                       // RefCountTemplate<int>: vptr + count
-    GmeRefCount() : mnRefCount(0) {}
-    virtual ~GmeRefCount() {}                              // slot 0: scalar deleting dtor
-    int mnRefCount;                                   // +4
-};
-inline void ReleaseRef(GmeRefCount* p) {                   // inline RefCountTemplate::Release
-    int n = p->mnRefCount - 1;
-    p->mnRefCount = p->mnRefCount - 1;
-    if (n == 0) { p->mnRefCount = 1; delete p; }
-}
-struct AutoRefAdd {
-    GmeRefCount* mpObject;
-    AutoRefAdd(GmeRefCount* p) : mpObject(p) { if (p) ++p->mnRefCount; }
-    ~AutoRefAdd() { if (mpObject) ReleaseRef(mpObject); }
-};
-struct SwarmAnonDesc : GmeRefCount {
-    virtual ~SwarmAnonDesc() {}
-};
-struct cDescCtx {
-    char  mPad[0xc];
-    void* mParser;                       // +0xc
-
-    void FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args);
-};
-
 // @ 0x007dfd90
-void cDescCtx::FUN_007dfd90(EA::ArgScript::cArguments_s007d_f780* args)
+void cGroupSplitControllerCommand::Execute(EA::ArgScript::cArguments* args)
 {
     int count;
-    const char** av = ((const char**)((EA::ArgScript::cArguments*)args)->MainArguments(&count, 0, 1));
+    const char* const* main = args->MainArguments(&count, 0, 1);
     if (count == 1) {
-        ((cEffectsParser_s00a6_f110__g7*)mParser)->AddDescription((EA::ArgScript::cArguments*)args, av[0], 0x29, 0);
+        mState->AddDescription(args, main[0], kSPCmptSplitController, false);
         return;
     }
-    void* mem = operator new[](8, "Swarm", 0, 0, 0, 0);
-    GmeRefCount* obj = mem ? new (mem) SwarmAnonDesc() : 0;
-    AutoRefAdd ref(obj);
-    ((EA::Swarm::cEffectsParser*)mParser)->AddAnonDescription(args, 0x29, ref.mpObject, 0);
+    EA::AutoRefCount<EA::Swarm::cDescription> description(new ("Swarm", 0, 0, 0, 0) EA::Swarm::cDescription());
+    mState->AddAnonDescription(args, kSPCmptSplitController, description, false);
 }
 
 // @ 0x007dfe80
@@ -337,7 +301,7 @@ __declspec(noinline) cSplitModelKernelEffectCommand::cSplitModelKernelEffectComm
 // @ 0x007dfed0
 void cSplitModelKernelEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
     SetChildState(&mKernel);
     RegisterCommand(gCmdKeySplitKernelType,
@@ -364,7 +328,7 @@ cSplitModelKernelDescription::cSplitModelKernelDescription(const cSplitModelKern
 // @ 0x007e0160
 void cSplitControllerEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+    mState = static_cast<EA::Swarm::cEffectsParser*>(state);
     EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
     SetChildState(&mController);
 }
@@ -374,7 +338,7 @@ void cSplitControllerEffectCommand::OnEndBlock(bool failed)
 {
     if (!failed) {
         EA::Swarm::cDescription* desc = new ("Swarm", 0, 0, 0, 0) EA::Swarm::cDescription();
-        ((::DescInstaller*)mState)->InstallA(mName.mpBegin, 0x29, (int)(desc));
+        mState->AddComponentDescription(mName.mpBegin, kSPCmptSplitController, desc);
     }
 }
 
@@ -383,7 +347,7 @@ void cSplitModelKernelEffectCommand::OnEndBlock(bool failed)
 {
     if (!failed) {
         cSplitModelKernelDescription* desc = new ("Swarm", 0, 0, 0, 0) cSplitModelKernelDescription(mKernel.mDesc);
-        ((::DescInstaller*)mState)->InstallB(mName.mpBegin, 0x10, (int)(desc));
+        mState->AddAuxDescription(mName.mpBegin, kSPAuxSplitModelKernel, desc);
     }
 }
 
@@ -572,15 +536,9 @@ void cSplitControllerEffectCommand::Execute(EA::ArgScript::cArguments* args)
     const char* name = argv[0];
     mName.assign(name, name + strlen(name));
     if (count > 1)
-        ((EA::Swarm::cEffectsParser_s535880*)mState)->GetInheritedDescription((int)argv, count, (void*)0x29);
+        mState->GetInheritedDescription(argv, count, kSPCmptSplitController);
     mParser->StartBlock(this);
 }
-
-// "ArgScript/GroupSplitController" (virtual table 0x01412d4c)
-struct cGroupSplitControllerCommand : public EA::ArgScript::cCommandBase {
-    void* mpEffectsParser;                      // +0xc
-    virtual void Execute(EA::ArgScript::cArguments* args);
-};
 
 // @ 0x007e0850
 void SplitControllerAddCommands(void* self, void* server)
@@ -696,9 +654,9 @@ void cSplitModelKernelEffectCommand::Execute(EA::ArgScript::cArguments* args)
     mName.assign(name, name + strlen(name));
     mKernel.mDesc = cSplitModelKernelDescription();
     if (count > 1) {
-        cSplitModelKernelDescription* const inherited = (cSplitModelKernelDescription*)((EA::Swarm::cEffectsParser_s535880*)mState)->GetInheritedB((int)argv, count, (void*)0x10);
+        const EA::Swarm::cDescription* const inherited = mState->GetInheritedDescription(argv, count, kSPAuxSplitModelKernel);
         if (inherited)
-            mKernel.mDesc = *inherited;
+            mKernel.mDesc = static_cast<const cSplitModelKernelDescription&>(*inherited);
     }
     mParser->StartBlock(this);
 }
