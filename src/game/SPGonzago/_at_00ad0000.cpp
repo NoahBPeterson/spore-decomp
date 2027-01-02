@@ -9157,6 +9157,17 @@ struct TribeMgr {
 extern "C" void _WriteBarrier(void);
 #pragma intrinsic(_WriteBarrier)
 
+// The point a cinematic object reports when it has no position.
+static __forceinline bool IsInvalidPoint(const ::s00adbca0::Vector3_s00adbca0& p)
+{
+    return p.x == ::s00adbca0::g_156649c.x && p.y == ::s00adbca0::g_156649c.y && p.z == ::s00adbca0::g_156649c.z;
+}
+
+static __forceinline const ::s00adbca0::Vector3_s00adbca0& VectorAt(const float& x)
+{
+    return *(const ::s00adbca0::Vector3_s00adbca0*)&x;
+}
+
 // The mode effects that follow a cinematic object.
 static __forceinline void UpdateModeEffects(Sim* self)
 {
@@ -9179,15 +9190,14 @@ static __forceinline void UpdateModeEffects(Sim* self)
                 target.obj->GetScaleB();
             if (target.obj)
                 target.obj->GetBounds();
-            if (position->x == ::s00adbca0::g_156649c.x && position->y == ::s00adbca0::g_156649c.y &&
-                position->z == ::s00adbca0::g_156649c.z) {
+            if (IsInvalidPoint(*position)) {
                 effect.mpEffect->Stop(true);
                 effect.mpEffect = 0;
                 it = self->mModeEffects.erase(it);
             } else {
                 ::s00adbca0::Transform_s00adbca0 transform;
                 const ::s00adbca0::PoseVector turned =
-                    rotation.Rotate(*(const ::s00adbca0::Vector3_s00adbca0*)&effect.f10);
+                    rotation.Rotate(VectorAt(effect.f10));
                 transform.SetTranslation(::s00adbca0::PoseVector(turned.x + position->x, turned.y + position->y,
                                                                  turned.z + position->z));
                 transform.SetRotation(rotation);
@@ -9220,15 +9230,14 @@ int Sim::updateEffects()
             const ::s00adbca0::Quat* orientation = target.obj ? target.obj->GetOrientation() : &target.rot;
             ::s00adbca0::Matrix3 buffer;
             const ::s00adbca0::Matrix3 rotation = *::s00adbca0::QuatToMatrix(&buffer, orientation);
-            if (position->x == ::s00adbca0::g_156649c.x && position->y == ::s00adbca0::g_156649c.y &&
-                position->z == ::s00adbca0::g_156649c.z) {
+            if (IsInvalidPoint(*position)) {
                 effect.mpEffect->Stop(true);
                 effect.mpEffect = 0;
                 it = effects.erase(it);
             } else {
                 ::s00adbca0::Transform_s00adbca0 transform;
                 const ::s00adbca0::PoseVector turned =
-                    rotation.RotateByRows(*(const ::s00adbca0::Vector3_s00adbca0*)&effect.f10);
+                    rotation.RotateByRows(VectorAt(effect.f10));
                 transform.SetTranslation(::s00adbca0::PoseVector(turned.x + position->x, turned.y + position->y,
                                                                  turned.z + position->z));
                 transform.SetRotation(rotation);
