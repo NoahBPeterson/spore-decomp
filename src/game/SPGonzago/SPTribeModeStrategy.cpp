@@ -23,6 +23,15 @@ extern wchar_t gEmptyString16[];  // 0x01667bac
 #include "SP/cTribe.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/Accessor.h"
+// ShowSelection (0x00ccece0) builds its transform in line from this object's own zero vector and identity matrix.
+// The two names are made up: retail has no symbols for them.
+#define SP_MATRIX3_COPY_BY_ASSIGN
+#include "cSPVector3.h"
+#include "cSPMatrix3.h"
+extern const cSPVector3 gSelectionOrigin;     // 0x0169b264, filled by this object's start-up code
+extern const cSPMatrix3 gSelectionIdentity;   // 0x0169b240, filled by this object's start-up code
+#define SP_TRANSFORM_INLINE_ORIGIN gSelectionOrigin
+#define SP_TRANSFORM_INLINE_IDENTITY gSelectionIdentity
 #include "cSPTransform.h"
 #include "SP/cTexturePreload.h"
 #include "SP/cViewer.h"
@@ -4236,36 +4245,6 @@ u32 cSPUITCCCursorStrategy::FUN_00cceae0(void* obj, u32 mode, void* arg3)
 // declarations used by the functions compiled in this object from the s00ccdd70 / s00ccece0 slices
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix33;
 extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
-extern float g_169b264, g_169b268, g_169b26c;  // 0x0169b264..
-extern Matrix33 g_169b240;  // 0x0169b240
-void F_006985b0(Vector3* up, const Vector3* facing);  // 0x006985b0
-void F_0069b440(float* mat, const Vector3* up, const Vector3* facing);  // 0x0069b440
-struct SelRecord {
-    unsigned short flags;                                         // +0x00
-    unsigned short count;                                         // +0x02
-    float x, y, z;                                                // +0x04
-    float scale;                                                  // +0x10
-    Matrix33 mat;                                                 // +0x14
-};
-struct SelCursor {
-    virtual void v0();
-    virtual void Release();                                       // +0x04
-    virtual void v2(int);                                         // +0x08
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void Submit(SelRecord* rec);                          // +0x18
-};
-struct IEffectsManager {
-    virtual void vslot0(); virtual void vslot1(); virtual void vslot2(); virtual void vslot3();
-    virtual void vslot4(); virtual void vslot5(); virtual void vslot6(); virtual void vslot7();
-    virtual void vslot8(); virtual void vslot9(); virtual void vslot10();
-    virtual char CreateCursor(u32 id, int z, SelCursor** out);    // +0x2c
-};
-struct IPlanetModel {
-    void F_00b81630(Vector3* out, void* a);                         // 0x00b81630
-};
-
 // @ 0x00ccebd0
 u32 cSPUITCCCursorStrategy::FUN_00ccebd0(void* obj, int flag, void* arg3)
 {
@@ -4319,71 +4298,58 @@ u32 cSPUITCCCursorStrategy::FUN_00cceca0(void* a, void* b)
     return (u32)(0);
 }
 
-// @ 0x00ccece0
-extern "C" void ShowSelection(void* pArg1, u32 id, int arg3, float f, char flag) throw(...)
+
+#include "EA/AutoRefCount.h"
+#include "cSPVector3.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "SP/MathUtilities.h"
+static __forceinline cSPVector3 ScaledVector(const cSPVector3& v, float scale)
 {
-    SelCursor* L = 0;
-    IEffectsManager* em = (IEffectsManager*)SP::EffectsManager();
-    if (L)
-    {
-        SelCursor* old = L;
-        L = 0;
-        old->Release();
-    }
-    if (em->CreateCursor(id, arg3, &L))
-    {
-        Vector3 vec;
-        ((IPlanetModel*)SP::PlanetModel())->F_00b81630(&vec, pArg1);
+    rw::math::fpu::Vector3Template<float, 0> scaled;
+    scaled.x = v.x * scale;
+    scaled.y = v.y * scale;
+    scaled.z = v.z * scale;
+    return scaled;
+}
+static __forceinline cSPVector3 NormalizedVector(const cSPVector3& v)
+{
+    float square = v.z * v.z;
+    square += v.y * v.y;
+    square += v.x * v.x;
+    return ScaledVector(v, 1.0f / sqrtf(square + 1.0e-8f));
+}
 
-        SelRecord rec;
-        rec.count = 0;
-        rec.scale = 1.0f;
-        rec.flags = 0;
-        rec.x = g_169b264;
-        rec.y = g_169b268;
-        rec.z = g_169b26c;
-        rec.mat.Assign(g_169b240);
-        rec.flags |= 4;
-        rec.count++;
-        rec.x = vec.x;
-        rec.y = vec.y;
-        rec.z = vec.z;
-
-        Vector3 facing;
-        if (flag == 0)
+// Shows the effect `id` at the point of the planet's surface under `cursor`, standing on the terrain's normal or on the
+// planet's radius.
+// @ 0x00ccece0
+extern "C" void ShowSelection(const cSPVector3& cursor, u32 id, u32 group, float scale, bool alignToTerrain) throw(...)
+{
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> effect;
+    if (SP::EffectsManager()->CreateVisualEffect(id, group, effect.AsPPTypeParam()))
+    {
+        SP::cPlanetModel* planet = SP::PlanetModel();
+        cSPVector3 position = planet->DirectionToSurfaceOrWaterPosition(cursor);
+        cSPTransform transform;
+        transform.SetTranslation(position);
+        cSPVector3 up;
+        if (alignToTerrain)
         {
-            double sum = (double)vec.x * vec.x + (double)vec.y * vec.y + (double)vec.z * vec.z + 1e-8f;
-            float s = (float)(1.0 / sqrt(sum));
-            facing.x = vec.x * s;
-            facing.y = vec.y * s;
-            facing.z = vec.z * s;
+            cSPVector3 normal;
+            up = *(const cSPVector3*)((cPlanetModel*)SP::PlanetModel())->GetNormalAt((Vec3*)&normal, (const Vec3*)&position);
         }
         else
-        {
-            Vector3 tmp;
-            Vector3* r = ((Vector3*)((::cPlanetModel*)SP::PlanetModel())->FUN_00b7e3b0((unsigned int)(&tmp), (unsigned int)(&vec)));
-            facing.x = r->x;
-            facing.y = r->y;
-            facing.z = r->z;
-        }
-
-        Vector3 up;
-        Matrix33 m;
-        F_006985b0(&up, &facing);
-        F_0069b440(&m.xAxis.x, &up, &facing);
-        rec.mat = m;
-        rec.flags |= 2;
-        rec.count++;
-        if (f != 1.0f)
-        {
-            rec.count++;
-            rec.scale = f;
-        }
-        L->Submit(&rec);
-        L->v2(0);
+            up = NormalizedVector(position);
+        cSPVector3 facing;
+        SP::FindOrthoVector(&facing, up);
+        cSPMatrix3 rotation;
+        SP::Matrix3FromFacingAndUp(&rotation, facing, up);
+        transform.SetRotation(rotation);
+        if (scale != 1.0f)
+            transform.SetScale(scale);
+        effect->SetSourceTransform((const EA::Swarm::cTransform&)transform);
+        effect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
     }
-    if (L)
-        L->Release();
 }
 
 // @ 0x00ccef10
