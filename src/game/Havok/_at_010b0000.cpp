@@ -1024,8 +1024,8 @@ static HK_FORCE_INLINE void checkDeactivation(const hkSolverInfo_s010b8b30& info
 extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& info, const hkJacobianSchema_s010b8b30* schemas,
                                                        char* accumulators, char* jacobians, hkSolverElemTemp_s010b8b30* temp) throw(...)
 {
-	float savedDamping = info.m_damping;
 	float savedTau = info.m_tau;
+	float savedDamping = info.m_damping;
 
 	const hkJacobianSchema_s010b8b30* schema = schemas;
 	hkSolverElemTemp_s010b8b30* tmp = temp;
@@ -1055,6 +1055,25 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 		case 0x01:          // header: new body pair / Jacobian block
 			state = 1;
 			break;
+
+		case 0x04:          // single contact (non-penetration)
+		{
+			do
+			{
+				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
+				float rhs = j->getRhs() - getRelVel(*j, a, b);
+				if (!(rhs < 0.0f))
+				{
+					float impulse = rhs * j->getInvJacDiag();
+					applyImpulse(*j, a, b, impulse);
+					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
+				}
+				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + 4);
+				jac = j + 1;
+				tmp++;
+			} while (schema->m_type == 0x04);
+			break;
+		}
 
 		case 0x05:          // contact pair: 2x2 LCP, then usually its 3D friction
 		{
@@ -1109,25 +1128,6 @@ extern "C" void hkSolver_solveJacobianSchemas_010b48b0(hkSolverInfo_s010b8b30& i
 			tmp += 3;
 			if (schema->m_type == 0x01)
 				state = 1;
-			break;
-		}
-
-		case 0x04:          // single contact (non-penetration)
-		{
-			do
-			{
-				hk1Lin2AngJacobian_s010b8b30* j = static_cast<hk1Lin2AngJacobian_s010b8b30*>(jac);
-				float rhs = j->getRhs() - getRelVel(*j, a, b);
-				if (!(rhs < 0.0f))
-				{
-					float impulse = rhs * j->getInvJacDiag();
-					applyImpulse(*j, a, b, impulse);
-					tmp->m_impulseApplied = impulse + tmp->m_impulseApplied;
-				}
-				schema = (const hkJacobianSchema_s010b8b30*)((const char*)schema + 4);
-				jac = j + 1;
-				tmp++;
-			} while (schema->m_type == 0x04);
 			break;
 		}
 
