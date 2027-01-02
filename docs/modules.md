@@ -70,7 +70,7 @@ batch but never created; a few dozen more have a `// @` marker in some source bu
 
 The engine-independent framework the game is built on: the resource system (`DatabasePackedFile`, the DBPF package
 format), the windowing and UI toolkit (`Window`, `Button`, `TreeView`, `TextEdit`, `Grid`), CSS and XML parsing
-(`CSSParser`, `xmltok`, the latter from expat), fonts and text layout (`fnt`, and the `EAText*` objects), logging
+(`CSSParser`; the XML itself is read by expat, an open-source library), fonts and text layout (`fnt`, and the `EAText*` objects), logging
 (`ealog_imp`) and networking (`Socket_imp`). It is the most finished large module and was the migration pilot's area.
 
 ### SPEditors: the editors and sharing

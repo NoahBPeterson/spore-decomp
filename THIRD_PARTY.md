@@ -47,9 +47,8 @@ matched addresses are recorded in `symbols/lib_names.txt` and `work/oss/*_matche
 - **Counted apart.** These functions are not in the headline numbers, history, size bands or contributor function
   counts on the progress site and in `PROGRESS.md`: compiling a published library recovers none of Spore's own code.
   They have their own line, their module row and an "open-source" column in the credits.
-- Files copied in before this rule (libjpeg and zlib headers and sources in a few `match/slices/s008*` slices, expat
-  under `src/game/UTFSpore_Win32/expat` and `match/slices/s00906*/expat`, two EAText headers in
-  `match/slices/s0088e210/inc/EAText`) are all under licenses that allow it and keep their notices; no OpenSSL source
+- Files copied in before this rule (libjpeg and zlib headers and sources in a few `match/slices/s008*` slices, two EAText
+  headers in `match/slices/s0088e210/inc/EAText`) are all under licenses that allow it and keep their notices; no OpenSSL source
   is in the repository. Moving them to `work/` is a cleanup for later.
 
 The EA EAText/EAIO sources used for the `lib_eatext` matches are obtained from the
