@@ -678,15 +678,20 @@ namespace Swarm {
 // @ 0x00a75d00
 void cMapInfo::NormalizeVec(float* out, uint32_t a)
 {
-    float v[4];
-    ((void (__thiscall*)(cMapInfo*, float*, uint32_t))(*(void***)this)[0x2c / 4])(this, v, a);
-    float x = v[0] * 2.0f - 1.0f;
-    float y = v[1] * 2.0f - 1.0f;
-    float z = v[2] * 2.0f - 1.0f;
-    float len = 1.0f / sqrtf(x * x + y * y + z * z + 1e-9f);
-    out[0] = v[3] * x * len;
-    out[1] = v[3] * y * len;
-    out[2] = v[3] * z * len;
+    float sample[4];
+    ((void (__thiscall*)(cMapInfo*, float*, uint32_t))(*(void***)this)[0x2c / 4])(this, sample, a);
+    cSPVector3 v;
+    v.x = sample[0] * 2.0f - 1.0f;
+    v.y = sample[1] * 2.0f - 1.0f;
+    v.z = sample[2] * 2.0f - 1.0f;
+    // The order of the sum is the original's.
+    const float inv = 1.0f / sqrtf(v[1] * v[1] + (v[2] * v[2] + v[0] * v[0]) + 1e-8f);
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+    out[0] = v.x * sample[3];
+    out[1] = v.y * sample[3];
+    out[2] = v.z * sample[3];
 }
 }}
 
