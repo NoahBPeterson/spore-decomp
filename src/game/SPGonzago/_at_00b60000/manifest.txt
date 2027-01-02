@@ -146,3 +146,4 @@
 ../src/game/SPGonzago/_at_00b60000.cpp  ?CollectLayerGeometry@@YA_NPAUSec@@H_NHABUcSPTransform_s00b6_4470@@PAV?$hkArray@UVec16@@@@PAV?$hkArray@UTri@@@@@Z  00b64a60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b69cf0@@YA_NPAUIV_s00b6_94a0@@PAUVec2@@1@Z  00b69cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b67ef0@@YA_NPAUObj@@PAUVec2@@1@Z  00b67ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b60000.cpp  ?FUN_00b6e050@@YAHXZ  00b6e050  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -1762,8 +1762,11 @@ static void ReleaseRefSlot(RefObj*& pSlot)
 
 // ---- items of slice s00b6d3c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const wchar_t kEmptyString16[];                          // 0x013ec468
-uint32_t g_slot01687968;                                        // 0x01687968 (last handed out slot id)
-bool g_used[12];                                                // 0x0168795c (occupied flags, 12 entries)
+struct IDColorSlots {                                           // the twelve identity colours that are handed out in turn
+    bool     mUsed[12];
+    uint32_t mLastID;                                           // +0x0c the colour handed out last
+};
+IDColorSlots gIDColorSlots;                                     // 0x0168795c
 extern int g_flag0156b0cc;                                      // 0x0156b0cc
 extern SP::cDataSerializerGeneric g_dataset0156b0d8;            // 0x0156b0d8 (cSPIdentity's serialized fields)
 #undef PV
@@ -1926,25 +1929,6 @@ struct SimState_s00b6_d3c0 {                                               // th
     int mField30;                                               // +0x30
 };
 extern SimState_s00b6_d3c0* g_pSimState;                                   // 0x01687978
-#define NEXT_SLOT(cur)                                                   \
-    do {                                                                 \
-        ++(cur);                                                         \
-        g_slot01687968 = (cur);                                          \
-        int index;                                                       \
-        if ((cur) > 0x53dbcfe) {                                         \
-            (cur) = 0x53dbcf3;                                           \
-            g_slot01687968 = (cur);                                      \
-            index = (int)((cur) - 0x53dbcf3);                            \
-        }                                                                \
-        else if ((cur) >= 0x53dbcf3) {                                   \
-            index = (int)((cur) - 0x53dbcf3);                            \
-        }                                                                \
-        else {                                                           \
-            index = 0;                                                   \
-        }                                                                \
-        if (g_used[index] == 0)                                 \
-            return;                                                      \
-    } while (0)
 struct cSimUIObject {
     void* GetInterface(uint32_t id);                            // 0x00b6e210
 };
@@ -1952,7 +1936,6 @@ struct cSimUIObject {
 
 // ---- items of slice s00b6e3d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern unsigned int g_x156b018;  // @ 0x156b018
-extern bool g_used[12];          // @ 0x168795c
 void* operator new(unsigned int n, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 struct Vec3F {
   float x, y, z;
@@ -9234,28 +9217,28 @@ void FUN_00b6dbd0(float dt)
     }
 }
 
+static inline int IDColorSlot(uint32_t id) { return id >= 0x53dbcf3 ? id - 0x53dbcf3 : 0; }
+
 // @ 0x00b6e050
-void FUN_00b6e050()
+// The next identity colour that is not marked as used; the ids run from 0x53dbcf3 to 0x53dbcfe.
+int FUN_00b6e050()
 {
-    uint32_t cur = g_slot01687968;
-    if (cur < 0x53dbcf3)
-        cur = 0x53dbcf2;
-    int remaining = 12;
-    do {
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        NEXT_SLOT(cur);
-        remaining -= 6;
-    } while (remaining > 0);
+    if (gIDColorSlots.mLastID < 0x53dbcf3)
+        gIDColorSlots.mLastID = 0x53dbcf2;
+    for (int i = 12; i > 0; --i) {
+        ++gIDColorSlots.mLastID;
+        if (gIDColorSlots.mLastID > 0x53dbcfe)
+            gIDColorSlots.mLastID = 0x53dbcf3;
+        if (!gIDColorSlots.mUsed[IDColorSlot(gIDColorSlots.mLastID)])
+            break;
+    }
+    return gIDColorSlots.mLastID;
 }
 
 // @ 0x00b6e1e0
 char FUN_00b6e1e0(int index)
 {
-    return g_used[index];
+    return gIDColorSlots.mUsed[index];
 }
 
 // @ 0x00b6e210
@@ -9522,7 +9505,7 @@ __declspec(noinline) void InitColorManager()
         *(ColorArrayItem*)&g_colorMap.Index(k) = v;
       }
     }
-    g_slot01687968 = 0x53dbcf2;
+    gIDColorSlots.mLastID = 0x53dbcf2;
     g_x156b018 = 0x53dbcf3;
     SP::cString nm(0xcdf005ab, 0x53dbcf2, L"!!!Color 0");
     ColorTranslator* t = new ("Simulator", 0, 0, 0, 0) ColorTranslator;
@@ -9571,14 +9554,14 @@ static const unsigned int kFirstColorKey = 0x53dbcf3;
 // @ 0x00b6f180
 void MarkNearestColors()
 {
-  memset(g_used, 0, sizeof(g_used));
+  memset(gIDColorSlots.mUsed, 0, sizeof(gIDColorSlots.mUsed));
   unsigned int baseKey = kBaseColorKey;
   const cSPColorRGB& base = g_colorMap.Index(baseKey);
   for (int n = 0; n < 2; n++) {
     unsigned int found = 0xffffffff;
     float best = 0.25f;
     for (int i = 0; i < 12; i++) {
-      if (!g_used[i]) {
+      if (!gIDColorSlots.mUsed[i]) {
         unsigned int color = (unsigned int)i < 12 ? kFirstColorKey + i : kFirstColorKey;
         const cSPColorRGB& c = g_colorMap.Index(color);
         float dr = c.x - base.x;
@@ -9593,7 +9576,7 @@ void MarkNearestColors()
         }
       }
     }
-    if (found != 0xffffffff) g_used[found] = true;
+    if (found != 0xffffffff) gIDColorSlots.mUsed[found] = true;
   }
 }
 

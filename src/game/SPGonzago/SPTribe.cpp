@@ -7119,7 +7119,7 @@ void cTribeToolView::CreateHutEffect()
 
 // ---- helpers for FUN_00c93160 ----
 extern "C" void* __fastcall FUN_004df420(void* self);                     // 0x004df420 -> self + 0xa4
-extern "C" int   __cdecl FUN_00b6e050();                                  // 0x00b6e050
+int FUN_00b6e050();                                                       // 0x00b6e050
 void __fastcall FUN_00bbc3f0(char* self);                                  // 0x00bbc3f0 byte [self+0x3c] = 1
 namespace SP { extern "C" void* DramaManagerInstance(); }                 // 0x00d51660 lazy singleton
 struct CSub230   { void  Store(const void* tmp); };                 // 0x00b6f380
