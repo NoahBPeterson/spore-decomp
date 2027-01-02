@@ -321,14 +321,6 @@ struct IMEServerWin32Ctor_s0084_a350 { char pad[0xd0]; int field; void SetSometh
 #pragma pack(pop)
 void IMEServerWin32Ctor_s0084_a350::SetSomething(int a0) { field = a0; }
 
-// @ 0x00850370
-void FUN_00854ea0();
-extern "C" void FUN_00850370() throw(...) { FUN_00854ea0(); }
-
-// @ 0x0086aec0
-extern char g_0141cc84;
-extern "C" void* FUN_0086aec0() throw(...) { return &g_0141cc84; }
-
 // @ 0x0087cef0
 bool __stdcall gfree(void* p);  // 0x0087d4c0 (the tail jump passes the argument through)
 extern "C" void FUN_0087cef0() throw(...) { ((void (__cdecl*)())&gfree)(); }
