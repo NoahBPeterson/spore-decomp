@@ -6096,64 +6096,90 @@ void cGameData_s00ca_3030::FUN_00ca33b0(const Vector3* p)
     FUN_00c9fb40(*p, 0.0f, radius * g_14853e0);
 }
 
+// The goal handed to SubmitGoal: it lies on the stack, and its waypoint vector is freed there.
+struct VehicleGoal {
+    uint32_t* mpBegin;                  // +0x00
+    uint32_t* mpEnd;                    // +0x04
+    uint32_t* mpCapacity;               // +0x08
+    uint32_t  mAllocator[2];            // +0x0c
+    Vector3   mDestination;             // +0x14
+    float     mGoalStopDistance;        // +0x20
+    uint32_t  mWaypointType;            // +0x24
+    uint32_t  mPad28[9];                // +0x28
+    uint8_t   mWaypointFlags;           // +0x4c
+    Vector3   mFacing;                  // +0x50
+    uint32_t  mType;                    // +0x5c
+    float     mAcceptableStopDistance;  // +0x60
+    float     mField64;                 // +0x64
+    float     mPrevDistance;            // +0x68
+    float     mElapsed;                 // +0x6c
+    uint32_t  mField70;                 // +0x70
+
+    VehicleGoal() {}    // empty: Toward fills it in
+    __forceinline VehicleGoal(const Vector3& destination, float stopDistance, float acceptableStop)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mDestination.x = destination.x;
+        mDestination.y = destination.y;
+        mDestination.z = destination.z;
+        mGoalStopDistance = stopDistance;
+        mWaypointType = 0;
+        mWaypointFlags = 0;
+        mFacing.x = 0.0f;
+        mFacing.y = 0.0f;
+        mFacing.z = 0.0f;
+        mType = 1;
+        mAcceptableStopDistance = acceptableStop;
+        mField64 = g_013ec4b4;
+        mPrevDistance = kStimulusMaxDuration_s00ca_3030;
+        mElapsed = 0.0f;
+        mField70 = 0;
+    }
+    __forceinline ~VehicleGoal()
+    {
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    VehicleGoal& Toward(const Vector3& destination, const Vector3& facing, float stopDistance, float acceptableStop)
+    {
+        return *(VehicleGoal*)((cNavigationGoal*)this)->InitToward((float*)&destination, (float*)&facing, stopDistance, acceptableStop);
+    }
+};
+typedef rw::math::fpu::Vector3Template<float, 0> GoalVectorBase;
+static inline GoalVectorBase GoalDifference(const ::cSPVector3& a, const ::cSPVector3& b) { return ::cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline GoalVectorBase GoalScaled(const ::cSPVector3& v, float f) { return ::cSPVector3(v.x * f, v.y * f, v.z * f); }
+static inline float GoalLengthSquared(const ::cSPVector3& v)
+{
+    float sum = v.y * v.y;      // y first, as retail adds them
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    return sum;
+}
+static inline ::cSPVector3 GoalUnit(const ::cSPVector3& v) { const float s = 1.0f / sqrtf(GoalLengthSquared(v) + 1e-8f); return GoalScaled(v, s); }
+static inline ::cSPVector3 GoalDirection(const ::cSPVector3& to, const ::cSPVector3& from) { return GoalUnit(GoalDifference(to, from)); }
+static inline const VehicleGoal& GoalToward(const VehicleGoal& goal, const Vector3& destination, GoalVectorBase facing, float stopDistance, float acceptableStop)
+{
+    return ((VehicleGoal&)goal).Toward(destination, (const Vector3&)::cSPVector3(facing), stopDistance, acceptableStop);
+}
+
 // @ 0x00ca3410
 void cSpatialObject_s00ca_3030::FUN_00ca3410(const Vector3* p, float a, float b, char useCam)
 {
-    cGameData_s00ca_3030& g = cSpatial_Owner(this);
-    cNavGoalBlock block;
-    unsigned flags = 0;
-    if (useCam != 0) {
-        const Vector3* c = GetPosition();
-        float dx = p->x - c->x;
-        float dy = p->y - c->y;
-        float dz = p->z - c->z;
-        float inv = 1.0f / sqrtf((dx * dx + (dz * dz + dy * dy)) + kVectorEpsilon);
-        Vector3 dir;
-        dir.x = dx * inv;
-        dir.y = dy * inv;
-        dir.z = dz * inv;
-        cNavigationGoal_InitToward(&block, p, &dir, a, b);
-        flags |= 2;
-    } else {
-        block.mWord04 = 0;
-        block.mWord08 = 0;
-        block.mWord0c = 0;
-        block.mWord10 = 0;
-        block.mDirect.x = p->x;
-        block.mDirect.y = p->y;
-        block.mDirect.z = p->z;
-        block.mWord20 = (uint32_t&)b;
-        block.mWord24 = 0;
-        block.mWord4c = 0;
-        block.mWord50 = 0;
-        block.mWord54 = 0;
-        block.mWord58 = 0;
-        block.mWord5c = 1;
-        block.mWord60 = (uint32_t&)a;
-        block.mWord64 = (uint32_t&)g_013ec4b4;
-        block.mWord68 = (uint32_t&)kStimulusMaxDuration_s00ca_3030;
-        block.mWord6c = 0;
-        block.mWord70 = 0;
-        flags |= 1;
+    SubmitGoal(&(useCam
+        ? GoalToward(VehicleGoal(), *p, GoalDirection((const ::cSPVector3&)*p, *(const ::cSPVector3*)GetPosition()), a, b)
+        : (const VehicleGoal&)VehicleGoal(*p, a, b)));
+
+    cGameData_s00ca_3030& vehicle = cSpatial_Owner(this);
+    float speedFactor = 1.0f;
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
+        void* const row = ((FieldStub*)*(void**)((char*)g_16c7aa4 + 0x74))->FUN_00f3f950(&vehicle);
+        if (row)
+            speedFactor = *(float*)((char*)row + 0x490);
     }
-    SubmitGoal(&block);
-    if (flags & 2) {
-        flags &= ~2u;
-    } else {
-        if (block.mpBuffer0 != 0)
-            operator delete(block.mpBuffer0);
-        if (block.mpBuffer74 != 0)
-            operator delete(block.mpBuffer74);
-    }
-    float scale = g_1485720_s00ca_3030;
-    SP::eGameMode mode = SP::GetCurrentGameMode();
-    if (mode == 0x1654c10) {
-        void* w = FUN_00f3f950((char*)this - 0x34, 0);
-        if (w != 0)
-            scale = *(float*)((char*)w + 0x490);
-    }
-    ApplyRadius(g.mCameraScale * scale, 0);
-    g.m2a4 = 0;
+    ApplyRadius((float&)vehicle.mCameraScale * speedFactor, 0);
+    *(uint32_t*)((char*)this + 0x270) = 0;
 }
 
 struct il2c_gm0_s00ca3660 { int m(); };
