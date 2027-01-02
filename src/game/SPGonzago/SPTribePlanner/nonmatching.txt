@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00ce48f0 73 regalloc: Planner::Update, equivalent at 845 bytes. c2trace gives the citizen loop end priority 24 vs 19 for this, taking ebp and leaving this in ebx. Looking up mpTimers twice fixes that pair but reloads the timer after the subtraction. Restrict pointers, a saved index and a cached CitizenList did not preserve both.
 0135e000 292 property-descriptor dynamic initializer; complete, cl hoists a different constant set into ebp/ebx (immediate layout diff only) flags /O2 /MD /Gy /EHsc /TP difftest PASS 100%
