@@ -7,3 +7,4 @@
 ../src/game/SPGonzago/_at_00da0000.cpp  ?FUN_00da7b60@@YAXPAUCreature@@@Z  00da7b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00da0000.cpp  ?FUN_00da7b90@@YA_NPAUCreature@@@Z  00da7b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00da0000.cpp  ?FUN_00da7c30@@YAXPAUCreature@@@Z  00da7c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00da0000.cpp  ?FUN_00da5d60@@YA_NPAUcSPCreatureCitizen@@PAX111PAM1M@Z  00da5d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
