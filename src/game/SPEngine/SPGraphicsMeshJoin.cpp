@@ -858,10 +858,6 @@ struct Elem68 {
         p[23] = -1; p[24] = 0; p[25] = 0;
     }
 };
-struct Vec68 {
-    Elem68* mpBegin; Elem68* mpEnd; Elem68* mpCap;
-    void Insert(Elem68* pos, Elem68* value);
-};
 struct ClusterVec {
     SP::cClusterInfo* mpBegin; SP::cClusterInfo* mpEnd; SP::cClusterInfo* mpCap; int pad0c[2];
     void Resize(unsigned n);
@@ -3614,35 +3610,39 @@ void ClusterVec::Resize(unsigned n)
     Erase(mpBegin + n, mpEnd);
 }
 
-// @ 0x00728400
-void Vec68::Insert(Elem68* pos, Elem68* value)
-{
-    if (mpEnd != mpCap) {
-        if (pos <= value && value < mpEnd)
-            ++value;
-        if (mpEnd)
-            FUN_00723930(mpEnd - 1);
-        FUN_00723cb0(pos, mpEnd - 1, mpEnd);
-        FUN_00723a70(value, value);
-        ++mpEnd;
-        return;
-    }
+#include "eastl/memory.h"
 
-    int cap = (int)(mpEnd - mpBegin);
-    cap = (cap == 0) ? 1 : cap * 2;
-    Elem68* buf = (Elem68*)operator_new(cap * 0x68, "Graphics", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    Elem68* mid = (Elem68*)FUN_00723c20(mpBegin, pos, buf);
-    FUN_00720c20(mpBegin, pos, buf);
-    if (mid)
-        FUN_00723930(value);
-    Elem68* newEnd = (Elem68*)FUN_00723c20(pos, mpEnd, mid + 1);
-    FUN_00720c20(pos, mpEnd, mid + 1);
-    if (mpBegin && *((int*)mpBegin - 1) != 0)
-        FUN_00723930(mpBegin);
-    mpBegin = buf;
-    mpEnd = newEnd;
-    mpCap = buf + cap;
+// @ 0x00728400
+// eastl's uninitialized_move for the charts: the copies, then the sources' destructors (two calls in retail).
+static inline ChartRec* UninitializedMoveCharts(ChartRec* first, ChartRec* last, ChartRec* dest)
+{
+    ChartRec* const result = eastl::uninitialized_copy_ptr(first, last, dest);
+    FUN_00720c20(first, last, dest);
+    return result;
+}
+// The growing insert of eastl::vector for the texture charts.
+template <> void eastl::vector<ChartRec>::DoInsertValue(ChartRec* position, const ChartRec& value)
+{
+    if (mpEnd != mpCapacity) {
+        const ChartRec* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        ::new (mpEnd) ChartRec(*(mpEnd - 1));
+        eastl::copy_backward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        ChartRec* const pNewData = nNewSize ? (ChartRec*)SP::SpAllocate(nNewSize * sizeof(ChartRec)) : 0;
+        ChartRec* pNewEnd = UninitializedMoveCharts(mpBegin, position, pNewData);
+        ::new (pNewEnd) ChartRec(value);
+        pNewEnd = UninitializedMoveCharts(position, mpEnd, ++pNewEnd);
+        SP::SpFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 
 extern const cSPVector3 kDefaultClusterNormal;  // 0x01536d48 (0, 0, 1)
@@ -3837,7 +3837,7 @@ void UV::ChartVec::push_back0()
     }
     {
         G0_007289a0 o0((float)0);
-        ((Vec68*)(int)this)->Insert((Elem68 *)t1002, (Elem68 *)((int)&o0.v_l116));
+        ((eastl::vector<ChartRec>*)(int)this)->DoInsertValue((ChartRec*)t1002, *(const ChartRec*)((int)&o0.v_l116));
     }
 }
 
@@ -10505,8 +10505,6 @@ void FUN_0072e010(RWResource& resource, vector< intrusive_ptr<Mesh> >& outMeshes
 }
 // --- equivalence checker address annotations
 }  // namespace s0072e010
-
-#include "eastl/memory.h"
 
 // @ 0x00723c20
 template ChartRec* eastl::uninitialized_copy_ptr<ChartRec>(ChartRec*, ChartRec*, ChartRec*);

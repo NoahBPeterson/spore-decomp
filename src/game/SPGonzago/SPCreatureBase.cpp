@@ -2405,7 +2405,6 @@ struct cSPCreatureBase_s00c1_5310 {
 
   float FUN_00c15920();                            // 0xc15920
   float FUN_00c15970();                            // 0xc15970
-  void  FUN_00c15470(s32 a2, RefCnt* a3, u8 a4);   // 0xc15470
   u8    FUN_00c159c0(u32 a2, u32 a3, u8 a4);       // 0xc159c0
   void* FUN_00c15bd0(u32 a2, u8 a3, u32 a4);       // 0xc15bd0
   u8    FUN_00c15d50(u32 a2, u32 a3, u32 a4);      // 0xc15d50
@@ -2514,7 +2513,6 @@ u32    __cdecl FUN_00c0de60(cSPCreatureBase_s00c1_5310*, u32, u32);   // 0xc0de6
 extern "C" void   __cdecl FUN_00b54200(void*) throw(...);                   // 0xb54200
 void   __cdecl FUN_00d7d2c0(void*, void*);            // 0xd7d2c0
 void*  __cdecl FUN_0099c1a0(Vec3f* out, void* quat, Vec3f* in);  // 0x99c1a0
-void*  __cdecl FUN_0069b440(void* out, void* facing, void* up); // 0x69b440
 void*  __cdecl FUN_009cab60(u32 a1, s32 a2);                   // 0x9cab60
 void*  __cdecl cSPGetCurrentGameMode(u32);            // 0xb5b800
 struct EffectsMgr {
@@ -5421,7 +5419,8 @@ static const uint32_t kGameDataUFO = 0x18ebadc;
 namespace EA {
 namespace Swarm {
 class cIVisualEffect_s00c1_2640 { public:
-    PV2
+    virtual int AddRef();                            // +0x00
+    virtual int Release();                           // +0x04
     virtual void Start(int flags);                   // +0x08
     virtual void Stop(int flags);                    // +0x0c
     virtual bool IsRunning();                        // +0x10
@@ -5445,7 +5444,9 @@ struct cAnimatedCreature_s00c1_2640 {
 struct cCreatureAbility_s00c1_2640 {
     uint32_t pad00[0xf];
     float mDamage;                                   // +0x3c
-    uint32_t pad40[0x14];
+    uint32_t pad40[0x12];
+    uint32_t mLaunchEffectID;                        // +0x88
+    uint32_t mTrailEffectID;                         // +0x8c
     uint32_t mImpactEffectID;                        // +0x90
     uint32_t pad94[2];
     float mRechargeTime;                             // +0x9c
@@ -5493,6 +5494,8 @@ struct cCombatant_s00c1_2640 {
     virtual cGameData_s00c1_2640* ToGameData();                 // +0x0c
     PV8 PV8 PV2 PV
     virtual void* Cast(uint32_t type);               // +0x5c
+    virtual int AddRef();                            // +0x60
+    virtual int Release();                           // +0x64
 };
 struct cTargetCreature {
     PV8 PV2 PV
@@ -5541,6 +5544,13 @@ struct bitset88 {
             word &= ~(1u << (i & 31));
         }
     }
+    void set(uint32_t i)
+    {
+        if (i < 88) {
+            uint32_t& word = mWord[i >> 5];
+            word |= 1u << (i & 31);
+        }
+    }
 };
 float __cdecl FUN_00d38a30(int a, struct cSPCreatureBase* creature);          // 0x00d38a30
 struct cCreatureBase_s00c1_2640 {
@@ -5550,7 +5560,9 @@ struct cCreatureBase_s00c1_2640 {
     virtual void OnRangedAttackHit(cCombatant_s00c1_2640* target, int abilityIndex, Vector3Ops* hitPosition);  // +0xb8
     uint32_t pad04[0x2f];
     cSpatialObject_s00c1_2640 mSpatial;                         // +0xc0
-    uint32_t padC4[0x2cd];
+    uint32_t padC4[0x2a4];
+    cAnimatedCreature_s00c1_2640* mpAnimatedCreature;           // +0xb54
+    uint32_t padB58[0x28];
     bitset88 mRechargingAbilityBits;                 // +0xbf8
     bitset88 mInUseRangedAttackBits;                 // +0xc04
     uint32_t padC10[6];
@@ -5560,6 +5572,7 @@ struct cCreatureBase_s00c1_2640 {
 
     void UpdateRangedAttacks(float deltaTime);
     void UpdateAbilities(float deltaTime);           // 0x00c15310
+    void StartRangedAttack(uint32_t abilityIndex, int partIndex, cCombatant_s00c1_2640* target, bool alwaysHit);   // 0x00c15470
 };
 // ---- items of slice s00c12640 end
 
@@ -13309,100 +13322,107 @@ void cCreatureBase_s00c1_2640::UpdateAbilities(float deltaTime)
 }
 
 // @ 0x00c15470
-void cSPCreatureBase_s00c1_5310::FUN_00c15470(s32 a2, RefCnt* a3, u8 a4)
+// The attack's two counted members, as the counted pointers they are.
+static inline EA::AutoRefCount<cCombatant_s00c1_2640>& TargetOf(cRangedAttack* attack)
 {
-  u32 count = ((SimCreature*)this)->mpVtbl->GetAbilitiesCount();
-  if ((u32)a2 >= count)
-    return;
-  BodyEntry* pBase = (BodyEntry*)this->mBodyBlock_eb0;
-  u32 idx = 0;
-  BodyEntry* e = pBase;
-  for (; idx < 4; idx++) {
-    if (e->mU32_04 == 0)
-      break;
-    e = (BodyEntry*)((u8*)e + 0x34);
-  }
-  if (idx == 4) {
-    ((M*)pBase)->FUN_00c0f490();
-    this->mAbilityDirty_c04[0] |= 2;
-    e = pBase;
-  } else {
-    this->mAbilityDirty_c04[idx >> 5] |= (1u << (idx & 0x1f));
-  }
-  if (pBase == 0)
-    return;
-  void* pAbilityRaw = ((SimCreature*)this)->mpVtbl->GetAbility(a2);
-  AbilityObj* pAbility = (AbilityObj*)pAbilityRaw;
-  u32 pBoneless = (u32)(SIZE_T)pAbility;
-  e->mU32_04 = 1;
-  e->mU32_20 = a2;
-  RefCnt* pOld = e->mpTarget_28;
-  if (pOld != a3) {
-    if (a3 != 0)
-      ((ObjVtbl*)a3)->Slot60();
-    e->mpTarget_28 = a3;
-    if (pOld != 0)
-      ((ObjVtbl*)pOld)->Slot64();
-  }
-  e->mB_00 = a4;
-  u8* pSpat = (u8*)&this->mSpatial;
-  e->mF_24 = 0.0f;
-  Vec3f box[2];
-  Vec3f* pb = this->mSpatial.GetBox(box);
-  float midX = (pb[1].x + pb[0].x) * 0.5f;
-  float midY = (pb[1].y + pb[0].y) * 0.5f;
-  float midZ = (pb[1].z + pb[0].z) * 0.5f;
-  if (a2 == -1) {
-    e->mF_24 = -this->mSpatial.GetRadius();
-  } else {
-    void* pAnimWorld = this->mpAnimWorld_b54;
-    u32 pArr = *(u32*)((u8*)pAnimWorld + 0x17c);
-    Vec3f t;
-    FUN_0099c1a0(&t, (void*)(pArr + 0x3c), (Vec3f*)(*(u32*)(pArr + 0x2e4) + a2 * 700 + 0x10));
-    midX = t.x + *(float*)(pArr + 0x18);
-    midY = t.y + *(float*)(pArr + 0x1c);
-    midZ = t.z + *(float*)(pArr + 0x20);
-    FUN_00c15150_tc(this, 0, (void*)(pAbility->mpEffect_88 + (u32)(SIZE_T)e), 0);
-    ((CreatureBase_s00c1_4350*)this)->CreateBodyEffectByIndex((int)(SIZE_T)pAbility, pAbility->mpEffect_88,
-                             pAbility->mpEffect_88 + (u32)(SIZE_T)e);
-  }
-  e->mF_08 = midX;
-  e->mF_0c = midY;
-  e->mF_10 = midZ;
-  e->mB_01 = 1;
-  if (a3 == 0) {
-    e->mF_14 = 1.0f;
-    e->mF_18 = 1.0f;
-    e->mF_1c = 1.0f;
-  } else {
-    Vec3f b2[2];
-    Vec3f* pb2 = this->mSpatial.GetBox(b2);
-    float c0 = (pb2[1].x + pb2[0].x) * 0.5f;
-    float c1 = (pb2[1].y + pb2[0].y) * 0.5f;
-    float c2 = (pb2[1].z + pb2[0].z) * 0.5f;
-    Vec3f c = { c0, c1, c2 };
-    FUN_00c0ca00(&c, &c, 0.0f, &e->mF_14, gF_168d910);
-  }
-  EffectsMgr* mgr = (EffectsMgr*)(void*)SP::EffectsManager();
-  BodyEffect* pEff = e->mpEffect_2c;
-  BodyEffect** ppEff = &e->mpEffect_2c;
-  if (pEff != 0) {
-    *ppEff = 0;
-    ((ObjVtbl*)pEff)->Slot04();
-  }
-  u8 ok = mgr->Slot2c(pAbility->mEffectId_8c, 0, (void**)ppEff);
-  (void)pSpat; (void)pBoneless;
-  if (ok != 0) {
-    Vec3f fwd = { e->mF_14, e->mF_18, e->mF_1c };
-    float len2 = fwd.x * fwd.x + fwd.y * fwd.y + fwd.z * fwd.z;
-    float inv = 1.0f / len2;
-    Vec3f norm = { fwd.x * inv, fwd.y * inv, fwd.z * inv };
-    Vec3f up = { midX, midY, midZ };
-    Vec3f out;
-    FUN_0069b440(&out, &norm, &up);
-    ((ObjVtbl*)(*ppEff))->Slot18();
-    ((ObjVtbl*)(*ppEff))->Slot08();
-  }
+    return *(EA::AutoRefCount<cCombatant_s00c1_2640>*)&attack->mpTarget;
+}
+static inline EA::AutoRefCount<EA::Swarm::cIVisualEffect_s00c1_2640>& TrailEffectOf(cRangedAttack* attack)
+{
+    return *(EA::AutoRefCount<EA::Swarm::cIVisualEffect_s00c1_2640>*)&attack->mpTrailEffect;
+}
+static inline Vector3Ops CenterOf(const BoundingBox& box)
+{
+    return (box.mMax + box.mMin) * 0.5f;
+}
+static inline void SetVector(Vector3Ops& out, const Vector3Ops& v)
+{
+    out.x = v.x;
+    out.y = v.y;
+    out.z = v.z;
+}
+static inline const Vector3Ops* AddressOf(const Vector3Ops& v)
+{
+    return &v;
+}
+// v turned by orientation, returned by value (rw::math::fpu::QuaternionVectorTransform).
+Vector3Ops QuaternionVectorTransform(const RwQuaternion& orientation, const RwVector3& v);   // 0x0099c1a0
+static inline const nSPCreatureAnim::RetailCreatureInstanceData* InstanceOf(cAnimatedCreature_s00c1_2640* animCreature)
+{
+    return (const nSPCreatureAnim::RetailCreatureInstanceData*)animCreature->mpInstanceData;
+}
+
+// Sends a ranged attack on its way (SP::cSPCreatureBase::StartRangedAttack). It takes a free attack record, or the first one
+// when all four are in flight, starts at the body part the ability is thrown from (or at the creature's middle), aims at
+// the target's middle, or straight ahead without a target, and starts the trail effect.
+void cCreatureBase_s00c1_2640::StartRangedAttack(uint32_t abilityIndex, int partIndex, cCombatant_s00c1_2640* target, bool alwaysHit)
+{
+    if (abilityIndex < GetAbilitiesCount()) {
+        cRangedAttack* attack = 0;
+        bool found = false;
+        uint32_t i = 0;
+        for (cRangedAttack* p = mRangedAttacks; i < 4; ++i, ++p) {
+            if (p->mState == 0) {
+                attack = p;
+                mInUseRangedAttackBits.set(i);
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            attack = mRangedAttacks;
+            attack->Reset();
+            mInUseRangedAttackBits.set(1);   // bit 1 although the record is the first one: retail does the same
+        }
+        if (found || attack) {
+            cCreatureAbility_s00c1_2640* ability = GetAbility(abilityIndex);
+            attack->mState = 1;
+            attack->mAttackIndex = abilityIndex;
+            TargetOf(attack) = target;
+            attack->mbAlwaysHit = alwaysHit;
+            attack->mDistanceTraveled = 0.0f;
+            cSpatialObject_s00c1_2640* const spatial = &mSpatial;
+            Vector3Ops position = CenterOf(spatial->GetBoundingBox());
+            bool fromPart = false;
+            if (partIndex != -1) {
+                const nSPCreatureAnim::RetailCreatureInstanceData* instance = InstanceOf(mpAnimatedCreature);
+                const nSPCreatureAnim::RetailCreatureBone& part = instance->mBonesBegin[partIndex];
+                position = QuaternionVectorTransform(instance->rot, part.pos) + *(const Vector3Ops*)&instance->pos;
+                fromPart = true;
+            } else {
+                attack->mDistanceTraveled = -spatial->GetFootprintRadius();
+            }
+            if (fromPart) {
+                ((bool (__thiscall*)(void*, uint32_t, int))FUN_00c15150)(this, ability->mLaunchEffectID + (uint32_t)attack, 0);
+                ((CreatureBase_s00c1_4350*)this)->CreateBodyEffectByIndex(partIndex, ability->mLaunchEffectID, ability->mLaunchEffectID + (uint32_t)attack);
+            }
+            attack->mPosition = position;
+            attack->mbHoming = true;
+            if (target) {
+                const Vector3Ops aim = CenterOf(target->ToSpatialObject()->GetBoundingBox());
+                FUN_00c0ca00(*(const LaunchVector*)&position, *(const LaunchVector*)&aim, ability->mSpeed, (LaunchVector*)&attack->mVelocity,
+                             (const LaunchVector*)&gV_168d910);
+            } else {
+                SetVector(attack->mVelocity, ability->mSpeed * spatial->GetDirection());
+            }
+            if (((cEffectsManager*)SP::EffectsManager())->CreateVisualEffect(ability->mTrailEffectID, 0, (void**)TrailEffectOf(attack).AsPPTypeParam())) {
+                Transform t;
+                t.mFlags = 0;
+                t.mVersion = 0;
+                t.mOffset.x = gV_168d988.x;
+                t.mOffset.y = gV_168d988.y;
+                t.mOffset.z = gV_168d988.z;
+                t.mScale = 1.0f;
+                t.mRot.Assign(&gM_168d964);
+                t.SetOffset(position);
+                Matrix3 rotation;
+                Matrix3FromFacingAndUp(&rotation, AddressOf(DirectionOf(attack->mVelocity)), AddressOf(DirectionOf(position)));
+                t.SetRotation(rotation);
+                attack->mpTrailEffect->SetTransform(*(const Transform_s00c1_2640*)&t);
+                attack->mpTrailEffect->Start(0);
+            }
+        }
+    }
 }
 
 // @ 0x00c15920
