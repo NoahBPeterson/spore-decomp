@@ -15795,7 +15795,6 @@ struct il2c_vc0_s00d88e50 {
 struct il2c_vc1_s00d88e50 {
     virtual void s0(); virtual void s1();
 };
-extern "C" unsigned char g_01601760[];
 struct C_00c12310_s00d88e50 { void FUN_00c12310(unsigned int, unsigned int, unsigned int); };
 // @ 0x00d88e50
 u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* node)
@@ -15809,7 +15808,7 @@ u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* no
     if (t1007 != 0) {
         int t1010 = (int)((int(__cdecl*)(...))&FUN_00d999d0)((unsigned int)(t1007));
         if (t1010 != 0) {
-            *(float*)rp_a24 = (float)((float)((::EA::Random::RandomLinearCongruential*)g_01601760)->RandomDoubleUniform());
+            *(float*)rp_a24 = (float)((float)::SP::sMathRandom.RandomDoubleUniform());
             int t1019 = *(int*)(rp_a24 + 4);
             if (t1010 != t1019) {
                 ((il2c_vc0_s00d88e50*)t1010)->s0();

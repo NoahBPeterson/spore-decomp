@@ -587,7 +587,7 @@ int   FUN_00cb6570(void*, void*, float, void*, void*, void*, void*, void*); // 0
 u8 FUN_00cb64c0(void*);                        // 0x00cb64c0 default callback
 void  FUN_00cb64e0();                        // 0x00cb64e0 alt callback
 u8 FUN_00cb63c0(void*);                        // 0x00cb63c0 default callback
-void  FUN_00cb63e0();                        // 0x00cb63e0 alt callback
+void  FUN_00cb63e0(void*);                   // 0x00cb63e0 alt callback
 void  FUN_00c421b0();                        // 0x00c421b0 thiscall
 
 char     g_169a408;   // 0x0169a408  byte flag store
@@ -2918,10 +2918,10 @@ struct ResourceKey {
         return instanceID == o.instanceID && typeID == o.typeID && groupID == o.groupID;
     }
 };
-extern const ResourceKey kGravitationWaveTool;    // 0x0169a8f0
-extern const ResourceKey kPeaceBombTool;          // 0x0169a8e4
-extern const ResourceKey kCashInfusionTool;       // 0x0169a89c
-extern const ResourceKey kPlanetConversionTool;   // 0x0169a908
+ResourceKey kGravitationWaveTool;    // 0x0169a8f0
+ResourceKey kPeaceBombTool;          // 0x0169a8e4
+ResourceKey kCashInfusionTool;       // 0x0169a89c
+ResourceKey kPlanetConversionTool;   // 0x0169a908
 bool __cdecl IsToolKey(const ResourceKey* key, const ResourceKey* ref);   // 0x004eb930
 struct cSpaceToolData_s00cc_15b0 {
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5)
@@ -4824,8 +4824,6 @@ struct il2c_vc0_s00cb6500 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
     virtual int s4();
 };
-extern "C" unsigned char g_00cb63c0[];           // address of the FUN_00cb63c0 callback
-extern "C" unsigned char g_00cb63e0[];           // address of the FUN_00cb63e0 callback
 struct C_00b35d30_s00cb6500 { int FUN_00b35d30(); };
 struct C_00b3d240_s00cb6500 { int FUN_00b3d240(unsigned int, float, unsigned int, unsigned int); };
 
@@ -4846,13 +4844,13 @@ extern "C" int __cdecl FUN_00cb6500(int a4, float a8, int a12, int a16)
     int t1023;
     t1003 = (int)((int)(a16));
     t1004 = (unsigned char)((int)0);
-    t1006 = (int)((int)g_00cb63c0);
+    t1006 = (int)((int)&::FUN_00cb63c0);
     if (t1003 != (int)0) {
         t1004 = (unsigned char)(*(unsigned char*)((char*)(t1003) + 8));
         *(unsigned char*)((char*)(t1003) + 8) = (unsigned char)((int)1);
         if ((unsigned char)*(unsigned char*)((char*)(t1003) + 9) != (unsigned char)0) {
             t1009 = (int)(t1003);
-            t1006 = (int)((int)g_00cb63e0);
+            t1006 = (int)((int)(void (__cdecl*)(void*))&::FUN_00cb63e0);
             t1012 = (int)((il2c_vc0_s00cb6500*)(t1009))->s4();
             gU_0169a40c = (unsigned int)(t1012);
         }

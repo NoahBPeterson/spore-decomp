@@ -3,3 +3,7 @@
 0169a414 gWeaponZeroVector
 0169a9e8 gWeaponReferenceDirection
 0169aa28 gWeaponTwoPi
+0169a8f0 kGravitationWaveTool
+0169a8e4 kPeaceBombTool
+0169a89c kCashInfusionTool
+0169a908 kPlanetConversionTool
