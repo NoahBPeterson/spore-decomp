@@ -1,1 +1,12 @@
 0153fd3c g_textCommandName
+0153fd40 g_sTextString
+0153fd44 g_sTextFont
+0153fd48 g_sTextStyle
+0153fd4c g_sTextLife
+0153fd50 g_sTextColor
+0153fd54 g_sTextColour
+0153fd58 g_sTextColor255
+0153fd5c g_sTextColour255
+0153fd60 g_sTextAlpha
+0153fd64 g_sTextAlpha255
+0153fd68 g_sTextSize

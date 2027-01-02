@@ -3,14 +3,18 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cCommandBase.h"
-#include "EA/Text/Font.h"
+#include "EA/ArgScript/cCommandStateT.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cError.h"
 #include "EA/ArgScript/cIParser.h"
 #include "EA/IO/StreamAdapter.h"
+#include "EA/Swarm/cDescription.h"
+#include "eastl/cleared_string8.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
+#include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Hash/HashString.h"
 extern wchar_t gEmptyString16[];
@@ -26,49 +30,22 @@ namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned 
 inline void operator delete(void*, void*) {}   // placement delete (<new>'s is skipped, rewrite.py)
 
 // ---- items of slice s007ee060 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct CommandBase {
-  void* vtable;
-};
-void CommandBaseCtor(CommandBase*);
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 inline void* operator new(size_t, void* p) { return p; }  // no throw(): no null check
 void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0 matching delete
-namespace EA {
-namespace ArgScript {
-class cArguments_s007e_e060;
-}
-}
-#define VSLOT(obj, off) (*(void***)(obj))[(off) / 4]
-static float ArgToFloat(void* iface, void* arg) {
-  typedef float(__thiscall * F0)(void*, void*);
-  return ((F0)VSLOT(iface, 0x98))(iface, arg);
-}
-static void* ArgToVec3(void* iface, void* dst, void* arg) {
-  typedef void*(__thiscall * F0)(void*, void*);
-  return ((F0)VSLOT(iface, 0xb0))(dst, arg);
-}
-static void ReadStreamBytes(void* r, void* p, int n) {
-  typedef void(__thiscall *F0)(void*, void*, int);
-  ((F0)VSLOT(r, 0x30))(r, p, n);
-}
 struct VolumeCorner {
   Vector3 mPos;    // +0x0
   Vector3 mNormal; // +0xc
 };
 struct V3_s007ee540 : Vector3 { V3_s007ee540() {} V3_s007ee540(float a, float b, float c) { x = a; y = b; z = c; } };
 inline void SetVector(Vector3& v, float x, float y, float z) { v.x = x; v.y = y; v.z = z; }
-namespace EA {
-namespace Swarm {
-struct cDescription_s007e_e060 {
-  virtual ~cDescription_s007e_e060(); // 0x0052ec00, shared RefCountTemplate<int> base cleanup
-  int mRefCount;
-  cDescription_s007e_e060() : mRefCount(0) {}
-};  // namespace Swarm
-}
-}
+namespace EA { namespace Swarm {
+inline cDescription::cDescription() {}
+inline cDescription::~cDescription() {}
+} }
 namespace SP {
-struct cVolumeDescription : public EA::Swarm::cDescription_s007e_e060 {
+struct cVolumeDescription : public EA::Swarm::cDescription {
   // Retail vtable 0x01453948 (folded with other description types).
   V3_s007ee540 mSeedPoint;
   union { float mSliceSpacing; int32_t mSliceSpacingBits; }; // +0x14
@@ -81,49 +58,13 @@ struct cVolumeDescription : public EA::Swarm::cDescription_s007e_e060 {
   cVolumeDescription* CopyFields(const cVolumeDescription& source); // 0x007ee7f0
 };  // namespace SP
 }
-// The live effect state edited by the volume ArgScript commands (VolumeCmd's +0x0c target).
-struct VolumeEffectParams {
-  uint8_t mUnknown00[0x1c]; // +0x00
-  float mSliceSpacing;      // +0x1c
-  Vector3 mColor;             // +0x20
-  float mAlpha;             // +0x2c
-};
-struct VolumeCmd {
-  uint8_t mUnknown00[0x04];    // +0x00
-  void* mArgConverter;         // +0x04  ArgScript value converter (vtable +0x98 float, +0xb0 Vec3)
-  uint8_t mUnknown08[0x04];    // +0x08
-  VolumeEffectParams* mParams; // +0x0c  live effect being edited
-  void Alpha(EA::ArgScript::cArguments_s007e_e060* args);
-  void Color(EA::ArgScript::cArguments_s007e_e060* args);
-  void SliceSpacing(EA::ArgScript::cArguments_s007e_e060* args);
-};struct MapDescription {
-  void* vt;
-  int refcount;
-  uint32_t f08;
-  uint32_t f0c;
-  uint32_t f10;
-  uint32_t f14;
-  uint32_t f18;
-  uint32_t f1c;
-  uint32_t f20;
-  uint32_t f24;
-  uint32_t f28;
-  uint32_t f2c;
-  VolumeCorner corners[8];
-  void* Copy(int src); // 0x007ee9f0, legacy alias of the copy-constructor ABI
-};
 struct DescInstaller { void AddComponentDescription(void*, int, void*); };  // 0x00a6f9c0
-struct VolumeRegistrar {
-  void Register(char flag);
-};
     void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line); // 0x00f473a0
 // ---- items of slice s007ee060 end
 
 // ---- items of slice s007eed10 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void  ErrorStringCtor(void* buf, const char* msg) throw(...);   // 0x0052df30
 extern "C" char  g_TI_cError;                          // 0x014f9174
-extern char VtblVolumeEffect;    // 0x01414744
-extern char VtblGroupVolume;     // 0x0141472c
 const char* g_sVolume = "volume";  // 0x0154038c
 struct HeapNode {
   double d;
@@ -138,27 +79,26 @@ struct EString {
     if (mpCap - mpBegin > 1 && mpBegin != 0) operator delete[](mpBegin);
   }
 };
-struct cVolumeDescLite {
-  virtual ~cVolumeDescLite() {}
-  int mRef;
+namespace EA { namespace Swarm { class cEffectsParser; } }
+namespace EA { namespace Swarm { struct cEffectsParser_s535880 { int GetInheritedDescription(int, int, void*); }; }}
+using ::EA::Swarm::cEffectsParser_s535880;  // 0x00a6f090
+
+// What the "volume" block's commands fill in.
+struct cVolumeState : EA::ArgScript::cState {
+  enum { kStateID = 0x2cf2626 };
+  cVolumeState() : EA::ArgScript::cState(kStateID) {}
+  int mPad04;
+  SP::cVolumeDescription mDesc;  // +0x08
 };
-struct cBlockCommandBase {
-  virtual ~cBlockCommandBase() throw();   // 0x0083cd90
-  char pad[0x2c];
-  char* mpOwner;                          // +0x30, the object whose cState part is at +0xc
-  int m34;
-};
-struct cVolumeStateLite {
-  char pad[8];
-  cVolumeDescLite mDesc;   // +0x40 in the derived object
-  void InitDesc(const void* src);   // 0x007ee7f0
-  char pad2[0x130 - 0x48];
-};
-struct cVolumeEffectCommand : cBlockCommandBase {
-  cVolumeStateLite mVolumeState;  // +0x38
-  EString mDescName;              // +0x130
-  virtual void Execute(void* args);
-  void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
+typedef EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cBlockCommandBase> VolumeEffectCommandBase;
+// "volume ... end"
+struct cVolumeEffectCommand : VolumeEffectCommandBase {   // vtable 0x01414744
+  int mPad34;
+  cVolumeState mVolumeState;          // +0x38
+  eastl::cleared_string8 mDescName;   // +0x130
+  virtual void Execute(EA::ArgScript::cArguments* args);                                   // 0x007ef080
+  virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x007eea90
+  virtual void OnEndBlock(bool failed);                                                    // 0x007eec80
 };
 struct ArgErrBuf { void* m[4]; };
 #define ARG_THROW(msg) do { ArgErrBuf _eb; ErrorStringCtor(&_eb, (msg)); _CxxThrowException(&_eb, (_ThrowInfo*)&g_TI_cError); } while (0)
@@ -168,30 +108,20 @@ struct EnumEntry { const char* mName; int mValue; };
   extern "C" int ParseEnum(const char* s, const EnumEntry* table) throw(...);                      // 0x00840bb0
 }
 }
-namespace EA {
-namespace ArgScript {
-}
-}
-namespace EA {
-namespace Swarm {
-  class cEffectsParser { public:
-  };
-}
-}
-struct EStringLite {
+// The commands of the block.
+struct VolumeSubCommand : EA::ArgScript::cCommandStateT<cVolumeState, EA::ArgScript::cCommandBase> {
+  virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)   // 0x00f49250
+  {
+    mState = static_cast<cVolumeState*>(state);
+    EA::ArgScript::cCommandBase::OnRegister(parser, state);
+  }
 };
-struct AppPropsFields {
-  AppPropsFields();                                              // 0x0083cdd0
-};
-struct cVolumeSetState {
-  char pad00[8];
-  SP::cVolumeDescription mDesc;  // +0x08
-};
-struct cVolumeSetCommand {
+struct cVolumeAlphaCommand : VolumeSubCommand { virtual void Execute(EA::ArgScript::cArguments* args); };         // vtable 0x01414768
+struct cVolumeColorCommand : VolumeSubCommand { virtual void Execute(EA::ArgScript::cArguments* args); };         // vtable 0x01414780
+struct cVolumeSliceSpacingCommand : VolumeSubCommand { virtual void Execute(EA::ArgScript::cArguments* args); };  // vtable 0x01414798
+struct cVolumeMaterialCommand : VolumeSubCommand { virtual void Execute(EA::ArgScript::cArguments* args); };      // vtable 0x014147b0
+struct cVolumeSetCommand : VolumeSubCommand {   // vtable 0x014147c8
   virtual void Execute(EA::ArgScript::cArguments* args);
-  EA::ArgScript::cIParser* mParser;  // +0x04
-  int mRefCount;                     // +0x08
-  cVolumeSetState* mState;           // +0x0c
   float ParseFloat(const char* s) const { return mParser->ParseFloat(s); }
   int ParseUint(const char* s) const { return mParser->ParseUint(s); }
 };
@@ -274,47 +204,27 @@ SixFloats* SixFloats::Assign(const SixFloats* src) {
 }
 
 // @ 0x007ee700
-void VolumeCmd::Alpha(EA::ArgScript::cArguments_s007e_e060* args)
+void cVolumeAlphaCommand::Execute(EA::ArgScript::cArguments* args)
 {
-  void** vt = *(void***)mArgConverter;
-  char const* const* p = ((EA::ArgScript::cArguments*)args)->MainArguments(1);
-  mParams->mAlpha = ((float(__thiscall*)(void*, void*))vt[0x98 / 4])(mArgConverter, (void*)const_cast<char*>(*p));
+  mState->mDesc.mAlpha = mParser->ParseFloat(args->MainArguments(1)[0]);
 }
 
 // @ 0x007ee730
-void VolumeCmd::Color(EA::ArgScript::cArguments_s007e_e060* args)
-{  void** vt = *(void***)mArgConverter;
-  char const* const* p = ((EA::ArgScript::cArguments*)args)->MainArguments(1);
-  Vector3 tmp;
-  Vector3* r = ((Vector3*(__thiscall*)(void*, Vector3*, void*))vt[0xb0 / 4])(mArgConverter, &tmp, (void*)const_cast<char*>(*p));
-  mParams->mColor = *r;}
-
-// @ 0x007ee780  "slicespacing" command
-void VolumeCmd::SliceSpacing(EA::ArgScript::cArguments_s007e_e060* args)
+void cVolumeColorCommand::Execute(EA::ArgScript::cArguments* args)
 {
-  void** vt = *(void***)mArgConverter;
-  char const* const* p = ((EA::ArgScript::cArguments*)args)->MainArguments(1);
-  mParams->mSliceSpacing = ((float(__thiscall*)(void*, void*))vt[0x98 / 4])(mArgConverter, (void*)const_cast<char*>(*p));
+  static_cast<Vector3&>(mState->mDesc.mColor) = mParser->ParseRGB(args->MainArguments(1)[0]);
 }
 
-// @ 0x007ee7b0  "material" command: hash the resource name (lifted byte-exact form)
-extern "C" void __fastcall FUN_007ee7b0(char* self, int edx_unused, int a4)
+// @ 0x007ee780
+void cVolumeSliceSpacingCommand::Execute(EA::ArgScript::cArguments* args)
 {
-    int t1002;
-    int t1003;
-    int t1006;
-    int t1007;
-    int t1010;
-    int t1011;
-    t1002 = (int)((int)(self));
-    t1003 = (int)((int)(a4));
-    t1006 = (int)((EA::ArgScript::cArguments*)(t1003))->MainArguments((unsigned int)((int)1));
-    t1007 = (int)(*(int*)((char*)(t1006)));
-    t1010 = (int)EA::Hash::FNV1_String8((const char *)((unsigned int)(t1007)), (unsigned int)((int)(-2128831035)), (unsigned int)((int)1));
-    t1011 = (int)(*(int*)((char*)(t1002) + 12));
-    *(int*)((char*)(t1011) + 48) = (int)(t1010);
-    *(int*)((char*)(t1011) + 52) = (int)((int)0);
-    return;
+  mState->mDesc.mSliceSpacing = mParser->ParseFloat(args->MainArguments(1)[0]);
+}
+
+// @ 0x007ee7b0  the material is kept as the hash of its name
+void cVolumeMaterialCommand::Execute(EA::ArgScript::cArguments* args)
+{
+  mState->mDesc.mResourceID = EA::Hash::FNV1_String8(args->MainArguments(1)[0], 0x811c9dc5, 1);
 }
 
 // @ 0x007ee7f0
@@ -354,60 +264,30 @@ SP::cVolumeDescription::cVolumeDescription(const cVolumeDescription& source)
                       copy.mpAddress);
 }
 
-namespace EA { namespace ArgScript {
-class cIParser;
-struct cBlockCommandBase { void OnRegister(cIParser* parser, cState* state); };   // 0x0083c780
-} }
-
-// The five commands the "volume" block registers: each is a cCommandBase with its own vtable.
-extern char VtblVolumeAlpha;         // 0x01414768
-extern char VtblVolumeColor;         // 0x01414780
-extern char VtblVolumeSliceSpacing;  // 0x01414798
-extern char VtblVolumeMaterial;      // 0x014147b0
-extern char VtblVolumeSet;           // 0x014147c8
 extern const char* g_VolumeCommandNames[5];  // 0x01540390
-#define VOLUME_SUBCOMMAND(type, vtbl) \
-  struct __declspec(novtable) type : EA::ArgScript::cCommandBase { \
-    int m0c; \
-    type() { *(void**)this = &vtbl; } \
-  }
-VOLUME_SUBCOMMAND(VolumeAlphaCommand, VtblVolumeAlpha);
-VOLUME_SUBCOMMAND(VolumeColorCommand, VtblVolumeColor);
-VOLUME_SUBCOMMAND(VolumeSliceSpacingCommand, VtblVolumeSliceSpacing);
-VOLUME_SUBCOMMAND(VolumeMaterialCommand, VtblVolumeMaterial);
-VOLUME_SUBCOMMAND(VolumeSetCommandObject, VtblVolumeSet);
 
-// @ 0x01217240 __unwindfunclet$?OnRegister@cVolumeEffectCommand@@QAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
+// @ 0x01217240 __unwindfunclet$?OnRegister@cVolumeEffectCommand@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
 
 // register the block's five sub-commands
 // @ 0x007eea90
 void cVolumeEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-  mpOwner = state ? (char*)state - 0xc : 0;
-  ((EA::ArgScript::cBlockCommandBase*)this)->OnRegister(parser, state);
-  // SetUserData shares its code with the block command's SetChildState (0x00fd9450)
-  ((EA::Text::Font*)this)->EA::Text::Font::SetUserData(&mVolumeState);
-  typedef void(__thiscall * AddCommandFn)(void*, const char*, void*);
-  VolumeAlphaCommand* alpha = new ("ArgScript/VolumeAlpha", 0, 0, 0, 0) VolumeAlphaCommand;
-  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[0], alpha);
-  VolumeColorCommand* color = new ("ArgScript/VolumeColor", 0, 0, 0, 0) VolumeColorCommand;
-  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[1], color);
-  VolumeSliceSpacingCommand* slice = new ("ArgScript/VolumeSliceSpacing", 0, 0, 0, 0) VolumeSliceSpacingCommand;
-  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[2], slice);
-  VolumeMaterialCommand* material = new ("ArgScript/VolumeMaterial", 0, 0, 0, 0) VolumeMaterialCommand;
-  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[3], material);
-  VolumeSetCommandObject* set = new ("ArgScript/VolumeSet", 0, 0, 0, 0) VolumeSetCommandObject;
-  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[4], set);
+  mState = state ? (EA::Swarm::cEffectsParser*)((char*)state - 0xc) : 0;
+  EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
+  SetChildState(&mVolumeState);
+  RegisterCommand(g_VolumeCommandNames[0], new ("ArgScript/VolumeAlpha", 0, 0, 0, 0) cVolumeAlphaCommand);
+  RegisterCommand(g_VolumeCommandNames[1], new ("ArgScript/VolumeColor", 0, 0, 0, 0) cVolumeColorCommand);
+  RegisterCommand(g_VolumeCommandNames[2], new ("ArgScript/VolumeSliceSpacing", 0, 0, 0, 0) cVolumeSliceSpacingCommand);
+  RegisterCommand(g_VolumeCommandNames[3], new ("ArgScript/VolumeMaterial", 0, 0, 0, 0) cVolumeMaterialCommand);
+  RegisterCommand(g_VolumeCommandNames[4], new ("ArgScript/VolumeSet", 0, 0, 0, 0) cVolumeSetCommand);
 }
 
 // @ 0x007eec80
-void VolumeRegistrar::Register(char flag)
+void cVolumeEffectCommand::OnEndBlock(bool failed)
 {
-  int self = (int)(size_t)this;
-  if (flag == 0) {
-    SP::cVolumeDescription* v =
-        new ("Swarm", 0, 0, 0, 0) SP::cVolumeDescription(*(const SP::cVolumeDescription*)(self + 0x40));
-    ((DescInstaller*)*(void**)(self + 0x30))->AddComponentDescription(*(void**)(self + 0x130), 0x28, v);
+  if (!failed) {
+    SP::cVolumeDescription* v = new ("Swarm", 0, 0, 0, 0) SP::cVolumeDescription(mVolumeState.mDesc);
+    ((DescInstaller*)mState)->AddComponentDescription(mDescName.mpBegin, 0x28, v);
   }
 }
 
@@ -437,14 +317,14 @@ void cVolumeSetCommand::Execute(EA::ArgScript::cArguments* args)
   case 1: {
     if (count < 2) throw EA::ArgScript::cError("Wrong number of arguments.");
     float z = ParseFloat(av[1]);
-    cVolumeSetState* state = mState;
+    cVolumeState* state = mState;
     state->mDesc.mCorners[0].mPos.z = z;
     state->mDesc.mCorners[1].mPos.z = z;
     state->mDesc.mCorners[2].mPos.z = z;
     state->mDesc.mCorners[3].mPos.z = z;
     if (count >= 3) {
       float z = ParseFloat(av[2]);
-      cVolumeSetState* state = mState;
+      cVolumeState* state = mState;
       state->mDesc.mCorners[0].mNormal.z = z;
       state->mDesc.mCorners[1].mNormal.z = z;
       state->mDesc.mCorners[2].mNormal.z = z;
@@ -455,14 +335,14 @@ void cVolumeSetCommand::Execute(EA::ArgScript::cArguments* args)
   case 2: {
     if (count < 2) throw EA::ArgScript::cError("Wrong number of arguments.");
     float z = ParseFloat(av[1]);
-    cVolumeSetState* state = mState;
+    cVolumeState* state = mState;
     state->mDesc.mCorners[4].mPos.z = z;
     state->mDesc.mCorners[5].mPos.z = z;
     state->mDesc.mCorners[6].mPos.z = z;
     state->mDesc.mCorners[7].mPos.z = z;
     if (count >= 3) {
       float z = ParseFloat(av[2]);
-      cVolumeSetState* state = mState;
+      cVolumeState* state = mState;
       state->mDesc.mCorners[4].mNormal.z = z;
       state->mDesc.mCorners[5].mNormal.z = z;
       state->mDesc.mCorners[6].mNormal.z = z;
@@ -473,7 +353,7 @@ void cVolumeSetCommand::Execute(EA::ArgScript::cArguments* args)
   case 3: {
     if (count < 2) throw EA::ArgScript::cError("Wrong number of arguments.");
     float r = ParseFloat(av[1]) * 0.5f;
-    cVolumeSetState* state = mState;
+    cVolumeState* state = mState;
     SetVectorXY(&state->mDesc.mCorners[0].mPos.x, -r, -r);
     SetVectorXY(&state->mDesc.mCorners[1].mPos.x, r, -r);
     SetVectorXY(&state->mDesc.mCorners[2].mPos.x, -r, r);
@@ -487,118 +367,35 @@ void cVolumeSetCommand::Execute(EA::ArgScript::cArguments* args)
   }
 }
 
-// @ 0x007ef080  cVolumeEffectCommand::Execute (lifted byte-exact form)
-struct EffectCmdVtbl_s007ef080 {
-  virtual void s0();  virtual void s1();  virtual void s2();  virtual void s3();
-  virtual void s4();  virtual void s5();  virtual void s6();  virtual void s7();
-  virtual void s8();  virtual void s9();  virtual void s10(); virtual void s11();
-  virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-  virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-  virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
-  virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
-  virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
-  virtual void s32(); virtual void s33(); virtual void s34(); virtual int  s35(int); // vtable +0x8c
-};
-struct BasicString { BasicString* assign(char const*, char const*); };  // 0x00454cb0, SPGonzago/InteractionAgent.cpp
-namespace EA { namespace Swarm { struct cEffectsParser_s535880 { int GetInheritedDescription(int, int, void*); }; }} using ::EA::Swarm::cEffectsParser_s535880;// 0x00a6f090
-extern "C" size_t strlen(const char*);
-void cVolumeEffectCommand::Execute(void* args)
+
+// @ 0x007ef080
+void cVolumeEffectCommand::Execute(EA::ArgScript::cArguments* args)
 {
-    int t1003;
-    int v_l244;
-    int t1005;
-    int t1006;
-    int t1009;
-    int t1010;
-    int t1011;
-    int t1012;
-    int t1014;
-    int t1015;
-    int t1016;
-    int t1020;
-    int v_l240[60];
-    int t1023;
-    int t1024;
-    int t1025;
-    int t1029;
-    int t1030;
-    int t1033;
-    int t1034;
-    int t1038;
-    t1003 = (int)((int)&v_l244);
-    t1005 = (int)((int)(this));
-    t1006 = (int)((int)(args));
-    t1009 = (int)((EA::ArgScript::cArguments*)(t1006))->MainArguments((int *)((unsigned int)(t1003)), (unsigned int)((int)1), (unsigned int)((int)3));
-    t1010 = (int)(t1009);
-    t1011 = (int)(*(int*)((char*)(t1010)));
-    t1012 = (int)(t1011);
-    t1014 = (int)strlen((const char*)(t1012));
-    t1015 = (int)(t1014 + t1011);
-    t1016 = (int)(t1005 + (int)304);
-    ((BasicString*)(t1016))->assign((const char *)((unsigned int)(t1011)), (const char *)((unsigned int)(t1015)));
-    t1020 = (int)((int)&v_l240);
-    t1023 = (int)new ((void*)t1020) SP::cVolumeDescription;
-    t1024 = (int)(t1005 + (int)64);
-    t1025 = (int)(t1024);
-    ((SP::cVolumeDescription*)(t1025))->CopyFields(*(const SP::cVolumeDescription*)t1023);
-    t1029 = (int)(v_l244);
-    if (t1029 > (int)1) {
-        t1030 = (int)(*(int*)((char*)(t1005) + 48));
-        t1033 = (int)((cEffectsParser_s535880*)(t1030))->GetInheritedDescription(t1010, t1029, (void*)40);
-        if (t1033 != (int)0) {
-            t1034 = (int)(t1024);
-            ((SP::cVolumeDescription*)(t1034))->CopyFields(*(const SP::cVolumeDescription*)t1033);
-        }
-    }
-    t1038 = (int)(*(int*)((char*)(t1005) + 4));
-    ((EffectCmdVtbl_s007ef080*)(t1038))->s35((int)(t1005));
-    return;
+  int count;
+  const char* const* names = args->MainArguments(&count, 1, 3);
+  const char* name = names[0];
+  mDescName.assign(name, name + strlen(name));
+  mVolumeState.mDesc.CopyFields(SP::cVolumeDescription());
+  if (count > 1) {
+    const SP::cVolumeDescription* inherited = (const SP::cVolumeDescription*)((cEffectsParser_s535880*)mState)->GetInheritedDescription((int)names, count, (void*)0x28);
+    if (inherited)
+      mVolumeState.mDesc.CopyFields(*inherited);
+  }
+  mParser->StartBlock(this);
 }
 
-struct VolumeEffectId { unsigned int mId; VolumeEffectId(unsigned int id) : mId(id) {} };
-
-// The command that "volume" registers.
-struct VolumeCommandBase : AppPropsFields {
-  void* mpVtable;
-  char pad04[0x34];
-  VolumeCommandBase() { mpVtable = &VtblVolumeEffect; }
-};
-struct VolumeCommand : VolumeCommandBase {
-  VolumeEffectId mEffectId;                       // +0x38
-  int m3c;                                        // +0x3c
-  SP::cVolumeDescription mDescription;            // +0x40
-  char* mNameBegin;                               // +0x130
-  char* mNameEnd;                                 // +0x134
-  char* mNameCapacity;                            // +0x138
-  int m13c;                                       // +0x13c
-  __forceinline VolumeCommand() : mEffectId(0x2cf2626) {
-    mNameBegin = ((char*)gEmptyString16);
-    mNameEnd = ((char*)gEmptyString16);
-    mNameCapacity = ((char*)gEmptyString16) + 1;
-  }
-};
-
-// The command group that "volume" registers.
-struct __declspec(novtable) GroupVolumeCommand : EA::ArgScript::cCommandBase {
-  int m0c;  // +0x0c
-  GroupVolumeCommand() { *(void**)this = &VtblGroupVolume; }
+// "volume" inside an effect
+struct cGroupVolumeCommand : EA::ArgScript::cCommandStateT<EA::Swarm::cEffectsParser, EA::ArgScript::cCommandBase> {   // vtable 0x0141472c
+  virtual void Execute(EA::ArgScript::cArguments* args);
 };
 
 // @ 0x007ef120
-void RegisterVolumeCommands(void* groupRegistry, void* commandRegistry)
+void RegisterVolumeCommands(EA::ArgScript::cIBlockCommand* groupRegistry, EA::ArgScript::cIParser* commandRegistry)
 {
-  typedef void(__thiscall * AddCommandFn)(void*, const char*, void*);
-  VolumeCommand* command = new ("ArgScript/VolumeEffect", 0, 0, 0, 0) VolumeCommand;
-  ((AddCommandFn)VSLOT(commandRegistry, 0x14))(commandRegistry, g_sVolume, command);
-
-  GroupVolumeCommand* group = new ("ArgScript/GroupVolume", 0, 0, 0, 0) GroupVolumeCommand;
-  ((AddCommandFn)VSLOT(groupRegistry, 0x18))(groupRegistry, g_sVolume, group);
+  commandRegistry->RegisterCommand(g_sVolume, new ("ArgScript/VolumeEffect", 0, 0, 0, 0) cVolumeEffectCommand);
+  groupRegistry->RegisterCommand(g_sVolume, new ("ArgScript/GroupVolume", 0, 0, 0, 0) cGroupVolumeCommand);
 }
 
+// The block command's deleting destructor is the compiler's.
 // @ 0x007ef220
-void rwForceEmit_cVolumeEffectCommand_sdtor() { (void)new cVolumeEffectCommand; }   // forces ??_GcVolumeEffectCommand@@UAEPAXI@Z (the slice's markerless ForceVolumeEffectNew did this)
-void ForceVolumeEffect(cVolumeEffectCommand* p)
-{
-  delete p;
-}
 extern "C" char g_TI_cError = 0;  // 0x014f9174

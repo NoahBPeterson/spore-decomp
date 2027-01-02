@@ -39,7 +39,7 @@ inline, layout, data, other: why the function still differs, see AGENTS.md step 
 bytes match already and only their exception cleanup differs, "equivalent" the ones proven equivalent or c2force-equivalent
 (an exact match still counts as a new one), "assembly" the ones whose note says that the original is, or looks like,
 hand-written assembly.
---list shows each of these as a group of its own, apart from the other functions.
+--list shows the first two as groups of their own, always in your own order, and only counts the assembly ones.
 
 Levels (--level): easy = source exists, at most 128 bytes, at most 8 differing bytes (or none recorded), at most 1 try;
 moderate = at most 512 bytes and 32 differing bytes, at most 3 tries (a function with no source yet: at most 128 bytes);
@@ -675,6 +675,11 @@ def main():
         order = {"own": "in your own order",
                  "tries": "fewest tries first, then by size band, in your own order within a band",
                  "diff": "fewest differing bytes first", "size": "smallest first"}[a.by]
+        grouped = a.category is None
+        # the original is assembly: no C++ for these has been found, so they are counted, not offered
+        asm = [r for r in rows if is_assembly(r[4]) and category(r[4]) != "cleanup"] if grouped else []
+        hand = {r[1] for r in asm}
+        rows = [r for r in rows if r[1] not in hand]
         what = "every level" if a.level == "any" else a.level
         print("%d functions to work on, %s, %s, %s (not byte-exact yet):"
               % (len(rows), what, "any size" if lim >= 1 << 30 else "up to %d bytes" % lim, order))
@@ -682,12 +687,10 @@ def main():
             print("(claims.txt could not be read: functions in open pull requests are not hidden)")
         elif hidden and not a.show_claimed:
             print("(%d more are in open pull requests and hidden; --show-claimed lists them)" % hidden)
-        grouped = a.category is None
-        near = [r for r in rows if category(r[4]) == "cleanup"] if grouped else []
-        asm = [r for r in rows if is_assembly(r[4]) and category(r[4]) != "cleanup"] if grouped else []
-        hand = {r[1] for r in asm}
-        same = [r for r in rows if r[1] in eqv and r[1] not in hand and category(r[4]) != "cleanup"] if grouped else []
-        rows = [r for r in rows if r[1] not in hand]
+        # only five of a group are shown, so always in the person's own order: sorted, everybody would get the same five
+        own = lambda g: sorted(g, key=lambda r: mine(r[1]))
+        near = own(r for r in rows if category(r[4]) == "cleanup") if grouped else []
+        same = own(r for r in rows if r[1] in eqv and category(r[4]) != "cleanup") if grouped else []
         if near:
             rows = [r for r in rows if category(r[4]) != "cleanup"]
             print("\nNearly done: %d of them already have the original's code. Only their exception cleanup differs (what cl"
@@ -699,8 +702,8 @@ def main():
                 c = cl.get(va) if cl else None
                 print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, m.group(1) if m else "", "  in #%d (%s)" % c[0][:2] if c else ""))
         def show(group, title, category_word, kind):
-            print("\n%s %s" % (title, "All of them:" if len(group) <= 5 else "%s (--category %s lists all):" % (
-                "Five of yours" if a.by == "own" else "The first five", category_word)))
+            print("\n%s %s" % (title, "All of them:" if len(group) <= 5 else
+                             "Five of yours (--category %s lists all):" % category_word))
             for size, va, _d, where, _r in group[:5]:
                 c = cl.get(va) if cl else None
                 print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, kind(va), "  in #%d (%s)" % c[0][:2] if c else ""))
@@ -733,9 +736,8 @@ def main():
         if same and a.by != "own":      # a sorted list starts with ordinary functions: smallest is not easiest here
             show_same()
         if asm:
-            show(asm, "Hand-written assembly: for %d more, the original is assembly, or looks like it. An assembly copy does not count:"\
-                 " only C++\n(compiler intrinsics are fine) does, and nobody has found it yet. Leave these for last." % len(asm),
-                 "assembly", lambda va: "equivalent already" if va in eqv else "")
+            print("\nNot listed: %d more whose original is hand-written assembly, or looks like it. An assembly copy does not"
+                  "\ncount, only C++ does, and nobody has found it yet (--category assembly lists them)." % len(asm))
         if grouped:
             print("\nAlso open: source that matches already but still reads like machine code. Many of those files are small:"
                   "\n  .venv/bin/python tools/contrib/task.py --phase2")

@@ -8,6 +8,7 @@
 #include "SP/cAppStateCheat.h"
 #include "SP/Accessor.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/EAString.h"
 #include "SP/cPropertyList.h"
@@ -492,24 +493,19 @@ struct StateChangeMessage : MessageRC {
     StateChangeMessage() : mField30(0), mField38(0) {}
 };
 
-struct cStateBlockCmdBase {
-    void* vftable;
-    cRetailArgScriptParser* mParser;
-    int   mRefCount;
-    uint32_t mBlockWords[9];   // +0x0c
+struct cStateBlockCmdBase : EA::ArgScript::cBlockCommandBase {
     cAppStateManager* mMgr;    // +0x30
+    virtual void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);  // 0x007e1b60
 };
-struct cTransitionCommand : cStateBlockCmdBase {
+struct cTransitionCommand : cStateBlockCmdBase {   // vtable 0x0141337c
     uint32_t mFrom;            // +0x34
     uint32_t mTo;              // +0x38
-    void Execute(cArguments* args);   // 0x007e34f0
-    void BaseOnRegister(void* a, void* childState);   // 0x0083c780
-    void OnRegister(void* a, void* childState);       // 0x007e1b60
-    void OnEndBlock(char arg);
+    virtual void Execute(cArguments* args);   // 0x007e34f0
+    virtual void OnEndBlock(bool failed);     // 0x007e5bc0
 };
-struct cStateCommand : cStateBlockCmdBase {
-    void Execute(cArguments* args);   // 0x007e3f00
-    void OnEndBlock(char arg);
+struct cStateCommand : cStateBlockCmdBase {   // vtable 0x014131f0
+    virtual void Execute(cArguments* args);   // 0x007e3f00
+    virtual void OnEndBlock(bool failed);     // 0x007e5ab0
 };
 
 struct __declspec(novtable) BehaviorMessageBase {
@@ -807,44 +803,44 @@ struct CmdBoolProp_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpStat
 struct CmdIntProp_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
 struct CmdFloatProp_s007e1b60 : public EA::ArgScript::cCommandBase { void* mpState; virtual void i3(); };
 
-extern void* g_kEntry;    // 0x0153f5f8
-extern void* g_kExit;     // 0x0153f5fc
-extern void* g_kGoto;     // 0x0153f600
-extern void* g_kMessage;  // 0x0153f604
-extern void* g_kEffect;   // 0x0153f608
-extern void* g_kKill;     // 0x0153f60c
-extern void* g_kEffFlag;  // 0x0153f610
-extern void* g_kMode;     // 0x0153f614
-extern void* g_kDesc;     // 0x0153f618
-extern void* g_kCheat;    // 0x0153f61c
-extern void* g_kLoad;     // 0x0153f620
-extern void* g_kLight;    // 0x0153f624
-extern void* g_kCam;      // 0x0153f628
-extern void* g_kBool;     // 0x0153f62c
-extern void* g_kInt;      // 0x0153f630
-extern void* g_kFloat;    // 0x0153f634
+extern const char* g_kEntry;    // 0x0153f5f8
+extern const char* g_kExit;     // 0x0153f5fc
+extern const char* g_kGoto;     // 0x0153f600
+extern const char* g_kMessage;  // 0x0153f604
+extern const char* g_kEffect;   // 0x0153f608
+extern const char* g_kKill;     // 0x0153f60c
+extern const char* g_kEffFlag;  // 0x0153f610
+extern const char* g_kMode;     // 0x0153f614
+extern const char* g_kDesc;     // 0x0153f618
+extern const char* g_kCheat;    // 0x0153f61c
+extern const char* g_kLoad;     // 0x0153f620
+extern const char* g_kLight;    // 0x0153f624
+extern const char* g_kCam;      // 0x0153f628
+extern const char* g_kBool;     // 0x0153f62c
+extern const char* g_kInt;      // 0x0153f630
+extern const char* g_kFloat;    // 0x0153f634
 
 // @ 0x007e1b60
-void cTransitionCommand::OnRegister(void* a, void* childState)
+void cStateBlockCmdBase::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
 {
-    mMgr = childState ? (cAppStateManager*)((char*)childState - 0x10) : 0;
-    BaseOnRegister(a, childState);
-    ((cCommandStateView*)this)->AddCommand(g_kEntry,    new ("ArgScript/Entry",0,0,0,0) CmdEntry_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kExit,     new ("ArgScript/Exit",0,0,0,0) CmdExit_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kGoto,     new ("ArgScript/GotoState",0,0,0,0) CmdGotoState_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kMessage,  new ("ArgScript/Message",0,0,0,0) CmdMessage_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kEffect,   new ("ArgScript/Effect",0,0,0,0) CmdEffect_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kKill,     new ("ArgScript/KillEffect",0,0,0,0) CmdKillEffect_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kEffFlag,  new ("ArgScript/EffectFlag",0,0,0,0) CmdEffectFlag_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kMode,     new ("ArgScript/Mode",0,0,0,0) CmdMode_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kDesc,     new ("ArgScript/Description",0,0,0,0) CmdDescription_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kCheat,    new ("ArgScript/Cheat",0,0,0,0) CmdCheat_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kLoad,     new ("ArgScript/LoadResource",0,0,0,0) CmdLoadResource_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kLight,    new ("ArgScript/Lighting",0,0,0,0) CmdLighting_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kCam,      new ("ArgScript/Camera",0,0,0,0) CmdCamera_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kBool,     new ("ArgScript/BoolProp",0,0,0,0) CmdBoolProp_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kInt,      new ("ArgScript/IntProp",0,0,0,0) CmdIntProp_s007e1b60());
-    ((cCommandStateView*)this)->AddCommand(g_kFloat,    new ("ArgScript/FloatProp",0,0,0,0) CmdFloatProp_s007e1b60());
+    mMgr = state ? (cAppStateManager*)((char*)state - 0x10) : 0;
+    EA::ArgScript::cBlockCommandBase::OnRegister(parser, state);
+    RegisterCommand(g_kEntry,    new ("ArgScript/Entry",0,0,0,0) CmdEntry_s007e1b60());
+    RegisterCommand(g_kExit,     new ("ArgScript/Exit",0,0,0,0) CmdExit_s007e1b60());
+    RegisterCommand(g_kGoto,     new ("ArgScript/GotoState",0,0,0,0) CmdGotoState_s007e1b60());
+    RegisterCommand(g_kMessage,  new ("ArgScript/Message",0,0,0,0) CmdMessage_s007e1b60());
+    RegisterCommand(g_kEffect,   new ("ArgScript/Effect",0,0,0,0) CmdEffect_s007e1b60());
+    RegisterCommand(g_kKill,     new ("ArgScript/KillEffect",0,0,0,0) CmdKillEffect_s007e1b60());
+    RegisterCommand(g_kEffFlag,  new ("ArgScript/EffectFlag",0,0,0,0) CmdEffectFlag_s007e1b60());
+    RegisterCommand(g_kMode,     new ("ArgScript/Mode",0,0,0,0) CmdMode_s007e1b60());
+    RegisterCommand(g_kDesc,     new ("ArgScript/Description",0,0,0,0) CmdDescription_s007e1b60());
+    RegisterCommand(g_kCheat,    new ("ArgScript/Cheat",0,0,0,0) CmdCheat_s007e1b60());
+    RegisterCommand(g_kLoad,     new ("ArgScript/LoadResource",0,0,0,0) CmdLoadResource_s007e1b60());
+    RegisterCommand(g_kLight,    new ("ArgScript/Lighting",0,0,0,0) CmdLighting_s007e1b60());
+    RegisterCommand(g_kCam,      new ("ArgScript/Camera",0,0,0,0) CmdCamera_s007e1b60());
+    RegisterCommand(g_kBool,     new ("ArgScript/BoolProp",0,0,0,0) CmdBoolProp_s007e1b60());
+    RegisterCommand(g_kInt,      new ("ArgScript/IntProp",0,0,0,0) CmdIntProp_s007e1b60());
+    RegisterCommand(g_kFloat,    new ("ArgScript/FloatProp",0,0,0,0) CmdFloatProp_s007e1b60());
 }
 
 // @ 0x007e20a0
@@ -1762,7 +1758,7 @@ void cTransitionCommand::Execute(cArguments* args)
     if (mTo == 0xffffffff)
         throw cError("unknown to state");
     *(cActionsLocal*)&mMgr->mCurrentActions = cActionsLocal();
-    mParser->Notify(this);
+    mParser->StartBlock(this);
 }
 
 #include "SP/cDirectPropertyList.h"
@@ -2129,12 +2125,12 @@ void cStateCommand::Execute(cArguments* args)
     AssignCString(mMgr->mCurrentActions.mDescription, argv[0]);
     const char* const* opt = args->OptionArguments("id", 1);
     if (opt)
-        mMgr->mCurrentStateID = mParser->StateIdFromString(opt[0]);
+        mMgr->mCurrentStateID = mParser->ParseUint(opt[0]);
     else
         mMgr->mCurrentStateID = EA::Hash::FNV1_String8(mMgr->mCurrentName.c_str(), 0x811c9dc5, 1);
     if (StateIdExists(this))
         throw cError("A state with this ID already exists");
-    mParser->Notify(this);
+    mParser->StartBlock(this);
 }
 
 struct ActionEntry { RefObj* p; int flag;
@@ -2676,16 +2672,7 @@ SP::cAppStateManager::cAppStateManager()
 }
 
 namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } }   // 0x008408d0
-struct AppPropsFields { AppPropsFields(); void* mpVtbl; };                 // 0x0083cdd0, the block commands' base
-extern "C" char g_14131f0[], g_141337c[], g_14134e0[], g_14134f8[], g_14131d8[], g_14131c8[];
-struct cStateBlock_s007e5430 : AppPropsFields {
-    int mPad04[(0x34 - 0x04) / 4];
-    cStateBlock_s007e5430() { mpVtbl = g_14131f0; }                        // vtable 0x014131f0
-};
-struct cTransitionBlock_s007e5430 : AppPropsFields {
-    int mPad04[(0x3c - 0x04) / 4];
-    cTransitionBlock_s007e5430() { mpVtbl = g_141337c; }                   // vtable 0x0141337c
-};
+extern "C" char g_14134e0[], g_14134f8[], g_14131d8[], g_14131c8[];
 struct cCommandHead_s007e5430 {                                            // EA::ArgScript::cCommandBase, 0x10 bytes
     void* mpVtbl; int mPad04[3];
     __forceinline cCommandHead_s007e5430() { ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase(); }
@@ -2736,13 +2723,13 @@ bool SP::cAppStateManager::Init(const char* cheatName)
     mParser->Init();
     mParser->SetState(this);
 
-    mStateCommand = (EA::ArgScript::cIBlockCommand*)new ("App", 0, 0, 0, 0) cStateBlock_s007e5430;
-    mTransitionCommand = (EA::ArgScript::cIBlockCommand*)new ("App", 0, 0, 0, 0) cTransitionBlock_s007e5430;
+    mStateCommand = new ("App", 0, 0, 0, 0) cStateCommand;
+    mTransitionCommand = new ("App", 0, 0, 0, 0) cTransitionCommand;
     mParser->RegisterCommand(g_kState_0153f5f0, mStateCommand);
     mParser->RegisterCommand(g_kTransition_0153f5f4, mTransitionCommand);
     mParser->RegisterCommand(g_kSet_0153f644, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cSetCommand_s007e5430);
     mParser->RegisterCommand(g_kUnset_0153f648, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cUnsetCommand_s007e5430);
-    mParser->RegisterCommand((const char*)g_kLoad, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cLoadCommand_s007e5430);
+    mParser->RegisterCommand(g_kLoad, (EA::ArgScript::cICommand*)new ("App", 0, 0, 0, 0) cLoadCommand_s007e5430);
     ((port_0083df90::ObjectMap*)&mParser->Expression())->Register("hash", (port_0083df90::RefObject*)new ("App", 0, 0, 0, 0) cHashExpression_s007e5430);
 
     if (!cheatName)
@@ -2843,9 +2830,9 @@ struct cIdMapView {
 };
 
 // @ 0x007e5ab0
-void cStateCommand::OnEndBlock(char arg)
+void cStateCommand::OnEndBlock(bool failed)
 {
-    if (arg == 0) {
+    if (!failed) {
         int count = (int)mMgr->mActionsList.size();
         ((cActionsVecPush*)&mMgr->mActionsList)->push_back(*(cActionsLocal*)&mMgr->mCurrentActions);
         EA::ArgScript::MakeCaseInsensitive_008409b0(&mMgr->mCurrentName);
@@ -2868,9 +2855,9 @@ void cStateCommand::OnEndBlock(char arg)
 }
 
 // @ 0x007e5bc0
-void cTransitionCommand::OnEndBlock(char arg)
+void cTransitionCommand::OnEndBlock(bool failed)
 {
-    if (arg == 0) {
+    if (!failed) {
         int count = (int)mMgr->mActionsList.size();
         ((cActionsVecPush*)&mMgr->mActionsList)->push_back(*(cActionsLocal*)&mMgr->mCurrentActions);
         unsigned int key[2];
@@ -2917,7 +2904,7 @@ void SP::cAppStateManager::Update()
 // globals this file uses, with the values the game starts with
 char gEmptyStringObj[4];  // 0x013ec47c
 
-// @ 0x01216400 __unwindfunclet$?OnRegister@cTransitionCommand@@QAEXPAX0@Z$0
+// @ 0x01216400 __unwindfunclet$?OnRegister@cStateBlockCmdBase@@UAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x007e1b60)
 
 // @ 0x01216890 __unwindfunclet$?Init@cAppStateManager@SP@@UAE_NPBD@Z$0

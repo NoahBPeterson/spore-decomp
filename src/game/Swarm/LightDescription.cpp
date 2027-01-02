@@ -4,6 +4,7 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
+#include "EA/ArgScript/cBlockCommandBase.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cCommandStateT.h"
@@ -31,28 +32,6 @@ struct BasicString { BasicString* assign(const char* first, const char* last); }
 struct DescInstaller { void InstallA(const char* name, int type, int description); };     // 0x00a6f9c0, cEffectsParser::AddComponentDescription
 namespace EA { namespace Swarm {
 struct cEffectsParser_s535880 { int GetInheritedDescription(int arguments, int count, void* type); };   // 0x00a6f090
-} }
-namespace EA { namespace Text { class Font { public: virtual void SetUserData(void* data); }; } }       // 0x00fd9450, folded with SetChildState
-
-// The constructor of the block commands' base (0x0083cdd0) has this name in UTFSpore_Win32/instantiate.cpp.
-struct AppPropsFields : public EA::ArgScript::cICommand {
-    AppPropsFields();
-    virtual ~AppPropsFields();
-    virtual void RegisterCommand(const char* name, EA::ArgScript::cICommand* command);
-    virtual EA::ArgScript::cICommand* Command(const char* name) const;
-
-    EA::ArgScript::cIParser* mParser;      // +0x04
-    int mRefCount;                         // +0x08
-    EA::ArgScript::cState* mChildState;    // +0x0c
-    unsigned int mCommands[8];             // +0x10, hash_map<string8, AutoRefCount<cICommand> >
-};
-namespace EA { namespace ArgScript {
-struct __declspec(novtable) cBlockCommandBase : public AppPropsFields {
-    cBlockCommandBase() {}
-    virtual void OnRegister(cIParser* parser, cState* state);                             // 0x0083c780
-    virtual void OnEndBlock(bool aborted);
-    void SetChildState(cState* state) { ((EA::Text::Font*)this)->Font::SetUserData(state); }
-};
 } }
 
 typedef EA::Swarm::cLightDescription cLightDescription;
@@ -187,7 +166,7 @@ void cLightEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScr
 void RegisterLightCommands(EA::ArgScript::cIParser* groupRegistry, EA::ArgScript::cIParser* commandRegistry)
 {
     commandRegistry->RegisterCommand(gLightScriptKeywords[0], new ("ArgScript/LightEffect", 0, 0, 0, 0) cLightEffectCommand);
-    ((AppPropsFields*)groupRegistry)->RegisterCommand(gLightScriptKeywords[0], new ("ArgScript/GroupLight", 0, 0, 0, 0) cLightGroupCommand);
+    ((EA::ArgScript::cIBlockCommand*)groupRegistry)->RegisterCommand(gLightScriptKeywords[0], new ("ArgScript/GroupLight", 0, 0, 0, 0) cLightGroupCommand);
 }
 
 // @ 0x00a98a80
