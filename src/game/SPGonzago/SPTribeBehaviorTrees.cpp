@@ -10792,6 +10792,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, void
     if (!beh->FUN_00ac7ef0(self, target))
         return FUN_00da6270(self, 0);
 
+    bool finished = false;
     switch (st->mi08)
     {
     case 0:
@@ -10861,7 +10862,7 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, void
                     const Vec3_s00da_bdf0* pt = (const Vec3_s00da_bdf0*)((SP::cTribe_s00c9_82a0*)((CTribe*)((SP::cSPCreatureCitizen*)self)->GetTribe()))->ReserveToolSlot(
                         0xd, &st->mi10, (SP::cGameData_s00c9_82a0*)self);
                     if (st->mi10 < 0)
-                        break;
+                        return true;
 
                     st->mi00 = -1;
                     ((cTribe_s00c9_7220*)t)->UpdateRegionSlot(0xd, (unsigned int*)self);
@@ -10964,10 +10965,12 @@ bool FUN_00dabdf0(Citizen_s00da_bdf0* self, int a2, int a3, int a4, int a5, void
 
     case 7:
         if (self->IsNearGoal() || (self->m330 & 1) != 0)
-            return FUN_00da6270(self, 0);
+            finished = true;
         break;
     }
-    return true;
+    if (!finished)
+        return true;
+    return FUN_00da6270(self, 0);
 }
 
 template <typename T> static inline void ReleaseRef(T*& pRef)
