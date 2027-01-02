@@ -23,6 +23,7 @@
 #include <string.h>
 #include "Spui/cUIHints.h"
 #include "hkWorld.h"
+#include "SPEditors/BlockVector.h"
 namespace SP { class cHintManager; }
 namespace SP { SP::cHintManager * HintManager(); }
 extern "C" char const kEditorAllocName[];
@@ -67,18 +68,12 @@ struct EditorBlockPlacementView {  // defined in SPBake/SPEditorBlock.cpp
 };
 }
 namespace SP {
-struct cSPEditorBlock_s004541f0;
 }
 struct BoundingBoxF;
 class RetailEditorBlock {  // defined in SPBake/SPEditorBlock.cpp
 public:
     BoundingBoxF GetBBox(int, bool, bool);  // 0x0044ae00
 };
-namespace eastl {
-struct BlockVector {  // defined in SPBake/_at_00450000.cpp
-    EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* erase(EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*, EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*);  // 0x00454280
-};
-}
 namespace s004b8af0 { namespace SP {
 struct cSPEditorPhysicsWorld_s8af0 {  // defined in SPBake/_at_004b0000.cpp
     void SetDefaultFloorFilter();   // 0x004b9470
@@ -580,12 +575,12 @@ bool cSPEditorManipulationStackingSimple::DoOnMouseDown(unsigned int button, flo
 {
   EA::AutoRefCount_s005b_c0f0<cSPEditorModel_s005b_c0f0> model(mBlock->mpModel);
 
-  ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mPileList.mpBegin, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mPileList.mpEnd);
+  ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock>*)mPileList.mpBegin, (EA::AutoRefCount<SP::cSPEditorBlock>*)mPileList.mpEnd);
   BuildPileList_s005b_c0f0(mBlock, &mPileList, 0);
 
   BlockRef_s005b_c0f0* last = mPileList.mpEnd;
   BlockRef_s005b_c0f0* newLast = RemoveBlock_s005b_c0f0(mPileList.mpBegin, last, mBlock);
-  ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)newLast, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
+  ((eastl::BlockVector*)&mPileList)->erase((EA::AutoRefCount<SP::cSPEditorBlock>*)newLast, (EA::AutoRefCount<SP::cSPEditorBlock>*)last);
 
   RecordBlockAndPileHistory_s005b_c0f0(mBlock, &mPileList);
   if (!model->UsingSymmetry())

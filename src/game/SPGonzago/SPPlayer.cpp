@@ -485,35 +485,34 @@ struct cInnerVec {
     void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
     void  dtor();                                                        // 0x00ad92d0
 };
-struct cBanModeEntry_s00c7_c0c0 {
+struct cSelectionGroup {
     void*    mpBegin;                        // +0x00  inner vector begin
     void*    mpEnd;                          // +0x04
     void*    mpCap;                          // +0x08
     uint32_t mField0C;                       // +0x0c
     uint32_t mField10;                       // +0x10
-    cBanModeEntry_s00c7_c0c0() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
-    cBanModeEntry_s00c7_c0c0(const cBanModeEntry_s00c7_c0c0& other);                // 0x00c76fd0
-    cBanModeEntry_s00c7_c0c0& operator=(const cBanModeEntry_s00c7_c0c0& other);     // 0x00db5b30
+    cSelectionGroup() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    cSelectionGroup(const cSelectionGroup& other);                // 0x00c76fd0
+    cSelectionGroup& operator=(const cSelectionGroup& other);     // 0x00db5b30
 };
-class cBanModeVec {
+class cSelectionGroups {
 public:
     __forceinline void clear()
     {
-        cBanModeEntry_s00c7_c0c0* first = (cBanModeEntry_s00c7_c0c0*)mpBegin;
-        cBanModeEntry_s00c7_c0c0* last = (cBanModeEntry_s00c7_c0c0*)mpEnd;
+        cSelectionGroup* first = mpBegin;
+        cSelectionGroup* last = mpEnd;
         void* rest = FUN_00c79ae0(last, last, first);
-        FUN_00c77ab0(rest, mpEnd);
-        mpEnd = (cBanModeEntry_s00c7_c0c0*)mpEnd - (last - first);
+        DestroyRange(static_cast<cSelectionGroup*>(rest), mpEnd);
+        mpEnd = mpEnd - (last - first);
     }
-    void* mpBegin;                           // +0x00
-    void* mpEnd;                             // +0x04
-    void* mpCap;                             // +0x08
-    void  DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value);  // 0x00c7c0c0
+    cSelectionGroup* mpBegin;                // +0x00
+    cSelectionGroup* mpEnd;                  // +0x04
+    cSelectionGroup* mpCap;                  // +0x08
+    __declspec(noalias) void DoInsertValue(cSelectionGroup* position, const cSelectionGroup& value);  // 0x00c7c0c0
     void  resize(uint32_t n);                                                  // 0x00c7c4a0
     __declspec(noalias) void DoInsertValues(void* position, uint32_t n, const void* value);   // 0x00c7bea0
     void* erase(void* first, void* last);                                      // 0x00c7be50
-    void  FUN_00c77ab0(void* first, void* last);                               // 0x00c77ab0
-    void  FUN_00c77a00(uint32_t n);                                            // 0x00c77a00
+    void  DestroyRange(cSelectionGroup* first, cSelectionGroup* last);          // 0x00c77ab0
 };
 struct tUintVec_s00c7_c0c0 {
     __forceinline void clear() { erase(mpBegin, mpEnd); }
@@ -550,7 +549,7 @@ public:
     uint8_t  mPad10F0[0x10f8 - 0x10f0];      // +0x10f0
     int      mField10F8;                     // +0x10f8
     uint8_t  mPad10FC[0x113c - 0x10fc];      // +0x10fc
-    cBanModeVec mBanModeTable;               // +0x113c
+    cSelectionGroups mSelectionGroups;               // +0x113c
     uint8_t  mPad1148[0x1184 - 0x1148];      // +0x1148
     tUintVec_s00c7_c0c0 mVec1184;                       // +0x1184
     tUintVec_s00c7_c0c0 mVec1198;                       // +0x1198
@@ -594,7 +593,7 @@ static inline void StreamReadInt32(void* stream, void* dst)
     void* io  = ((cIOObj*)obj)->v18();
     ReadInt32(io, dst, 1, 0);
 }
-static inline void DestroyBanTemp(cBanModeEntry_s00c7_c0c0& temp)
+static inline void DestroyBanTemp(cSelectionGroup& temp)
 {
     for (void** p = (void**)temp.mpBegin; p != (void**)temp.mpEnd; ++p) {
         if (*p != 0) {
@@ -933,24 +932,7 @@ AttrStorage cPlayer_sAttributes[37];   // 0x01578d18
 // ---- items of slice s01350ca0 end
 
 // ---- items of slice s01351ae0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void SAE0_F34A();   // 0x00b1fbf0
 extern void SAE0_F38A();   // 0x00b8e840
-extern void SE60_F34();   // 0x00b1fbf0
-extern void U_01351ae0_0_34();   // 0x00b1fbf0
-extern void U_01351ae0_3_34();   // 0x00b1fbf0
-extern void U_01351ae0_4_24();   // 0x00c7b390
-extern void U_01351ae0_4_34();   // 0x00b1fbf0
-extern void U_01351ae0_5_24();   // 0x00c7b390
-extern void U_01351ae0_5_34();   // 0x00b1fbf0
-extern void U_01351ae0_6_24();   // 0x00c7b390
-extern void U_01351ae0_6_34();   // 0x00b1fbf0
-extern void U_01351ae0_7_34();   // 0x00b1fbf0
-extern void U_01351e60_0_34();   // 0x00b1fbf0
-extern void U_01351e60_2_24();   // 0x00572810
-extern void U_01351e60_2_28();   // 0x00572840
-extern void U_01351e60_3_28();   // 0x00572840
-extern void U_01351e60_4_28();   // 0x00572840
-extern void U_01351e60_5_28();   // 0x00572840
 typedef unsigned int u32;
 struct PropDesc {
     const char* mName;   // +0x00
@@ -1387,11 +1369,6 @@ struct cEmbassyNode_s00c7_7380 {
     void*      mStarRecord;                         // +0x10
     int32_t    mnEmbassyTimer;                      // +0x18 int accumulator
 };
-struct cPtrVecEntry {
-    void** mpBegin;                                 // +0x00
-    void** mpEnd;                                   // +0x04
-    uint8_t mPad08[0x0c];                           // +0x08
-};
 struct cEntry20 {
     uint32_t mKey;                                  // +0x00
     uint8_t  mPad04[0x10];                          // +0x04
@@ -1529,8 +1506,6 @@ struct cTimerElem {                    // eastl::pair<unsigned, SP::cGonzagoTime
     uint8_t  mPad21[0x03];             // +0x21
     uint32_t mFn;                      // +0x24
 
-    // cGonzagoTimer copy constructor (constructs this from src); __thiscall.
-    void Construct(const cTimerElem* src);                              // 0x00c76f10
 };
 struct cNatElem {                      // 0x14 bytes
     uint32_t mId;                      // +0x00
@@ -1700,7 +1675,7 @@ namespace SP {
 void FUN_00c7b120(ISerializerReadStream_s00c7_aef0* stream, ::PlayerTimers* values);                                // 0x00C7B120
 }
 namespace SP {
-void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, ::PlayerKeyFlags* values);                                // 0x00C7B390
+bool FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, ::PlayerKeyFlags* values);                                // 0x00C7B390
 }
 namespace SP {
 void FUN_00c7b510(ISerializerReadStream_s00c7_aef0* stream, ::PlayerFlags* values);                                // 0x00C7B510
@@ -1905,7 +1880,6 @@ public:
     void*              mpFn;                    // +0x1c
 
     void Construct();                           // 0x00b63890
-    void Destroy();                             // 0x00b638b0
 };
 class cWarValue {
 public:
@@ -1924,7 +1898,7 @@ public:
     void Destroy()
     {
         mpVtbl = g_vtblWarData_s00c7_aef0;
-        mTimer.Destroy();
+        reinterpret_cast<SP::cGonzagoTimer*>(&mTimer)->SP::cGonzagoTimer::~cGonzagoTimer();
     }
 
     // 0x00c76f60 inlined: copy construction installs both vtables and resets
@@ -3070,12 +3044,12 @@ struct il2c_vc5_s00c76250 {
 };
 struct il2c_vc6_s00c76250 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s5(); virtual void s6(); virtual bool s7();
 };
 extern "C" void __cdecl FUN_0093a9a0(...);
 extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00c76250
-void __cdecl WriteElem16Vector(ISerializer* pWriter, cVector<CElem16>& items)
+bool __cdecl WriteElem16Vector(ISerializer* pWriter, cVector<CElem16>& items)
 {
     int x8;
     int t1001, t1011, t1012, t1016, t1018, t1025, t1026, t1039;
@@ -3110,8 +3084,7 @@ void __cdecl WriteElem16Vector(ISerializer* pWriter, cVector<CElem16>& items)
         } while (t1025 != t1026);
     }
     t1063 = (int)pWriter;
-    ((il2c_vc6_s00c76250*)t1063)->s7();
-    return;
+    return ((il2c_vc6_s00c76250*)t1063)->s7();
 }
 
 struct il2c_vc0_s00c76300 {
@@ -4049,7 +4022,6 @@ void __cdecl Write_00c77890(ISerializerStream_s00c7_7380* pStream, cVector_s00c7
 struct R_s00c77a00 {
     static unsigned char g_013ebb38[];
     static unsigned char g_013f09b4[];
-    static void __cdecl FUN_00f47380(...);
     static int __cdecl FUN_00f473a0(...);
 };
 // @ 0x00c77a00
@@ -4072,7 +4044,7 @@ template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
         int t1028 = *(int*)t1004;
         if (t1028 != 0) {
             if (*(int*)((char*)t1028 - 4) != 0) {
-                R_s00c77a00::FUN_00f47380(t1028);
+                operator delete[](reinterpret_cast<void*>(t1028));
             }
         }
         int t1040 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 20;
@@ -4083,17 +4055,17 @@ template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
 }
 
 // @ 0x00c77ab0
-void __stdcall DestroyVec20Range(cPtrVecEntry* pBegin, cPtrVecEntry* pEnd)
+void cSelectionGroups::DestroyRange(cSelectionGroup* pBegin, cSelectionGroup* pEnd)
 {
-    for (cPtrVecEntry* pEntry = pBegin; pEntry < pEnd; ++pEntry) {
-        void** pLast = pEntry->mpEnd;
-        void** pIt = pEntry->mpBegin;
+    for (cSelectionGroup* pEntry = pBegin; pEntry < pEnd; ++pEntry) {
+        void** pLast = static_cast<void**>(pEntry->mpEnd);
+        void** pIt = static_cast<void**>(pEntry->mpBegin);
         for (; pIt < pLast; ++pIt) {
             void* pObj = *pIt;
             if (pObj != 0)
                 (*(void(__thiscall**)(void*))(*(uint8_t**)pObj + 0xc0))(pObj);
         }
-        void** pBlock = pEntry->mpBegin;
+        void** pBlock = static_cast<void**>(pEntry->mpBegin);
         if (pBlock != 0 && *((int32_t*)pBlock - 1) != 0)
             operator_delete(pBlock);
     }
@@ -4146,7 +4118,6 @@ bool SP::cPlayer_s00c7_7380::HasEntryInSet(const uint32_t* pKey)
 }
 
 struct R_s00c77c90 {
-    static void __cdecl FUN_00f47380(...);
 };
 struct il2c_vc0_s00c77c90 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -4181,7 +4152,7 @@ void SP::cPlayer_s00c7_7380::LatchCheatDetected()
             int t1032 = (v_l16[0]);
             if (((v_l16[2]) - t1032) > 1) {
                 if (t1032 != 0) {
-                    R_s00c77c90::FUN_00f47380(t1032);
+                    operator delete[](reinterpret_cast<void*>(t1032));
                 }
             }
         }
@@ -4381,10 +4352,9 @@ bool __cdecl Read_00c78130(ISerializerStream_s00c7_7380* pStream, cHashtableHead
 
 // Declarations for the byte-exact range destructor lifted at 0x00c781e0.
 
-extern "C" int __cdecl FUN_00f47380(...);                        // 0x00f47380
 
 // @ 0x00c781e0
-extern "C" int __stdcall FUN_00c781e0(int a4, int a8)
+extern "C" void __stdcall FUN_00c781e0(int a4, int a8)
 {
     int t1000;
     int t1001;
@@ -4412,29 +4382,28 @@ extern "C" int __stdcall FUN_00c781e0(int a4, int a8)
             ((SP::cGonzagoTimer*)(t1014))->SP::cGonzagoTimer::~cGonzagoTimer();
             t1018 = (int)(*(int*)((char*)(t1004)));
             if (t1018 != (int)0) {
-                FUN_00f47380((unsigned int)(t1018));
+                operator delete[](reinterpret_cast<void*>(t1018));
             }
             t1022 = (int)(*(int*)((char*)(t1004) - 24));
             if (t1022 != (int)0) {
-                FUN_00f47380((unsigned int)(t1022));
+                operator delete[](reinterpret_cast<void*>(t1022));
             }
             t1026 = (int)(*(int*)((char*)(t1004) - 48));
             if (t1026 != (int)0) {
-                FUN_00f47380((unsigned int)(t1026));
+                operator delete[](reinterpret_cast<void*>(t1026));
             }
             t1030 = (int)(*(int*)((char*)(t1004) - 72));
             if (t1030 != (int)0) {
-                FUN_00f47380((unsigned int)(t1030));
+                operator delete[](reinterpret_cast<void*>(t1030));
             }
             t1000 = (int)(*(int*)((char*)(t1004) - 96));
             if (t1000 != (int)0) {
-                t1000 = (int)FUN_00f47380((unsigned int)(t1000));
+                operator delete[](reinterpret_cast<void*>(t1000));
             }
             t1004 = (int)(t1004 + (int)176);
             t1012 = (int)(t1012 - (int)1);
         } while (t1012 != (int)0);
     }
-    return t1000;
 }
 
 extern "C" unsigned char g_013ebb38[];
@@ -4445,7 +4414,7 @@ struct il2c_m1_00c78280 {
         int t1043;
         t1043 = (int)(*(int*)((char*)this));
         if (t1043 != (int)0) {
-            FUN_00f47380((unsigned int)(t1043));
+            operator delete[](reinterpret_cast<void*>(t1043));
         }
     }
 };
@@ -4943,6 +4912,7 @@ uint32_t* tUintVec::insert(uint32_t* pPos, uint32_t n, const uint32_t& rValue)
     return pPos;
 }
 
+
 struct IRef;
 namespace eastl { extern void* gpEmptyBucketArray[]; }                                 // 0x0154df28
 struct GameDataFirst_00c7b790 { virtual int AddRef(); };
@@ -4962,7 +4932,7 @@ extern "C" unsigned char g_013eb394[];
 extern "C" unsigned char g_01472d24[];
 extern "C" unsigned char g_01472d34[];
 extern "C" unsigned char g_01472d48[];
-extern "C" int __stdcall FUN_00c781e0(int a4, int a8);
+extern "C" void __stdcall FUN_00c781e0(int a4, int a8);
 struct il2c_m1_00c79b60 {
     __forceinline int f() {
         int t1058;
@@ -4974,7 +4944,7 @@ struct il2c_m1_00c79b60 {
 struct il2c_m2_00c79b60 {
     __forceinline int f() {
         int t1081;
-        ((void (__thiscall*)(void*, int, int))&::DestroyVec20Range)(this, (unsigned int)(((int)(*(int*)((char*)this)))), (unsigned int)(((int)(*(int*)((char*)this + 4)))));
+        reinterpret_cast<cSelectionGroups*>(this)->DestroyRange(*reinterpret_cast<cSelectionGroup**>(this), reinterpret_cast<cSelectionGroup**>(this)[1]);
         t1081 = (int)(*(int*)((char*)((int)this)));
         return t1081;
     }
@@ -5731,7 +5701,6 @@ void FUN_00c7a970(IStreamNode* stream, U32Vector* vec)
 
 extern "C" unsigned char g_013ebb38[];
 extern "C" unsigned char g_013f09b4[];
-struct C_00c76f10_s00c7aa40 { void FUN_00c76f10(unsigned int); };
 extern "C" int __cdecl FUN_00f473a0(...);
 struct il2c_m1_00c7aa40 {
     __forceinline void f_s00c7aa40() {
@@ -5739,7 +5708,7 @@ struct il2c_m1_00c7aa40 {
         t1068 = (int)(*(int*)((char*)this));
         if (t1068 != (int)0) {
             if ((int)*(int*)((char*)(t1068) - 4) != (int)0) {
-                FUN_00f47380((unsigned int)(t1068));
+                operator delete[](reinterpret_cast<void*>(t1068));
             }
         }
     }
@@ -5758,7 +5727,7 @@ void cTimerVector::Insert(cTimerElem* position, const cTimerElem& value)
             }
         }
         if (t1004 != 0) {
-            ((C_00c76f10_s00c7aa40*)t1004)->FUN_00c76f10((unsigned int)(((int)(t1004 + (-40)))));
+            ((cWarRec*)t1004)->CopyFrom(*reinterpret_cast<const cWarRec*>(t1004 + (-40)));
         }
         int t1012 = *(int*)((char*)t1003 + 4);
         ((void(__cdecl*)(...))&FUN_00c77250)(position, (unsigned int)(t1012 + (-40)), t1012);
@@ -5791,7 +5760,7 @@ void cTimerVector::Insert(cTimerElem* position, const cTimerElem& value)
     int t1047 = (int)((int(__cdecl*)(...))&FUN_00c77160)(t1046, position, t1074);
     DestroyTimerRange((void*)t1046, (void*)position, (void*)t1074);
     if (t1047 != 0) {
-        ((C_00c76f10_s00c7aa40*)t1047)->FUN_00c76f10((unsigned int)&value);
+        ((cWarRec*)t1047)->CopyFrom(reinterpret_cast<const cWarRec&>(value));
     }
     int t1061 = t1047 + 40;
     int t1060 = *(int*)((char*)t1003 + 4);
@@ -6096,7 +6065,7 @@ void __cdecl FUN_00c7b240(ISerializerReadStream_s00c7_aef0* pStream, cVector_s00
 
 // @ 0x00c7b390
 namespace SP {
-void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, PlayerKeyFlags* values)
+bool FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, PlayerKeyFlags* values)
 {
     values->clear();
     uint32_t count = 0;
@@ -6117,7 +6086,7 @@ void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, PlayerKeyFlags* valu
         else
             it->mbValue = value;
     }
-    stream->v1c();
+    return stream->v1c();
 }
 }  // namespace SP
 
@@ -6378,7 +6347,7 @@ void SP::cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
     if (slot < timers->mpCapacity) {
         timers->mpEnd = slot + 1;
         if (slot)
-            slot->Construct((const cTimerElem*)&entry);
+            reinterpret_cast<cWarRec*>(slot)->CopyFrom(reinterpret_cast<const cWarRec&>(entry));
     } else {
         timers->Insert(slot, (const cTimerElem&)entry);
     }
@@ -6595,7 +6564,10 @@ void cPlayer_s00c7_b120::ResetWarDataWithPlayer(int otherPlayer)
 
 namespace BanModeInsert {
 typedef port_00ba98b0::ItemVector Row;                       // eastl::vector of references, 0x14
-struct RowCopy { uint32_t m[5]; RowCopy(const Row& x); ~RowCopy(); };   // 0x00c76fd0 0x00ad92d0
+struct RowCopy : cSelectionGroup {                                       // 0x00c76fd0 0x00ad92d0
+    RowCopy(const Row& x) : cSelectionGroup(reinterpret_cast<const cSelectionGroup&>(x)) {}
+    ~RowCopy();
+};
 void FillRows(Row* first, Row* last, const Row& value);      // 0x00c7ac70
 extern "C" Row* FUN_00c79b20(Row* first, Row* last, Row* destEnd) throw(...);   // 0x00c79b20
 static __forceinline void FillNew(Row* first, uint32_t n, const Row& value)
@@ -6614,7 +6586,7 @@ static __forceinline Row* UninitCopy(Row* first, Row* last, Row* dest)
 }
 
 // @ 0x00c7bea0
-void cBanModeVec::DoInsertValues(void* where, uint32_t n, const void* pValue)
+void cSelectionGroups::DoInsertValues(void* where, uint32_t n, const void* pValue)
 {
     using namespace BanModeInsert;
     Row* const position = (Row*)where;
@@ -6626,14 +6598,14 @@ void cBanModeVec::DoInsertValues(void* where, uint32_t n, const void* pValue)
             Row* const end = (Row*)mpEnd;
             if (n < extra) {
                 UninitCopy(end - n, end, end);
-                mpEnd = (Row*)mpEnd + n;
+                mpEnd += n;
                 FUN_00c79b20(position, end - n, end);
                 FillRows(position, position + n, (const Row&)temp);
             } else {
                 FillNew(end, n - extra, (const Row&)temp);
-                mpEnd = (Row*)mpEnd + (n - extra);
+                mpEnd += (n - extra);
                 UninitCopy(position, end, (Row*)mpEnd);
-                mpEnd = (Row*)mpEnd + extra;
+                mpEnd += extra;
                 FillRows(position, end, (const Row&)temp);
             }
         }
@@ -6649,18 +6621,14 @@ void cBanModeVec::DoInsertValues(void* where, uint32_t n, const void* pValue)
         newEnd = MoveRows(position, (Row*)mpEnd, newEnd);
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator_delete(mpBegin);
-        mpBegin = buffer;
-        mpEnd = newEnd;
-        mpCap = buffer + capacity;
+        mpBegin = reinterpret_cast<cSelectionGroup*>(buffer);
+        mpEnd = reinterpret_cast<cSelectionGroup*>(newEnd);
+        mpCap = reinterpret_cast<cSelectionGroup*>(buffer + capacity);
     }
 }
 
 namespace port_00c7c0c0 {
-struct InsertE20 {
-    u32 m[5];
-    InsertE20(const InsertE20& o);              // 0x00c76fd0
-    InsertE20& operator=(const InsertE20& o);   // 0x00db5b30
-};
+typedef cSelectionGroup InsertE20;
 extern "C" InsertE20* FUN_00c79b20(InsertE20* first, InsertE20* last, InsertE20* destEnd);  // 0x00c79b20
 __forceinline InsertE20* InsertMoveBackward(InsertE20* first, InsertE20* last, InsertE20* destEnd) { return FUN_00c79b20(first, last, destEnd); }
 struct InsertE20Vec { InsertE20* mpBegin; InsertE20* mpEnd; InsertE20* mpCap; };
@@ -6705,7 +6673,7 @@ static __forceinline void InsertOne(InsertE20Vec* vec, InsertE20* position, cons
 }  // namespace port_00c7c0c0
 
 // @ 0x00c7c0c0
-void cBanModeVec::DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value)
+void cSelectionGroups::DoInsertValue(cSelectionGroup* position, const cSelectionGroup& value)
 {
     port_00c7c0c0::InsertOne((port_00c7c0c0::InsertE20Vec*)this,
                              (port_00c7c0c0::InsertE20*)position,
@@ -6732,7 +6700,7 @@ void cPlayer_s00c7_c0c0::RemoveOwner()
 {
     ReleaseRef(mpOwner2C);
     ReleaseRef(mpRef10E8);
-    mBanModeTable.clear();
+    mSelectionGroups.clear();
     mVec1184.clear();
     mVec1198.clear();
     mVec11AC.clear();
@@ -6758,7 +6726,7 @@ struct RowValue : cInnerVec {
 }
 
 // @ 0x00c7c4a0
-void cBanModeVec::resize(uint32_t n)
+void cSelectionGroups::resize(uint32_t n)
 {
     if (n > (uint32_t)((BanModeInsert::Row*)mpEnd - (BanModeInsert::Row*)mpBegin))
         DoInsertValues(mpEnd, n - (uint32_t)((BanModeInsert::Row*)mpEnd - (BanModeInsert::Row*)mpBegin), &(const BanModeInsert::RowValue&)BanModeInsert::RowValue());
@@ -6796,7 +6764,7 @@ extern "C" BanRefIterator __cdecl FUN_00bdaa40(BanRefIterator first, BanRefItera
                                               BanRefIterator dest, BanRefCopyTag) throw(...);
 
 // @ 0x00c76fd0
-__declspec(noinline) cBanModeEntry_s00c7_c0c0::cBanModeEntry_s00c7_c0c0(const cBanModeEntry_s00c7_c0c0& source)
+__declspec(noinline) cSelectionGroup::cSelectionGroup(const cSelectionGroup& source)
 {
     const size_t count = static_cast<BanRef*>(source.mpEnd) - static_cast<BanRef*>(source.mpBegin);
     reinterpret_cast<V_00b93c60*>(this)->init(count, reinterpret_cast<int>(&source.mField0C));
@@ -6808,7 +6776,7 @@ __declspec(noinline) cBanModeEntry_s00c7_c0c0::cBanModeEntry_s00c7_c0c0(const cB
     mpEnd = copied.current;
 }
 
-struct BanInner {
+struct BanInner {                          // a cSelectionGroup being read
     BanRef* mpBegin;
     BanRef* mpEnd;
     BanRef* mpCapacity;
@@ -6820,6 +6788,7 @@ struct BanInner {
         if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0) operator delete[](mpBegin);
     }
 };
+struct IRef;
 struct BanRows {
     BanInner* mpBegin;
     BanInner* mpEnd;
@@ -6829,9 +6798,8 @@ struct BanRows {
     __declspec(noalias) void DoInsertValue(BanInner* position, BanInner* value);   // 0x00c7c0c0
 };
 
-struct IRef;
 // @ 0x00c7c530
-void __cdecl FUN_00c7c530(void* stream, cBanModeVec* vec)
+void __cdecl FUN_00c7c530(void* stream, cSelectionGroups* vec)
 {
     BanRows* rows = (BanRows*)vec;
     BanInner* beg = rows->mpBegin;
@@ -6879,7 +6847,7 @@ void cPlayer_s00c7_c0c0::SetGameDataOwner(int owner)
 {
     ((SP::cGameData_s00b1_81d0*)this)->SetOwner((IRef*)owner);
     GetUptime((unsigned*)&mField10F8);
-    mBanModeTable.resize(10);
+    mSelectionGroups.resize(10);
     AssignAutoRef(&mpRef10E8, (cRefObj*)AllocCollectableItems());
     if (mpRef10E8 != 0)
         ((cCollectableItems*)mpRef10E8)->Configure(0xad56080c, 0x4a5c4493, g_0150d6dc);
@@ -6938,7 +6906,7 @@ extern "C" void __fastcall FUN_00c7c6d0(char* self, int edx_unused, int a4)
     t1008 = (int)(t1004 + (int)4344);
     FUN_0091ff50((unsigned int)(t1008));
     t1012 = (int)(t1004 + (int)4412);
-    ((cBanModeVec*)(t1012))->resize(10);
+    ((cSelectionGroups*)(t1012))->resize(10);
     t1018 = (int)operator new[]((unsigned int)((int)28076), (const char*)g_01472dac, (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0), (unsigned int)((int)0));
     if (t1018 != (int)0) {
         t1019 = t1018;
@@ -7002,7 +6970,7 @@ bool cPlayer_s00c7_c0c0::Read(void* stream)
         SP::cVarListSerializer::kSignature);
     ok = ok && serializer.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
 
-    mBanModeTable.resize(10);
+    mSelectionGroups.resize(10);
 
     if (mpRef10E8 == 0)
         AssignAutoRef(&mpRef10E8, (cRefObj*)AllocCollectableItems());
@@ -7134,12 +7102,45 @@ bool __cdecl FUN_00c7c9b0(ISerializerStream_s00c7_7380* pStream, cPlanetMap_c7c9
     return pStream->v1c();
 }
 
+// A hash set attribute is walked once by its validate callback (the walk itself has no effect left in the release build).
+template<typename Value> struct cSetNode { Value mValue; cSetNode* mpNext; };
+template<typename Value> struct cSetBuckets { uint32_t mPad00; cSetNode<Value>** mpBucketArray; int mnBucketCount; };
+
+template<typename Value> __forceinline bool WalkSet(cSetBuckets<Value>* table)
+{
+    cSetNode<Value>** buckets = table->mpBucketArray;
+    cSetNode<Value>** bucket = buckets;
+    cSetNode<Value>* node = *bucket;
+    if (!node) {
+        bucket = buckets + 1;
+        if (!*bucket) {
+            do ++bucket; while (!*bucket);
+        }
+        node = *bucket;
+    }
+    cSetNode<Value>* end = buckets[table->mnBucketCount];
+    while (node != end) {
+        node = node->mpNext;
+        while (!node) {
+            ++bucket;
+            node = *bucket;
+        }
+    }
+    return true;
+}
+
+// @ 0x00675850
+bool ValidateInt32Set(int, cSetBuckets<int>* table) { return WalkSet(table); }
+
+// @ 0x00c76d10
+bool ValidateKeySet(int, cSetBuckets<EA::ResourceMan::Key>* table) { return WalkSet(table); }
+
 // callbacks of the attribute tables that are defined elsewhere
 struct IRefLite;
 void NoOp();                                                                    // 0x00c2e4e0
 extern "C" void FUN_00ba8250();                                                 // 0x00ba8250
 extern "C" void FUN_00bca960();                                                 // 0x00bca960
-extern "C" void WriteUint8_00bb9d00();                                          // 0x00bb9d00
+extern "C" bool WriteUint8_00bb9d00(void* stream, void* data) throw(...);        // 0x00bb9d00
 namespace Simulator {
 bool Valid_00b6f550(unsigned int, IRefLite**);                                  // 0x00b6f550
 bool ReadUint8(ISerializerReadStream*, void*);                                  // 0x00bb9cd0
@@ -7153,77 +7154,19 @@ extern template bool WriteVector<List<TypedValue<Uint32Type> > >(Writer*, const 
 }
 
 // callbacks that share an address with another one used in the same function: cl must see them as distinct
-extern void U_01351ae0_1_24();
-extern void U_01351ae0_1_28();
-extern void U_01351ae0_2_28();
-extern void U_01351ae0_4_28();
-extern void U_01351ae0_4_38();
-extern void U_01351ae0_5_28();
-extern void U_01351ae0_5_38();
-extern void U_01351ae0_6_28();
-extern void U_01351ae0_6_38();
 
 // Each row names its own callback instance where retail stores an immediate: the per-type callbacks are
 // folded by the linker (ICF), and cl only keeps a callback in a register when rows really share it
 // (SharedN_: one instance used by consecutive rows; RowK_: row K's own instance).
-void Row0_00675850();
 extern "C" bool FUN_00cd6630(int, void*) throw(...);   // 0x00cd6630
-void Row2_00ac9f70();
-void Row3_00c76d10();
-void Row5_00b1fbf0();
-void Row5_00ae3430();
-void Row6_00b1fbf0();
-void Row6_00ae3430();
-void Row7_00b1fbf0();
-void Row8_00b1fbf0();
-void Row9_00b1fbf0();
-void Row9_00572810();
-void Row10_00b1fbf0();
-void Row10_00ac88f0();
-void Row11_00b1fbf0();
-void Row12_00b1fbf0();
-void Row12_00572840();
-void Row13_00b1fbf0();
-void Row13_00572840();
-void Row14_00b1fbf0();
-void Row14_00572840();
-void Row15_00b1fbf0();
-void Row15_00572840();
-void Row16_00b1fbf0();
+extern "C" bool FUN_00ac9f70(void* stream, void* data) throw(...);          // 0x00ac9f70
 void Row16_00b04e00();
-void Row17_00eafe40();
-void Row17_00b1fbf0();
 void Row17_00b04e00();
-void Row18_00eafe40();
-void Row18_00b1fbf0();
 void Row18_00b04e00();
 struct cXmlWriter;
 struct cShockList;
 char __cdecl FUN_01011db0(cXmlWriter* writer, const wchar_t* name, cShockList* list);   // 0x01011db0
-void Row20_00b1fbf0();
 extern "C" bool __cdecl Fd011e0(int, void*) throw(...);   // 0x00d011e0
-void Row24_00b1fbf0();
-void Row24_00ac88f0();
-void Row25_00b1fbf0();
-void Row25_00ac88f0();
-void Row26_00b1fbf0();
-void Row26_00ae3430();
-void Row28_00b1fbf0();
-void Row28_00572840();
-void Row29_00b1fbf0();
-void Row29_00572840();
-void Row30_00b1fbf0();
-void Row30_00572840();
-void Row31_00b1fbf0();
-void Row31_00572840();
-void Row32_00b1fbf0();
-void Row32_00572840();
-void Row33_00b1fbf0();
-void Row33_00ae3430();
-void Row34_00b1fbf0();
-void Row35_00b1fbf0();
-void Row35_00572840();
-void Row36_00b1fbf0();
 
 extern "C" bool FUN_00ac8750(void* p, int value) throw(...);                  // 0x00ac8750
 extern "C" bool FUN_00ac8780(void* p, char* pValue) throw(...);              // 0x00ac8780
@@ -7257,6 +7200,67 @@ struct IPropWriter; struct UIntHashTable;
 void FUN_00675790(IPropWriter*, UIntHashTable*);                       // 0x00675790
 }
 
+// Retail's linker folded one callback per attribute type into one body; cl needs them as distinct symbols (it keeps a callback
+// in a register only when rows share it), so each is an instance that forwards to the definition of that body.
+namespace Simulator {
+struct Tag_mMaxTScore;
+struct Tag_mAdventuresCompleted;
+struct Tag_mBuildingIsScanned;
+struct Tag_mCapitalCityPos;
+struct Tag_mCellConsequenceTrait;
+struct Tag_mCivConsequenceTrait;
+struct Tag_mCombatTraitProgress;
+struct Tag_mCreatureConsequenceTrait;
+struct Tag_mCurrentGoalProgress;
+struct Tag_mDifficultyLevel;
+struct Tag_mEnemyStarsCaptured;
+struct Tag_mEnemyStartStarsCount;
+struct Tag_mGoalProgressTotal;
+struct Tag_mHasCheated;
+struct Tag_mInitCaptainKey;
+struct Tag_mMaxFoodWebLines;
+struct Tag_mMaxPosseSize;
+struct Tag_mPirateUFOModelKey;
+struct Tag_mPlayerCaptureProgressStars;
+struct Tag_mPlayerSpecificEmpireData;
+struct Tag_mPlayerStarsCaptured;
+struct Tag_mPlayerStartStarsCount;
+struct Tag_mPoliticalIDsEncountered;
+struct Tag_mSelectedUFOKey;
+struct Tag_mSelectedVehicleKey;
+struct Tag_mSocialTraitProgress;
+struct Tag_mSpaceConsequenceTrait;
+struct Tag_mSpeciesIsScanned;
+struct Tag_mStarsKnown;
+struct Tag_mStarsVisited;
+struct Tag_mTempPosseCount;
+struct Tag_mThemeID;
+struct Tag_mTotalTimeInCVG;
+struct Tag_mTribeConsequenceTrait;
+struct Tag_mUFOIsScanned;
+struct Tag_mUniqueGameID;
+struct Tag_mVehicleIsScanned;
+struct Tag_mWormholesUsed;
+template<typename T> bool AlwaysValid() { return ::SP::AlwaysTrue(); }
+template<typename T> bool Read4(ISerializerReadStream* stream, void* data) { return ReadInt32(stream, data); }
+template<typename T> bool Write4(::ISerializer* stream, unsigned int const* data) { return ::WriteUint32Value(stream, data); }
+template<typename T> bool ReadKeyAs(ISerializerReadStream* stream, void* data) { return ::ReadKey_00ae3430(stream, data); }
+template<typename T> bool WriteFloatAs(void* stream, float* data) { return ::FUN_00ac88f0(stream, data); }
+template<typename T> bool ToXmlUint32List(ContainerWriter::Writer* out, const char* name, const ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >::Vector* data)
+{
+    return ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >(out, name, data);
+}
+template<typename T> bool ReadUint8As(ISerializerReadStream* stream, void* data) { return ReadUint8(stream, data); }
+template<typename T> bool WriteUint8As(ISerializerWriteStream* stream, void* data) { return ::WriteUint8_00bb9d00(stream, data); }
+template<typename T> bool ReadKeyBoolMap(ISerializerReadStream_s00c7_aef0* stream, ::PlayerKeyFlags* data)
+{ return ::SP::FUN_00c7b390(stream, data); }
+template<typename T> bool WriteElem16VectorAs(::ISerializer* stream, cVector<CElem16>& items) { return ::WriteElem16Vector(stream, items); }
+template<typename T> bool ToXmlKeyBoolMap(ContainerWriter::Writer* out, const char* name, const ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::BoolType> >::Vector* data)
+{
+    return ContainerWriter::WriteVector<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::BoolType> > >(out, name, data);
+}
+}  // namespace Simulator
+
 // @ 0x01350ca0
 namespace Simulator {
 void InitPlayerAttributes()
@@ -7264,7 +7268,7 @@ void InitPlayerAttributes()
     {
         Attribute a("mGameEventRecord", 0x03b1e966, 0x111c,
                   (Simulator::ReadFunction_t)&::Read_00c777e0, (Simulator::WriteFunction_t)&mig_006755c0::FUN_00675790, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row0_00675850, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::Int32Type> >, ContainerWriter::HashTable<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::Int32Type> >::Element> >);
+                  (Simulator::ValidateFunction_t)&::ValidateInt32Set, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::Int32Type> >, ContainerWriter::HashTable<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::Int32Type> >::Element> >);
         cPlayer_sAttributes[0] = a;
     }
     {
@@ -7275,14 +7279,14 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mFlags", 0x03a8d5ca, 0x698,
-                  (Simulator::ReadFunction_t)&::Read_00c78020, (Simulator::WriteFunction_t)&Row2_00ac9f70, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
+                  (Simulator::ReadFunction_t)&::Read_00c78020, (Simulator::WriteFunction_t)&::FUN_00ac9f70, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
                   (Simulator::ValidateFunction_t)&FUN_00cd6630, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >, ContainerWriter::HashTable<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::Uint32Type> >::Element> >);
         cPlayer_sAttributes[2] = a;
     }
     {
         Attribute a("mOneTimeEventFlags", 0x044f3d49, 0x38,
                   (Simulator::ReadFunction_t)&::Read_00c78130, (Simulator::WriteFunction_t)&WriteHashMap, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row3_00c76d10, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::KeyType> >, ContainerWriter::HashTable<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::KeyType> >::Element> >);
+                  (Simulator::ValidateFunction_t)&::ValidateKeySet, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteContents<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::KeyType> >, ContainerWriter::HashTable<ContainerWriter::Set<ContainerWriter::TypedValue<ContainerWriter::KeyType> >::Element> >);
         cPlayer_sAttributes[3] = a;
     }
     {
@@ -7293,86 +7297,86 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mSelectedVehicleKey", 0x064e5ca6, 0x115c,
-                  (Simulator::ReadFunction_t)&Row5_00ae3430, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB,
-                  (Simulator::ValidateFunction_t)&Row5_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
+                  (Simulator::ReadFunction_t)&Simulator::ReadKeyAs<Tag_mSelectedVehicleKey>, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mSelectedVehicleKey>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
         cPlayer_sAttributes[5] = a;
     }
     {
         Attribute a("mSelectedUFOKey", 0x047696e9, 0x1168,
-                  (Simulator::ReadFunction_t)&Row6_00ae3430, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB,
-                  (Simulator::ValidateFunction_t)&Row6_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
+                  (Simulator::ReadFunction_t)&Simulator::ReadKeyAs<Tag_mSelectedUFOKey>, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mSelectedUFOKey>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
         cPlayer_sAttributes[6] = a;
     }
     {
         Attribute a("mCapitalCityPos", 0x047696ec, 0x1178,
                   (Simulator::ReadFunction_t)&Simulator::ReadInt32x3, (Simulator::WriteFunction_t)&Simulator::WriteInt32x3, (Simulator::ReadTextFunction_t)&::ParseVector3, (Simulator::WriteTextFunction_t)&::FormatVector3,
-                  (Simulator::ValidateFunction_t)&Row7_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x3);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mCapitalCityPos>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32x3);
         cPlayer_sAttributes[7] = a;
     }
     {
         Attribute a("mHasCheated", 0x04bc7c77, 0x11f0,
                   (Simulator::ReadFunction_t)&::FUN_00ac8750, (Simulator::WriteFunction_t)&::FUN_00ac8780, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&::FormatBool8,
-                  (Simulator::ValidateFunction_t)&Row8_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mHasCheated>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlBool);
         cPlayer_sAttributes[8] = a;
     }
     {
         Attribute a("mCurrentGoalProgress", 0x055a9786, 0x10f0,
-                  (Simulator::ReadFunction_t)&Row9_00572810, (Simulator::WriteFunction_t)&::FUN_00ac88f0, (Simulator::ReadTextFunction_t)&ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat,
-                  (Simulator::ValidateFunction_t)&Row9_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Simulator::Read4<Tag_mCurrentGoalProgress>, (Simulator::WriteFunction_t)&::FUN_00ac88f0, (Simulator::ReadTextFunction_t)&ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mCurrentGoalProgress>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
         cPlayer_sAttributes[9] = a;
     }
     {
         Attribute a("mGoalProgressTotal", 0x055a97a7, 0x10f4,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row10_00ac88f0, (Simulator::ReadTextFunction_t)&::ParseFloat, (Simulator::WriteTextFunction_t)&::FormatFloat,
-                  (Simulator::ValidateFunction_t)&Row10_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::WriteFloatAs<Tag_mGoalProgressTotal>, (Simulator::ReadTextFunction_t)&::ParseFloat, (Simulator::WriteTextFunction_t)&::FormatFloat,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mGoalProgressTotal>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
         cPlayer_sAttributes[10] = a;
     }
     {
         Attribute a("mThemeID", 0x058b5e0e, 0x1244,
                   (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&::WriteUint32Value, (Simulator::ReadTextFunction_t)&::ParseULong, (Simulator::WriteTextFunction_t)&::FormatInt32,
-                  (Simulator::ValidateFunction_t)&Row11_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mThemeID>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         cPlayer_sAttributes[11] = a;
     }
     {
         Attribute a("mMaxPosseSize", 0x05d2ac6b, 0x124c,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row12_00572840, (Simulator::ReadTextFunction_t)&::ParseLong, (Simulator::WriteTextFunction_t)&::FormatUInt32,
-                  (Simulator::ValidateFunction_t)&Row12_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mMaxPosseSize>, (Simulator::ReadTextFunction_t)&::ParseLong, (Simulator::WriteTextFunction_t)&::FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mMaxPosseSize>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         cPlayer_sAttributes[12] = a;
     }
     {
         Attribute a("mTempPosseCount", 0x066e3237, 0x1250,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row13_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
-                  (Simulator::ValidateFunction_t)&Row13_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mTempPosseCount>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mTempPosseCount>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         cPlayer_sAttributes[13] = a;
     }
     {
         Attribute a("mUniqueGameID", 0x05ee017b, 0x10f8,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row14_00572840, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
-                  (Simulator::ValidateFunction_t)&Row14_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mUniqueGameID>, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mUniqueGameID>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32);
         cPlayer_sAttributes[14] = a;
     }
     {
         Attribute a("mDifficultyLevel", 0x058b5e0f, 0x1248,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row15_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
-                  (Simulator::ValidateFunction_t)&Row15_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mDifficultyLevel>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mDifficultyLevel>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         cPlayer_sAttributes[15] = a;
     }
     {
         Attribute a("mStarsVisited", 0x047696ea, 0x1184,
                   (Simulator::ReadFunction_t)&Row16_00b04e00, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row16_00b1fbf0, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mStarsVisited>, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Uint32Type> > >);
         cPlayer_sAttributes[16] = a;
     }
     {
         Attribute a("mStarsKnown", 0x047696eb, 0x1198,
                   (Simulator::ReadFunction_t)&Row17_00b04e00, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row17_00b1fbf0, (Simulator::ToXmlFunction_t)&Row17_00eafe40);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mStarsKnown>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32List<Tag_mStarsKnown>);
         cPlayer_sAttributes[17] = a;
     }
     {
         Attribute a("mWormholesUsed", 0x0674b0b0, 0x11ac,
                   (Simulator::ReadFunction_t)&Row18_00b04e00, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row18_00b1fbf0, (Simulator::ToXmlFunction_t)&Row18_00eafe40);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mWormholesUsed>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32List<Tag_mWormholesUsed>);
         cPlayer_sAttributes[18] = a;
     }
     {
@@ -7384,7 +7388,7 @@ void InitPlayerAttributes()
     {
         Attribute a("mPlayerCaptureProgressStars", 0x057a1100, 0x1214,
                   (Simulator::ReadFunction_t)&SP::FUN_00c7b120, (Simulator::WriteFunction_t)&WriteTimerSequence, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row20_00b1fbf0, (Simulator::ToXmlFunction_t)&FUN_01011db0);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mPlayerCaptureProgressStars>, (Simulator::ToXmlFunction_t)&FUN_01011db0);
         cPlayer_sAttributes[20] = a;
     }
     {
@@ -7407,20 +7411,20 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mSocialTraitProgress", 0x06132c98, 0x1278,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row24_00ac88f0, (Simulator::ReadTextFunction_t)&ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat,
-                  (Simulator::ValidateFunction_t)&Row24_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::WriteFloatAs<Tag_mSocialTraitProgress>, (Simulator::ReadTextFunction_t)&ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mSocialTraitProgress>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
         cPlayer_sAttributes[24] = a;
     }
     {
         Attribute a("mCombatTraitProgress", 0x06132ca7, 0x127c,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row25_00ac88f0, (Simulator::ReadTextFunction_t)&ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat,
-                  (Simulator::ValidateFunction_t)&Row25_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::WriteFloatAs<Tag_mCombatTraitProgress>, (Simulator::ReadTextFunction_t)&ParseFloat, (Simulator::WriteTextFunction_t)&FormatFloat,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mCombatTraitProgress>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlFloat);
         cPlayer_sAttributes[25] = a;
     }
     {
         Attribute a("mPirateUFOModelKey", 0x062fdfef, 0x1280,
-                  (Simulator::ReadFunction_t)&Row26_00ae3430, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&::ParseColorRGB, (Simulator::WriteTextFunction_t)&::FormatColorRGB,
-                  (Simulator::ValidateFunction_t)&Row26_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
+                  (Simulator::ReadFunction_t)&Simulator::ReadKeyAs<Tag_mPirateUFOModelKey>, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&::ParseColorRGB, (Simulator::WriteTextFunction_t)&::FormatColorRGB,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mPirateUFOModelKey>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
         cPlayer_sAttributes[26] = a;
     }
     {
@@ -7431,58 +7435,58 @@ void InitPlayerAttributes()
     }
     {
         Attribute a("mCellConsequenceTrait", 0x0679fb51, 0x10fc,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row28_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
-                  (Simulator::ValidateFunction_t)&Row28_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mCellConsequenceTrait>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mCellConsequenceTrait>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         cPlayer_sAttributes[28] = a;
     }
     {
         Attribute a("mCreatureConsequenceTrait", 0x0679fb52, 0x1100,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row29_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
-                  (Simulator::ValidateFunction_t)&Row29_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mCreatureConsequenceTrait>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mCreatureConsequenceTrait>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         cPlayer_sAttributes[29] = a;
     }
     {
         Attribute a("mTribeConsequenceTrait", 0x0679fb53, 0x1104,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row30_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
-                  (Simulator::ValidateFunction_t)&Row30_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mTribeConsequenceTrait>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mTribeConsequenceTrait>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         cPlayer_sAttributes[30] = a;
     }
     {
         Attribute a("mCivConsequenceTrait", 0x0679fb54, 0x1108,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row31_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
-                  (Simulator::ValidateFunction_t)&Row31_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mCivConsequenceTrait>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mCivConsequenceTrait>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         cPlayer_sAttributes[31] = a;
     }
     {
         Attribute a("mSpaceConsequenceTrait", 0x0679fb55, 0x110c,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row32_00572840, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
-                  (Simulator::ValidateFunction_t)&Row32_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mSpaceConsequenceTrait>, (Simulator::ReadTextFunction_t)&ParseLong, (Simulator::WriteTextFunction_t)&FormatUInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mSpaceConsequenceTrait>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlInt32);
         cPlayer_sAttributes[32] = a;
     }
     {
         Attribute a("mInitCaptainKey", 0x07be547b, 0x1290,
-                  (Simulator::ReadFunction_t)&Row33_00ae3430, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB,
-                  (Simulator::ValidateFunction_t)&Row33_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
+                  (Simulator::ReadFunction_t)&Simulator::ReadKeyAs<Tag_mInitCaptainKey>, (Simulator::WriteFunction_t)&Simulator::WriteKey, (Simulator::ReadTextFunction_t)&ParseColorRGB, (Simulator::WriteTextFunction_t)&FormatColorRGB,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mInitCaptainKey>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlResourceKey);
         cPlayer_sAttributes[33] = a;
     }
     {
         Attribute a("mPlayerSpecificEmpireData", 0x0679fb56, 0x11d8,
                   (Simulator::ReadFunction_t)&::FUN_00c7b240, (Simulator::WriteFunction_t)&::Write_00c77890, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row34_00b1fbf0, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > > >);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mPlayerSpecificEmpireData>, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::Map<unsigned, ContainerWriter::Object<ContainerWriter::Record<4> > > >);
         cPlayer_sAttributes[34] = a;
     }
     {
         sTotalTimeInCVGDefault = 0x7fffffff;
         Attribute a("mTotalTimeInCVG", 0x06cfb746, 0x128c,
-                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Row35_00572840, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
-                  (Simulator::ValidateFunction_t)&Row35_00b1fbf0, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32,
+                  (Simulator::ReadFunction_t)&Simulator::ReadInt32, (Simulator::WriteFunction_t)&Simulator::Write4<Tag_mTotalTimeInCVG>, (Simulator::ReadTextFunction_t)&ParseULong, (Simulator::WriteTextFunction_t)&FormatInt32,
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mTotalTimeInCVG>, (Simulator::ToXmlFunction_t)&Simulator::ToXmlUint32,
                   (Simulator::SetDefaultFunction_t)FUN_00c75a80);
         cPlayer_sAttributes[35] = a;
     }
     {
         Attribute a("mAdventuresCompleted", 0x07673918, 0x129c,
                   (Simulator::ReadFunction_t)&FUN_00c7a970, (Simulator::WriteFunction_t)&WriteU32Vector, (Simulator::ReadTextFunction_t)&NoOp, (Simulator::WriteTextFunction_t)&::ClearBuffer,
-                  (Simulator::ValidateFunction_t)&Row36_00b1fbf0, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Int32Type> > >);
+                  (Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Tag_mAdventuresCompleted>, (Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::List<ContainerWriter::TypedValue<ContainerWriter::Int32Type> > >);
         cPlayer_sAttributes[36] = a;
     }
 }
@@ -7511,11 +7515,11 @@ void FUN_01351ae0(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)U_01351ae0_1_24;
-    d.mFn28 = (void*)U_01351ae0_1_28;
+    d.mFn24 = (void*)(Simulator::ReadFunction_t)&Simulator::ReadUint8As<Simulator::Tag_mMaxFoodWebLines>;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::WriteUint8As<Simulator::Tag_mMaxFoodWebLines>;
     d.mFn2C = (void*)::ParseChar;
     d.mFn30 = (void*)::FormatInt8;
-    d.mFn34 = (void*)SAE0_F34A;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mMaxFoodWebLines>;
     d.mFn38 = (void*)SAE0_F38A;
     d.mType = 0xa1;
     gPropMaxFoodWebLines = d;
@@ -7526,10 +7530,10 @@ void FUN_01351ae0(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)Simulator::ReadUint8;
-    d.mFn28 = (void*)U_01351ae0_2_28;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::WriteUint8As<Simulator::Tag_mMaxTScore>;
     d.mFn2C = (void*)::ParseChar;
     d.mFn30 = (void*)::FormatInt8;
-    d.mFn34 = (void*)SAE0_F34A;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mMaxFoodWebLines>;
     d.mFn38 = (void*)SAE0_F38A;
     d.mType = 0xa0;
     gPropMaxTScore = d;
@@ -7543,7 +7547,7 @@ void FUN_01351ae0(void)
     d.mFn28 = (void*)&WriteElem16Vector;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)::ClearBuffer;
-    d.mFn34 = (void*)U_01351ae0_3_34;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mSpeciesIsScanned>;
     d.mFn38 = (void*)(Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::Map<ContainerWriter::ResourceKey, ContainerWriter::TypedValue<ContainerWriter::BoolType> > >;
     d.mType = 0x8;
     gPropSpeciesIsScanned = d;
@@ -7553,12 +7557,12 @@ void FUN_01351ae0(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)U_01351ae0_4_24;
-    d.mFn28 = (void*)U_01351ae0_4_28;
+    d.mFn24 = (void*)(Simulator::ReadFunction_t)&Simulator::ReadKeyBoolMap<Simulator::Tag_mBuildingIsScanned>;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::WriteElem16VectorAs<Simulator::Tag_mBuildingIsScanned>;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)::ClearBuffer;
-    d.mFn34 = (void*)U_01351ae0_4_34;
-    d.mFn38 = (void*)U_01351ae0_4_38;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mBuildingIsScanned>;
+    d.mFn38 = (void*)(Simulator::ToXmlFunction_t)&Simulator::ToXmlKeyBoolMap<Simulator::Tag_mBuildingIsScanned>;
     d.mType = 0x20;
     gPropBuildingIsScanned = d;
 
@@ -7567,12 +7571,12 @@ void FUN_01351ae0(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)U_01351ae0_5_24;
-    d.mFn28 = (void*)U_01351ae0_5_28;
+    d.mFn24 = (void*)(Simulator::ReadFunction_t)&Simulator::ReadKeyBoolMap<Simulator::Tag_mVehicleIsScanned>;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::WriteElem16VectorAs<Simulator::Tag_mVehicleIsScanned>;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)::ClearBuffer;
-    d.mFn34 = (void*)U_01351ae0_5_34;
-    d.mFn38 = (void*)U_01351ae0_5_38;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mVehicleIsScanned>;
+    d.mFn38 = (void*)(Simulator::ToXmlFunction_t)&Simulator::ToXmlKeyBoolMap<Simulator::Tag_mVehicleIsScanned>;
     d.mType = 0x38;
     gPropVehicleIsScanned = d;
 
@@ -7581,12 +7585,12 @@ void FUN_01351ae0(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)U_01351ae0_6_24;
-    d.mFn28 = (void*)U_01351ae0_6_28;
+    d.mFn24 = (void*)(Simulator::ReadFunction_t)&Simulator::ReadKeyBoolMap<Simulator::Tag_mUFOIsScanned>;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::WriteElem16VectorAs<Simulator::Tag_mUFOIsScanned>;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)::ClearBuffer;
-    d.mFn34 = (void*)U_01351ae0_6_34;
-    d.mFn38 = (void*)U_01351ae0_6_38;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mUFOIsScanned>;
+    d.mFn38 = (void*)(Simulator::ToXmlFunction_t)&Simulator::ToXmlKeyBoolMap<Simulator::Tag_mUFOIsScanned>;
     d.mType = 0x50;
     gPropUFOIsScanned = d;
 
@@ -7599,7 +7603,7 @@ void FUN_01351ae0(void)
     d.mFn28 = (void*)&WriteElem8Vector;
     d.mFn2C = (void*)&NoOp;
     d.mFn30 = (void*)::ClearBuffer;
-    d.mFn34 = (void*)U_01351ae0_7_34;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mPoliticalIDsEncountered>;
     d.mFn38 = (void*)(Simulator::ToXmlFunction_t)&ContainerWriter::WriteVector<ContainerWriter::Map<unsigned, ContainerWriter::TypedValue<ContainerWriter::BoolType> > >;
     d.mType = 0x68;
     gPropPoliticalIDsEncountered = d;
@@ -7656,11 +7660,11 @@ void FUN_01351e60(void)
     d.mZero18 = 0x0;
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
-    d.mFn24 = (void*)U_01351e60_2_24;
-    d.mFn28 = (void*)U_01351e60_2_28;
+    d.mFn24 = (void*)(Simulator::ReadFunction_t)&Simulator::Read4<Simulator::Tag_mPlayerStartStarsCount>;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::Write4<Simulator::Tag_mPlayerStartStarsCount>;
     d.mFn2C = (void*)::ParseLong;
     d.mFn30 = (void*)::FormatUInt32;
-    d.mFn34 = (void*)SE60_F34;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mPlayerStartStarsCount>;
     d.mFn38 = (void*)Simulator::ToXmlInt32;
     d.mType = 0x30;
     gPropPlayerStartStarsCount = d;
@@ -7671,10 +7675,10 @@ void FUN_01351e60(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)Simulator::ReadInt32;
-    d.mFn28 = (void*)U_01351e60_3_28;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::Write4<Simulator::Tag_mEnemyStartStarsCount>;
     d.mFn2C = (void*)ParseLong;
     d.mFn30 = (void*)FormatUInt32;
-    d.mFn34 = (void*)SE60_F34;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mPlayerStartStarsCount>;
     d.mFn38 = (void*)Simulator::ToXmlInt32;
     d.mType = 0x34;
     gPropEnemyStartStarsCount = d;
@@ -7685,10 +7689,10 @@ void FUN_01351e60(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)Simulator::ReadInt32;
-    d.mFn28 = (void*)U_01351e60_4_28;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::Write4<Simulator::Tag_mPlayerStarsCaptured>;
     d.mFn2C = (void*)ParseLong;
     d.mFn30 = (void*)FormatUInt32;
-    d.mFn34 = (void*)SE60_F34;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mPlayerStartStarsCount>;
     d.mFn38 = (void*)Simulator::ToXmlInt32;
     d.mType = 0x38;
     gPropPlayerStarsCaptured = d;
@@ -7699,10 +7703,10 @@ void FUN_01351e60(void)
     d.mZero1C = 0x0;
     d.mDefault = (void*)Info_AddOffset;
     d.mFn24 = (void*)Simulator::ReadInt32;
-    d.mFn28 = (void*)U_01351e60_5_28;
+    d.mFn28 = (void*)(Simulator::WriteFunction_t)&Simulator::Write4<Simulator::Tag_mEnemyStarsCaptured>;
     d.mFn2C = (void*)ParseLong;
     d.mFn30 = (void*)FormatUInt32;
-    d.mFn34 = (void*)SE60_F34;
+    d.mFn34 = (void*)(Simulator::ValidateFunction_t)&Simulator::AlwaysValid<Simulator::Tag_mPlayerStartStarsCount>;
     d.mFn38 = (void*)Simulator::ToXmlInt32;
     d.mType = 0x3c;
     gPropEnemyStarsCaptured = d;
