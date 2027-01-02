@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/_at_00dc0000.cpp  ?FUN_00dc32d0@@YA_NPAVcSpatialObject_s00dc_2720@SP@@PAX111PAURingStateOut@@@Z  00dc32d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

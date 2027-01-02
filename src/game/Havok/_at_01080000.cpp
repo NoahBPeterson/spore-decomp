@@ -4375,7 +4375,9 @@ namespace hkWorldOperation_s0108_69e0
 		WORLD_OP_UPDATE_MOVED_BODY_INFO = 0x15
 	};
 	struct BaseOperation { uint8_t m_type; };
-	struct UpdateFilterOnWorld : BaseOperation { uint8_t m_updateMode; uint8_t m_updateShapeCollections; };
+	// Only the first three bytes are written. The object takes more than four in the caller's frame: the stack layout of
+	// 0x010869e0 fits a size of 5 or 6, so the tail is padding here.
+	struct UpdateFilterOnWorld : BaseOperation { uint8_t m_updateMode; uint8_t m_updateShapeCollections; uint8_t m_pad03[3]; };
 	struct AddConstraint : BaseOperation { hkConstraintInstance_s0108_69e0* m_constraint; };                      // +4
 	struct RemoveConstraint : BaseOperation { hkConstraintInstance_s0108_69e0* m_constraint; };                   // +4
 	struct RemoveAction : BaseOperation { hkAction_s0108_69e0* m_action; };                                       // +4
@@ -4559,7 +4561,25 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 	m_blockExecutingPendingOperations = hkBool_s0108_69e0(true);
 	HK_TIMER_BEGIN("TtUpdateFilterOnWorld");
 
-	if (updateMode != HK_UPDATE_FILTER_ON_WORLD_FULL_CHECK)
+	if (updateMode == HK_UPDATE_FILTER_ON_WORLD_FULL_CHECK)
+	{
+		// full check: every entity of every island goes through the broad phase again
+		for (int i = 0; i < m_activeSimulationIslands.m_size; ++i)
+		{
+			hkSimulationIsland_s0108_69e0* island = m_activeSimulationIslands.m_data[i];
+			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
+			for (int j = 0; j < entities.m_size; ++j)
+				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
+		}
+		for (int i = 0; i < m_inactiveSimulationIslands.m_size; ++i)
+		{
+			hkSimulationIsland_s0108_69e0* island = m_inactiveSimulationIslands.m_data[i];
+			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
+			for (int j = 0; j < entities.m_size; ++j)
+				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
+		}
+	}
+	else
 	{
 		// "disable entity-entity collisions only": remove the narrow phase agents whose pair is no longer allowed
 		++m_lockCount;
@@ -4568,12 +4588,11 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 		islandArrays[1] = &m_inactiveSimulationIslands;
 		for (int which = 0; which < 2; ++which)
 		{
-			hkArray_s0108_69e0<hkSimulationIsland_s0108_69e0*>* islands = islandArrays[which];
 			LocalArray_s0108_69e0<hkAgentNnEntry*, 32> agentsToRemove;
-			for (int i = 0; i < islands->m_size; ++i)
+			for (int i = 0; i < islandArrays[which]->m_size; ++i)
 			{
+				hkSimulationIsland_s0108_69e0* island = islandArrays[which]->m_data[i];
 				agentsToRemove.m_size = 0;
-				hkSimulationIsland_s0108_69e0* island = islands->m_data[i];
 				hkAgentNnTrack_s0108_69e0& track = island->m_agentTrack;
 				for (int sector = 0; sector < track.m_sectors.m_size; )
 				{
@@ -4608,22 +4627,9 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 		}
 		--m_lockCount;
 	}
-	else
+	// The phantoms are refiltered by the full check only. The mode is tested a second time here, behind both arms.
+	if (updateMode == HK_UPDATE_FILTER_ON_WORLD_FULL_CHECK)
 	{
-		for (int i = 0; i < m_activeSimulationIslands.m_size; ++i)
-		{
-			hkSimulationIsland_s0108_69e0* island = m_activeSimulationIslands.m_data[i];
-			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
-			for (int j = 0; j < entities.m_size; ++j)
-				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
-		}
-		for (int i = 0; i < m_inactiveSimulationIslands.m_size; ++i)
-		{
-			hkSimulationIsland_s0108_69e0* island = m_inactiveSimulationIslands.m_data[i];
-			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
-			for (int j = 0; j < entities.m_size; ++j)
-				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
-		}
 		for (int i = 0; i < m_phantoms.m_size; ++i)
 			updateCollisionFilterOnPhantom(m_phantoms.m_data[i], updateShapeCollections);
 	}

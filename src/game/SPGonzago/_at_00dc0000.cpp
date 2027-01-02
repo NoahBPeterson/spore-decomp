@@ -276,7 +276,6 @@ class cSpace {
 // ---- items of slice s00dc2720 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sin(double);
 extern "C" double cos(double);
-extern const float g_ringBasis[7];                            // 0x0169fa08 .. 0x0169fa20
 extern const float kRingRadiusNear;                           // 0x0159d59c 20.0
 extern const float kRingRadiusB;                              // 0x0159d594 25.0
 extern const float kRingRadiusC;                              // 0x0159d598 25.0
@@ -591,11 +590,6 @@ struct RingStateOut {
     int   mField0C;                                           // +0x0c
     bool  mbFlag10;                                           // +0x10
     RwVector3  mOrigin;                                            // +0x14
-};
-struct GameDataVector {
-    uint32_t mPad;                                            // +0x00
-    EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720>* mpBegin;                // +0x04
-    EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720>* mpEnd;                  // +0x08
 };
 // ---- items of slice s00dc2720 end
 
@@ -1627,102 +1621,158 @@ void __cdecl FUN_00dc1540(void* p1, int a2, int a3, int a4, int a5, int** p6)
 
 
 
+// ---- supporting types for 0x00dc32d0 ----
+extern const float kTwoPi_0159fdd8;   // 0x0159fdd8, 6.2831855
+// Written out here instead of through the file's shared reference and vector stand-ins: the
+// original takes the reference without a null test, frees the array in the vector's own
+// destructor and keeps the vector's end in a register across the out-of-line insert.
+namespace ring_s00dc32d0 {
+    typedef cSpatialObject_s00dc_2720 Entry;
+    // a counted reference to one entry
+    struct Ref {
+        Entry* mp;
+        explicit Ref(Entry* p) : mp(p) { mp->AddRef(); }
+        Ref(const Ref& other) : mp(other.mp) { mp->AddRef(); }
+        ~Ref() { if (mp) mp->Release(); }
+        Entry* Get() const { return mp; }
+    };
+    // frees a vector's array unless its block header marks it as not owned
+    inline void FreeArray(void* p) { if (*((int*)p - 1) != 0) operator delete[](p); }
+    // a vector of references, 0x14 bytes
+    struct RefVector {
+        Ref* mpBegin;       // +0x00
+        Ref* mpEnd;         // +0x04
+        Ref* mpCapacity;    // +0x08
+        int mAllocator[2];  // +0x0c
+        RefVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+        ~RefVector() {
+            for (Ref* it = mpBegin; it < mpEnd; ++it)
+                it->~Ref();
+            if (mpBegin != 0)
+                FreeArray(mpBegin);
+        }
+        // 0x00aea5d0. It changes the vector and the reference counts of the entries, none of which
+        // this function holds in a local across the call; noalias tells the compiler so.
+        __declspec(noalias) void DoInsertValue(Ref* position, const Ref& value);
+        void push_back(const Ref& value) {
+            if (mpEnd < mpCapacity)
+                ::new (mpEnd++) Ref(value);
+            else
+                DoInsertValue(mpEnd, value);
+        }
+    };
+    // A view of a quaternion. cSPQuaternion in its place changes the whole rotation (its
+    // members come from the RenderWare template and the compiler orders the products differently).
+    struct RQuat { float x, y, z, w; RQuat() {} };
+    // The angle of the whole ring, 2 pi: 0x0169fa08, copied from kTwoPi_0159fdd8 at start-up by
+    // 0x01367b90. k3c20_scale above is the same object; read through that extern the value is
+    // loaded again on every pass of the loop, which retail does not do.
+    static const float kRingArc = kTwoPi_0159fdd8;
+    // the rotation by angle about axis
+    inline RQuat AxisAngle(const cSPVector3& axis, double angle)
+    {
+        const double half = angle * 0.5f;
+        float s = (float)sin(half);
+        float c = (float)cos(half);
+        RQuat q;
+        q.x = axis.x * s; q.y = axis.y * s; q.z = axis.z * s; q.w = c;
+        return q;
+    }
+    // v turned by the rotation q
+    inline cSPVector3 Rotate(const cSPVector3& v, const RQuat& q)
+    {
+        const float xx = q.x * q.x;
+        const float yy = q.y * q.y;
+        const float zz = q.z * q.z;
+        const float xy = q.y * q.x;
+        const float xz = q.z * q.x;
+        const float yz = q.z * q.y;
+        const float wx = q.w * q.x;
+        const float wy = q.w * q.y;
+        const float wz = q.w * q.z;
+        return cSPVector3(2.0f * ((wy + xz) * v.z + (xy - wz) * v.y) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                          2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (xx + zz)) * v.y,
+                          2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (xx + yy)) * v.z);
+    }
+}
+
 // @ 0x00dc32d0
+// Fills out the ring state for this entry's current state, then gives every entry of the same
+// family and state its place on the ring and the direction that goes with it.
 bool FUN_00dc32d0(cSpatialObject_s00dc_2720* self, void* a2, void* a3, void* a4, void* a5, RingStateOut* out)
 {
+    using namespace ring_s00dc32d0;
     out->mRadius = 0.0f;
-    out->mWeight = kRingWeightA;
+    out->mWeight = -1.0f;
     out->mField0C = 0;
     out->mbFlag10 = false;
     out->mOrigin = g_originThread;
 
     switch (self->mState714) {
-    case 1:
-        out->mRadius = kRingRadiusNear;
-        out->mWeight = kRingWeightA;
-        break;
-    case 2:
-    case 11:
-        out->mRadius = kRingRadiusB;
-        out->mWeight = kRingWeightA;
-        break;
     case 3:
         out->mRadius = kRingRadiusE;
         out->mWeight = kRingWeightC;
         break;
     case 6: {
         cGroup* group = ((cGroup*)((Behaviour_s00c3_8b00*)self)->GetTargetComponent());
-        out->mWeight = (group != 0 && group->FindMember(kGroupMemberKey) != 0)
-                     ? kRingWeightA : kRingWeightB;
+        cSpatialObject_s00dc_2720* member = 0;
+        if (group != 0)
+            member = group->FindMember(kGroupMemberKey);
+        out->mWeight = member != 0 ? -1.0f : kRingWeightB;
         out->mRadius = kRingRadiusD;
         break;
     }
     case 8:
         out->mRadius = kRingRadiusC;
-        out->mWeight = kRingWeightA;
+        out->mWeight = -1.0f;
+        break;
+    case 1:
+        out->mRadius = kRingRadiusNear;
+        out->mWeight = -1.0f;
+        break;
+    case 2:
+        out->mRadius = kRingRadiusB;
+        out->mWeight = -1.0f;
+        break;
+    case 11:
+        out->mRadius = kRingRadiusB;
+        out->mWeight = -1.0f;
         break;
     default:
         break;
     }
 
-    // ---- gather the entries of the same family and state -----------------
-    eastl::vector_s00dc_2720<EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720> > entries;
-    GameDataVector* gameData = (GameDataVector*)NounManager()->GetGameDataVector(
-        (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00ad48b0, (void*)0x00b1e500,
-        (void*)0x018ebadc);
-    for (EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720>* it = gameData->mpBegin; it != gameData->mpEnd; ++it) {
-        cSpatialObject_s00dc_2720* entry = it->Get();
-        if (entry->mFamily68c != self->mFamily68c)
-            continue;
-        if (entry->mState714 != self->mState714)
-            continue;
-        entries.push_back(EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720>(entry));
+    RefVector entries;
+    RefVector& ufos = (RefVector&)((SP::cGameNounManager::tGameDataVector*)NounManager()->GetGameDataVector(
+        (void*)&SP::GameDataListOf<SP::cSPGameDataUFO>::Create,
+        (void*)&SP::GameDataListOf<SP::cSPGameDataUFO>::Clear,
+        (void*)&FUN_00ad48b0, (void*)&FUN_00b1e500, (void*)0x018ebadc))->mObjects;
+    for (Ref* it = ufos.mpBegin, * const end = ufos.mpEnd; it != end; ++it) {
+        Entry* const entry = it->Get();
+        if (entry->mFamily68c == self->mFamily68c && entry->mState714 == self->mState714)
+            entries.push_back(Ref(entry));
     }
 
-    // ---- spread them over the ring --------------------------------------
-    if (entries.mpBegin != entries.mpEnd) {
-        int count = (int)(entries.mpEnd - entries.mpBegin);
-        float step = 1.0f / (float)count;
-        int index = 0;
-        for (EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720>* it = entries.mpBegin; it != entries.mpEnd; ++it, ++index) {
-            cSpatialObject_s00dc_2720* entry = it->Get();
-            entry->mRingIndex6b0 = index;
-
-            float angle = ((float)entry->mRingIndex6b0 * step) * g_ringBasis[0];
-            angle *= 0.5f;
-            float sn = (float)sin((double)angle);
-            float cs = (float)cos((double)angle);
-
-            float u = sn * g_ringBasis[1];                    // 0x0169fa0c
-            float v = sn * g_ringBasis[2];                    // 0x0169fa10
-            float w = sn * g_ringBasis[3];                    // 0x0169fa14
-            float kA = g_ringBasis[4];                        // 0x0169fa18
-            float kB = g_ringBasis[5];                        // 0x0169fa1c
-            float kC = g_ringBasis[6];                        // 0x0169fa20
-
-            entry->mBasis694.x = 2.0f * ((v * u - cs * w) * kB + (cs * v + w * u) * kC)
-                               + (1.0f - 2.0f * (v * v + w * w)) * kA;
-            entry->mBasis694.y = 2.0f * ((w * v - cs * u) * kC + (cs * w + v * u) * kA)
-                               + (1.0f - 2.0f * (u * u + w * w)) * kB;
-            entry->mBasis694.z = 2.0f * ((cs * u + w * v) * kB + (w * u - cs * v) * kA)
-                               + (1.0f - 2.0f * (u * u + v * v)) * kC;
-        }
+    const int count = (int)(entries.mpEnd - entries.mpBegin);
+    int index = 0;
+    for (Ref* it = entries.mpBegin; it != entries.mpEnd; ++it) {
+        Entry* entry = it->Get();
+        entry->mRingIndex6b0 = index++;
+        // k3c20_basis is the ring's forward direction (0, 1, 0), set at start-up by 0x01367c10;
+        // k3940_basis is its axis (0, 0, 1), set by 0x01367c50
+        const cSPVector3 r = Rotate(*(const cSPVector3*)k3c20_basis,
+            AxisAngle(*(const cSPVector3*)k3940_basis, (float)entry->mRingIndex6b0 * (1.0f / (float)count) * kRingArc));
+        entry->mBasis694.x = r.x;
+        entry->mBasis694.y = r.y;
+        entry->mBasis694.z = r.z;
     }
 
     out->mSpacing = 0.0f;
     self->mField6b4 = kRingField6b4;
+    const float b = kRingField6b8;
     self->mbDirty624 = 1;
     self->mbFlag690 = 1;
-    self->mField6b8 = kRingField6b8;
-
-    for (EA::AutoRefCount_s00dc_2720<cSpatialObject_s00dc_2720>* it = entries.mpBegin; it != entries.mpEnd; ++it) {
-        if (it->Get() != 0)
-            it->Get()->Release();
-    }
-    if (entries.mpBegin != 0) {
-        if (*((int*)entries.mpBegin - 1) != 0)
-            operator delete[](entries.mpBegin);
-    }
+    self->mField6b8 = b;
     return true;
 }
 

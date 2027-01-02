@@ -2,6 +2,7 @@
 // save/load, relationship manager classification + clamping, empire relation scoring) plus the
 // property-driven threshold loader.  All field offsets are retail layout.
 #include "types.h"
+#include "sse_helpers.h"
 
 #define PV(n) virtual void s##n();
 
@@ -527,7 +528,7 @@ uint32_t __cdecl FNV1_String16(const wchar_t* s, uint32_t seed, int fold);   // 
 void __cdecl SetNumberString(int64_t value, wchar_t* buf, int cch);          // 0x00881ae0
 void __cdecl FormatNumberDouble(double value, wchar_t* buf, int cch, int flags); // 0x00881ea0
 
-void __cdecl FUN_00cfe9c0(void* source, void** civ, void** city);            // 0x00cfe9c0
+__declspec(noalias) void __cdecl FUN_00cfe9c0(void* source, void** civ, void** city);            // 0x00cfe9c0
 int  __cdecl FUN_00c6fe00(int type);                                         // 0x00c6fe00
 float __cdecl FUN_00c71f00(float m, float b, float maxSpice, char home,
                            char player, char param7, float param8, int planet,
@@ -577,7 +578,7 @@ public:
 class cRbTree                  // eastl::rbtree<unsigned, ...>
 {
 public:
-    void** find(void** out, const unsigned int* key);   // 0x00e5c780
+    __declspec(noalias) void** find(void** out, const unsigned int* key);   // 0x00e5c780
 };
 
 class cEconTuning
@@ -597,13 +598,23 @@ class cCivData
 {
 public:
     float FUN_00bf6fa0(int a);                          // 0x00bf6fa0 (ret 4)
+
+    unsigned char mPad000[0x2ac];
+    cCity* mpNPCLastCaptureCityFromPlayer;              // +0x2ac
+    unsigned char mPad2b0[0x20];
+    cCity* mpNPCLastCaptureCityFromNPC;                 // +0x2d0
+    unsigned char mPad2d4[0x24];
+    cCity* mpNPCLastCaptureCityByPlayer;                // +0x2f8
 };
 
+struct cIntVec { int* mpBegin; int* mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+class cStarChild { public: unsigned char mPad[0x3c]; cIntVec mItems; };
 class cPlanetStar            // planet + 0x13c
 {
 public:
     void* GetBannerOwner();                             // 0x00b8de30
-    void* GetChild(int index);                          // 0x00b8dec0 (ret 4)
+    cStarChild* GetChild(int index);                    // 0x00b8dec0 (ret 4)
+    unsigned char mPad000[0x15c];
     int mField15c;                                      // +0x15c
     int mField160;                                      // +0x160
     unsigned char mField184[4];                         // +0x184
@@ -637,198 +648,232 @@ cCity* FindTargetCity(int kind, cGameData* source);     // 0x00cfee00
 
 }  // namespace SP
 
-static __forceinline bool SetNumberToken(int value, wchar_t* buf, WString2* out)
+static __forceinline SP::cCivData* GetSourceCiv(void* source)
+{
+    SP::cCivData* civ = 0;
+    void* city = 0;
+    FUN_00cfe9c0(source, (void**)&civ, &city);
+    return civ;
+}
+
+static __forceinline SP::cCity* GetSourceCity(void* source)
+{
+    void* civ = 0;
+    SP::cCity* city = 0;
+    FUN_00cfe9c0(source, &civ, (void**)&city);
+    return city;
+}
+
+static __forceinline int WideLength(const wchar_t* text)
+{
+    const wchar_t* end = text;
+    while (*end != 0)
+        ++end;
+    return (int)(end - text);
+}
+
+static __forceinline void SetNumberToken(int value, wchar_t* buf, WString2* out)
 {
     SetNumberString((int64_t)value, buf, 0x40);
     buf[0x3f] = 0;
-    const wchar_t* end = buf;
-    while (*end != 0)
-        ++end;
-    out->assign(buf, end);
-    return true;
+    out->assign(buf, buf + WideLength(buf));
 }
 
-static __forceinline bool SetFloatToken(float value, wchar_t* buf, WString2* out)
+static __forceinline void SetFloatToken(float value, wchar_t* buf, WString2* out)
 {
     out->assign(g_wstrEmpty_013ec468);
     FormatNumberDouble((double)value, buf, 0x40, 0);
     buf[0x3f] = 0;
     out->assign(buf);
-    return true;
 }
 
-static __forceinline bool CivNameToken(void* source, int offset, WString2* out)
+static __forceinline void CivNameToken(void* source, SP::cCity* SP::cCivData::*city, WString2* out)
 {
-    void* civ = 0;
-    void* city = 0;
-    FUN_00cfe9c0(source, &civ, &city);
-    SP::cNameProvider* p =
-        (SP::cNameProvider*)((char*)*(void**)((char*)civ + offset) + 0x34);
-    out->assign(p->GetName());
-    return true;
+    SP::cCivData* civ = GetSourceCiv(source);
+    out->assign((civ->*city)->mName.GetName());
 }
 
-static __forceinline bool FindCityToken(int kind, void* source, WString2* out)
+static __forceinline bool IsHomeStar(SP::cPlanetStar* star, SP::cEmpire* empire)
 {
-    void* civ = 0;
-    void* city = 0;
-    FUN_00cfe9c0(source, &civ, &city);
+    return star == empire->GetHomePlanet();
+}
+
+static __forceinline void FindCityToken(int kind, void* source, WString2* out)
+{
+    SP::cCivData* civ = GetSourceCiv(source);
     SP::cCity* target = SP::FindTargetCity(kind, (SP::cGameData*)civ);
     if (target != 0)
         out->assign(((SP::cNameProvider*)((char*)target + 0x34))->GetName());
-    return true;
 }
 
+// Every case leaves the switch by break. Number tokens only pick their value: the text is made once,
+// behind the switch. A token this translator does not know goes to the base class.
 // @ 0x00cffd50
 bool SP::cCivTokenTranslator::TranslateToken(const wchar_t* token, WString2* out)
 {
     wchar_t buf[64];
     int number = 0;
+    bool isNumber = false;
+    bool handled = true;
     switch (FNV1_String16(token, 0x811c9dc5, 1))
     {
     case 0x29f73bf5: {
-        void* civ = 0;
-        void* city = 0;
-        FUN_00cfe9c0(mpSource, &civ, &city);
+        SP::cCivData* civ = GetSourceCiv(mpSource);
         unsigned int key = 1;
         void* slot;
         void** found = ((SP::cRbTree*)((char*)civ + 0x44))->find(&slot, &key);
         out->assign(*(const wchar_t**)((char*)*found + 0x14));
-        return true;
+        break;
     }
 
     case 0x3dd91065:
-        return CivNameToken(mpSource, 0x2ac, out);
+        CivNameToken(mpSource, &SP::cCivData::mpNPCLastCaptureCityFromPlayer, out);
+        break;
 
     case 0x41d1ce62:
         if (mpTargetCity == 0)
-            return true;
+            break;
         out->assign(mpTargetCity->mName.GetName());
-        return true;
+        break;
 
     case 0x4b8bb638:
         number = mOffers[3];
+        isNumber = true;
         break;
 
     case 0x4b8bb639:
         number = mOffers[4];
+        isNumber = true;
         break;
 
     case 0x4b8bb63d:
         number = mOffers[0];
+        isNumber = true;
         break;
 
     case 0x4b8bb63e:
         number = mOffers[1];
+        isNumber = true;
         break;
 
     case 0x4b8bb63f:
         number = mOffers[2];
+        isNumber = true;
         break;
 
     case 0x6d2ddc32: {
-        void* civ = 0;
-        void* cityRaw = 0;
-        FUN_00cfe9c0(mpSource, &civ, &cityRaw);
-        SP::cCity* city = (SP::cCity*)cityRaw;
+        SP::cCity* city = GetSourceCity(mpSource);
         if (city == 0)
-            return true;
-        if (GetCurrentGameMode() != 0x1654c05)
-        {
-            number = city->WealthAmount();
+            break;
+        if (GetCurrentGameMode() == 0x1654c05) {
+            SP::cPlanet* planet = (SP::cPlanet*)GetActivePlanet();
+            void* sortRes = planet->mpStar->GetBannerOwner();
+            int arch = ((SP::cSPGameDataUFO*)sortRes)->AddRef();
+            int cls = FUN_00c6fe00(arch);
+            float value = FUN_0102f810()->FUN_0102f8c0(cls);
+
+            SP::cEmpire* empire = (SP::cEmpire*)planet->GetEmpire();
+            bool isPlayer = (empire == (SP::cEmpire*)GetPlayerEmpire());
+            bool isHome = isPlayer && IsHomeStar(planet->mpStar, empire);
+
+            SP::cPlanetStar* star = planet->mpStar;
+            int count = 1;
+            if (star->mField15c != star->mField160) {
+                SP::cStarChild* e = star->GetChild(0);
+                count = e->mItems.size();
+            }
+
+            float result = FUN_00c71f00((float)city->WealthAmount(), 0.0f, g_147256c,
+                                        (char)isHome, (char)isPlayer, 0, value, count, 1);
+            SetFloatToken(result, buf, out);
             break;
         }
-
-        SP::cPlanet* planet = (SP::cPlanet*)GetActivePlanet();
-        void* sortRes = planet->mpStar->GetBannerOwner();
-        int arch = ((SP::cSPGameDataUFO*)sortRes)->AddRef();
-        int cls = FUN_00c6fe00(arch);
-        float value = FUN_0102f810()->FUN_0102f8c0(cls);
-
-        SP::cEmpire* empire = (SP::cEmpire*)planet->GetEmpire();
-        bool isPlayer = (empire == (SP::cEmpire*)GetPlayerEmpire());
-        bool isHome = false;
-        if (isPlayer) {
-            if (planet->mpStar == empire->GetHomePlanet())
-                isHome = true;
-        }
-
-        SP::cPlanetStar* star = planet->mpStar;
-        int count = 1;
-        if (star->mField15c != star->mField160) {
-            void* e = star->GetChild(0);
-            count = (*(int*)((char*)e + 0x40) - *(int*)((char*)e + 0x3c)) >> 2;
-        }
-
-        float result = FUN_00c71f00((float)city->WealthAmount(), 0.0f, g_147256c,
-                                    (char)isHome, (char)isPlayer, 0, value, count, 1);
-        return SetFloatToken(result, buf, out);
+        number = city->WealthAmount();
+        isNumber = true;
+        break;
     }
 
     case 0x807555b7:
-        return CivNameToken(mpSource, 0x2f8, out);
+        CivNameToken(mpSource, &SP::cCivData::mpNPCLastCaptureCityByPlayer, out);
+        break;
 
     case 0xa36d8feb:
-        return CivNameToken(mpSource, 0x2d0, out);
+        CivNameToken(mpSource, &SP::cCivData::mpNPCLastCaptureCityFromNPC, out);
+        break;
 
     case 0xb0554dd4:
         number = mCurrencyNumber;
+        isNumber = true;
         break;
+
     case 0xb7c9a880:
-        return FindCityToken(2, mpSource, out);
+        FindCityToken(2, mpSource, out);
+        break;
 
     case 0xb7c9a881:
-        return FindCityToken(1, mpSource, out);
+        FindCityToken(1, mpSource, out);
+        break;
 
     case 0xb7c9a882:
-        return FindCityToken(0, mpSource, out);
-
-    case 0xb7c9a884:
-        return FindCityToken(6, mpSource, out);
-
-    case 0xb7c9a885:
-        return FindCityToken(5, mpSource, out);
-
-    case 0xb7c9a886:
-        return FindCityToken(4, mpSource, out);
+        FindCityToken(0, mpSource, out);
+        break;
 
     case 0xb7c9a887:
-        return FindCityToken(3, mpSource, out);
+        FindCityToken(3, mpSource, out);
+        break;
 
-    case 0xb7c9a88a:
-        return FindCityToken(8, mpSource, out);
+    case 0xb7c9a886:
+        FindCityToken(4, mpSource, out);
+        break;
+
+    case 0xb7c9a885:
+        FindCityToken(5, mpSource, out);
+        break;
+
+    case 0xb7c9a884:
+        FindCityToken(6, mpSource, out);
+        break;
 
     case 0xb7c9a88b:
-        return FindCityToken(7, mpSource, out);
+        FindCityToken(7, mpSource, out);
+        break;
+
+    case 0xb7c9a88a:
+        FindCityToken(8, mpSource, out);
+        break;
 
     case 0xd4744496:
-        return FindCityToken(9, mpSource, out);
+        FindCityToken(9, mpSource, out);
+        break;
 
     case 0xee3981ea: {
-        void* civ = 0;
-        void* cityRaw = 0;
-        FUN_00cfe9c0(mpSource, &civ, &cityRaw);
-        SP::cCity* city = (SP::cCity*)cityRaw;
+        SP::cCity* city = GetSourceCity(mpSource);
         out->assign(city->mName.GetName());
-        return true;
+        break;
     }
 
     case 0xf314632d: {
-        void* civ = 0;
-        void* city = 0;
-        FUN_00cfe9c0(mpSource, &civ, &city);
+        SP::cCivData* civ = GetSourceCiv(mpSource);
         if (civ == 0)
-            return true;
+            break;
         if (GetCurrentGameMode() == 0x1654c05)
-            return SetFloatToken(FUN_00c72030(civ), buf, out);
-        number = (int)((SP::cCivData*)civ)->FUN_00bf6fa0(0);
+        {
+            SetFloatToken(FUN_00c72030(civ), buf, out);
+            break;
+        }
+        number = SseTruncToInt(civ->FUN_00bf6fa0(0));
+        isNumber = true;
         break;
     }
 
     default:
-        return cGameTokenTranslator::TranslateToken(token, out);
+        handled = false;
+        break;
     }
 
-    SetNumberToken(number, buf, out);
+    if (isNumber)
+        SetNumberToken(number, buf, out);
+    if (!handled)
+        return cGameTokenTranslator::TranslateToken(token, out);
     return true;
 }

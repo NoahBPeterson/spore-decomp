@@ -263,3 +263,4 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_DOMESTICATE_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHPAUDomesticateState@1@@Z  00dad390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?MOVE_Tick@SP@@YA_NPAVcSPCreatureCitizen@1@HHHIPAUcMoveMemory_s00db_7190@@HM@Z  00db7190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?ApplyFormation@cGroupFollower@@QAEXPAUMatrix3@@@Z  00db80c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?FUN_00dabdf0@@YA_NPAUCitizen_s00da_bdf0@@HHHHPAXMM@Z  00dabdf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
