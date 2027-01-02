@@ -2370,8 +2370,10 @@ struct RefIt_a69490 {
 };
 
 // @ 0x00a69490
-RefIt_a69490 UninitCopyRef(RefIt_a69490 first, RefIt_a69490 last, RefIt_a69490 dest)
-{    RefIt_a69490 result(dest);
+__declspec(noinline) RefIt_a69490 UninitCopyRef(RefIt_a69490 first, RefIt_a69490 last,
+                                               RefIt_a69490 dest, VectorCopy::Tag)
+{
+    RefIt_a69490 result(dest);
     for (; first != last; ++first, ++result)
         new (&*result) Ref_a69490(*first);
     return result;
@@ -3592,18 +3594,35 @@ BigRec::BigRec(const BigRec& o)
     ((VecRec84*)(t1030))->assign(*(const VecRec84*)((int)(a4) + (int)68));
 }
 
-struct SlotRecord {                        // a vector of counted pointers
-    RefObject **mpBegin, **mpEnd, **mpCapacity;
+struct SlotStorage : RefVec {
     unsigned mAllocator[2];
-    SlotRecord(const SlotRecord& o);       // 0x00a6a3b0
+
+    SlotStorage(unsigned count, const unsigned* allocator);  // 0x00a69430
+};
+
+struct SlotRecord : SlotStorage {
+    SlotRecord(const SlotRecord& source);
     ~SlotRecord()
     {
-        RefObject** const pBegin = mpBegin;
-        ((RefVec*)this)->DestroyRange(pBegin, mpEnd);
-        if (pBegin && ((int*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
+        RefObject** const first = b;
+        DestroyRange(first, e);
+        if (VectorCopy::ownsStorage(first))
+            operator delete[](first);
     }
 };
+
+// @ 0x00a6a3b0
+__declspec(noinline) SlotRecord::SlotRecord(const SlotRecord& source)
+    : SlotStorage(source.e - source.b, source.mAllocator)
+{
+    VectorCopy::Tag tag;
+    RefIt_a69490 dest(reinterpret_cast<Ref_a69490*>(b));
+    RefIt_a69490 last(reinterpret_cast<Ref_a69490*>(source.e));
+    RefIt_a69490 first(reinterpret_cast<Ref_a69490*>(source.b));
+    const RefIt_a69490 end = UninitCopyRef(first, last, dest, tag);
+    e = reinterpret_cast<RefObject**>(end.p);
+}
+
 inline void* operator new(unsigned, SlotRecord* p) { return p; }
 struct SlotIter { SlotRecord* mpCurrent; SlotIter() : mpCurrent(0) {} };
 struct SlotTag {};

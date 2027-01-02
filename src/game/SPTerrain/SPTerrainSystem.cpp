@@ -7,8 +7,9 @@
 #include "SP/cDirectPropertyList.h"
 #include "SP/cTerrainStateMgr.h"
 #include <math.h>
-struct Registrar_s00f4ac10;
-void SWARM_TerrainBrushAddCommands(Registrar_s00f4ac10 *, Registrar_s00f4ac10 *);
+namespace EA { namespace ArgScript { class cIBlockCommand; class cIParser; } }
+void SWARM_TerrainBrushAddCommands(EA::ArgScript::cIBlockCommand*, EA::ArgScript::cIParser*);       // 0x00f4ac10
+void SWARM_TerrainDistributeAddCommands(EA::ArgScript::cIBlockCommand*, EA::ArgScript::cIParser*);  // 0x00f63650
 
 // ---- items of slice s00fc10d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 char  __cdecl FUN_0075e620_dummy();
@@ -136,7 +137,6 @@ extern "C" void __cdecl SWARM_TerrainScriptAddCommands() throw(...);    // 0x00f
 extern "C" void __cdecl FUN_00f95400() throw(...);                      // 0x00f95400
 extern "C" void __cdecl FUN_00f94cb0();                      // 0x00f94cb0
 extern "C" void __cdecl FUN_00f94dd0() throw(...);                      // 0x00f94dd0
-extern "C" void __cdecl SWARM_TerrainDistributeAddCommands() throw(...);                      // 0x00f63650
 void __cdecl SWARM_TerrainDistributeCreate();     // 0x00f65320
 void __cdecl FUN_00f63d50();                      // 0x00f63d50
 extern "C" void __cdecl FUN_00f63170() throw(...);                      // 0x00f63170

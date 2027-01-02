@@ -424,12 +424,36 @@ static __forceinline void PushBackSlowSlot78(VecBase* v) {
     ((Tc*)v)->m_0079f8d0((int)v->mpEnd, (int)&tmp);
 }
 
-struct V20 {
-    int* b; int* e; int* c; int x; int y;
-    V20() : b(0), e(0), c(0) {}
-    V20(const V20&);               // 0x0079a4a0
+struct SplitVectorAllocator { int data[2]; };
+
+template <typename Element>
+struct SplitVectorStorage {
+    Element* mpBegin;
+    Element* mpEnd;
+    Element* mpCapacity;
+    SplitVectorAllocator mAllocator;
+
+    SplitVectorStorage() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    SplitVectorStorage(unsigned count, const SplitVectorAllocator& allocator);  // 0x00799d00
+};
+
+struct V20 : SplitVectorStorage<RefElem> {
+    V20() {}
+    V20(const V20& source);
     ~V20();                        // 0x00432e80
 };
+
+// @ 0x0079a4a0
+V20::V20(const V20& source)
+    : SplitVectorStorage<RefElem>(source.mpEnd - source.mpBegin, source.mAllocator)
+{
+    false_type_a9d0 tag;
+    Iter00799290 dest(reinterpret_cast<int*>(mpBegin));
+    Iter00799290 last(reinterpret_cast<int*>(source.mpEnd));
+    Iter00799290 first(reinterpret_cast<int*>(source.mpBegin));
+    const Iter00799290 end = FUN_00799290(first, last, dest, tag);
+    mpEnd = reinterpret_cast<RefElem*>(end.mp);
+}
 
 V20* UninitMove(V20** out, V20* first, V20* last, V20* dest, V20* pos);  // 0x0079a710
 V20* MoveBackward(V20* first, V20* last, V20* destEnd);                   // 0x0079f770
@@ -3369,12 +3393,25 @@ struct Elem14Vec {
 }
 
 namespace port_0079fa70 {
-struct InsertBuffer14 {                        // an eastl vector of trivial elements
-    int *mpBegin, *mpEnd, *mpCapacity;
-    int mAllocator[2];
-    InsertBuffer14(const InsertBuffer14& o);            // 0x0079a6c0
-    ~InsertBuffer14() { if (mpBegin && mpBegin[-1] != 0) ::operator delete[](mpBegin); }
+extern "C" PairIter_a8f0 copy8(PairIter_a8f0 first, PairIter_a8f0 last,
+                                PairIter_a8f0 dest, VectorCopy::Tag) throw(...); // 0x0076ffd0
+
+struct InsertBuffer14 : SplitVectorStorage<Pair8_a8f0> {
+    InsertBuffer14(const InsertBuffer14& source);
+    ~InsertBuffer14() { if (VectorCopy::ownsStorage(mpBegin)) ::operator delete[](mpBegin); }
 };
+
+// @ 0x0079a6c0 ??0InsertBuffer14@port_0079fa70@@QAE@ABU01@@Z
+__declspec(noinline) InsertBuffer14::InsertBuffer14(const InsertBuffer14& source)
+    : SplitVectorStorage<Pair8_a8f0>(source.mpEnd - source.mpBegin, source.mAllocator)
+{
+    VectorCopy::Tag tag;
+    PairIter_a8f0 dest(mpBegin);
+    PairIter_a8f0 last(source.mpEnd);
+    PairIter_a8f0 first(source.mpBegin);
+    const PairIter_a8f0 end = copy8(first, last, dest, tag);
+    mpEnd = end.base();
+}
 }
 
 namespace port_0079fa70 {

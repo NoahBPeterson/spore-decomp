@@ -26,7 +26,7 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?EraseEvent@EapdMapBase@Eapd@Audio@EA@@QAE_NIPAUPgSymbol@234@@Z  00a63860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?ReleaseNodeAt34@EapdAssetManager_s00a6_3dd0@Eapd@Audio@EA@@QAE_NI@Z  00a642f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?RandomFloat@RandomLinearCongruential_s00a6_8fe0@@QAEMXZ  00a68fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPAudio/_at_00a60000.cpp  ?UninitCopyRef@@YA?AURefIt_a69490@@U1@00@Z  00a69490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ?UninitCopyRef@@YA?AURefIt_a69490@@U1@00UTag@VectorCopy@@@Z  00a69490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?FillRef@@YAXPAPAURefObject_s00a6_91c0@@I0@Z  00a695a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?Ctor@StrRec@@QAEPAU1@PBU1@@Z  00a69b20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?assign_rec@StrRec@@QAEPAU1@PBU1@@Z  00a69c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -77,3 +77,4 @@
 ../src/game/SPAudio/_at_00a60000.cpp  ?Serialize@Ctx@@QAE_NPAVIStream@IO@EA@@@Z  00a69630  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  ?Read@Ctx@@QAE_NPAVIStream@IO@EA@@@Z  00a6c190  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/_at_00a60000.cpp  __unwindfunclet$??1InstanceManagerView_a66670@@QAE@XZ$0  0121a4b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/_at_00a60000.cpp  ??0SlotRecord@@QAE@ABU0@@Z  00a6a3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,1 +1,3 @@
 015b0cb0 kMaxFloat
+0148f288 kTerrainDistributeDescriptionVtbl
+015b0c74 kTerrainDistributeCommandName
