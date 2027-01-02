@@ -21,6 +21,7 @@ template<class HsT> __forceinline HsT hs_id(HsT x) { return x; }
 #define __PLACEMENT_NEW_INLINE
 inline void* operator new(size_t, void* p) { return p; }   // placement new without placement delete, as eastl declares it
 #include <math.h>
+#include <float.h>
 #include "SP/Accessor.h"
 #include "SP/cDirectPropertyList.h"
 #include <string.h>
@@ -346,7 +347,6 @@ inline void RcReleaseChecked(cRefCounted* p) {
 // ---- External Functions & Globals ----
 
 extern const float kOne;              // 0x01485720
-extern const float kNegOne;           // 0x013eb1bc
 extern const float kFltMax;           // 0x0140d56c
 extern const float gNegFltMax;        // 0x013f51ac
 extern const float kDefPosX;          // 0x0162e88c
@@ -1290,10 +1290,10 @@ struct cRCBase {
     ~cRCBase() { mVtbl = vtbl_GmeRefCount; }
 };
 
-struct cRawRefA { cIRefCount* p; cRawRefA() {} ~cRawRefA() { if (p) p->Release(); } void Reset0() { cIRefCount* q = 0; p = q; if (q) q->Release(); } };
+struct cRawRefA { cIRefCount* p; cRawRefA() : p(0) {} ~cRawRefA() { if (p) p->Release(); } };
 struct cRawRefB {
     cRefCountedDtor* p;
-    cRawRefB() {}
+    cRawRefB() : p(0) {}
     ~cRawRefB() {
         cRefCountedDtor* q = p;
         if (q) {
@@ -1307,21 +1307,56 @@ struct cRawRefB {
     }
 };
 
+// The instance's members as its constructor starts them.
+struct cIdentityTransform : cTransformData {
+    explicit cIdentityTransform(int flags) {
+        mFlags = (uint16_t)flags;
+        mModificationCount = 0;
+        mTranslation.x = kDefPosX;
+        mTranslation.y = kDefPosY;
+        mTranslation.z = kDefPosZ;
+        mScale = 1.0f;
+        cMatrix3POD* const rotation = (cMatrix3POD*)mRotation;
+        rotation->Assign(kIdentMat3);
+    }
+};
+struct cUnitBBox : cBBoxPOD {
+    cUnitBBox() {
+        mMin.x = -1.0f; mMin.y = -1.0f; mMin.z = -1.0f;
+        mMax.x = 1.0f; mMax.y = 1.0f; mMax.z = 1.0f;
+    }
+};
+struct cEmptyBBox : cBBoxPOD {
+    cEmptyBBox() {
+        mMin = cVec3(FLT_MAX, FLT_MAX, FLT_MAX);
+        mMax = cVec3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+    }
+};
+struct cHullRef {
+    cIRefCount* p;
+    cHullRef() {
+        cIRefCount* none = 0;
+        p = none;
+        if (none) none->AddRef();
+    }
+    ~cHullRef() { if (p) p->Release(); }
+};
+
 struct cModelInstanceRetail : cRCBase {
     cBindingContainer mResourceInfo;                    // +0x08 (0x64 bytes -> +0x6c)
     uint8_t mMapFlag;                                   // +0x6c
     uint8_t mMapPad[3];                                 // +0x6d
-    cTransformData mTransform;                          // +0x70
-    cBBoxPOD mBoundingBox;                              // +0xa8
+    cIdentityTransform mTransform;                      // +0x70
+    cUnitBBox mBoundingBox;                             // +0xa8
     float mBoundingRadius;                              // +0xc0
-    cRawRefA mResource;                // +0xc4
+    cRawRefA mResource;                                // +0xc4
     uint16_t mFlags;                                    // +0xc8
     uint16_t mFlagsPad;                                 // +0xca
-    cRawRefA mHull;                    // +0xcc
+    cHullRef mHull;                                     // +0xcc
     cHullData* mHullRegionMap;                          // +0xd0
-    cBBoxPOD mHullBoundingBox;                          // +0xd4
-    cRawRefA mDynamicDraw;             // +0xec
-    cRawRefB mAnimData;                             // +0xf0
+    cEmptyBBox mHullBoundingBox;                        // +0xd4
+    cRawRefA mDynamicDraw;                             // +0xec
+    cRawRefB mAnimData;                                // +0xf0
     uint32_t mReservedF4;                               // +0xf4
     union { struct { int mLastPoseUpdateLo; int mLastPoseUpdateHi; }; long long mLastPoseUpdate; };
 
@@ -4111,34 +4146,14 @@ void PairVec::DoInsertRange(InsBE* pos, InsBE* first, InsBE* last, cIterTag)
 
 // @ 0x00740e90
 SP::cModelInstanceRetail::cModelInstanceRetail()
+    // The class's vtable goes in after the resource info, before the members below.
+    : mTransform((mVtbl = vtbl_cModelInstance, 0))
+    , mBoundingRadius(1.0f)
+    , mFlags(0)
+    , mHullRegionMap(0)
+    , mLastPoseUpdateLo(-1)
+    , mLastPoseUpdateHi(-1)
 {
-    mVtbl = vtbl_cModelInstance;
-
-    mTransform.mFlags = 0;
-    mTransform.mModificationCount = 0;
-    mTransform.mTranslation.x = kDefPosX;
-    mTransform.mTranslation.y = kDefPosY;
-    mTransform.mTranslation.z = kDefPosZ;
-    mTransform.mScale = kOne;
-    ((cMatrix3POD*)mTransform.mRotation)->Assign(kIdentMat3);
-
-    float neg = kNegOne;
-    mBoundingBox.mMin.x = neg; mBoundingBox.mMin.y = neg; mBoundingBox.mMin.z = neg;
-    float one = kOne;
-    mBoundingBox.mMax.x = one; mBoundingBox.mMax.y = one; mBoundingBox.mMax.z = one;
-    mBoundingRadius = one;
-    mResource.Reset0();
-    float fltMax = kFltMax;
-    mFlags = 0;
-    mHull.p = 0;
-    mHullRegionMap = 0;
-    cBBoxPOD* __restrict hb = &mHullBoundingBox;
-    hb->mMin = cVec3(fltMax, fltMax, fltMax);
-    hb->mMax = cVec3(gNegFltMax, gNegFltMax, gNegFltMax);
-    mDynamicDraw.p = 0;
-    mAnimData.p = 0;
-    mLastPoseUpdateLo = -1;
-    mLastPoseUpdateHi = -1;
 }
 
 // @ 0x00741040
@@ -4316,7 +4331,7 @@ void SP::cModelInstanceRetail::AddGeometryFromArena(cSrcModel* src)
             cBBoxPOD b(GetBoundsCorner(x, 0).x, GetBoundsCorner(x, 0).y, GetBoundsCorner(x, 0).z,
                        GetBoundsCorner(x, 1).x, GetBoundsCorner(x, 1).y, GetBoundsCorner(x, 1).z);
             if (mBoundingBox.mMin.x > mBoundingBox.mMax.x) {
-                mBoundingBox = b;
+                (cBBoxPOD&)mBoundingBox = b;
             } else {
                 if (mBoundingBox.mMin.x > b.mMin.x) mBoundingBox.mMin.x = b.mMin.x;
                 if (b.mMax.x > mBoundingBox.mMax.x) mBoundingBox.mMax.x = b.mMax.x;

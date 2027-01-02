@@ -52,3 +52,4 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?SPUIMainWin_Shutdown@@YI_NPAX@Z  00815420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?Init@SPUIMainWin@@QAE_NXZ  00815dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?PostMouseEdgeMsg@@YAXPAX@Z  00812c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?SaveReadme@SPUIMainWin@@QAE_NH@Z  008148b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

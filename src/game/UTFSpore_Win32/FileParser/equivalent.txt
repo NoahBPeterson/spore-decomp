@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/UTFSpore_Win32/FileParser.cpp  ?FileParser_ParseFiles@@YI_NPAUcFileParser@@@Z  0083f790  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

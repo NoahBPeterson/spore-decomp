@@ -1,0 +1,5 @@
+slices/s005d1240/s005d1240.cpp  ??0?$RecordVector@USpineRecord20@@UEditorHeap@@@@QAE@ABU0@@Z  005d1240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s005d1240/s005d1240.cpp  ??0?$RecordVector@UAssetRecord20@@UEditorHeap@@@@QAE@ABU0@@Z  00646c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s005d1240/s005d1240.cpp  ??0?$RecordVector@UEditorRecord12@@UEditorHeap@@@@QAE@ABU0@@Z  006606a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s005d1240/s005d1240.cpp  ??0?$RecordVector@UVector12@@UGraphicsHeap@@@@QAE@ABU0@@Z  006f50f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+slices/s005d1240/s005d1240.cpp  ??0?$RecordVector@UVertex36@@UGraphicsHeap@@@@QAE@ABU0@@Z  00707920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,4 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPTerrain/SPTerrainMap.cpp  ?QueryA@CCubeQuery@@QAEMPBV?$Vector4Template@M$0A@@fpu@math@rw@@@Z  00f708d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?SampleHeight@TerrainHeightSampler@@QAE_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@1PAV?$QuaternionTemplate@M$0A@@345@PBUXform@@H@Z  00f73260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainMap.cpp  ?InitParticle@cParticlesEffectOld_s00f7_9bb0@Swarm@EA@@QAE_NPAUcParticle_s00f7_9bb0@23@@Z  00f79bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

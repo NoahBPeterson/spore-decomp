@@ -1,4 +1,0 @@
-# 0x007a1400: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsSplitModel.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?Build@GeomBuilder@@QAEPAUModelDst@@PAUModelSrc@@@Z dst ebx
-scratch ?Build@GeomBuilder@@QAEPAUModelDst@@PAUModelSrc@@@Z t682 ecx

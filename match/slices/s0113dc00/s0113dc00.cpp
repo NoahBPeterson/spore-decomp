@@ -527,27 +527,25 @@ bool Plugin_InitC(void* p)
 // ---------------------------------------------------------------------------
 
 // @ 0x0113e770
-#pragma warning(push)
-#pragma warning(disable:4333)
 void AiffWriter_IntToExtended(unsigned char* out, unsigned int val)
 {
-    unsigned int e = 1;
-    for (unsigned int x = val >> 1; x != 0; x >>= 1)
-        e++;
-    unsigned int mant = val << (32 - e);
-    unsigned int be = e + 0x3ffe;
-    out[1] = (unsigned char)be;
-    out[0] = (unsigned char)(be >> 8);
-    out[2] = (unsigned char)(mant >> 24);
-    out[3] = (unsigned char)(mant >> 16);
-    out[5] = (unsigned char)mant;
-    out[4] = (unsigned char)(mant >> 8);
+    unsigned int exponent = 1;
+    unsigned int rest = val;
+    while (rest >>= 1)
+        exponent++;
+    unsigned int mantissa = val << (32 - exponent);
+    exponent += 0x3ffe;
+    out[0] = (unsigned char)(exponent >> 8);
+    out[1] = (unsigned char)exponent;
+    out[2] = (unsigned char)(mantissa >> 24);
+    out[3] = (unsigned char)(mantissa >> 16);
+    out[4] = (unsigned char)(mantissa >> 8);
+    out[5] = (unsigned char)mantissa;
     out[6] = 0;
     out[7] = 0;
     out[8] = 0;
     out[9] = 0;
 }
-#pragma warning(pop)
 
 // @ 0x0113e7f0
 void AiffWriter_Timer(void* self)

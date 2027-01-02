@@ -821,10 +821,25 @@ inline void EA::ResourceMan::PFIndexModifiable::RecordTable::reset()
     mnElementCount = 0;
     mRehashPolicy.mnNextResize = 0;
 }
+// The bucket-allocating branch is not taken for the index, but it can throw, so the pool built before the table needs
+// its exception cleanup.
+static inline void InitBuckets(EA::ResourceMan::PFIndexModifiable::RecordTable& table, uint32 bucketCount)
+{
+    if (bucketCount < 2) {
+        table.reset();
+    } else {
+        EA::Allocator::ICoreAllocator* const allocator = reinterpret_cast<EA::Allocator::ICoreAllocator*>(table.mAllocator.mpPool);
+        void** const buckets = (void**)allocator->Alloc((bucketCount + 1) * sizeof(void*), 0, table.mAllocator.mnFlags);
+        memset_6be8d0(buckets, 0, bucketCount * sizeof(void*));
+        table.mpBucketArray = buckets;
+        table.mnBucketCount = bucketCount;
+        table.mRehashPolicy.mnNextResize = bucketCount;
+    }
+}
 inline EA::ResourceMan::PFIndexModifiable::RecordTable::RecordTable(NodePool* pool)
     : mnElementCount(0), mAllocator(pool)
 {
-    reset();
+    InitBuckets(*this, 0);
 }
 
 // @ 0x006bf370

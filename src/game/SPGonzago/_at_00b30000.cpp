@@ -7,6 +7,7 @@ class cPlanetModel;
 #include <intrin.h>
 #include "game/types.h"
 #include "cSPVector3.h"
+#include "cSPBoundingBox.h"
 #include "eastl/memory.h"
 #include "assign_vector_range.h"
 #include "sse_helpers.h"
@@ -7874,37 +7875,30 @@ bool __stdcall FUN_00b3eb90(const Vector3_s00b3dfa0* points, int count, Vector3_
     return true;
 }
 
+static inline cSPVector3 Sum_00b3d9c0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 Scaled_00b3d9c0(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x00b3d9c0
 void cSpatialProxy::GetPosition(float* out)
 {
-    float box0[6], box1[6];
-    float* p;
-    float v;
-    switch (mState) {
+    float fromFixed[6];
+    float fromMoving[6];
+    const cSPBoundingBox* box;
+
+    switch (mState)
+    {
     case 0:
-        p = mpBody->GetScaledBoundingBox(box1);
-        v = p[0] + p[3];
-        _ReadWriteBarrier();
+        box = (const cSPBoundingBox*)mpBody->GetScaledBoundingBox(fromFixed);
+        *(cSPVector3*)out = Scaled_00b3d9c0(Sum_00b3d9c0(box->mMin, box->mMax), 0.5f);
         break;
     case 1:
-        p = mpBody->GetScaledBoundingBox(box0);
-        v = p[3] + p[0];
+        box = (const cSPBoundingBox*)mpBody->GetScaledBoundingBox(fromMoving);
+        *(cSPVector3*)out = Scaled_00b3d9c0(Sum_00b3d9c0(box->mMax, box->mMin), 0.5f);
         break;
-    case 2: {
-        Vector3* pos = &mpSpatialObject->mPosition;
-        *(Vector3*)out = *pos;
-        return;
+    case 2:
+        *(Vector3*)out = mpSpatialObject->mPosition;
+        break;
     }
-    default:
-        return;
-    }
-    float vx = v * 0.5f;
-    float vy = (p[4] + p[1]) * 0.5f;
-    float vz = (p[5] + p[2]) * 0.5f;
-    box0[0] = vx;
-    box0[1] = vy;
-    box0[2] = vz;
-    memcpy(out, box0, sizeof(Vector3));
 }
 
 // @ 0x00b3da90

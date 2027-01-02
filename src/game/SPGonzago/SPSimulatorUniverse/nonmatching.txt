@@ -2,4 +2,3 @@
 01012ff0  0  migrate: byte-exact in match/slices/s01012ff0/s01012ff0.cpp, not yet in src/game: timer vtable is stored once instead of twice, so a relocation is missing at offset 221
 01012030  0  other: restored from match/slices/s01011530/s01011530.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 010137b0 79 regalloc: c2force-equivalent (two register directives, one issue-order line), 693 of 693 bytes. Left: retail keeps the time in ebx, the empire in ebp and its id in edi; ours has them in ebp, edi and ebx.
-0100dd40 108 regalloc: complete, c2force-equivalent with one directive: retail keeps the reference position in memory, cl keeps it in ebx here; about 30 spellings leave its priority at 25.

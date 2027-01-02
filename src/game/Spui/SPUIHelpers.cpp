@@ -5048,16 +5048,14 @@ void ScrollFrame::UpdateVertical(bool bReset)
         fHeight = mpContent->GetHeight(view.Width());
         fNarrow = mpContent->GetHeight(view.Width() - bar.Width() - mBarGap);
     } else {
-        const RectF bounds = CalcBounds(mpPage, true, true);
-        float fTop, fBottom;
-        if (bounds.IsEmpty()) {
-            fBottom = view.mBottom;
-            fTop = view.mTop;
-        } else {
-            fBottom = bounds.mBottom;
-            fTop = bounds.mTop;
+        RectF bounds = CalcBounds(mpPage, true, true);
+        if (bounds.IsEmpty()) {   // an empty page is as large as the view
+            bounds.mLeft = view.mLeft;
+            bounds.mTop = view.mTop;
+            bounds.mRight = view.mRight;
+            bounds.mBottom = view.mBottom;
         }
-        fHeight = fBottom - fTop;
+        fHeight = bounds.Height();
         fNarrow = fHeight;
     }
 

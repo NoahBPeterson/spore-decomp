@@ -1754,9 +1754,8 @@ void FUN_00ba0080(SimCtx* ctx)
         if (SP::PropertyManager()->GetPropertyList(0xbb1951ef, 0x40828100, footprint.AsOut()))
             SP_PlanetModel()->mpTerrain->AddModelFootprint(placement, footprint.mpObject);
 
-        typedef SP::cCityData* (cCityData_s00ff_21d0::*Construct)();
         void* const memory = operator new(sizeof(SP::cCityData), "Simulator/cCityData", 0, 0, 0, 0);
-        SP::cCityData* const city = memory ? (((cCityData_s00ff_21d0*)memory)->*(Construct)&cCityData_s00ff_21d0::Init)() : 0;
+        SP::cCityData* const city = (SP::cCityData*)new (memory) cCityData_s00ff_21d0;
         civ->AddCity(city);
         city->SetWallStyle(0xfd701f6f);
         city->SetSize(2);

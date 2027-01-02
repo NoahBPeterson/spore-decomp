@@ -16,6 +16,7 @@ extern "C" char g_13f09b4[];
 #include "EA/ResourceMan/Record.h"
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cCityData.h"
+#include "eastl/cleared_string.h"
 #include "SP/cBuildingData.h"
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
@@ -774,12 +775,17 @@ struct cOrnamentData2
     u32   u2c;                                 // 0x2c
     u32   u30;                                 // 0x30
 };
+// A vector that starts empty.
+struct ClearedVectorEC : VectorEC
+{
+    ClearedVectorEC() { mBegin = 0; mEnd = 0; mCap = 0; }
+};
 struct cCityData_s00ff_21d0
 {
-    void Init();                    // 0x00ff1cb0 (thiscall ctor helper)
+    cCityData_s00ff_21d0();         // 0x00ff1cb0
     void ReadFrom(void* stream);    // 0x00ff04d0 (thiscall, ret 4)
 
-    Vector3 mPos;                    // 0x00
+    cSPVector3 mPos;                    // 0x00
     Vector4 mOri;                    // 0x0c
     float f1c;                      // 0x1c
     u32   u20;                      // 0x20
@@ -791,20 +797,14 @@ struct cCityData_s00ff_21d0
     u32   u34;                      // 0x34
     u32   u38;                      // 0x38
     float f3c;                      // 0x3c
-    u16*  mBeg;                     // 0x40
-    u16*  mEnd;                     // 0x44
-    u16*  mCap;                     // 0x48
-    u32   pad4c;                    // 0x4c
-    u16*  m2Beg;                    // 0x50
-    u16*  m2End;                    // 0x54
-    u16*  m2Cap;                    // 0x58
-    u8    pad5c[0x60 - 0x5c];       // 0x5c..0x60
+    eastl::cleared_string16 mName;         // 0x40
+    eastl::cleared_string16 mDescription;  // 0x50
     u16   mSummary[0x0e];           // 0x60 (14 u16 groups for the 196-bitmap)
-    VectorEC mBuildings;            // 0x7c (vector of cBuildingData, 0x38 elems)
+    ClearedVectorEC mBuildings;            // 0x7c (vector of cBuildingData, 0x38 elems)
     u8    pad88[0x90 - 0x88];       // 0x88..0x90
-    VectorEC mOrnaments;            // 0x90 (vector of cOrnamentData, 0x34 elems)
+    ClearedVectorEC mOrnaments;            // 0x90 (vector of cOrnamentData, 0x34 elems)
     u8    pad9c[0xa4 - 0x9c];       // 0x9c..0xa4
-    VectorEC m4;                    // 0xa4 (vector, 0xc-size elems)
+    ClearedVectorEC m4;                    // 0xa4 (vector, 0xc-size elems)
     u8    padB0[0xb8 - 0xb0];       // 0xb0..0xb8
     u32   uB8;                      // 0xb8
     u32   uBC;                      // 0xbc
@@ -3629,40 +3629,21 @@ void VecU32_s00ff_19c0::DoInsertValue(u32* position, const u32& value)
 template bool ContainerWriter::WriteTypedValue<ContainerWriter::Int16Type>(ContainerWriter::Writer*, const char*, const ContainerWriter::Int16Type::Value*, const wchar_t*);
 
 // @ 0x00ff1cb0
-void cCityData_s00ff_21d0::Init()
+// The saved data of a city with nothing in it yet.
+cCityData_s00ff_21d0::cCityData_s00ff_21d0()
+    : mPos(*(const cSPVector3*)&SP::gDefaultTribePosition)
+    , f1c(0.0f)
+    , u20(0)
+    , u24(0)
+    , mFlags(0)
+    , u2c(0)
+    , f30(0.0f)
+    , u34((u32)-1)
+    , u38((u32)-1)
+    , f3c(0.0f)
+    , uBC(0)
+    , uC0(0)
 {
-    mPos.x = *(float*)&g_16dad08;
-    mPos.y = *(float*)&g_16dad0c;
-    mPos.z = *(float*)&g_16dad10;
-    u20 = 0;
-    u24 = 0;
-    mFlags = 0;
-    u2c = 0;
-    f1c = 0.0f;
-    f30 = 0.0f;
-    f3c = 0.0f;
-    _ReadWriteBarrier();
-    u34 = (u32)-1;
-    u38 = (u32)-1;
-    mBeg = g_emptyString16_begin;
-    mEnd = g_emptyString16_begin;
-    _ReadWriteBarrier();
-    mCap = g_1667bae;
-    m2Beg = g_emptyString16_begin;
-    m2End = g_emptyString16_begin;
-    m2Cap = g_1667bae;
-    _ReadWriteBarrier();
-    mBuildings.mBegin = 0;
-    mBuildings.mEnd = 0;
-    mBuildings.mCap = 0;
-    mOrnaments.mBegin = 0;
-    mOrnaments.mEnd = 0;
-    mOrnaments.mCap = 0;
-    m4.mBegin = 0;
-    m4.mEnd = 0;
-    m4.mCap = 0;
-    uBC = 0;
-    uC0 = 0;
     for (int i = 0; i < 14; i++)
         mSummary[i] = 0;
     ((OrnamentVector*)&mBuildings)->reserve(10);
@@ -4015,7 +3996,7 @@ void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* c
     ecx_this->uBC = city->u2e8;
     ecx_this->uC0 = city->u2ec;
     cPlacedObject* const spatial = (cPlacedObject*)&city->mSpatial120;
-    ecx_this->mPos = spatial->GetPosition();
+    (Vector3&)ecx_this->mPos = spatial->GetPosition();
     ecx_this->mOri = spatial->GetOrientation();
     ecx_this->u20 = ((Ext*)city)->V_bd8110();
     ecx_this->u24 = Count(*(VecHolder*)&city->mVecBeg354) + Count(*(VecHolder*)&city->mVecBeg340);
@@ -4091,14 +4072,14 @@ static __forceinline void ClearVector_00ff23b0(VectorEC& v) { v.mBegin = 0; v.mE
 extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* city) throw(...)
 {
     ecx_this->mFlags = 0;
-    ClearText_00ff23b0(*(TextBuffer_00ff23b0*)&ecx_this->mBeg);
-    ClearText_00ff23b0(*(TextBuffer_00ff23b0*)&ecx_this->m2Beg);
+    ClearText_00ff23b0(*(TextBuffer_00ff23b0*)&ecx_this->mName);
+    ClearText_00ff23b0(*(TextBuffer_00ff23b0*)&ecx_this->mDescription);
     ClearVector_00ff23b0(ecx_this->mBuildings);
     ClearVector_00ff23b0(ecx_this->mOrnaments);
     ClearVector_00ff23b0(ecx_this->m4);
     if (city) {
         cPlacedObject* const spatial = (cPlacedObject*)&city->mSpatial120;
-        ecx_this->mPos = spatial->GetPosition();
+        (Vector3&)ecx_this->mPos = spatial->GetPosition();
         ecx_this->mOri = spatial->GetOrientation();
         ecx_this->u20 = ((Ext*)city)->V_bd8110();
         ecx_this->u24 = Count(*(VecHolder*)&city->mVecBeg354) + Count(*(VecHolder*)&city->mVecBeg340);

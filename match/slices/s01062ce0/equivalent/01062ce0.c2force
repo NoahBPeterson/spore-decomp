@@ -1,4 +1,0 @@
-# 0x01062ce0: c2's choices that make cl 15.00 build retail's bytes from s01062ce0.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?UpdateLocomotion@cUFOLocomotion@@QAEXPAUcLocomotionContext@@@Z local281 xmm0
-reg ?UpdateLocomotion@cUFOLocomotion@@QAEXPAUcLocomotionContext@@@Z local282 xmm0

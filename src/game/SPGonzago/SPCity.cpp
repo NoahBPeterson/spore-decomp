@@ -7018,6 +7018,15 @@ template <class T> struct FleetVector_00bd7160 {
 typedef FleetVector_00bd7160<CivCity_s00bd70b0*> FleetCities_00bd7160;
 typedef FleetVector_00bd7160<CivRoot_s00bd70b0*> FleetCivilizations_00bd7160;
 struct FleetModel_00bd7160 { unsigned int mInstance, mType, mGroup; };
+// Walks a civilization list from the bounds it had at the start.
+class FleetCivilizationIterator_00bd7160 {
+    CivRoot_s00bd70b0** mpCurrent; CivRoot_s00bd70b0** mpEnd;
+public:
+    FleetCivilizationIterator_00bd7160(FleetCivilizations_00bd7160& list) : mpCurrent(list.begin()), mpEnd(list.end()) {}
+    bool AtEnd() const { return mpCurrent == mpEnd; }
+    CivRoot_s00bd70b0* operator*() const { return *mpCurrent; }
+    FleetCivilizationIterator_00bd7160& operator++() { ++mpCurrent; return *this; }
+};
 typedef int (CCity::*AddVehicleFn_00bd7160)(int, int, FleetModel_00bd7160, int);
 
 // @ 0x00bd7160
@@ -7025,9 +7034,7 @@ typedef int (CCity::*AddVehicleFn_00bd7160)(int, int, FleetModel_00bd7160, int);
 void FUN_00bd7160(void)
 {
     FleetCivilizations_00bd7160& civilizations = *(FleetCivilizations_00bd7160*)((void* (__fastcall*)(void*))FUN_00b25ca0)(FUN_00b3d300());
-    CivRoot_s00bd70b0** it = civilizations.begin();
-    CivRoot_s00bd70b0** const end = civilizations.end();
-    while (it != end) {
+    for (FleetCivilizationIterator_00bd7160 it(civilizations); !it.AtEnd(); ++it) {
         CivRoot_s00bd70b0* const civilization = *it;
         FleetCities_00bd7160& cities = *(FleetCities_00bd7160*)civilization->m00bef6c0();
         if (!cities.empty()) {
@@ -7044,7 +7051,6 @@ void FUN_00bd7160(void)
                 }
             }
         }
-        ++it;
     }
 }
 
