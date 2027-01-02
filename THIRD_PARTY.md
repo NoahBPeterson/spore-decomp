@@ -32,6 +32,11 @@ matched addresses are recorded in `symbols/lib_names.txt` and `work/oss/*_matche
   repository. Each library keeps its own license, and OpenSSL's cannot be combined with this project's GPL-2.0, so
   the repository must not contain it. The Byte-match check fails a pull request that adds a line carrying a
   third-party copyright or license notice (`tools/ci/license_check.py --notices`).
+- **Never decompile a published library** (decision 2027-01-02). `symbols/lib_names.txt` names the functions that come
+  from one. Our own version of such a function, decompiled or retyped, is not accepted even when it is byte-exact: the
+  function is not Spore's, and the library's license applies to it. The Byte-match check fails a pull request that adds
+  one for OpenSSL (`tools/ci/license_check.py --handwritten`), and no label overrides that; deleting one is always allowed. The link
+  builds these functions from the published source.
 - **Maintainer review.** A pull request that adds manifest rows for functions in the "Open-source libraries" module
   (`tools/site/modules.json`) fails the check until a maintainer adds the `oss-reviewed` label, after checking that each
   wrapper compiles the published file unchanged (`tools/ci/license_check.py --oss` lists them).

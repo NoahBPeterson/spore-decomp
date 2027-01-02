@@ -79,7 +79,8 @@ def main():
     ap.add_argument("--known", default=os.path.join(ROOT, "tools", "ci", "known_failures.txt"))
     ap.add_argument("--keep")
     ap.add_argument("--may-drop", help="addresses (one per line) that matched on the base branch only with a goto in"
-                    " their source; dropping them is allowed (no goto lands, so such a function stays non-matching)")
+                    " their source (no goto lands), or only from our own version of a published library's function"
+                    " (license_check.py --handwritten); dropping them is allowed")
     ap.add_argument("--json")
     ap.add_argument("--summary")
     ap.add_argument("--prebuild", metavar="I/N", help="compile only slice I of N of the objects, then exit")
@@ -242,7 +243,7 @@ def main():
         lost = sorted(v for v in (int(l.split()[0], 16) for l in open(a.keep) if l.strip()) if v not in now)
         ok_drop = {int(l.split()[0], 16) for l in open(a.may_drop) if l.strip()} if a.may_drop else set()
         for v in [v for v in lost if v in ok_drop]:
-            print("dropped %08x: allowed, its only matching source on the base branch has a goto" % v)
+            print("dropped %08x: allowed, its only matching source on the base branch has a goto or rewrites a published library" % v)
         for v in [v for v in lost if v in frag_known and v not in ok_drop]:
             print("dropped %08x: allowed, its exception cleanup never matched (known_fragments.txt)" % v)
         for v in [v for v in lost if v in known and v not in ok_drop and v not in frag_known]:

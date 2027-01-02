@@ -98,7 +98,7 @@
 01199760 lib_openssl::i2a_ASN1_OBJECT  # lib crypto_asn1_a_object.obj byte-exact from upstream openssl
 011998c0 lib_openssl::ASN1_OBJECT_free  # lib crypto_asn1_a_object.obj byte-exact from upstream openssl
 01199ad0 lib_openssl::ASN1_PRINTABLE_type  # lib crypto_asn1_a_print.obj byte-exact from upstream openssl
-01197800 lib_openssl::SetBlobCmp  # lib crypto_asn1_a_set.obj byte-exact from upstream openssl
+01197800 lib_openssl::der_cmp  # same bytes as several functions; the next functions are from this file (crypto/asn1/tasn_enc.c)
 011ba6d0 lib_openssl::send_bio_chars  # lib crypto_asn1_a_strex.obj byte-exact from upstream openssl
 011ba700 lib_openssl::do_esc_char  # lib crypto_asn1_a_strex.obj byte-exact from upstream openssl
 011ba880 lib_openssl::do_buf  # lib crypto_asn1_a_strex.obj byte-exact from upstream openssl
@@ -108,7 +108,7 @@
 011bad30 lib_openssl::do_indent  # lib crypto_asn1_a_strex.obj byte-exact from upstream openssl
 011bad70 lib_openssl::do_name_ex  # lib crypto_asn1_a_strex.obj byte-exact from upstream openssl
 011bb130 lib_openssl::X509_NAME_print_ex  # lib crypto_asn1_a_strex.obj byte-exact from upstream openssl
-011b7c70 lib_openssl::sk_table_cmp  # lib crypto_asn1_a_strnid.obj byte-exact from upstream openssl
+011b7c70 lib_openssl::pbe_cmp  # same bytes as several functions; the next functions are from this file (crypto/evp/evp_pbe.c)
 011808b0 lib_openssl::table_cmp  # lib crypto_asn1_a_strnid.obj byte-exact from upstream openssl
 0119a1d0 lib_openssl::ASN1_STRING_TABLE_get  # lib crypto_asn1_a_strnid.obj byte-exact from upstream openssl
 0119a230 lib_openssl::ASN1_STRING_set_by_NID  # lib crypto_asn1_a_strnid.obj byte-exact from upstream openssl
@@ -126,7 +126,7 @@
 00866e6f lib_openssl::asn1_Finish  # lib crypto_asn1_asn1_lib.obj byte-exact from upstream openssl
 01199db0 lib_openssl::ASN1_STRING_free  # lib crypto_asn1_asn1_lib.obj byte-exact from upstream openssl
 01199de0 lib_openssl::ASN1_STRING_cmp  # lib crypto_asn1_asn1_lib.obj byte-exact from upstream openssl
-011922c0 lib_openssl::ASN1_STRING_type  # lib crypto_asn1_asn1_lib.obj byte-exact from upstream openssl
+011922c0 lib_openssl::EC_KEY_get0_group  # same bytes as several functions; the next functions are from this file (crypto/ec/ec_key.c)
 01199f80 lib_openssl::ASN1_put_object  # lib crypto_asn1_asn1_lib.obj byte-exact from upstream openssl
 0119a050 lib_openssl::asn1_GetSequence  # lib crypto_asn1_asn1_lib.obj byte-exact from upstream openssl
 011cecf0 lib_openssl::ASN1_tag2str  # lib crypto_asn1_asn1_par.obj byte-exact from upstream openssl
@@ -182,10 +182,10 @@
 0117cf60 lib_openssl::i2d_X509  # lib crypto_asn1_x_x509.obj byte-exact from upstream openssl
 0117cf90 lib_openssl::X509_free  # lib crypto_asn1_x_x509.obj byte-exact from upstream openssl
 0117cfb0 lib_openssl::d2i_X509_AUX  # lib crypto_asn1_x_x509.obj byte-exact from upstream openssl
-011d8bd0 lib_openssl::BF_cbc_encrypt  # lib crypto_bf_bf_cbc.obj byte-exact from upstream openssl
-011d90c0 lib_openssl::BF_cfb64_encrypt  # lib crypto_bf_bf_cfb64.obj byte-exact from upstream openssl
-011d92c0 lib_openssl::BF_ecb_encrypt  # lib crypto_bf_bf_ecb.obj byte-exact from upstream openssl
-011d9380 lib_openssl::BF_ofb64_encrypt  # lib crypto_bf_bf_ofb64.obj byte-exact from upstream openssl
+011d8bd0 lib_openssl::CAST_cbc_encrypt  # byte-exact from upstream openssl crypto/cast/c_enc.c
+011d90c0 lib_openssl::CAST_cfb64_encrypt  # byte-exact from upstream openssl crypto/cast/c_cfb64.c
+011d92c0 lib_openssl::CAST_ecb_encrypt  # byte-exact from upstream openssl crypto/cast/c_ecb.c
+011d9380 lib_openssl::CAST_ofb64_encrypt  # byte-exact from upstream openssl crypto/cast/c_ofb64.c
 01189660 lib_openssl::doapr_outch  # lib crypto_bio_b_print.obj byte-exact from upstream openssl
 01189700 lib_openssl::fmtstr  # lib crypto_bio_b_print.obj byte-exact from upstream openssl
 0118a380 lib_openssl::BIO_vprintf  # lib crypto_bio_b_print.obj byte-exact from upstream openssl
@@ -194,7 +194,7 @@
 01196980 lib_openssl::buffer_new  # lib crypto_bio_bf_buff.obj byte-exact from upstream openssl
 01196a30 lib_openssl::buffer_free  # lib crypto_bio_bf_buff.obj byte-exact from upstream openssl
 01196bb0 lib_openssl::buffer_write  # lib crypto_bio_bf_buff.obj byte-exact from upstream openssl
-011781f0 lib_openssl::buffer_callback_ctrl  # lib crypto_bio_bf_buff.obj byte-exact from upstream openssl
+011781f0 lib_openssl::b64_callback_ctrl  # same bytes as several functions; the next functions are from this file (crypto/evp/bio_b64.c)
 01197140 lib_openssl::buffer_gets  # lib crypto_bio_bf_buff.obj byte-exact from upstream openssl
 01197220 lib_openssl::buffer_puts  # lib crypto_bio_bf_buff.obj byte-exact from upstream openssl
 01176e90 lib_openssl::BIO_set  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
@@ -202,14 +202,14 @@
 01176f90 lib_openssl::BIO_clear_flags  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
 01176fa0 lib_openssl::BIO_test_flags  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
 01176fb0 lib_openssl::BIO_set_flags  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
-0117d5b0 lib_openssl::BIO_method_name  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
+0117d5b0 lib_openssl::X509_get_serialNumber  # same bytes as several functions; the next functions are from this file (crypto/x509/x509_cmp.c)
 01177380 lib_openssl::BIO_push  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
 011773d0 lib_openssl::BIO_pop  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
-011cac20 lib_openssl::BIO_get_retry_reason  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
+011cac20 lib_openssl::ENGINE_get_ECDSA  # same bytes as several functions; the next functions are from this file (crypto/engine/tb_ecdsa.c)
 01177420 lib_openssl::BIO_free_all  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
 01177450 lib_openssl::BIO_copy_next_retry  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
 011774c0 lib_openssl::BIO_int_ctrl  # lib crypto_bio_bio_lib.obj byte-exact from upstream openssl
-011945a0 lib_openssl::file_new  # lib crypto_bio_bss_file.obj byte-exact from upstream openssl
+011945a0 lib_openssl::sock_new  # same bytes as several functions; the next functions are from this file (crypto/bio/bss_sock.c)
 01177570 lib_openssl::mem_new  # lib crypto_bio_bss_mem.obj byte-exact from upstream openssl
 011775a0 lib_openssl::mem_free  # lib crypto_bio_bss_mem.obj byte-exact from upstream openssl
 011775f0 lib_openssl::mem_read  # lib crypto_bio_bss_mem.obj byte-exact from upstream openssl
@@ -315,18 +315,18 @@
 011968c0 lib_openssl::COMP_CTX_free  # lib crypto_comp_comp_lib.obj byte-exact from upstream openssl
 011968f0 lib_openssl::COMP_compress_block  # lib crypto_comp_comp_lib.obj byte-exact from upstream openssl
 01196930 lib_openssl::COMP_expand_block  # lib crypto_comp_comp_lib.obj byte-exact from upstream openssl
-011cf990 lib_openssl::CONF_get_section  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
-011cf9d0 lib_openssl::CONF_get_section_values  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
-011cfa10 lib_openssl::CONF_add_string  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
-011cfa80 lib_openssl::CONF_get_string  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
+011cf990 lib_openssl::_CONF_get_section  # byte-exact from upstream openssl crypto/conf/conf_api.c
+011cf9d0 lib_openssl::_CONF_get_section_values  # byte-exact from upstream openssl crypto/conf/conf_api.c
+011cfa10 lib_openssl::_CONF_add_string  # byte-exact from upstream openssl crypto/conf/conf_api.c
+011cfa80 lib_openssl::_CONF_get_string  # byte-exact from upstream openssl crypto/conf/conf_api.c
 011cfb50 lib_openssl::value_free_stack  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
 011cfbc0 lib_openssl::hash  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
 011cfbf0 lib_openssl::cmp_conf  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
-011cfc80 lib_openssl::CONF_new_section  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
+011cfc80 lib_openssl::_CONF_new_section  # byte-exact from upstream openssl crypto/conf/conf_api.c
 011cfd30 lib_openssl::value_free_hash_LHASH_DOALL_ARG  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
 011cfd50 lib_openssl::value_free_stack_LHASH_DOALL_ARG  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
-011cfd60 lib_openssl::CONF_new_data  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
-011cfda0 lib_openssl::CONF_free_data  # lib crypto_conf_conf_api.obj byte-exact from upstream openssl
+011cfd60 lib_openssl::_CONF_new_data  # byte-exact from upstream openssl crypto/conf/conf_api.c
+011cfda0 lib_openssl::_CONF_free_data  # byte-exact from upstream openssl crypto/conf/conf_api.c
 011ced30 lib_openssl::def_create  # lib crypto_conf_conf_def.obj byte-exact from upstream openssl
 011cedd0 lib_openssl::def_destroy_data  # lib crypto_conf_conf_def.obj byte-exact from upstream openssl
 011cf160 lib_openssl::eat_ws  # lib crypto_conf_conf_def.obj byte-exact from upstream openssl
@@ -339,7 +339,7 @@
 011cf2a0 lib_openssl::def_destroy  # lib crypto_conf_conf_def.obj byte-exact from upstream openssl
 011cf2d0 lib_openssl::clear_comments  # lib crypto_conf_conf_def.obj byte-exact from upstream openssl
 011bc060 lib_openssl::CONF_free  # lib crypto_conf_conf_lib.obj byte-exact from upstream openssl
-01192300 lib_openssl::CONF_imodule_get_flags  # lib crypto_conf_conf_mod.obj byte-exact from upstream openssl
+01192300 lib_openssl::EC_KEY_get0_private_key  # same bytes as several functions; the next functions are from this file (crypto/ec/ec_key.c)
 011ceb10 lib_openssl::CONF_parse_list  # lib crypto_conf_conf_mod.obj byte-exact from upstream openssl
 01181160 lib_openssl::CRYPTO_destroy_dynlockid  # lib crypto_cryptlib.obj byte-exact from upstream openssl
 01181230 lib_openssl::CRYPTO_get_dynlock_value  # lib crypto_cryptlib.obj byte-exact from upstream openssl
@@ -395,14 +395,14 @@
 011b42e0 lib_openssl::ec_GF2m_simple_group_get_curve  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b4350 lib_openssl::ec_GF2m_simple_group_get_degree  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b4400 lib_openssl::ec_GF2m_simple_point_init  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
-011db9f0 lib_openssl::ec_GF2m_simple_point_finish  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
+011db9f0 lib_openssl::ec_GFp_simple_point_finish  # same bytes as several functions; the next functions are from this file (crypto/ec/ecp_smpl.c)
 011b4430 lib_openssl::ec_GF2m_simple_point_clear_finish  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b4460 lib_openssl::ec_GF2m_simple_point_copy  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b44c0 lib_openssl::ec_GF2m_simple_point_set_to_infinity  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b4b50 lib_openssl::ec_GF2m_simple_add  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b4ef0 lib_openssl::ec_GF2m_simple_dbl  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b4f10 lib_openssl::ec_GF2m_simple_invert  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
-011dd140 lib_openssl::ec_GF2m_simple_is_at_infinity  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
+011dd140 lib_openssl::ec_GFp_simple_is_at_infinity  # same bytes as several functions; the next functions are from this file (crypto/ec/ecp_smpl.c)
 011b4f60 lib_openssl::ec_GF2m_simple_is_on_curve  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b50d0 lib_openssl::ec_GF2m_simple_cmp  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
 011b5240 lib_openssl::ec_GF2m_simple_make_affine  # lib crypto_ec_ec2_smpl.obj byte-exact from upstream openssl
@@ -526,10 +526,10 @@
 01178210 lib_openssl::aes_128_ofb_cipher  # lib crypto_evp_e_aes.obj byte-exact from upstream openssl
 011783f0 lib_openssl::aes_128_cfb1_cipher  # lib crypto_evp_e_aes.obj byte-exact from upstream openssl
 01178440 lib_openssl::aes_128_cfb8_cipher  # lib crypto_evp_e_aes.obj byte-exact from upstream openssl
-011be2b0 lib_openssl::bf_cbc_cipher  # lib crypto_evp_e_bf.obj byte-exact from upstream openssl
-011be2e0 lib_openssl::bf_cfb64_cipher  # lib crypto_evp_e_bf.obj byte-exact from upstream openssl
-011be320 lib_openssl::bf_ecb_cipher  # lib crypto_evp_e_bf.obj byte-exact from upstream openssl
-011be380 lib_openssl::bf_ofb_cipher  # lib crypto_evp_e_bf.obj byte-exact from upstream openssl
+011be2b0 lib_openssl::cast5_cbc_cipher  # byte-exact from upstream openssl crypto/evp/e_cast.c
+011be2e0 lib_openssl::cast5_cfb64_cipher  # byte-exact from upstream openssl crypto/evp/e_cast.c
+011be320 lib_openssl::cast5_ecb_cipher  # byte-exact from upstream openssl crypto/evp/e_cast.c
+011be380 lib_openssl::cast5_ofb_cipher  # byte-exact from upstream openssl crypto/evp/e_cast.c
 011be3f0 lib_openssl::cast_init_key  # lib crypto_evp_e_cast.obj byte-exact from upstream openssl
 011a9b20 lib_openssl::des_ecb_cipher  # lib crypto_evp_e_des.obj byte-exact from upstream openssl
 011a9b80 lib_openssl::des_ofb_cipher  # lib crypto_evp_e_des.obj byte-exact from upstream openssl
@@ -581,7 +581,7 @@
 01183870 lib_openssl::EVP_CIPHER_asn1_to_param  # lib crypto_evp_evp_lib.obj byte-exact from upstream openssl
 01183890 lib_openssl::EVP_Cipher  # lib crypto_evp_evp_lib.obj byte-exact from upstream openssl
 011838b0 lib_openssl::EVP_CIPHER_CTX_flags  # lib crypto_evp_evp_lib.obj byte-exact from upstream openssl
-0117d590 lib_openssl::EVP_CIPHER_CTX_iv_length  # lib crypto_evp_evp_lib.obj byte-exact from upstream openssl
+0117d590 lib_openssl::X509_get_issuer_name  # same bytes as several functions; the next functions are from this file (crypto/x509/x509_cmp.c)
 011838e0 lib_openssl::EVP_MD_CTX_set_flags  # lib crypto_evp_evp_lib.obj byte-exact from upstream openssl
 011838f0 lib_openssl::EVP_MD_CTX_clear_flags  # lib crypto_evp_evp_lib.obj byte-exact from upstream openssl
 01183900 lib_openssl::EVP_MD_CTX_test_flags  # lib crypto_evp_evp_lib.obj byte-exact from upstream openssl
@@ -648,7 +648,7 @@
 011c3ab0 lib_openssl::md2_block  # lib crypto_md2_md2_dgst.obj byte-exact from upstream openssl
 011c3bf0 lib_openssl::MD2_Final  # lib crypto_md2_md2_dgst.obj byte-exact from upstream openssl
 011c3c70 lib_openssl::MD2_Update  # lib crypto_md2_md2_dgst.obj byte-exact from upstream openssl
-011b8770 lib_openssl::MD4_Init  # lib crypto_md4_md4_dgst.obj byte-exact from upstream openssl
+011b8770 lib_openssl::MD5_Init  # same bytes as several functions; the next functions are from this file (crypto/md5/md5_dgst.c)
 011b87a0 lib_openssl::md5_block_host_order  # lib crypto_md5_md5_dgst.obj byte-exact from upstream openssl
 01183320 lib_openssl::default_malloc_ex  # lib crypto_mem.obj byte-exact from upstream openssl
 01183330 lib_openssl::default_realloc_ex  # lib crypto_mem.obj byte-exact from upstream openssl
@@ -683,7 +683,6 @@
 0117ffe0 lib_openssl::OBJ_txt2obj  # lib crypto_objects_obj_dat.obj byte-exact from upstream openssl
 01199300 lib_openssl::OBJ_cmp  # lib crypto_objects_obj_lib.obj byte-exact from upstream openssl
 00a4f610 lib_openssl::OCSP_ONEREQ_get_ext_count  # lib crypto_ocsp_ocsp_ext.obj byte-exact from upstream openssl
-011b578e lib_openssl::OCSP_SINGLERESP_get_ext_by_NID  # lib crypto_ocsp_ocsp_ext.obj byte-exact from upstream openssl
 011901b0 lib_openssl::check_pem  # lib crypto_pem_pem_lib.obj byte-exact from upstream openssl
 01190f30 lib_openssl::PEM_bytes_read_bio  # lib crypto_pem_pem_lib.obj byte-exact from upstream openssl
 011ce040 lib_openssl::PEM_read_bio_X509_AUX  # lib crypto_pem_pem_xaux.obj byte-exact from upstream openssl
@@ -707,7 +706,7 @@
 011c4490 lib_openssl::RC2_cfb64_encrypt  # lib crypto_rc2_rc2cfb64.obj byte-exact from upstream openssl
 011c4740 lib_openssl::RC2_ofb64_encrypt  # lib crypto_rc2_rc2ofb64.obj byte-exact from upstream openssl
 01183a40 lib_openssl::RC4_set_key  # lib crypto_rc4_rc4_skey.obj byte-exact from upstream openssl
-0118a790 lib_openssl::RIPEMD160_Init  # lib crypto_ripemd_rmd_dgst.obj byte-exact from upstream openssl
+0118a790 lib_openssl::SHA1_Init  # same bytes as several functions; the next functions are from this file (crypto/sha/sha1dgst.c)
 011d03a0 lib_openssl::ripemd160_block_host_order  # lib crypto_ripemd_rmd_dgst.obj byte-exact from upstream openssl
 011917d0 lib_openssl::rsa_cb  # lib crypto_rsa_rsa_asn1.obj byte-exact from upstream openssl
 01186450 lib_openssl::rsa_get_blinding  # lib crypto_rsa_rsa_eay.obj byte-exact from upstream openssl
@@ -767,7 +766,7 @@
 011c8aa0 lib_openssl::UI_process  # lib crypto_ui_ui_lib.obj byte-exact from upstream openssl
 01180160 lib_openssl::UI_get_string_type  # lib crypto_ui_ui_lib.obj byte-exact from upstream openssl
 011c8bc0 lib_openssl::UI_get_input_flags  # lib crypto_ui_ui_lib.obj byte-exact from upstream openssl
-0117d360 lib_openssl::UI_get0_output_string  # lib crypto_ui_ui_lib.obj byte-exact from upstream openssl
+0117d360 lib_openssl::X509_NAME_ENTRY_get_data  # same bytes as several functions; the next functions are from this file (crypto/x509/x509name.c)
 011c8bd0 lib_openssl::UI_get0_action_string  # lib crypto_ui_ui_lib.obj byte-exact from upstream openssl
 011c8bf0 lib_openssl::UI_get0_result_string  # lib crypto_ui_ui_lib.obj byte-exact from upstream openssl
 011c8c10 lib_openssl::UI_get0_test_string  # lib crypto_ui_ui_lib.obj byte-exact from upstream openssl
@@ -848,7 +847,7 @@
 0117d370 lib_openssl::X509_NAME_get_text_by_OBJ  # lib crypto_x509_x509name.obj byte-exact from upstream openssl
 0117d3f0 lib_openssl::X509_NAME_get_index_by_NID  # lib crypto_x509_x509name.obj byte-exact from upstream openssl
 0117d4b0 lib_openssl::X509_NAME_get_text_by_NID  # lib crypto_x509_x509name.obj byte-exact from upstream openssl
-0117d540 lib_openssl::X509_NAME_add_entry_by_NID  # lib crypto_x509_x509name.obj byte-exact from upstream openssl
+0117d540 lib_openssl::X509_NAME_add_entry_by_txt  # byte-exact from upstream openssl crypto/x509/x509name.c
 011bd830 lib_openssl::X509_certificate_type  # lib crypto_x509_x509type.obj byte-exact from upstream openssl
 01198920 lib_openssl::policy_cache_free  # lib crypto_x509v3_pcy_cache.obj byte-exact from upstream openssl
 01198960 lib_openssl::policy_cache_find_data  # lib crypto_x509v3_pcy_cache.obj byte-exact from upstream openssl
@@ -1150,703 +1149,703 @@
 0087cc60 lib_zlib::zcalloc  # lib zutil.obj byte-exact from upstream zlib
 # Open-source C library block 0x1176a90-0x11e2000 (OpenSSL 0.9.8-era + zlib/png/jpeg; contiguous in link
 # order, no Spore/EA code matched inside). Not individually identified; excluded as third-party.
-01176a90 lib_cblock::FUN_01176a90  # C library block (link order)
-01176b00 lib_cblock::FUN_01176b00  # C library block (link order)
-01176db0 lib_cblock::FUN_01176db0  # C library block (link order)
-01176e10 lib_cblock::FUN_01176e10  # C library block (link order)
-01176e20 lib_cblock::FUN_01176e20  # C library block (link order)
-01176fc0 lib_cblock::FUN_01176fc0  # C library block (link order)
-01177070 lib_cblock::FUN_01177070  # C library block (link order)
-01177120 lib_cblock::FUN_01177120  # C library block (link order)
-011771c0 lib_cblock::FUN_011771c0  # C library block (link order)
-01177260 lib_cblock::FUN_01177260  # C library block (link order)
-011772f0 lib_cblock::FUN_011772f0  # C library block (link order)
-01177470 lib_cblock::FUN_01177470  # C library block (link order)
-011774f0 lib_cblock::FUN_011774f0  # C library block (link order)
-01177500 lib_cblock::FUN_01177500  # C library block (link order)
-01177680 lib_cblock::FUN_01177680  # C library block (link order)
-011778c0 lib_cblock::FUN_011778c0  # C library block (link order)
-01177940 lib_cblock::FUN_01177940  # C library block (link order)
-01177970 lib_cblock::FUN_01177970  # C library block (link order)
-01177a10 lib_cblock::FUN_01177a10  # C library block (link order)
-01177dd0 lib_cblock::FUN_01177dd0  # C library block (link order)
-01178240 lib_cblock::FUN_01178240  # C library block (link order)
-01178250 lib_cblock::FUN_01178250  # C library block (link order)
-01178260 lib_cblock::FUN_01178260  # C library block (link order)
-01178270 lib_cblock::FUN_01178270  # C library block (link order)
-011782c0 lib_cblock::FUN_011782c0  # C library block (link order)
-011782d0 lib_cblock::FUN_011782d0  # C library block (link order)
-011782e0 lib_cblock::FUN_011782e0  # C library block (link order)
-011782f0 lib_cblock::FUN_011782f0  # C library block (link order)
-01178390 lib_cblock::FUN_01178390  # C library block (link order)
-011783a0 lib_cblock::FUN_011783a0  # C library block (link order)
-011783b0 lib_cblock::FUN_011783b0  # C library block (link order)
-011783c0 lib_cblock::FUN_011783c0  # C library block (link order)
-011783d0 lib_cblock::FUN_011783d0  # C library block (link order)
-011783e0 lib_cblock::FUN_011783e0  # C library block (link order)
-01178430 lib_cblock::FUN_01178430  # C library block (link order)
-01178480 lib_cblock::FUN_01178480  # C library block (link order)
-01178490 lib_cblock::FUN_01178490  # C library block (link order)
-011784a0 lib_cblock::FUN_011784a0  # C library block (link order)
-011784b0 lib_cblock::FUN_011784b0  # C library block (link order)
-01178710 lib_cblock::FUN_01178710  # C library block (link order)
-011799f0 lib_cblock::FUN_011799f0  # C library block (link order)
-01179dd0 lib_cblock::FUN_01179dd0  # C library block (link order)
-01179f50 lib_cblock::FUN_01179f50  # C library block (link order)
-01179f60 lib_cblock::FUN_01179f60  # C library block (link order)
-0117a150 lib_cblock::FUN_0117a150  # C library block (link order)
-0117a3c0 lib_cblock::FUN_0117a3c0  # C library block (link order)
-0117a880 lib_cblock::FUN_0117a880  # C library block (link order)
-0117a9d0 lib_cblock::FUN_0117a9d0  # C library block (link order)
-0117aa10 lib_cblock::FUN_0117aa10  # C library block (link order)
-0117ac80 lib_cblock::FUN_0117ac80  # C library block (link order)
-0117b100 lib_cblock::FUN_0117b100  # C library block (link order)
-0117b1e0 lib_cblock::FUN_0117b1e0  # C library block (link order)
-0117b210 lib_cblock::FUN_0117b210  # C library block (link order)
-0117b240 lib_cblock::FUN_0117b240  # C library block (link order)
-0117b250 lib_cblock::FUN_0117b250  # C library block (link order)
-0117b410 lib_cblock::FUN_0117b410  # C library block (link order)
-0117b460 lib_cblock::FUN_0117b460  # C library block (link order)
-0117b4a0 lib_cblock::FUN_0117b4a0  # C library block (link order)
-0117b780 lib_cblock::FUN_0117b780  # C library block (link order)
-0117b840 lib_cblock::FUN_0117b840  # C library block (link order)
-0117bf80 lib_cblock::FUN_0117bf80  # C library block (link order)
-0117c040 lib_cblock::FUN_0117c040  # C library block (link order)
-0117c200 lib_cblock::FUN_0117c200  # C library block (link order)
-0117c220 lib_cblock::FUN_0117c220  # C library block (link order)
-0117c240 lib_cblock::FUN_0117c240  # C library block (link order)
-0117c260 lib_cblock::FUN_0117c260  # C library block (link order)
-0117c300 lib_cblock::FUN_0117c300  # C library block (link order)
-0117c400 lib_cblock::FUN_0117c400  # C library block (link order)
-0117c440 lib_cblock::FUN_0117c440  # C library block (link order)
-0117c560 lib_cblock::FUN_0117c560  # C library block (link order)
-0117c8f0 lib_cblock::FUN_0117c8f0  # C library block (link order)
-0117c940 lib_cblock::FUN_0117c940  # C library block (link order)
-0117ccd0 lib_cblock::FUN_0117ccd0  # C library block (link order)
-0117cf80 lib_cblock::FUN_0117cf80  # C library block (link order)
-0117d180 lib_cblock::FUN_0117d180  # C library block (link order)
-0117d410 lib_cblock::FUN_0117d410  # C library block (link order)
-0117d4d0 lib_cblock::FUN_0117d4d0  # C library block (link order)
-0117da80 lib_cblock::FUN_0117da80  # C library block (link order)
-0117df20 lib_cblock::FUN_0117df20  # C library block (link order)
-0117e0a0 lib_cblock::FUN_0117e0a0  # C library block (link order)
-0117e340 lib_cblock::FUN_0117e340  # C library block (link order)
-0117e4e0 lib_cblock::FUN_0117e4e0  # C library block (link order)
-0117e620 lib_cblock::FUN_0117e620  # C library block (link order)
-0117e730 lib_cblock::FUN_0117e730  # C library block (link order)
-0117e920 lib_cblock::FUN_0117e920  # C library block (link order)
-0117ec00 lib_cblock::FUN_0117ec00  # C library block (link order)
-0117f2a0 lib_cblock::FUN_0117f2a0  # C library block (link order)
-0117f580 lib_cblock::FUN_0117f580  # C library block (link order)
-0117f610 lib_cblock::FUN_0117f610  # C library block (link order)
-0117f770 lib_cblock::FUN_0117f770  # C library block (link order)
-0117f7f0 lib_cblock::FUN_0117f7f0  # C library block (link order)
-0117f870 lib_cblock::FUN_0117f870  # C library block (link order)
-011801b0 lib_cblock::FUN_011801b0  # C library block (link order)
-011801d0 lib_cblock::FUN_011801d0  # C library block (link order)
-01180210 lib_cblock::FUN_01180210  # C library block (link order)
-01181150 lib_cblock::FUN_01181150  # C library block (link order)
-011812b0 lib_cblock::FUN_011812b0  # C library block (link order)
-01181660 lib_cblock::FUN_01181660  # C library block (link order)
-01181810 lib_cblock::FUN_01181810  # C library block (link order)
-01181a10 lib_cblock::FUN_01181a10  # C library block (link order)
-01181f50 lib_cblock::FUN_01181f50  # C library block (link order)
-01182240 lib_cblock::FUN_01182240  # C library block (link order)
-01182260 lib_cblock::FUN_01182260  # C library block (link order)
-01182670 lib_cblock::FUN_01182670  # C library block (link order)
-01182870 lib_cblock::FUN_01182870  # C library block (link order)
-01182ab0 lib_cblock::FUN_01182ab0  # C library block (link order)
-01182ac0 lib_cblock::FUN_01182ac0  # C library block (link order)
-01182ae0 lib_cblock::FUN_01182ae0  # C library block (link order)
-011831a0 lib_cblock::FUN_011831a0  # C library block (link order)
-011831b0 lib_cblock::FUN_011831b0  # C library block (link order)
-011831d0 lib_cblock::FUN_011831d0  # C library block (link order)
-011831e0 lib_cblock::FUN_011831e0  # C library block (link order)
-011831f0 lib_cblock::FUN_011831f0  # C library block (link order)
-01183630 lib_cblock::FUN_01183630  # C library block (link order)
-011836c0 lib_cblock::FUN_011836c0  # C library block (link order)
-01183740 lib_cblock::FUN_01183740  # C library block (link order)
-011838a0 lib_cblock::FUN_011838a0  # C library block (link order)
-011838c0 lib_cblock::FUN_011838c0  # C library block (link order)
-011838d0 lib_cblock::FUN_011838d0  # C library block (link order)
-011839d0 lib_cblock::FUN_011839d0  # C library block (link order)
-011839f0 lib_cblock::FUN_011839f0  # C library block (link order)
-01183b20 lib_cblock::FUN_01183b20  # C library block (link order)
-01183f70 lib_cblock::FUN_01183f70  # C library block (link order)
-01184040 lib_cblock::FUN_01184040  # C library block (link order)
-01184320 lib_cblock::FUN_01184320  # C library block (link order)
-011843b0 lib_cblock::FUN_011843b0  # C library block (link order)
-011844e0 lib_cblock::FUN_011844e0  # C library block (link order)
-01184640 lib_cblock::FUN_01184640  # C library block (link order)
-01184770 lib_cblock::FUN_01184770  # C library block (link order)
-011847f0 lib_cblock::FUN_011847f0  # C library block (link order)
-011848a0 lib_cblock::FUN_011848a0  # C library block (link order)
-01184a20 lib_cblock::FUN_01184a20  # C library block (link order)
-01185840 lib_cblock::FUN_01185840  # C library block (link order)
-01185850 lib_cblock::FUN_01185850  # C library block (link order)
-011858a0 lib_cblock::FUN_011858a0  # C library block (link order)
-01185c10 lib_cblock::FUN_01185c10  # C library block (link order)
-01186080 lib_cblock::FUN_01186080  # C library block (link order)
-01186180 lib_cblock::FUN_01186180  # C library block (link order)
-011861a0 lib_cblock::FUN_011861a0  # C library block (link order)
-011861b0 lib_cblock::FUN_011861b0  # C library block (link order)
-01186640 lib_cblock::FUN_01186640  # C library block (link order)
-011869d0 lib_cblock::FUN_011869d0  # C library block (link order)
-01186d30 lib_cblock::FUN_01186d30  # C library block (link order)
-011874c0 lib_cblock::FUN_011874c0  # C library block (link order)
-011874d0 lib_cblock::FUN_011874d0  # C library block (link order)
-01187540 lib_cblock::FUN_01187540  # C library block (link order)
-011875c0 lib_cblock::FUN_011875c0  # C library block (link order)
-011877a0 lib_cblock::FUN_011877a0  # C library block (link order)
-01187840 lib_cblock::FUN_01187840  # C library block (link order)
-01187a80 lib_cblock::FUN_01187a80  # C library block (link order)
-01187b00 lib_cblock::FUN_01187b00  # C library block (link order)
-01187b90 lib_cblock::FUN_01187b90  # C library block (link order)
-01187be0 lib_cblock::FUN_01187be0  # C library block (link order)
-01187e90 lib_cblock::FUN_01187e90  # C library block (link order)
-011892f0 lib_cblock::FUN_011892f0  # C library block (link order)
-01189590 lib_cblock::FUN_01189590  # C library block (link order)
-011895b0 lib_cblock::FUN_011895b0  # C library block (link order)
-011895d0 lib_cblock::FUN_011895d0  # C library block (link order)
-011897e0 lib_cblock::FUN_011897e0  # C library block (link order)
-01189a30 lib_cblock::FUN_01189a30  # C library block (link order)
-01189d60 lib_cblock::FUN_01189d60  # C library block (link order)
-0118fec0 lib_cblock::FUN_0118fec0  # C library block (link order)
-01190020 lib_cblock::FUN_01190020  # C library block (link order)
-011900e0 lib_cblock::FUN_011900e0  # C library block (link order)
-011905e0 lib_cblock::FUN_011905e0  # C library block (link order)
-01190790 lib_cblock::FUN_01190790  # C library block (link order)
-01190840 lib_cblock::FUN_01190840  # C library block (link order)
-01190db0 lib_cblock::FUN_01190db0  # C library block (link order)
-011910c0 lib_cblock::FUN_011910c0  # C library block (link order)
-011910e0 lib_cblock::FUN_011910e0  # C library block (link order)
-01191470 lib_cblock::FUN_01191470  # C library block (link order)
-01191620 lib_cblock::FUN_01191620  # C library block (link order)
-01191820 lib_cblock::FUN_01191820  # C library block (link order)
-01191840 lib_cblock::FUN_01191840  # C library block (link order)
-01191860 lib_cblock::FUN_01191860  # C library block (link order)
-01191880 lib_cblock::FUN_01191880  # C library block (link order)
-011918c0 lib_cblock::FUN_011918c0  # C library block (link order)
-01191b20 lib_cblock::FUN_01191b20  # C library block (link order)
-01191da0 lib_cblock::FUN_01191da0  # C library block (link order)
-01191df0 lib_cblock::FUN_01191df0  # C library block (link order)
-01191e10 lib_cblock::FUN_01191e10  # C library block (link order)
-01191e30 lib_cblock::FUN_01191e30  # C library block (link order)
-01191e40 lib_cblock::FUN_01191e40  # C library block (link order)
-01191eb0 lib_cblock::FUN_01191eb0  # C library block (link order)
-01191ed0 lib_cblock::FUN_01191ed0  # C library block (link order)
-01191ef0 lib_cblock::FUN_01191ef0  # C library block (link order)
-01191f10 lib_cblock::FUN_01191f10  # C library block (link order)
-01191fe0 lib_cblock::FUN_01191fe0  # C library block (link order)
-01192190 lib_cblock::FUN_01192190  # C library block (link order)
-01192400 lib_cblock::FUN_01192400  # C library block (link order)
-01192990 lib_cblock::FUN_01192990  # C library block (link order)
-01192a40 lib_cblock::FUN_01192a40  # C library block (link order)
-01192ae0 lib_cblock::FUN_01192ae0  # C library block (link order)
-01192cb0 lib_cblock::FUN_01192cb0  # C library block (link order)
-01192d40 lib_cblock::FUN_01192d40  # C library block (link order)
-01192e50 lib_cblock::FUN_01192e50  # C library block (link order)
-01192e70 lib_cblock::FUN_01192e70  # C library block (link order)
-01192e90 lib_cblock::FUN_01192e90  # C library block (link order)
-01193670 lib_cblock::FUN_01193670  # C library block (link order)
-01193740 lib_cblock::FUN_01193740  # C library block (link order)
-01193a90 lib_cblock::FUN_01193a90  # C library block (link order)
-01193d20 lib_cblock::FUN_01193d20  # C library block (link order)
-011948f0 lib_cblock::FUN_011948f0  # C library block (link order)
-01194940 lib_cblock::FUN_01194940  # C library block (link order)
-01194c10 lib_cblock::FUN_01194c10  # C library block (link order)
-01194c60 lib_cblock::FUN_01194c60  # C library block (link order)
-01194d60 lib_cblock::FUN_01194d60  # C library block (link order)
-01194e90 lib_cblock::FUN_01194e90  # C library block (link order)
-01194ee0 lib_cblock::FUN_01194ee0  # C library block (link order)
-01194ef0 lib_cblock::FUN_01194ef0  # C library block (link order)
-01194f10 lib_cblock::FUN_01194f10  # C library block (link order)
-01194f30 lib_cblock::FUN_01194f30  # C library block (link order)
-01194f50 lib_cblock::FUN_01194f50  # C library block (link order)
-01194f70 lib_cblock::FUN_01194f70  # C library block (link order)
-01194f80 lib_cblock::FUN_01194f80  # C library block (link order)
-01194fa0 lib_cblock::FUN_01194fa0  # C library block (link order)
-01194fc0 lib_cblock::FUN_01194fc0  # C library block (link order)
-01195090 lib_cblock::FUN_01195090  # C library block (link order)
-01195230 lib_cblock::FUN_01195230  # C library block (link order)
-01195a40 lib_cblock::FUN_01195a40  # C library block (link order)
-01195b10 lib_cblock::FUN_01195b10  # C library block (link order)
-011964f0 lib_cblock::FUN_011964f0  # C library block (link order)
-011965f0 lib_cblock::FUN_011965f0  # C library block (link order)
-01196850 lib_cblock::FUN_01196850  # C library block (link order)
-01196970 lib_cblock::FUN_01196970  # C library block (link order)
-01196a90 lib_cblock::FUN_01196a90  # C library block (link order)
-01196d20 lib_cblock::FUN_01196d20  # C library block (link order)
-011973c0 lib_cblock::FUN_011973c0  # C library block (link order)
-011973e0 lib_cblock::FUN_011973e0  # C library block (link order)
-01197400 lib_cblock::FUN_01197400  # C library block (link order)
-01197420 lib_cblock::FUN_01197420  # C library block (link order)
-01197440 lib_cblock::FUN_01197440  # C library block (link order)
-01197460 lib_cblock::FUN_01197460  # C library block (link order)
-01197480 lib_cblock::FUN_01197480  # C library block (link order)
-01197490 lib_cblock::FUN_01197490  # C library block (link order)
-011974b0 lib_cblock::FUN_011974b0  # C library block (link order)
-011974d0 lib_cblock::FUN_011974d0  # C library block (link order)
-011974f0 lib_cblock::FUN_011974f0  # C library block (link order)
-01197500 lib_cblock::FUN_01197500  # C library block (link order)
-01197520 lib_cblock::FUN_01197520  # C library block (link order)
-01197530 lib_cblock::FUN_01197530  # C library block (link order)
-01197550 lib_cblock::FUN_01197550  # C library block (link order)
-01198210 lib_cblock::FUN_01198210  # C library block (link order)
-01198420 lib_cblock::FUN_01198420  # C library block (link order)
-011984b0 lib_cblock::FUN_011984b0  # C library block (link order)
-01198850 lib_cblock::FUN_01198850  # C library block (link order)
-01198cf0 lib_cblock::FUN_01198cf0  # C library block (link order)
-01198d00 lib_cblock::FUN_01198d00  # C library block (link order)
-01198d20 lib_cblock::FUN_01198d20  # C library block (link order)
-01198d40 lib_cblock::FUN_01198d40  # C library block (link order)
-01198d60 lib_cblock::FUN_01198d60  # C library block (link order)
-011990c0 lib_cblock::FUN_011990c0  # C library block (link order)
-01199140 lib_cblock::FUN_01199140  # C library block (link order)
-011991b0 lib_cblock::FUN_011991b0  # C library block (link order)
-01199390 lib_cblock::FUN_01199390  # C library block (link order)
-01199870 lib_cblock::FUN_01199870  # C library block (link order)
-01199930 lib_cblock::FUN_01199930  # C library block (link order)
-01199a40 lib_cblock::FUN_01199a40  # C library block (link order)
-01199cb0 lib_cblock::FUN_01199cb0  # C library block (link order)
-01199d70 lib_cblock::FUN_01199d70  # C library block (link order)
-01199e70 lib_cblock::FUN_01199e70  # C library block (link order)
-0119a0e0 lib_cblock::FUN_0119a0e0  # C library block (link order)
-0119a180 lib_cblock::FUN_0119a180  # C library block (link order)
-0119a2e0 lib_cblock::FUN_0119a2e0  # C library block (link order)
-0119a510 lib_cblock::FUN_0119a510  # C library block (link order)
-0119a6f0 lib_cblock::FUN_0119a6f0  # C library block (link order)
-0119a850 lib_cblock::FUN_0119a850  # C library block (link order)
-0119a9c0 lib_cblock::FUN_0119a9c0  # C library block (link order)
-0119ab00 lib_cblock::FUN_0119ab00  # C library block (link order)
-0119abd0 lib_cblock::FUN_0119abd0  # C library block (link order)
-0119acf0 lib_cblock::FUN_0119acf0  # C library block (link order)
-0119adf0 lib_cblock::FUN_0119adf0  # C library block (link order)
-0119b180 lib_cblock::FUN_0119b180  # C library block (link order)
-0119b230 lib_cblock::FUN_0119b230  # C library block (link order)
-0119b300 lib_cblock::FUN_0119b300  # C library block (link order)
-0119b480 lib_cblock::FUN_0119b480  # C library block (link order)
-0119b610 lib_cblock::FUN_0119b610  # C library block (link order)
-0119b6e0 lib_cblock::FUN_0119b6e0  # C library block (link order)
-0119b7e0 lib_cblock::FUN_0119b7e0  # C library block (link order)
-0119b890 lib_cblock::FUN_0119b890  # C library block (link order)
-0119bcd0 lib_cblock::FUN_0119bcd0  # C library block (link order)
-0119bf70 lib_cblock::FUN_0119bf70  # C library block (link order)
-0119bfd0 lib_cblock::FUN_0119bfd0  # C library block (link order)
-0119c150 lib_cblock::FUN_0119c150  # C library block (link order)
-0119c170 lib_cblock::FUN_0119c170  # C library block (link order)
-0119c2e0 lib_cblock::FUN_0119c2e0  # C library block (link order)
-0119c5b0 lib_cblock::FUN_0119c5b0  # C library block (link order)
-0119c730 lib_cblock::FUN_0119c730  # C library block (link order)
-0119c890 lib_cblock::FUN_0119c890  # C library block (link order)
-0119ca10 lib_cblock::FUN_0119ca10  # C library block (link order)
-0119ca30 lib_cblock::FUN_0119ca30  # C library block (link order)
-0119cbf0 lib_cblock::FUN_0119cbf0  # C library block (link order)
-0119ced0 lib_cblock::FUN_0119ced0  # C library block (link order)
-0119cef0 lib_cblock::FUN_0119cef0  # C library block (link order)
-0119cf10 lib_cblock::FUN_0119cf10  # C library block (link order)
-0119cf90 lib_cblock::FUN_0119cf90  # C library block (link order)
-0119d090 lib_cblock::FUN_0119d090  # C library block (link order)
-0119d350 lib_cblock::FUN_0119d350  # C library block (link order)
-0119d420 lib_cblock::FUN_0119d420  # C library block (link order)
-0119d670 lib_cblock::FUN_0119d670  # C library block (link order)
-0119d700 lib_cblock::FUN_0119d700  # C library block (link order)
-0119d910 lib_cblock::FUN_0119d910  # C library block (link order)
-0119d970 lib_cblock::FUN_0119d970  # C library block (link order)
-0119dd40 lib_cblock::FUN_0119dd40  # C library block (link order)
-0119df30 lib_cblock::FUN_0119df30  # C library block (link order)
-0119e010 lib_cblock::FUN_0119e010  # C library block (link order)
-0119e1c0 lib_cblock::FUN_0119e1c0  # C library block (link order)
-0119e2a0 lib_cblock::FUN_0119e2a0  # C library block (link order)
-0119e520 lib_cblock::FUN_0119e520  # C library block (link order)
-0119e630 lib_cblock::FUN_0119e630  # C library block (link order)
-0119e850 lib_cblock::FUN_0119e850  # C library block (link order)
-0119ea00 lib_cblock::FUN_0119ea00  # C library block (link order)
-0119ea60 lib_cblock::FUN_0119ea60  # C library block (link order)
-0119ebb0 lib_cblock::FUN_0119ebb0  # C library block (link order)
-0119ec10 lib_cblock::FUN_0119ec10  # C library block (link order)
-0119ec80 lib_cblock::FUN_0119ec80  # C library block (link order)
-0119f640 lib_cblock::FUN_0119f640  # C library block (link order)
-0119f650 lib_cblock::FUN_0119f650  # C library block (link order)
-0119f6a0 lib_cblock::FUN_0119f6a0  # C library block (link order)
-0119f720 lib_cblock::FUN_0119f720  # C library block (link order)
-0119f820 lib_cblock::FUN_0119f820  # C library block (link order)
-0119f950 lib_cblock::FUN_0119f950  # C library block (link order)
-0119fbf0 lib_cblock::FUN_0119fbf0  # C library block (link order)
-0119fc80 lib_cblock::FUN_0119fc80  # C library block (link order)
-0119fee0 lib_cblock::FUN_0119fee0  # C library block (link order)
-011a0030 lib_cblock::FUN_011a0030  # C library block (link order)
-011a00a0 lib_cblock::FUN_011a00a0  # C library block (link order)
-011a0130 lib_cblock::FUN_011a0130  # C library block (link order)
-011a0160 lib_cblock::FUN_011a0160  # C library block (link order)
-011a01d0 lib_cblock::FUN_011a01d0  # C library block (link order)
-011a0290 lib_cblock::FUN_011a0290  # C library block (link order)
-011a0360 lib_cblock::FUN_011a0360  # C library block (link order)
-011a0370 lib_cblock::FUN_011a0370  # C library block (link order)
-011a0380 lib_cblock::FUN_011a0380  # C library block (link order)
-011a03a0 lib_cblock::FUN_011a03a0  # C library block (link order)
-011a03e0 lib_cblock::FUN_011a03e0  # C library block (link order)
-011a0450 lib_cblock::FUN_011a0450  # C library block (link order)
-011a04d0 lib_cblock::FUN_011a04d0  # C library block (link order)
-011a0540 lib_cblock::FUN_011a0540  # C library block (link order)
-011a0720 lib_cblock::FUN_011a0720  # C library block (link order)
-011a0770 lib_cblock::FUN_011a0770  # C library block (link order)
-011a0860 lib_cblock::FUN_011a0860  # C library block (link order)
-011a0930 lib_cblock::FUN_011a0930  # C library block (link order)
-011a09c0 lib_cblock::FUN_011a09c0  # C library block (link order)
-011a0d80 lib_cblock::FUN_011a0d80  # C library block (link order)
-011a0ff0 lib_cblock::FUN_011a0ff0  # C library block (link order)
-011a1700 lib_cblock::FUN_011a1700  # C library block (link order)
-011a1990 lib_cblock::FUN_011a1990  # C library block (link order)
-011a1d80 lib_cblock::FUN_011a1d80  # C library block (link order)
-011a1e30 lib_cblock::FUN_011a1e30  # C library block (link order)
-011a1f60 lib_cblock::FUN_011a1f60  # C library block (link order)
-011a2250 lib_cblock::FUN_011a2250  # C library block (link order)
-011a2610 lib_cblock::FUN_011a2610  # C library block (link order)
-011a2700 lib_cblock::FUN_011a2700  # C library block (link order)
-011a2730 lib_cblock::FUN_011a2730  # C library block (link order)
-011a2750 lib_cblock::FUN_011a2750  # C library block (link order)
-011a2760 lib_cblock::FUN_011a2760  # C library block (link order)
-011a2780 lib_cblock::FUN_011a2780  # C library block (link order)
-011a2980 lib_cblock::FUN_011a2980  # C library block (link order)
-011a2d60 lib_cblock::FUN_011a2d60  # C library block (link order)
-011a3170 lib_cblock::FUN_011a3170  # C library block (link order)
-011a31d0 lib_cblock::FUN_011a31d0  # C library block (link order)
-011a3700 lib_cblock::FUN_011a3700  # C library block (link order)
-011a38d0 lib_cblock::FUN_011a38d0  # C library block (link order)
-011a3a60 lib_cblock::FUN_011a3a60  # C library block (link order)
-011a3cf0 lib_cblock::FUN_011a3cf0  # C library block (link order)
-011a4600 lib_cblock::FUN_011a4600  # C library block (link order)
-011a48f0 lib_cblock::FUN_011a48f0  # C library block (link order)
-011a5020 lib_cblock::FUN_011a5020  # C library block (link order)
-011a5120 lib_cblock::FUN_011a5120  # C library block (link order)
-011a5310 lib_cblock::FUN_011a5310  # C library block (link order)
-011a5760 lib_cblock::FUN_011a5760  # C library block (link order)
-011a57c0 lib_cblock::FUN_011a57c0  # C library block (link order)
-011a5900 lib_cblock::FUN_011a5900  # C library block (link order)
-011a5950 lib_cblock::FUN_011a5950  # C library block (link order)
-011a5ad0 lib_cblock::FUN_011a5ad0  # C library block (link order)
-011a5d40 lib_cblock::FUN_011a5d40  # C library block (link order)
-011a5f20 lib_cblock::FUN_011a5f20  # C library block (link order)
-011a60b0 lib_cblock::FUN_011a60b0  # C library block (link order)
-011a60d0 lib_cblock::FUN_011a60d0  # C library block (link order)
-011a60e0 lib_cblock::FUN_011a60e0  # C library block (link order)
-011a6140 lib_cblock::FUN_011a6140  # C library block (link order)
-011a61c0 lib_cblock::FUN_011a61c0  # C library block (link order)
-011a67a0 lib_cblock::FUN_011a67a0  # C library block (link order)
-011a6940 lib_cblock::FUN_011a6940  # C library block (link order)
-011a6b60 lib_cblock::FUN_011a6b60  # C library block (link order)
-011a7070 lib_cblock::FUN_011a7070  # C library block (link order)
-011a7340 lib_cblock::FUN_011a7340  # C library block (link order)
-011a7770 lib_cblock::FUN_011a7770  # C library block (link order)
-011a7920 lib_cblock::FUN_011a7920  # C library block (link order)
-011a81e0 lib_cblock::FUN_011a81e0  # C library block (link order)
-011a8a80 lib_cblock::FUN_011a8a80  # C library block (link order)
-011a8aa0 lib_cblock::FUN_011a8aa0  # C library block (link order)
-011a8ab0 lib_cblock::FUN_011a8ab0  # C library block (link order)
-011a8ad0 lib_cblock::FUN_011a8ad0  # C library block (link order)
-011a8ae0 lib_cblock::FUN_011a8ae0  # C library block (link order)
-011a8c30 lib_cblock::FUN_011a8c30  # C library block (link order)
-011a8fe0 lib_cblock::FUN_011a8fe0  # C library block (link order)
-011a8ff0 lib_cblock::FUN_011a8ff0  # C library block (link order)
-011a9000 lib_cblock::FUN_011a9000  # C library block (link order)
-011a9060 lib_cblock::FUN_011a9060  # C library block (link order)
-011a9070 lib_cblock::FUN_011a9070  # C library block (link order)
-011a90d0 lib_cblock::FUN_011a90d0  # C library block (link order)
-011a90e0 lib_cblock::FUN_011a90e0  # C library block (link order)
-011a93f0 lib_cblock::FUN_011a93f0  # C library block (link order)
-011a9500 lib_cblock::FUN_011a9500  # C library block (link order)
-011a9510 lib_cblock::FUN_011a9510  # C library block (link order)
-011a9520 lib_cblock::FUN_011a9520  # C library block (link order)
-011a9530 lib_cblock::FUN_011a9530  # C library block (link order)
-011a9540 lib_cblock::FUN_011a9540  # C library block (link order)
-011a9550 lib_cblock::FUN_011a9550  # C library block (link order)
-011a9590 lib_cblock::FUN_011a9590  # C library block (link order)
-011a99b0 lib_cblock::FUN_011a99b0  # C library block (link order)
-011a99c0 lib_cblock::FUN_011a99c0  # C library block (link order)
-011a99d0 lib_cblock::FUN_011a99d0  # C library block (link order)
-011a99e0 lib_cblock::FUN_011a99e0  # C library block (link order)
-011a99f0 lib_cblock::FUN_011a99f0  # C library block (link order)
-011a9a00 lib_cblock::FUN_011a9a00  # C library block (link order)
-011a9b00 lib_cblock::FUN_011a9b00  # C library block (link order)
-011a9b10 lib_cblock::FUN_011a9b10  # C library block (link order)
-011a9cf0 lib_cblock::FUN_011a9cf0  # C library block (link order)
-011a9d00 lib_cblock::FUN_011a9d00  # C library block (link order)
-011a9d10 lib_cblock::FUN_011a9d10  # C library block (link order)
-011a9d20 lib_cblock::FUN_011a9d20  # C library block (link order)
-011a9d30 lib_cblock::FUN_011a9d30  # C library block (link order)
-011a9d40 lib_cblock::FUN_011a9d40  # C library block (link order)
-011a9db0 lib_cblock::FUN_011a9db0  # C library block (link order)
-011a9e70 lib_cblock::FUN_011a9e70  # C library block (link order)
-011a9fe0 lib_cblock::FUN_011a9fe0  # C library block (link order)
-011aa2e0 lib_cblock::FUN_011aa2e0  # C library block (link order)
-011aa9d0 lib_cblock::FUN_011aa9d0  # C library block (link order)
-011aae40 lib_cblock::FUN_011aae40  # C library block (link order)
-011ab260 lib_cblock::FUN_011ab260  # C library block (link order)
-011ab5e0 lib_cblock::FUN_011ab5e0  # C library block (link order)
-011ac160 lib_cblock::FUN_011ac160  # C library block (link order)
-011ac1c0 lib_cblock::FUN_011ac1c0  # C library block (link order)
-011ac220 lib_cblock::FUN_011ac220  # C library block (link order)
-011ac2d0 lib_cblock::FUN_011ac2d0  # C library block (link order)
-011ac500 lib_cblock::FUN_011ac500  # C library block (link order)
-011ac710 lib_cblock::FUN_011ac710  # C library block (link order)
-011ac910 lib_cblock::FUN_011ac910  # C library block (link order)
-011ac980 lib_cblock::FUN_011ac980  # C library block (link order)
-011aca60 lib_cblock::FUN_011aca60  # C library block (link order)
-011acb00 lib_cblock::FUN_011acb00  # C library block (link order)
-011acbc0 lib_cblock::FUN_011acbc0  # C library block (link order)
-011acc40 lib_cblock::FUN_011acc40  # C library block (link order)
-011acd00 lib_cblock::FUN_011acd00  # C library block (link order)
-011ad110 lib_cblock::FUN_011ad110  # C library block (link order)
-011ad750 lib_cblock::FUN_011ad750  # C library block (link order)
-011ad810 lib_cblock::FUN_011ad810  # C library block (link order)
-011ada00 lib_cblock::FUN_011ada00  # C library block (link order)
-011adb60 lib_cblock::FUN_011adb60  # C library block (link order)
-011add30 lib_cblock::FUN_011add30  # C library block (link order)
-011adee0 lib_cblock::FUN_011adee0  # C library block (link order)
-011adfd0 lib_cblock::FUN_011adfd0  # C library block (link order)
-011ae100 lib_cblock::FUN_011ae100  # C library block (link order)
-011ae2b0 lib_cblock::FUN_011ae2b0  # C library block (link order)
-011afe20 lib_cblock::FUN_011afe20  # C library block (link order)
-011b0500 lib_cblock::FUN_011b0500  # C library block (link order)
-011b1520 lib_cblock::FUN_011b1520  # C library block (link order)
-011b1920 lib_cblock::FUN_011b1920  # C library block (link order)
-011b1c70 lib_cblock::FUN_011b1c70  # C library block (link order)
-011b1d20 lib_cblock::FUN_011b1d20  # C library block (link order)
-011b1ef0 lib_cblock::FUN_011b1ef0  # C library block (link order)
-011b1f20 lib_cblock::FUN_011b1f20  # C library block (link order)
-011b1f50 lib_cblock::FUN_011b1f50  # C library block (link order)
-011b1f80 lib_cblock::FUN_011b1f80  # C library block (link order)
-011b2140 lib_cblock::FUN_011b2140  # C library block (link order)
-011b2240 lib_cblock::FUN_011b2240  # C library block (link order)
-011b2300 lib_cblock::FUN_011b2300  # C library block (link order)
-011b2350 lib_cblock::FUN_011b2350  # C library block (link order)
-011b23b0 lib_cblock::FUN_011b23b0  # C library block (link order)
-011b2410 lib_cblock::FUN_011b2410  # C library block (link order)
-011b2470 lib_cblock::FUN_011b2470  # C library block (link order)
-011b24d0 lib_cblock::FUN_011b24d0  # C library block (link order)
-011b2530 lib_cblock::FUN_011b2530  # C library block (link order)
-011b2590 lib_cblock::FUN_011b2590  # C library block (link order)
-011b25f0 lib_cblock::FUN_011b25f0  # C library block (link order)
-011b2650 lib_cblock::FUN_011b2650  # C library block (link order)
-011b26b0 lib_cblock::FUN_011b26b0  # C library block (link order)
-011b2720 lib_cblock::FUN_011b2720  # C library block (link order)
-011b2780 lib_cblock::FUN_011b2780  # C library block (link order)
-011b27e0 lib_cblock::FUN_011b27e0  # C library block (link order)
-011b2830 lib_cblock::FUN_011b2830  # C library block (link order)
-011b2880 lib_cblock::FUN_011b2880  # C library block (link order)
-011b28e0 lib_cblock::FUN_011b28e0  # C library block (link order)
-011b2930 lib_cblock::FUN_011b2930  # C library block (link order)
-011b2b70 lib_cblock::FUN_011b2b70  # C library block (link order)
-011b2d60 lib_cblock::FUN_011b2d60  # C library block (link order)
-011b3030 lib_cblock::FUN_011b3030  # C library block (link order)
-011b3460 lib_cblock::FUN_011b3460  # C library block (link order)
-011b34f0 lib_cblock::FUN_011b34f0  # C library block (link order)
-011b35d0 lib_cblock::FUN_011b35d0  # C library block (link order)
-011b3870 lib_cblock::FUN_011b3870  # C library block (link order)
-011b38e0 lib_cblock::FUN_011b38e0  # C library block (link order)
-011b38f0 lib_cblock::FUN_011b38f0  # C library block (link order)
-011b3af0 lib_cblock::FUN_011b3af0  # C library block (link order)
-011b3d60 lib_cblock::FUN_011b3d60  # C library block (link order)
-011b4020 lib_cblock::FUN_011b4020  # C library block (link order)
-011b41d0 lib_cblock::FUN_011b41d0  # C library block (link order)
-011b4370 lib_cblock::FUN_011b4370  # C library block (link order)
-011b44e0 lib_cblock::FUN_011b44e0  # C library block (link order)
-011b4580 lib_cblock::FUN_011b4580  # C library block (link order)
-011b4640 lib_cblock::FUN_011b4640  # C library block (link order)
-011b4660 lib_cblock::FUN_011b4660  # C library block (link order)
-011b48d0 lib_cblock::FUN_011b48d0  # C library block (link order)
-011b5410 lib_cblock::FUN_011b5410  # C library block (link order)
-011b5420 lib_cblock::FUN_011b5420  # C library block (link order)
-011b5430 lib_cblock::FUN_011b5430  # C library block (link order)
-011b5540 lib_cblock::FUN_011b5540  # C library block (link order)
-011b5550 lib_cblock::FUN_011b5550  # C library block (link order)
-011b5c50 lib_cblock::FUN_011b5c50  # C library block (link order)
-011b5dc0 lib_cblock::FUN_011b5dc0  # C library block (link order)
-011b5fb0 lib_cblock::FUN_011b5fb0  # C library block (link order)
-011b67e0 lib_cblock::FUN_011b67e0  # C library block (link order)
-011b6990 lib_cblock::FUN_011b6990  # C library block (link order)
-011b6dc0 lib_cblock::FUN_011b6dc0  # C library block (link order)
-011b6dd0 lib_cblock::FUN_011b6dd0  # C library block (link order)
-011b6df0 lib_cblock::FUN_011b6df0  # C library block (link order)
-011b6e20 lib_cblock::FUN_011b6e20  # C library block (link order)
-011b6e50 lib_cblock::FUN_011b6e50  # C library block (link order)
-011b6e70 lib_cblock::FUN_011b6e70  # C library block (link order)
-011b6e90 lib_cblock::FUN_011b6e90  # C library block (link order)
-011b6ee0 lib_cblock::FUN_011b6ee0  # C library block (link order)
-011b6ef0 lib_cblock::FUN_011b6ef0  # C library block (link order)
-011b7070 lib_cblock::FUN_011b7070  # C library block (link order)
-011b7230 lib_cblock::FUN_011b7230  # C library block (link order)
-011b7240 lib_cblock::FUN_011b7240  # C library block (link order)
-011b7250 lib_cblock::FUN_011b7250  # C library block (link order)
-011b7330 lib_cblock::FUN_011b7330  # C library block (link order)
-011b7520 lib_cblock::FUN_011b7520  # C library block (link order)
-011b77a0 lib_cblock::FUN_011b77a0  # C library block (link order)
-011b7810 lib_cblock::FUN_011b7810  # C library block (link order)
-011b7820 lib_cblock::FUN_011b7820  # C library block (link order)
-011b7980 lib_cblock::FUN_011b7980  # C library block (link order)
-011b7ae0 lib_cblock::FUN_011b7ae0  # C library block (link order)
-011b7c90 lib_cblock::FUN_011b7c90  # C library block (link order)
-011b8030 lib_cblock::FUN_011b8030  # C library block (link order)
-011b8040 lib_cblock::FUN_011b8040  # C library block (link order)
-011b8050 lib_cblock::FUN_011b8050  # C library block (link order)
-011b8070 lib_cblock::FUN_011b8070  # C library block (link order)
-011b8080 lib_cblock::FUN_011b8080  # C library block (link order)
-011b8300 lib_cblock::FUN_011b8300  # C library block (link order)
-011b8700 lib_cblock::FUN_011b8700  # C library block (link order)
-011b8720 lib_cblock::FUN_011b8720  # C library block (link order)
-011b8e10 lib_cblock::FUN_011b8e10  # C library block (link order)
-011b90b0 lib_cblock::FUN_011b90b0  # C library block (link order)
-011b91f0 lib_cblock::FUN_011b91f0  # C library block (link order)
-011b92c0 lib_cblock::FUN_011b92c0  # C library block (link order)
-011b9350 lib_cblock::FUN_011b9350  # C library block (link order)
-011b93a0 lib_cblock::FUN_011b93a0  # C library block (link order)
-011b93f0 lib_cblock::FUN_011b93f0  # C library block (link order)
-011b9530 lib_cblock::FUN_011b9530  # C library block (link order)
-011b9900 lib_cblock::FUN_011b9900  # C library block (link order)
-011b9990 lib_cblock::FUN_011b9990  # C library block (link order)
-011b9d20 lib_cblock::FUN_011b9d20  # C library block (link order)
-011ba540 lib_cblock::FUN_011ba540  # C library block (link order)
-011ba680 lib_cblock::FUN_011ba680  # C library block (link order)
-011bb170 lib_cblock::FUN_011bb170  # C library block (link order)
-011bb2b0 lib_cblock::FUN_011bb2b0  # C library block (link order)
-011bb3d0 lib_cblock::FUN_011bb3d0  # C library block (link order)
-011bb460 lib_cblock::FUN_011bb460  # C library block (link order)
-011bb700 lib_cblock::FUN_011bb700  # C library block (link order)
-011bbad0 lib_cblock::FUN_011bbad0  # C library block (link order)
-011bbec0 lib_cblock::FUN_011bbec0  # C library block (link order)
-011bbf10 lib_cblock::FUN_011bbf10  # C library block (link order)
-011bbf70 lib_cblock::FUN_011bbf70  # C library block (link order)
-011bbfe0 lib_cblock::FUN_011bbfe0  # C library block (link order)
-011bc920 lib_cblock::FUN_011bc920  # C library block (link order)
-011bcac0 lib_cblock::FUN_011bcac0  # C library block (link order)
-011bcef0 lib_cblock::FUN_011bcef0  # C library block (link order)
-011bd580 lib_cblock::FUN_011bd580  # C library block (link order)
-011bd660 lib_cblock::FUN_011bd660  # C library block (link order)
-011bd6c0 lib_cblock::FUN_011bd6c0  # C library block (link order)
-011bd7d0 lib_cblock::FUN_011bd7d0  # C library block (link order)
-011bd900 lib_cblock::FUN_011bd900  # C library block (link order)
-011bdaf0 lib_cblock::FUN_011bdaf0  # C library block (link order)
-011bdbf0 lib_cblock::FUN_011bdbf0  # C library block (link order)
-011bdc20 lib_cblock::FUN_011bdc20  # C library block (link order)
-011bdc30 lib_cblock::FUN_011bdc30  # C library block (link order)
-011bdc80 lib_cblock::FUN_011bdc80  # C library block (link order)
-011bdc90 lib_cblock::FUN_011bdc90  # C library block (link order)
-011be020 lib_cblock::FUN_011be020  # C library block (link order)
-011be3b0 lib_cblock::FUN_011be3b0  # C library block (link order)
-011be3c0 lib_cblock::FUN_011be3c0  # C library block (link order)
-011be3d0 lib_cblock::FUN_011be3d0  # C library block (link order)
-011be3e0 lib_cblock::FUN_011be3e0  # C library block (link order)
-011be420 lib_cblock::FUN_011be420  # C library block (link order)
-011c0060 lib_cblock::FUN_011c0060  # C library block (link order)
-011c4d10 lib_cblock::FUN_011c4d10  # C library block (link order)
-011c5230 lib_cblock::FUN_011c5230  # C library block (link order)
-011c6c40 lib_cblock::FUN_011c6c40  # C library block (link order)
-011c85a0 lib_cblock::FUN_011c85a0  # C library block (link order)
-011c88e0 lib_cblock::FUN_011c88e0  # C library block (link order)
-011c8960 lib_cblock::FUN_011c8960  # C library block (link order)
-011c89e0 lib_cblock::FUN_011c89e0  # C library block (link order)
-011c8a10 lib_cblock::FUN_011c8a10  # C library block (link order)
-011c8c30 lib_cblock::FUN_011c8c30  # C library block (link order)
-011c8e10 lib_cblock::FUN_011c8e10  # C library block (link order)
-011c8e80 lib_cblock::FUN_011c8e80  # C library block (link order)
-011c8ff0 lib_cblock::FUN_011c8ff0  # C library block (link order)
-011c90e0 lib_cblock::FUN_011c90e0  # C library block (link order)
-011c9210 lib_cblock::FUN_011c9210  # C library block (link order)
-011c9330 lib_cblock::FUN_011c9330  # C library block (link order)
-011c9490 lib_cblock::FUN_011c9490  # C library block (link order)
-011c9630 lib_cblock::FUN_011c9630  # C library block (link order)
-011c9fc0 lib_cblock::FUN_011c9fc0  # C library block (link order)
-011ca400 lib_cblock::FUN_011ca400  # C library block (link order)
-011ca410 lib_cblock::FUN_011ca410  # C library block (link order)
-011ca680 lib_cblock::FUN_011ca680  # C library block (link order)
-011ca8f0 lib_cblock::FUN_011ca8f0  # C library block (link order)
-011cac10 lib_cblock::FUN_011cac10  # C library block (link order)
-011cac30 lib_cblock::FUN_011cac30  # C library block (link order)
-011cae60 lib_cblock::FUN_011cae60  # C library block (link order)
-011cb950 lib_cblock::FUN_011cb950  # C library block (link order)
-011cbe10 lib_cblock::FUN_011cbe10  # C library block (link order)
-011cbe20 lib_cblock::FUN_011cbe20  # C library block (link order)
-011cc4d0 lib_cblock::FUN_011cc4d0  # C library block (link order)
-011cc7b0 lib_cblock::FUN_011cc7b0  # C library block (link order)
-011ccc00 lib_cblock::FUN_011ccc00  # C library block (link order)
-011ccd50 lib_cblock::FUN_011ccd50  # C library block (link order)
-011ccda0 lib_cblock::FUN_011ccda0  # C library block (link order)
-011ccde0 lib_cblock::FUN_011ccde0  # C library block (link order)
-011cce30 lib_cblock::FUN_011cce30  # C library block (link order)
-011cce70 lib_cblock::FUN_011cce70  # C library block (link order)
-011cceb0 lib_cblock::FUN_011cceb0  # C library block (link order)
-011ccef0 lib_cblock::FUN_011ccef0  # C library block (link order)
-011cd030 lib_cblock::FUN_011cd030  # C library block (link order)
-011cd0f0 lib_cblock::FUN_011cd0f0  # C library block (link order)
-011cd1a0 lib_cblock::FUN_011cd1a0  # C library block (link order)
-011cdba0 lib_cblock::FUN_011cdba0  # C library block (link order)
-011cdd10 lib_cblock::FUN_011cdd10  # C library block (link order)
-011ce000 lib_cblock::FUN_011ce000  # C library block (link order)
-011ce010 lib_cblock::FUN_011ce010  # C library block (link order)
-011ce020 lib_cblock::FUN_011ce020  # C library block (link order)
-011ce030 lib_cblock::FUN_011ce030  # C library block (link order)
-011ce070 lib_cblock::FUN_011ce070  # C library block (link order)
-011ce130 lib_cblock::FUN_011ce130  # C library block (link order)
-011ced20 lib_cblock::FUN_011ced20  # C library block (link order)
-011ced70 lib_cblock::FUN_011ced70  # C library block (link order)
-011ceda0 lib_cblock::FUN_011ceda0  # C library block (link order)
-011cedf0 lib_cblock::FUN_011cedf0  # C library block (link order)
-011cf390 lib_cblock::FUN_011cf390  # C library block (link order)
-011cf910 lib_cblock::FUN_011cf910  # C library block (link order)
-011d01c0 lib_cblock::FUN_011d01c0  # C library block (link order)
-011d0330 lib_cblock::FUN_011d0330  # C library block (link order)
-011d0350 lib_cblock::FUN_011d0350  # C library block (link order)
-011d0370 lib_cblock::FUN_011d0370  # C library block (link order)
-011d0380 lib_cblock::FUN_011d0380  # C library block (link order)
-011d1f30 lib_cblock::FUN_011d1f30  # C library block (link order)
-011d21d0 lib_cblock::FUN_011d21d0  # C library block (link order)
-011d77e0 lib_cblock::FUN_011d77e0  # C library block (link order)
-011d7940 lib_cblock::FUN_011d7940  # C library block (link order)
-011d7960 lib_cblock::FUN_011d7960  # C library block (link order)
-011d7b50 lib_cblock::FUN_011d7b50  # C library block (link order)
-011d7de0 lib_cblock::FUN_011d7de0  # C library block (link order)
-011d8190 lib_cblock::FUN_011d8190  # C library block (link order)
-011daee0 lib_cblock::FUN_011daee0  # C library block (link order)
-011db070 lib_cblock::FUN_011db070  # C library block (link order)
-011db130 lib_cblock::FUN_011db130  # C library block (link order)
-011db540 lib_cblock::FUN_011db540  # C library block (link order)
-011db7e0 lib_cblock::FUN_011db7e0  # C library block (link order)
-011dbc80 lib_cblock::FUN_011dbc80  # C library block (link order)
-011dbcd0 lib_cblock::FUN_011dbcd0  # C library block (link order)
-011dbf60 lib_cblock::FUN_011dbf60  # C library block (link order)
-011dc2c0 lib_cblock::FUN_011dc2c0  # C library block (link order)
-011dc560 lib_cblock::FUN_011dc560  # C library block (link order)
-011dd650 lib_cblock::FUN_011dd650  # C library block (link order)
-011dd740 lib_cblock::FUN_011dd740  # C library block (link order)
-011ddbb0 lib_cblock::FUN_011ddbb0  # C library block (link order)
-011ddbc0 lib_cblock::FUN_011ddbc0  # C library block (link order)
-011ddbd0 lib_cblock::FUN_011ddbd0  # C library block (link order)
-011ddbe0 lib_cblock::FUN_011ddbe0  # C library block (link order)
-011ddbf0 lib_cblock::FUN_011ddbf0  # C library block (link order)
-011de110 lib_cblock::FUN_011de110  # C library block (link order)
-011de160 lib_cblock::FUN_011de160  # C library block (link order)
-011de5f0 lib_cblock::FUN_011de5f0  # C library block (link order)
-011de640 lib_cblock::FUN_011de640  # C library block (link order)
-011ded00 lib_cblock::FUN_011ded00  # C library block (link order)
-011dedb0 lib_cblock::FUN_011dedb0  # C library block (link order)
-011deeb0 lib_cblock::FUN_011deeb0  # C library block (link order)
-011defb0 lib_cblock::FUN_011defb0  # C library block (link order)
-011df070 lib_cblock::FUN_011df070  # C library block (link order)
-011df080 lib_cblock::FUN_011df080  # C library block (link order)
-011df2f0 lib_cblock::FUN_011df2f0  # C library block (link order)
-011df300 lib_cblock::FUN_011df300  # C library block (link order)
-011df320 lib_cblock::FUN_011df320  # C library block (link order)
-011df340 lib_cblock::FUN_011df340  # C library block (link order)
-011df360 lib_cblock::FUN_011df360  # C library block (link order)
-011df670 lib_cblock::FUN_011df670  # C library block (link order)
-011dfd60 lib_cblock::FUN_011dfd60  # C library block (link order)
-011dfe40 lib_cblock::FUN_011dfe40  # C library block (link order)
-011dfee0 lib_cblock::FUN_011dfee0  # C library block (link order)
-011dffa0 lib_cblock::FUN_011dffa0  # C library block (link order)
-011e0060 lib_cblock::FUN_011e0060  # C library block (link order)
-011e0320 lib_cblock::FUN_011e0320  # C library block (link order)
-011e0560 lib_cblock::FUN_011e0560  # C library block (link order)
+01176a90 lib_openssl::EVP_CIPHER_CTX_ctrl  # byte-exact from upstream openssl crypto/evp/evp_enc.c
+01176b00 lib_openssl::EVP_CipherInit_ex  # byte-exact from upstream openssl crypto/evp/evp_enc.c
+01176db0 lib_openssl::EVP_CIPHER_CTX_set_key_length  # byte-exact from upstream openssl crypto/evp/evp_enc.c
+01176e10 lib_openssl::EVP_rc4  # same bytes as several functions; the next functions are from this file (crypto/evp/e_rc4.c)
+01176e20 lib_openssl::EVP_rc4_40  # same bytes as several functions; the next functions are from this file (crypto/evp/e_rc4.c)
+01176fc0 lib_openssl::BIO_read  # byte-exact from upstream openssl crypto/bio/bio_lib.c
+01177070 lib_openssl::BIO_write  # byte-exact from upstream openssl crypto/bio/bio_lib.c
+01177120 lib_openssl::BIO_puts  # same instructions as the published function
+011771c0 lib_openssl::BIO_gets  # same instructions as the published function
+01177260 lib_openssl::BIO_ctrl  # byte-exact from upstream openssl crypto/bio/bio_lib.c
+011772f0 lib_openssl::BIO_callback_ctrl  # byte-exact from upstream openssl crypto/bio/bio_lib.c
+01177470 lib_openssl::BIO_new  # byte-exact from upstream openssl crypto/bio/bio_lib.c
+011774f0 lib_openssl::BIO_s_mem  # same bytes as several functions; the next functions are from this file (crypto/bio/bss_mem.c)
+01177500 lib_openssl::BIO_new_mem_buf  # byte-exact from upstream openssl crypto/bio/bss_mem.c
+01177680 lib_openssl::mem_write  # byte-exact from upstream openssl crypto/bio/bss_mem.c
+011778c0 lib_openssl::mem_gets  # byte-exact from upstream openssl crypto/bio/bss_mem.c
+01177940 lib_openssl::mem_puts  # same bytes as several functions; the next functions are from this file (crypto/bio/bss_mem.c)
+01177970 lib_openssl::BIO_f_base64  # same bytes as several functions; the next functions are from this file (crypto/evp/bio_b64.c)
+01177a10 lib_openssl::b64_read  # byte-exact from upstream openssl crypto/evp/bio_b64.c
+01177dd0 lib_openssl::b64_write  # byte-exact from upstream openssl crypto/evp/bio_b64.c
+01178240 lib_openssl::EVP_aes_128_cbc  # returns 014dd730 whose first field is NID 419 (aes_128_cbc)
+01178250 lib_openssl::EVP_aes_128_cfb128  # returns 014dd764 whose first field is NID 421 (aes_128_cfb128)
+01178260 lib_openssl::FUN_01178260  # same bytes as 164 published functions, not told apart
+01178270 lib_openssl::EVP_aes_128_ecb  # returns 014dd7cc whose first field is NID 418 (aes_128_ecb)
+011782c0 lib_openssl::EVP_aes_192_cbc  # returns 014dd800 whose first field is NID 423 (aes_192_cbc)
+011782d0 lib_openssl::EVP_aes_192_cfb128  # returns 014dd834 whose first field is NID 425 (aes_192_cfb128)
+011782e0 lib_openssl::FUN_011782e0  # same bytes as 164 published functions, not told apart
+011782f0 lib_openssl::EVP_aes_192_ecb  # returns 014dd89c whose first field is NID 422 (aes_192_ecb)
+01178390 lib_openssl::EVP_aes_256_cbc  # returns 014dd8d0 whose first field is NID 427 (aes_256_cbc)
+011783a0 lib_openssl::EVP_aes_256_cfb128  # returns 014dd904 whose first field is NID 429 (aes_256_cfb128)
+011783b0 lib_openssl::FUN_011783b0  # same bytes as 164 published functions, not told apart
+011783c0 lib_openssl::EVP_aes_256_ecb  # returns 014dd96c whose first field is NID 426 (aes_256_ecb)
+011783d0 lib_openssl::EVP_aes_128_cfb1  # returns 014dd9a0 whose first field is NID 650 (aes_128_cfb1)
+011783e0 lib_openssl::EVP_aes_192_cfb1  # returns 014dd9d4 whose first field is NID 651 (aes_192_cfb1)
+01178430 lib_openssl::EVP_aes_256_cfb1  # returns 014dda08 whose first field is NID 652 (aes_256_cfb1)
+01178480 lib_openssl::EVP_aes_128_cfb8  # returns 014dda3c whose first field is NID 653 (aes_128_cfb8)
+01178490 lib_openssl::EVP_aes_192_cfb8  # returns 014dda70 whose first field is NID 654 (aes_192_cfb8)
+011784a0 lib_openssl::EVP_aes_256_cfb8  # returns 014ddaa4 whose first field is NID 655 (aes_256_cfb8)
+011784b0 lib_openssl::aes_init_key  # byte-exact from upstream openssl crypto/evp/e_aes.c
+01178710 lib_openssl::AES_set_encrypt_key  # built from the published source (match/slices)
+011799f0 lib_openssl::RSA_new_method  # byte-exact from upstream openssl crypto/rsa/rsa_lib.c
+01179dd0 lib_openssl::RSA_setup_blinding  # byte-exact from upstream openssl crypto/rsa/rsa_lib.c
+01179f50 lib_openssl::RSA_new  # same bytes as several functions; the next functions are from this file (crypto/rsa/rsa_lib.c)
+01179f60 lib_openssl::RSA_sign  # byte-exact from upstream openssl crypto/rsa/rsa_sign.c
+0117a150 lib_openssl::RSA_verify  # byte-exact from upstream openssl crypto/rsa/rsa_sign.c
+0117a3c0 lib_openssl::BN_bn2dec  # byte-exact from upstream openssl crypto/bn/bn_print.c
+0117a880 lib_openssl::BN_value_one  # same bytes as several functions; the next functions are from this file (crypto/bn/bn_lib.c)
+0117a9d0 lib_openssl::BN_new  # byte-exact from upstream openssl crypto/bn/bn_lib.c
+0117aa10 lib_openssl::bn_expand_internal  # byte-exact from upstream openssl crypto/bn/bn_lib.c
+0117ac80 lib_openssl::BN_bin2bn  # byte-exact from upstream openssl crypto/bn/bn_lib.c
+0117b100 lib_openssl::BN_dup  # byte-exact from upstream openssl crypto/bn/bn_lib.c
+0117b1e0 lib_openssl::PEM_read_X509_CRL  # byte-identical to crypto_pem_pem_all.obj:_PEM_read_X509_CRL
+0117b210 lib_openssl::PEM_read_DHparams  # byte-identical to crypto_pem_pem_all.obj:_PEM_read_DHparams
+0117b240 lib_openssl::FUN_0117b240  # same bytes as 2 published functions, not told apart
+0117b250 lib_openssl::FUN_0117b250  # same bytes as 2 published functions, not told apart
+0117b410 lib_openssl::SSL_read  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117b460 lib_openssl::SSL_peek  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117b4a0 lib_openssl::SSL_write  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117b780 lib_openssl::SSL_CTX_set_cipher_list  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117b840 lib_openssl::ssl_bytes_to_cipher_list  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117bf80 lib_openssl::ssl_get_server_send_cert  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c040 lib_openssl::ssl_get_sign_pkey  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c200 lib_openssl::ssl_undefined_function  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c220 lib_openssl::ssl_undefined_void_function  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c240 lib_openssl::ssl_undefined_const_function  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c260 lib_openssl::ssl_bad_method  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c300 lib_openssl::ssl_init_wbio_buffer  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c400 lib_openssl::SSL_state  # same bytes as several functions; the next functions are from this file (ssl/ssl_lib.c)
+0117c440 lib_openssl::SSL_clear  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c560 lib_openssl::SSL_new  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c8f0 lib_openssl::SSL_shutdown  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117c940 lib_openssl::SSL_ctrl  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117ccd0 lib_openssl::SSL_get_error  # byte-exact from upstream openssl ssl/ssl_lib.c
+0117cf80 lib_openssl::X509_new  # push &X509_it
+0117d180 lib_openssl::X509_NAME_add_entry  # byte-exact from upstream openssl crypto/x509/x509name.c
+0117d410 lib_openssl::X509_NAME_ENTRY_create_by_OBJ  # byte-exact from upstream openssl crypto/x509/x509name.c
+0117d4d0 lib_openssl::X509_NAME_ENTRY_create_by_txt  # byte-exact from upstream openssl crypto/x509/x509name.c
+0117da80 lib_openssl::X509_check_private_key  # byte-exact from upstream openssl crypto/x509/x509_cmp.c
+0117df20 lib_openssl::sk_new_null  # same bytes as several functions; the next functions are from this file (crypto/stack/stack.c)
+0117e0a0 lib_openssl::asn1_ex_c2i  # byte-exact from upstream openssl crypto/asn1/tasn_dec.c
+0117e340 lib_openssl::asn1_check_tlen  # byte-exact from upstream openssl crypto/asn1/tasn_dec.c
+0117e4e0 lib_openssl::asn1_template_ex_d2i  # byte-exact from upstream openssl crypto/asn1/tasn_dec.c
+0117e620 lib_openssl::asn1_find_end  # byte-exact from upstream openssl crypto/asn1/tasn_dec.c
+0117e730 lib_openssl::asn1_collect  # byte-exact from upstream openssl crypto/asn1/tasn_dec.c
+0117e920 lib_openssl::asn1_d2i_ex_primitive  # byte-exact from upstream openssl crypto/asn1/tasn_dec.c
+0117ec00 lib_openssl::ASN1_item_ex_d2i  # byte-exact from upstream openssl crypto/asn1/tasn_dec.c
+0117f2a0 lib_openssl::asn1_template_noexp_d2i  # byte-exact from upstream openssl crypto/asn1/tasn_dec.c
+0117f580 lib_openssl::X509V3_EXT_get_nid  # byte-exact from upstream openssl crypto/x509v3/v3_lib.c
+0117f610 lib_openssl::X509V3_EXT_d2i  # byte-exact from upstream openssl crypto/x509v3/v3_lib.c
+0117f770 lib_openssl::OBJ_nid2obj  # named by the published function that calls it
+0117f7f0 lib_openssl::OBJ_nid2sn  # built from the published source (match/slices)
+0117f870 lib_openssl::OBJ_nid2ln  # built from the published source (match/slices)
+011801b0 lib_openssl::X509_get_ext_count  # named by the published function that calls it
+011801d0 lib_openssl::FUN_011801d0  # same bytes as 3 published functions, not told apart
+01180210 lib_openssl::X509_get_ext_d2i  # named by the published function that calls it
+01181150 lib_openssl::FUN_01181150  # same bytes as 164 published functions, not told apart
+011812b0 lib_openssl::CRYPTO_set_dynlock_create_callback  # same bytes as several functions; the next functions are from this file (crypto/cryptlib.c)
+01181660 lib_openssl::SSL_SESSION_new  # byte-exact from upstream openssl ssl/ssl_sess.c
+01181810 lib_openssl::SSL_set_session  # byte-exact from upstream openssl ssl/ssl_sess.c
+01181a10 lib_openssl::ssl_get_new_session  # byte-exact from upstream openssl ssl/ssl_sess.c
+01181f50 lib_openssl::ssl_get_prev_session  # byte-exact from upstream openssl ssl/ssl_sess.c
+01182240 lib_openssl::ssl23_get_client_method  # same bytes as several functions; the next functions are from this file (ssl/s23_clnt.c)
+01182260 lib_openssl::ssl23_client_hello  # byte-exact from upstream openssl ssl/s23_clnt.c
+01182670 lib_openssl::ssl23_get_server_hello  # byte-exact from upstream openssl ssl/s23_clnt.c
+01182870 lib_openssl::ssl23_connect  # byte-exact from upstream openssl ssl/s23_clnt.c
+01182ab0 lib_openssl::FUN_01182ab0  # same bytes as 163 published functions, not told apart
+01182ac0 lib_openssl::ssl23_get_server_method  # same bytes as several functions; the next functions are from this file (ssl/s23_srvr.c)
+01182ae0 lib_openssl::ssl23_get_client_hello  # byte-exact from upstream openssl ssl/s23_srvr.c
+011831a0 lib_openssl::FUN_011831a0  # same bytes as 163 published functions, not told apart
+011831b0 lib_openssl::ssl23_get_method  # byte-exact from upstream openssl ssl/s23_meth.c
+011831d0 lib_openssl::SSLv23_method  # same bytes as several functions; the next functions are from this file (ssl/s23_meth.c)
+011831e0 lib_openssl::OPENSSL_add_all_algorithms_noconf  # byte-exact from upstream openssl crypto/evp/c_all.c
+011831f0 lib_openssl::SSL_library_init  # byte-exact from upstream openssl ssl/ssl_algs.c
+01183630 lib_openssl::engine_unlocked_finish  # byte-exact from upstream openssl crypto/engine/eng_init.c
+011836c0 lib_openssl::ENGINE_init  # byte-exact from upstream openssl crypto/engine/eng_init.c
+01183740 lib_openssl::ENGINE_finish  # byte-exact from upstream openssl crypto/engine/eng_init.c
+011838a0 lib_openssl::FUN_011838a0  # same bytes as 21 published functions, not told apart
+011838c0 lib_openssl::EVP_CIPHER_CTX_key_length  # same bytes as several functions; the next functions are from this file (crypto/evp/evp_lib.c)
+011838d0 lib_openssl::EVP_MD_block_size  # same bytes as several functions; the next functions are from this file (crypto/evp/evp_lib.c)
+011839d0 lib_openssl::FUN_011839d0  # same bytes as 3 published functions, not told apart
+011839f0 lib_openssl::ENGINE_get_cipher  # byte-exact from upstream openssl crypto/engine/tb_cipher.c
+01183b20 lib_openssl::RC4  # named by the published function that calls it
+01183f70 lib_openssl::def_get_class  # byte-exact from upstream openssl crypto/ex_data.c
+01184040 lib_openssl::def_add_index  # byte-exact from upstream openssl crypto/ex_data.c
+01184320 lib_openssl::CRYPTO_set_ex_data  # byte-exact from upstream openssl crypto/ex_data.c
+011843b0 lib_openssl::int_new_ex_data  # byte-exact from upstream openssl crypto/ex_data.c
+011844e0 lib_openssl::int_dup_ex_data  # byte-exact from upstream openssl crypto/ex_data.c
+01184640 lib_openssl::int_free_ex_data  # byte-exact from upstream openssl crypto/ex_data.c
+01184770 lib_openssl::BUF_MEM_new  # byte-exact from upstream openssl crypto/buffer/buffer.c
+011847f0 lib_openssl::BUF_MEM_grow  # byte-exact from upstream openssl crypto/buffer/buffer.c
+011848a0 lib_openssl::BUF_MEM_grow_clean  # byte-exact from upstream openssl crypto/buffer/buffer.c
+01184a20 lib_openssl::BUF_strndup  # byte-exact from upstream openssl crypto/buffer/buffer.c
+01185840 lib_openssl::RAND_SSLeay  # same bytes as several functions; the next functions are from this file (crypto/rand/md_rand.c)
+01185850 lib_openssl::ssleay_rand_cleanup  # named by the published function that calls it
+011858a0 lib_openssl::ssleay_rand_add  # built from the published source (match/slices)
+01185c10 lib_openssl::ssleay_rand_bytes  # built from the published source (match/slices)
+01186080 lib_openssl::ssleay_rand_status  # byte-exact from upstream openssl crypto/rand/md_rand.c
+01186180 lib_openssl::ENGINE_get_default_RAND  # byte-exact from upstream openssl crypto/engine/tb_rand.c
+011861a0 lib_openssl::RSA_PKCS1_SSLeay  # same bytes as several functions; the next functions are from this file (crypto/rsa/rsa_eay.c)
+011861b0 lib_openssl::RSA_eay_public_encrypt  # byte-exact from upstream openssl crypto/rsa/rsa_eay.c
+01186640 lib_openssl::RSA_eay_private_encrypt  # byte-exact from upstream openssl crypto/rsa/rsa_eay.c
+011869d0 lib_openssl::RSA_eay_private_decrypt  # byte-exact from upstream openssl crypto/rsa/rsa_eay.c
+01186d30 lib_openssl::RSA_eay_public_decrypt  # byte-exact from upstream openssl crypto/rsa/rsa_eay.c
+011874c0 lib_openssl::ENGINE_get_default_RSA  # byte-exact from upstream openssl crypto/engine/tb_rsa.c
+011874d0 lib_openssl::ENGINE_get_RSA  # same bytes as several functions; the next functions are from this file (crypto/engine/tb_rsa.c)
+01187540 lib_openssl::BN_BLINDING_convert_ex  # byte-exact from upstream openssl crypto/bn/bn_blind.c
+011875c0 lib_openssl::BN_BLINDING_create_param  # byte-exact from upstream openssl crypto/bn/bn_blind.c
+011877a0 lib_openssl::BN_BLINDING_update  # byte-exact from upstream openssl crypto/bn/bn_blind.c
+01187840 lib_openssl::BN_BLINDING_invert_ex  # byte-exact from upstream openssl crypto/bn/bn_blind.c
+01187a80 lib_openssl::BN_CTX_new  # byte-exact from upstream openssl crypto/bn/bn_ctx.c
+01187b00 lib_openssl::BN_CTX_start  # byte-exact from upstream openssl crypto/bn/bn_ctx.c
+01187b90 lib_openssl::BN_CTX_get  # byte-exact from upstream openssl crypto/bn/bn_ctx.c
+01187be0 lib_openssl::BN_mod_inverse_no_branch  # byte-exact from upstream openssl crypto/bn/bn_gcd.c
+01187e90 lib_openssl::BN_mod_inverse  # byte-exact from upstream openssl crypto/bn/bn_gcd.c
+011892f0 lib_openssl::BN_usub  # byte-exact from upstream openssl crypto/bn/bn_add.c
+01189590 lib_openssl::FUN_01189590  # same bytes as 79 published functions, not told apart
+011895b0 lib_openssl::FUN_011895b0  # same bytes as 81 published functions, not told apart
+011895d0 lib_openssl::FUN_011895d0  # same bytes as 82 published functions, not told apart
+011897e0 lib_openssl::fmtint  # byte-exact from upstream openssl crypto/bio/b_print.c
+01189a30 lib_openssl::fmtfp  # byte-exact from upstream openssl crypto/bio/b_print.c
+01189d60 lib_openssl::_dopr  # byte-exact from upstream openssl crypto/bio/b_print.c
+0118fec0 lib_openssl::SHA1_Final  # built from the published source (match/slices)
+01190020 lib_openssl::PEM_ASN1_read_bio  # byte-exact from upstream openssl crypto/pem/pem_oth.c
+011900e0 lib_openssl::PEM_def_callback  # byte-exact from upstream openssl crypto/pem/pem_lib.c
+011905e0 lib_openssl::PEM_do_header  # byte-exact from upstream openssl crypto/pem/pem_lib.c
+01190790 lib_openssl::load_iv  # byte-exact from upstream openssl crypto/pem/pem_lib.c
+01190840 lib_openssl::PEM_read_bio  # built from the published source (match/slices)
+01190db0 lib_openssl::PEM_get_EVP_CIPHER_INFO  # byte-exact from upstream openssl crypto/pem/pem_lib.c
+011910c0 lib_openssl::FUN_011910c0  # same bytes as 79 published functions, not told apart
+011910e0 lib_openssl::FUN_011910e0  # same bytes as 82 published functions, not told apart
+01191470 lib_openssl::EVP_PKEY_new  # byte-exact from upstream openssl crypto/evp/p_lib.c
+01191620 lib_openssl::EVP_PKEY_copy_parameters  # byte-exact from upstream openssl crypto/evp/p_lib.c
+01191820 lib_openssl::d2i_RSAPrivateKey  # same bytes as several functions; the next functions are from this file (crypto/rsa/rsa_asn1.c)
+01191840 lib_openssl::i2d_RSAPrivateKey  # same bytes as several functions; the next functions are from this file (crypto/rsa/rsa_asn1.c)
+01191860 lib_openssl::d2i_RSAPublicKey  # same bytes as several functions; the next functions are from this file (crypto/rsa/rsa_asn1.c)
+01191880 lib_openssl::RSAPrivateKey_dup  # same bytes as several functions; the next functions are from this file (crypto/rsa/rsa_asn1.c)
+011918c0 lib_openssl::X509_PUBKEY_get  # byte-exact from upstream openssl crypto/asn1/x_pubkey.c
+01191b20 lib_openssl::DSA_new_method  # byte-exact from upstream openssl crypto/dsa/dsa_lib.c
+01191da0 lib_openssl::DSA_new  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_lib.c)
+01191df0 lib_openssl::d2i_DSA_SIG  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_asn1.c)
+01191e10 lib_openssl::i2d_DSA_SIG  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_asn1.c)
+01191e30 lib_openssl::DSA_SIG_new  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_asn1.c)
+01191e40 lib_openssl::DSA_SIG_free  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_asn1.c)
+01191eb0 lib_openssl::d2i_DSAPrivateKey  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_asn1.c)
+01191ed0 lib_openssl::d2i_DSAparams  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_asn1.c)
+01191ef0 lib_openssl::d2i_DSAPublicKey  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_asn1.c)
+01191f10 lib_openssl::EC_KEY_new  # byte-exact from upstream openssl crypto/ec/ec_key.c
+01191fe0 lib_openssl::EC_KEY_copy  # byte-exact from upstream openssl crypto/ec/ec_key.c
+01192190 lib_openssl::EC_KEY_generate_key  # byte-exact from upstream openssl crypto/ec/ec_key.c
+01192400 lib_openssl::ec_asn1_parameters2group  # byte-exact from upstream openssl crypto/ec/ec_asn1.c
+01192990 lib_openssl::ec_asn1_pkparameters2group  # byte-exact from upstream openssl crypto/ec/ec_asn1.c
+01192a40 lib_openssl::d2i_ECPKParameters  # byte-exact from upstream openssl crypto/ec/ec_asn1.c
+01192ae0 lib_openssl::d2i_ECPrivateKey  # byte-exact from upstream openssl crypto/ec/ec_asn1.c
+01192cb0 lib_openssl::d2i_ECParameters  # byte-exact from upstream openssl crypto/ec/ec_asn1.c
+01192d40 lib_openssl::o2i_ECPublicKey  # byte-exact from upstream openssl crypto/ec/ec_asn1.c
+01192e50 lib_openssl::d2i_DHparams  # same bytes as several functions; the next functions are from this file (crypto/dh/dh_asn1.c)
+01192e70 lib_openssl::i2d_DHparams  # same bytes as several functions; the next functions are from this file (crypto/dh/dh_asn1.c)
+01192e90 lib_openssl::ssl_load_ciphers  # built from the published source (match/slices)
+01193670 lib_openssl::ssl_cipher_strength_sort  # byte-exact from upstream openssl ssl/ssl_ciph.c
+01193740 lib_openssl::ssl_cipher_process_rulestr  # byte-exact from upstream openssl ssl/ssl_ciph.c
+01193a90 lib_openssl::ssl_create_cipher_list  # byte-exact from upstream openssl ssl/ssl_ciph.c
+01193d20 lib_openssl::SSL_COMP_get_compression_methods  # byte-exact from upstream openssl ssl/ssl_ciph.c
+011948f0 lib_openssl::ssl_cert_new  # byte-exact from upstream openssl ssl/ssl_cert.c
+01194940 lib_openssl::ssl_cert_dup  # byte-exact from upstream openssl ssl/ssl_cert.c
+01194c10 lib_openssl::ssl_cert_inst  # byte-exact from upstream openssl ssl/ssl_cert.c
+01194c60 lib_openssl::ssl_sess_cert_new  # byte-exact from upstream openssl ssl/ssl_cert.c
+01194d60 lib_openssl::ssl_verify_cert_chain  # byte-exact from upstream openssl ssl/ssl_cert.c
+01194e90 lib_openssl::SSL_get_client_CA_list  # byte-exact from upstream openssl ssl/ssl_cert.c
+01194ee0 lib_openssl::X509_NAME_ENTRY_new  # same bytes as several functions; the next functions are from this file (crypto/asn1/x_name.c)
+01194ef0 lib_openssl::X509_NAME_ENTRY_free  # same bytes as several functions; the next functions are from this file (crypto/asn1/x_name.c)
+01194f10 lib_openssl::X509_NAME_ENTRY_dup  # same bytes as several functions; the next functions are from this file (crypto/asn1/x_name.c)
+01194f30 lib_openssl::d2i_X509_NAME  # same bytes as several functions; the next functions are from this file (crypto/asn1/x_name.c)
+01194f50 lib_openssl::i2d_X509_NAME  # same bytes as several functions; the next functions are from this file (crypto/asn1/x_name.c)
+01194f70 lib_openssl::X509_NAME_new  # same bytes as several functions; the next functions are from this file (crypto/asn1/x_name.c)
+01194f80 lib_openssl::X509_NAME_free  # same bytes as several functions; the next functions are from this file (crypto/asn1/x_name.c)
+01194fa0 lib_openssl::X509_NAME_dup  # same bytes as several functions; the next functions are from this file (crypto/asn1/x_name.c)
+01194fc0 lib_openssl::x509_name_ex_new  # byte-exact from upstream openssl crypto/asn1/x_name.c
+01195090 lib_openssl::x509_name_ex_d2i  # byte-exact from upstream openssl crypto/asn1/x_name.c
+01195230 lib_openssl::x509_name_encode  # byte-exact from upstream openssl crypto/asn1/x_name.c
+01195a40 lib_openssl::X509_STORE_add_crl  # byte-exact from upstream openssl crypto/x509/x509_lu.c
+01195b10 lib_openssl::X509_STORE_CTX_get1_issuer  # byte-exact from upstream openssl crypto/x509/x509_lu.c
+011964f0 lib_openssl::X509_check_purpose  # built from the published source (match/slices)
+011965f0 lib_openssl::DH_new_method  # byte-exact from upstream openssl crypto/dh/dh_lib.c
+01196850 lib_openssl::DH_new  # same bytes as several functions; the next functions are from this file (crypto/dh/dh_lib.c)
+01196970 lib_openssl::BIO_f_buffer  # same bytes as several functions; the next functions are from this file (crypto/bio/bf_buff.c)
+01196a90 lib_openssl::buffer_read  # byte-exact from upstream openssl crypto/bio/bf_buff.c
+01196d20 lib_openssl::buffer_ctrl  # byte-exact from upstream openssl crypto/bio/bf_buff.c
+011973c0 lib_openssl::FUN_011973c0  # same bytes as 79 published functions, not told apart
+011973e0 lib_openssl::FUN_011973e0  # same bytes as 81 published functions, not told apart
+01197400 lib_openssl::FUN_01197400  # same bytes as 82 published functions, not told apart
+01197420 lib_openssl::FUN_01197420  # same bytes as 81 published functions, not told apart
+01197440 lib_openssl::FUN_01197440  # same bytes as 82 published functions, not told apart
+01197460 lib_openssl::FUN_01197460  # same bytes as 79 published functions, not told apart
+01197480 lib_openssl::ASN1_OCTET_STRING_new  # push &ASN1_OCTET_STRING_it
+01197490 lib_openssl::FUN_01197490  # same bytes as 82 published functions, not told apart
+011974b0 lib_openssl::FUN_011974b0  # same bytes as 79 published functions, not told apart
+011974d0 lib_openssl::FUN_011974d0  # same bytes as 81 published functions, not told apart
+011974f0 lib_openssl::FUN_011974f0  # same bytes as 82 published functions, not told apart
+01197500 lib_openssl::FUN_01197500  # same bytes as 82 published functions, not told apart
+01197520 lib_openssl::X509_ALGOR_new  # push &X509_ALGOR_it
+01197530 lib_openssl::FUN_01197530  # same bytes as 82 published functions, not told apart
+01197550 lib_openssl::asn1_template_ex_i2d  # byte-exact from upstream openssl crypto/asn1/tasn_enc.c
+01198210 lib_openssl::asn1_item_ex_combine_new  # byte-exact from upstream openssl crypto/asn1/tasn_new.c
+01198420 lib_openssl::asn1_item_clear  # byte-exact from upstream openssl crypto/asn1/tasn_new.c
+011984b0 lib_openssl::ASN1_template_new  # byte-exact from upstream openssl crypto/asn1/tasn_new.c
+01198850 lib_openssl::ASN1_template_free  # byte-exact from upstream openssl crypto/asn1/tasn_fre.c
+01198cf0 lib_openssl::AUTHORITY_KEYID_new  # push &AUTHORITY_KEYID_it
+01198d00 lib_openssl::FUN_01198d00  # same bytes as 82 published functions, not told apart
+01198d20 lib_openssl::FUN_01198d20  # same bytes as 79 published functions, not told apart
+01198d40 lib_openssl::FUN_01198d40  # same bytes as 82 published functions, not told apart
+01198d60 lib_openssl::X509_NAME_oneline  # byte-exact from upstream openssl crypto/x509/x509_obj.c
+011990c0 lib_openssl::ASN1_dup  # byte-exact from upstream openssl crypto/asn1/a_dup.c
+01199140 lib_openssl::ASN1_item_dup  # byte-exact from upstream openssl crypto/asn1/a_dup.c
+011991b0 lib_openssl::OBJ_dup  # byte-exact from upstream openssl crypto/objects/obj_lib.c
+01199390 lib_openssl::a2d_ASN1_OBJECT  # byte-exact from upstream openssl crypto/asn1/a_object.c
+01199870 lib_openssl::ASN1_OBJECT_new  # byte-exact from upstream openssl crypto/asn1/a_object.c
+01199930 lib_openssl::c2i_ASN1_OBJECT  # byte-exact from upstream openssl crypto/asn1/a_object.c
+01199a40 lib_openssl::d2i_ASN1_OBJECT  # byte-exact from upstream openssl crypto/asn1/a_object.c
+01199cb0 lib_openssl::ASN1_STRING_set  # byte-exact from upstream openssl crypto/asn1/asn1_lib.c
+01199d70 lib_openssl::ASN1_STRING_type_new  # byte-exact from upstream openssl crypto/asn1/asn1_lib.c
+01199e70 lib_openssl::ASN1_get_object  # byte-exact from upstream openssl crypto/asn1/asn1_lib.c
+0119a0e0 lib_openssl::ASN1_STRING_dup  # byte-exact from upstream openssl crypto/asn1/asn1_lib.c
+0119a180 lib_openssl::ASN1_STRING_new  # byte-exact from upstream openssl crypto/asn1/asn1_lib.c
+0119a2e0 lib_openssl::EVP_DigestInit_ex  # byte-exact from upstream openssl crypto/evp/digest.c
+0119a510 lib_openssl::EVP_MD_CTX_copy_ex  # byte-exact from upstream openssl crypto/evp/digest.c
+0119a6f0 lib_openssl::EVP_md5  # returns 014e78b8 whose first field is NID 4 (md5)
+0119a850 lib_openssl::c2i_ASN1_INTEGER  # byte-exact from upstream openssl crypto/asn1/a_int.c
+0119a9c0 lib_openssl::ASN1_INTEGER_set  # byte-exact from upstream openssl crypto/asn1/a_int.c
+0119ab00 lib_openssl::BN_to_ASN1_INTEGER  # byte-exact from upstream openssl crypto/asn1/a_int.c
+0119abd0 lib_openssl::ASN1_INTEGER_to_BN  # byte-exact from upstream openssl crypto/asn1/a_int.c
+0119acf0 lib_openssl::c2i_ASN1_BIT_STRING  # byte-exact from upstream openssl crypto/asn1/a_bitstr.c
+0119adf0 lib_openssl::ASN1_BIT_STRING_set_bit  # byte-exact from upstream openssl crypto/asn1/a_bitstr.c
+0119b180 lib_openssl::asn1_do_adb  # byte-exact from upstream openssl crypto/asn1/tasn_utl.c
+0119b230 lib_openssl::POLICY_MAPPING_free  # same bytes as several functions; the next functions are from this file (crypto/x509v3/v3_pmaps.c)
+0119b300 lib_openssl::v2i_POLICY_MAPPINGS  # byte-exact from upstream openssl crypto/x509v3/v3_pmaps.c
+0119b480 lib_openssl::v2i_NAME_CONSTRAINTS  # byte-exact from upstream openssl crypto/x509v3/v3_ncons.c
+0119b610 lib_openssl::print_nc_ipadd  # built from the published source (match/slices)
+0119b6e0 lib_openssl::do_i2r_name_constraints  # built from the published source (match/slices)
+0119b7e0 lib_openssl::i2r_pci  # built from the published source (match/slices)
+0119b890 lib_openssl::process_pci_value  # byte-exact from upstream openssl crypto/x509v3/v3_pci.c
+0119bcd0 lib_openssl::r2i_pci  # byte-exact from upstream openssl crypto/x509v3/v3_pci.c
+0119bf70 lib_openssl::POLICY_CONSTRAINTS_free  # same bytes as several functions; the next functions are from this file (crypto/x509v3/v3_pcons.c)
+0119bfd0 lib_openssl::v2i_POLICY_CONSTRAINTS  # byte-exact from upstream openssl crypto/x509v3/v3_pcons.c
+0119c150 lib_openssl::ACCESS_DESCRIPTION_free  # byte-identical to crypto_x509v3_v3_info.obj:_ACCESS_DESCRIPTION_free
+0119c170 lib_openssl::i2v_AUTHORITY_INFO_ACCESS  # byte-exact from upstream openssl crypto/x509v3/v3_info.c
+0119c2e0 lib_openssl::v2i_AUTHORITY_INFO_ACCESS  # byte-exact from upstream openssl crypto/x509v3/v3_info.c
+0119c5b0 lib_openssl::SXNET_add_id_INTEGER  # byte-exact from upstream openssl crypto/x509v3/v3_sxnet.c
+0119c730 lib_openssl::sxnet_v2i  # byte-exact from upstream openssl crypto/x509v3/v3_sxnet.c
+0119c890 lib_openssl::v2i_EXTENDED_KEY_USAGE  # byte-exact from upstream openssl crypto/x509v3/v3_extku.c
+0119ca10 lib_openssl::DIST_POINT_free  # byte-identical to crypto_x509v3_v3_crld.obj:_DIST_POINT_free
+0119ca30 lib_openssl::v2i_crld  # byte-exact from upstream openssl crypto/x509v3/v3_crld.c
+0119cbf0 lib_openssl::v2i_AUTHORITY_KEYID  # byte-exact from upstream openssl crypto/x509v3/v3_akey.c
+0119ced0 lib_openssl::POLICYINFO_free  # byte-identical to crypto_x509v3_v3_cpols.obj:_POLICYINFO_free
+0119cef0 lib_openssl::POLICYQUALINFO_free  # byte-identical to crypto_x509v3_v3_cpols.obj:_POLICYQUALINFO_free
+0119cf10 lib_openssl::nref_nos  # byte-exact from upstream openssl crypto/x509v3/v3_cpols.c
+0119cf90 lib_openssl::print_notice  # built from the published source (match/slices)
+0119d090 lib_openssl::notice_section  # byte-exact from upstream openssl crypto/x509v3/v3_cpols.c
+0119d350 lib_openssl::print_qualifiers  # built from the published source (match/slices)
+0119d420 lib_openssl::policy_section  # byte-exact from upstream openssl crypto/x509v3/v3_cpols.c
+0119d670 lib_openssl::i2r_certpol  # built from the published source (match/slices)
+0119d700 lib_openssl::r2i_certpol  # byte-exact from upstream openssl crypto/x509v3/v3_cpols.c
+0119d910 lib_openssl::BASIC_CONSTRAINTS_free  # byte-identical to crypto_x509v3_v3_bcons.obj:_BASIC_CONSTRAINTS_free
+0119d970 lib_openssl::v2i_BASIC_CONSTRAINTS  # byte-exact from upstream openssl crypto/x509v3/v3_bcons.c
+0119dd40 lib_openssl::GENERAL_NAME_print  # built from the published source (match/slices)
+0119df30 lib_openssl::copy_issuer  # byte-exact from upstream openssl crypto/x509v3/v3_alt.c
+0119e010 lib_openssl::copy_email  # byte-exact from upstream openssl crypto/x509v3/v3_alt.c
+0119e1c0 lib_openssl::do_dirname  # byte-exact from upstream openssl crypto/x509v3/v3_alt.c
+0119e2a0 lib_openssl::v2i_GENERAL_NAME_ex  # byte-exact from upstream openssl crypto/x509v3/v3_alt.c
+0119e520 lib_openssl::v2i_issuer_alt  # byte-exact from upstream openssl crypto/x509v3/v3_alt.c
+0119e630 lib_openssl::v2i_subject_alt  # byte-exact from upstream openssl crypto/x509v3/v3_alt.c
+0119e850 lib_openssl::v2i_ASN1_BIT_STRING  # byte-exact from upstream openssl crypto/x509v3/v3_bitst.c
+0119ea00 lib_openssl::s2i_ASN1_OCTET_STRING  # byte-exact from upstream openssl crypto/x509v3/v3_skey.c
+0119ea60 lib_openssl::s2i_skey_id  # byte-exact from upstream openssl crypto/x509v3/v3_skey.c
+0119ebb0 lib_openssl::i2s_ASN1_IA5STRING  # byte-exact from upstream openssl crypto/x509v3/v3_ia5.c
+0119ec10 lib_openssl::s2i_ASN1_IA5STRING  # byte-exact from upstream openssl crypto/x509v3/v3_ia5.c
+0119ec80 lib_openssl::X509V3_get_section  # byte-exact from upstream openssl crypto/x509v3/v3_conf.c
+0119f640 lib_openssl::FUN_0119f640  # same bytes as 166 published functions, not told apart
+0119f650 lib_openssl::ssl3_get_cipher  # byte-exact from upstream openssl ssl/s3_lib.c
+0119f6a0 lib_openssl::ssl3_new  # byte-exact from upstream openssl ssl/s3_lib.c
+0119f720 lib_openssl::ssl3_free  # byte-exact from upstream openssl ssl/s3_lib.c
+0119f820 lib_openssl::ssl3_clear  # byte-exact from upstream openssl ssl/s3_lib.c
+0119f950 lib_openssl::ssl3_ctrl  # byte-exact from upstream openssl ssl/s3_lib.c
+0119fbf0 lib_openssl::ssl3_callback_ctrl  # byte-exact from upstream openssl ssl/s3_lib.c
+0119fc80 lib_openssl::ssl3_ctx_ctrl  # byte-exact from upstream openssl ssl/s3_lib.c
+0119fee0 lib_openssl::ssl3_get_cipher_by_char  # built from the published source (match/slices)
+011a0030 lib_openssl::ssl3_get_req_cert_type  # byte-exact from upstream openssl ssl/s3_lib.c
+011a00a0 lib_openssl::ssl3_shutdown  # byte-exact from upstream openssl ssl/s3_lib.c
+011a0130 lib_openssl::ssl3_renegotiate  # byte-exact from upstream openssl ssl/s3_lib.c
+011a0160 lib_openssl::ssl3_renegotiate_check  # byte-exact from upstream openssl ssl/s3_lib.c
+011a01d0 lib_openssl::ssl3_write  # byte-exact from upstream openssl ssl/s3_lib.c
+011a0290 lib_openssl::ssl3_read_internal  # byte-exact from upstream openssl ssl/s3_lib.c
+011a0360 lib_openssl::FUN_011a0360  # same bytes as 164 published functions, not told apart
+011a0370 lib_openssl::ssl23_num_ciphers  # same bytes as several functions; the next functions are from this file (ssl/s23_lib.c)
+011a0380 lib_openssl::ssl23_get_cipher  # byte-exact from upstream openssl ssl/s23_lib.c
+011a03a0 lib_openssl::ssl23_get_cipher_by_char  # byte-exact from upstream openssl ssl/s23_lib.c
+011a03e0 lib_openssl::ssl23_read  # byte-exact from upstream openssl ssl/s23_lib.c
+011a0450 lib_openssl::ssl23_peek  # byte-exact from upstream openssl ssl/s23_lib.c
+011a04d0 lib_openssl::ssl23_write  # byte-exact from upstream openssl ssl/s23_lib.c
+011a0540 lib_openssl::ssl3_read_n  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a0720 lib_openssl::ssl3_do_compress  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a0770 lib_openssl::ssl3_write_pending  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a0860 lib_openssl::ssl3_do_change_cipher_spec  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a0930 lib_openssl::ssl3_send_alert  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a09c0 lib_openssl::ssl3_get_record  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a0d80 lib_openssl::do_ssl3_write  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a0ff0 lib_openssl::ssl3_read_bytes  # same instructions as the published function
+011a1700 lib_openssl::ssl3_dispatch_alert  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a1990 lib_openssl::ssl3_write_bytes  # byte-exact from upstream openssl ssl/s3_pkt.c
+011a1d80 lib_openssl::ssl3_send_finished  # byte-exact from upstream openssl ssl/s3_both.c
+011a1e30 lib_openssl::ssl3_get_finished  # byte-exact from upstream openssl ssl/s3_both.c
+011a1f60 lib_openssl::ssl3_output_cert_chain  # byte-exact from upstream openssl ssl/s3_both.c
+011a2250 lib_openssl::ssl3_get_message  # byte-exact from upstream openssl ssl/s3_both.c
+011a2610 lib_openssl::ssl3_setup_buffers  # byte-exact from upstream openssl ssl/s3_both.c
+011a2700 lib_openssl::tls1_free  # same bytes as several functions; the next functions are from this file (ssl/t1_lib.c)
+011a2730 lib_openssl::FUN_011a2730  # same bytes as 3 published functions, not told apart
+011a2750 lib_openssl::tlsv1_base_method  # same bytes as several functions; the next functions are from this file (ssl/t1_lib.c)
+011a2760 lib_openssl::ssl3_get_client_method  # same bytes as several functions; the next functions are from this file (ssl/s3_clnt.c)
+011a2780 lib_openssl::ssl3_client_hello  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a2980 lib_openssl::ssl3_get_server_hello  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a2d60 lib_openssl::ssl3_get_server_certificate  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a3170 lib_openssl::ssl3_get_server_done  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a31d0 lib_openssl::ssl3_send_client_key_exchange  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a3700 lib_openssl::ssl3_send_client_verify  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a38d0 lib_openssl::ssl3_send_client_certificate  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a3a60 lib_openssl::ssl3_check_cert_and_algorithm  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a3cf0 lib_openssl::ssl3_get_key_exchange  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a4600 lib_openssl::ssl3_get_certificate_request  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a48f0 lib_openssl::ssl3_connect  # byte-exact from upstream openssl ssl/s3_clnt.c
+011a5020 lib_openssl::SSLv3_client_method  # same bytes as several functions; the next functions are from this file (ssl/s3_clnt.c)
+011a5120 lib_openssl::ssl3_generate_key_block  # byte-exact from upstream openssl ssl/s3_enc.c
+011a5310 lib_openssl::ssl3_change_cipher_state  # byte-exact from upstream openssl ssl/s3_enc.c
+011a5760 lib_openssl::ssl3_cleanup_key_block  # byte-exact from upstream openssl ssl/s3_enc.c
+011a57c0 lib_openssl::ssl3_enc  # byte-exact from upstream openssl ssl/s3_enc.c
+011a5900 lib_openssl::ssl3_init_finished_mac  # byte-exact from upstream openssl ssl/s3_enc.c
+011a5950 lib_openssl::ssl3_finish_mac  # byte-exact from upstream openssl ssl/s3_enc.c
+011a5ad0 lib_openssl::ssl3_generate_master_secret  # built from the published source (match/slices)
+011a5d40 lib_openssl::ssl3_setup_key_block  # byte-exact from upstream openssl ssl/s3_enc.c
+011a5f20 lib_openssl::ssl3_mac  # byte-exact from upstream openssl ssl/s3_enc.c
+011a60b0 lib_openssl::FUN_011a60b0  # same bytes as 3 published functions, not told apart
+011a60d0 lib_openssl::FUN_011a60d0  # same bytes as 164 published functions, not told apart
+011a60e0 lib_openssl::ssl3_get_server_method  # same bytes as several functions; the next functions are from this file (ssl/s3_srvr.c)
+011a6140 lib_openssl::ssl3_check_client_hello  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a61c0 lib_openssl::ssl3_get_client_hello  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a67a0 lib_openssl::ssl3_send_server_hello  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a6940 lib_openssl::ssl3_send_certificate_request  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a6b60 lib_openssl::ssl3_get_client_key_exchange  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a7070 lib_openssl::ssl3_get_cert_verify  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a7340 lib_openssl::ssl3_get_client_certificate  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a7770 lib_openssl::ssl3_send_server_certificate  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a7920 lib_openssl::ssl3_send_server_key_exchange  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a81e0 lib_openssl::ssl3_accept  # byte-exact from upstream openssl ssl/s3_srvr.c
+011a8a80 lib_openssl::FUN_011a8a80  # same bytes as 3 published functions, not told apart
+011a8aa0 lib_openssl::FUN_011a8aa0  # same bytes as 163 published functions, not told apart
+011a8ab0 lib_openssl::FUN_011a8ab0  # same bytes as 3 published functions, not told apart
+011a8ad0 lib_openssl::FUN_011a8ad0  # same bytes as 163 published functions, not told apart
+011a8ae0 lib_openssl::OpenSSL_add_all_digests  # named by the published function that calls it
+011a8c30 lib_openssl::OpenSSL_add_all_ciphers  # byte-exact from upstream openssl crypto/evp/c_allc.c
+011a8fe0 lib_openssl::FUN_011a8fe0  # same bytes as 164 published functions, not told apart
+011a8ff0 lib_openssl::FUN_011a8ff0  # same bytes as 164 published functions, not told apart
+011a9000 lib_openssl::EVP_sha1  # returns 014e9658 whose first field is NID 64 (sha1)
+011a9060 lib_openssl::EVP_sha224  # returns 014e96a0 whose first field is NID 675 (sha224)
+011a9070 lib_openssl::EVP_sha256  # returns 014e96e8 whose first field is NID 672 (sha256)
+011a90d0 lib_openssl::EVP_sha384  # returns 014e9730 whose first field is NID 673 (sha384)
+011a90e0 lib_openssl::EVP_sha512  # returns 014e9778 whose first field is NID 674 (sha512)
+011a93f0 lib_openssl::EVP_md2  # same bytes as several functions; the next functions are from this file (crypto/evp/m_md2.c)
+011a9500 lib_openssl::EVP_rc2_cbc  # same bytes as several functions; the next functions are from this file (crypto/evp/e_rc2.c)
+011a9510 lib_openssl::EVP_rc2_cfb64  # same bytes as several functions; the next functions are from this file (crypto/evp/e_rc2.c)
+011a9520 lib_openssl::EVP_rc2_ofb  # same bytes as several functions; the next functions are from this file (crypto/evp/e_rc2.c)
+011a9530 lib_openssl::EVP_rc2_ecb  # same bytes as several functions; the next functions are from this file (crypto/evp/e_rc2.c)
+011a9540 lib_openssl::EVP_rc2_64_cbc  # same bytes as several functions; the next functions are from this file (crypto/evp/e_rc2.c)
+011a9550 lib_openssl::EVP_rc2_40_cbc  # same bytes as several functions; the next functions are from this file (crypto/evp/e_rc2.c)
+011a9590 lib_openssl::rc2_magic_to_meth  # byte-exact from upstream openssl crypto/evp/e_rc2.c
+011a99b0 lib_openssl::EVP_des_ede_cbc  # returns 014e9988 whose first field is NID 43 (des_ede_cbc)
+011a99c0 lib_openssl::EVP_des_ede_cfb64  # returns 014e99bc whose first field is NID 60 (des_ede_cfb64)
+011a99d0 lib_openssl::FUN_011a99d0  # same bytes as 164 published functions, not told apart
+011a99e0 lib_openssl::EVP_des_ede3_cbc  # returns 014e9a58 whose first field is NID 44 (des_ede3_cbc)
+011a99f0 lib_openssl::EVP_des_ede3_cfb64  # returns 014e9a8c whose first field is NID 61 (des_ede3_cfb64)
+011a9a00 lib_openssl::FUN_011a9a00  # same bytes as 164 published functions, not told apart
+011a9b00 lib_openssl::EVP_des_ede_ecb  # returns 014e9a24 whose first field is NID 32 (des_ede_ecb)
+011a9b10 lib_openssl::EVP_des_ede3_ecb  # returns 014e9af4 whose first field is NID 33 (des_ede3_ecb)
+011a9cf0 lib_openssl::EVP_des_cbc  # same bytes as several functions; the next functions are from this file (crypto/evp/e_des.c)
+011a9d00 lib_openssl::EVP_des_cfb64  # same bytes as several functions; the next functions are from this file (crypto/evp/e_des.c)
+011a9d10 lib_openssl::EVP_des_ofb  # same bytes as several functions; the next functions are from this file (crypto/evp/e_des.c)
+011a9d20 lib_openssl::EVP_des_ecb  # same bytes as several functions; the next functions are from this file (crypto/evp/e_des.c)
+011a9d30 lib_openssl::EVP_des_cfb1  # same bytes as several functions; the next functions are from this file (crypto/evp/e_des.c)
+011a9d40 lib_openssl::EVP_des_cfb8  # same bytes as several functions; the next functions are from this file (crypto/evp/e_des.c)
+011a9db0 lib_openssl::engine_free_util  # byte-exact from upstream openssl crypto/engine/eng_lib.c
+011a9e70 lib_openssl::ASN1_TYPE_get_octetstring  # byte-exact from upstream openssl crypto/asn1/evp_asn1.c
+011a9fe0 lib_openssl::ASN1_TYPE_get_int_octetstring  # byte-exact from upstream openssl crypto/asn1/evp_asn1.c
+011aa2e0 lib_openssl::RAND_poll  # built from the published source (match/slices)
+011aa9d0 lib_openssl::BN_mod_exp_recp  # byte-exact from upstream openssl crypto/bn/bn_exp.c
+011aae40 lib_openssl::BN_mod_exp_mont_consttime  # byte-exact from upstream openssl crypto/bn/bn_exp.c
+011ab260 lib_openssl::BN_mod_exp_mont_word  # byte-exact from upstream openssl crypto/bn/bn_exp.c
+011ab5e0 lib_openssl::BN_mod_exp_mont  # byte-exact from upstream openssl crypto/bn/bn_exp.c
+011ac160 lib_openssl::RSA_padding_add_none  # byte-exact from upstream openssl crypto/rsa/rsa_none.c
+011ac1c0 lib_openssl::RSA_padding_check_none  # byte-exact from upstream openssl crypto/rsa/rsa_none.c
+011ac220 lib_openssl::RSA_padding_add_SSLv23  # byte-exact from upstream openssl crypto/rsa/rsa_ssl.c
+011ac2d0 lib_openssl::RSA_padding_check_SSLv23  # byte-exact from upstream openssl crypto/rsa/rsa_ssl.c
+011ac500 lib_openssl::RSA_padding_add_PKCS1_OAEP  # byte-exact from upstream openssl crypto/rsa/rsa_oaep.c
+011ac710 lib_openssl::RSA_padding_check_PKCS1_OAEP  # byte-exact from upstream openssl crypto/rsa/rsa_oaep.c
+011ac910 lib_openssl::RSA_padding_add_PKCS1_type_1  # byte-exact from upstream openssl crypto/rsa/rsa_pk1.c
+011ac980 lib_openssl::RSA_padding_check_PKCS1_type_1  # byte-exact from upstream openssl crypto/rsa/rsa_pk1.c
+011aca60 lib_openssl::RSA_padding_add_PKCS1_type_2  # byte-exact from upstream openssl crypto/rsa/rsa_pk1.c
+011acb00 lib_openssl::RSA_padding_check_PKCS1_type_2  # byte-exact from upstream openssl crypto/rsa/rsa_pk1.c
+011acbc0 lib_openssl::RSA_padding_add_X931  # byte-exact from upstream openssl crypto/rsa/rsa_x931.c
+011acc40 lib_openssl::RSA_padding_check_X931  # byte-exact from upstream openssl crypto/rsa/rsa_x931.c
+011acd00 lib_openssl::BN_div_no_branch  # byte-exact from upstream openssl crypto/bn/bn_div.c
+011ad110 lib_openssl::BN_div  # byte-exact from upstream openssl crypto/bn/bn_div.c
+011ad750 lib_openssl::BN_mod_lshift_quick  # byte-exact from upstream openssl crypto/bn/bn_mod.c
+011ad810 lib_openssl::bnrand  # byte-exact from upstream openssl crypto/bn/bn_rand.c
+011ada00 lib_openssl::bn_rand_range  # byte-exact from upstream openssl crypto/bn/bn_rand.c
+011adb60 lib_openssl::bn_mul_add_words  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011add30 lib_openssl::bn_mul_words  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011adee0 lib_openssl::bn_sqr_words  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011adfd0 lib_openssl::bn_div_words  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011ae100 lib_openssl::bn_add_words  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011ae2b0 lib_openssl::bn_mul_comba8  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011afe20 lib_openssl::bn_mul_comba4  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011b0500 lib_openssl::bn_sqr_comba8  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011b1520 lib_openssl::bn_sqr_comba4  # byte-exact from upstream openssl crypto/bn/bn_asm.c
+011b1920 lib_openssl::FUN_011b1920  # same bytes as 82 published functions, not told apart
+011b1c70 lib_openssl::ASN1_TIME_set  # byte-exact from upstream openssl crypto/asn1/a_time.c
+011b1d20 lib_openssl::EC_GROUP_new  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b1ef0 lib_openssl::EC_GROUP_set_curve_GFp  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b1f20 lib_openssl::EC_GROUP_set_curve_GF2m  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b1f50 lib_openssl::EC_GROUP_get_degree  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b1f80 lib_openssl::EC_EX_DATA_set_data  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2140 lib_openssl::EC_POINT_new  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2240 lib_openssl::EC_POINT_copy  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2300 lib_openssl::EC_POINT_set_to_infinity  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2350 lib_openssl::EC_POINT_set_Jprojective_coordinates_GFp  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b23b0 lib_openssl::EC_POINT_set_affine_coordinates_GFp  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2410 lib_openssl::EC_POINT_set_affine_coordinates_GF2m  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2470 lib_openssl::EC_POINT_get_affine_coordinates_GFp  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b24d0 lib_openssl::EC_POINT_get_affine_coordinates_GF2m  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2530 lib_openssl::EC_POINT_set_compressed_coordinates_GFp  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2590 lib_openssl::EC_POINT_set_compressed_coordinates_GF2m  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b25f0 lib_openssl::EC_POINT_point2oct  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2650 lib_openssl::EC_POINT_oct2point  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b26b0 lib_openssl::EC_POINT_add  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2720 lib_openssl::EC_POINT_dbl  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2780 lib_openssl::EC_POINT_invert  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b27e0 lib_openssl::EC_POINT_is_at_infinity  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2830 lib_openssl::EC_POINT_is_on_curve  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2880 lib_openssl::EC_POINT_cmp  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b28e0 lib_openssl::EC_POINT_make_affine  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2930 lib_openssl::EC_POINTs_make_affine  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2b70 lib_openssl::EC_GROUP_copy  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b2d60 lib_openssl::EC_GROUP_set_generator  # byte-exact from upstream openssl crypto/ec/ec_lib.c
+011b3030 lib_openssl::ECDSA_DATA_new_method  # byte-exact from upstream openssl crypto/ecdsa/ecs_lib.c
+011b3460 lib_openssl::long_c2i  # byte-exact from upstream openssl crypto/asn1/x_long.c
+011b34f0 lib_openssl::d2i_PublicKey  # byte-exact from upstream openssl crypto/asn1/d2i_pu.c
+011b35d0 lib_openssl::ec_group_new_from_data  # byte-exact from upstream openssl crypto/ec/ec_curve.c
+011b3870 lib_openssl::EC_GROUP_new_by_curve_name  # built from the published source (match/slices)
+011b38e0 lib_openssl::DSA_OpenSSL  # same bytes as several functions; the next functions are from this file (crypto/dsa/dsa_ossl.c)
+011b38f0 lib_openssl::dsa_do_sign  # byte-exact from upstream openssl crypto/dsa/dsa_ossl.c
+011b3af0 lib_openssl::dsa_sign_setup  # byte-exact from upstream openssl crypto/dsa/dsa_ossl.c
+011b3d60 lib_openssl::dsa_do_verify  # byte-exact from upstream openssl crypto/dsa/dsa_ossl.c
+011b4020 lib_openssl::ENGINE_get_default_DSA  # byte-exact from upstream openssl crypto/engine/tb_dsa.c
+011b41d0 lib_openssl::ec_GF2m_simple_group_set_curve  # byte-exact from upstream openssl crypto/ec/ec2_smpl.c
+011b4370 lib_openssl::ec_GF2m_simple_group_check_discriminant  # byte-exact from upstream openssl crypto/ec/ec2_smpl.c
+011b44e0 lib_openssl::ec_GF2m_simple_point_set_affine_coordinates  # byte-exact from upstream openssl crypto/ec/ec2_smpl.c
+011b4580 lib_openssl::ec_GF2m_simple_point_get_affine_coordinates  # byte-exact from upstream openssl crypto/ec/ec2_smpl.c
+011b4640 lib_openssl::ec_GF2m_simple_set_compressed_coordinates  # byte-exact from upstream openssl crypto/ec/ec2_smpl.c
+011b4660 lib_openssl::ec_GF2m_simple_point2oct  # byte-exact from upstream openssl crypto/ec/ec2_smpl.c
+011b48d0 lib_openssl::ec_GF2m_simple_oct2point  # byte-exact from upstream openssl crypto/ec/ec2_smpl.c
+011b5410 lib_openssl::EC_GF2m_simple_method  # same bytes as several functions; the next functions are from this file (crypto/ec/ec2_smpl.c)
+011b5420 lib_openssl::FUN_011b5420  # same bytes as 26 published functions, not told apart
+011b5430 lib_openssl::FUN_011b5430  # same bytes as 27 published functions, not told apart
+011b5540 lib_openssl::FUN_011b5540  # same bytes as 164 published functions, not told apart
+011b5550 lib_openssl::EVP_enc_null  # same bytes as several functions; the next functions are from this file (crypto/evp/e_null.c)
+011b5c50 lib_openssl::check_policy  # byte-exact from upstream openssl crypto/x509/x509_vfy.c
+011b5dc0 lib_openssl::X509_get_pubkey_parameters  # byte-exact from upstream openssl crypto/x509/x509_vfy.c
+011b5fb0 lib_openssl::X509_STORE_CTX_get0_param  # same bytes as several functions; the next functions are from this file (crypto/x509/x509_vfy.c)
+011b67e0 lib_openssl::X509_STORE_CTX_init  # byte-exact from upstream openssl crypto/x509/x509_vfy.c
+011b6990 lib_openssl::X509_verify_cert  # byte-exact from upstream openssl crypto/x509/x509_vfy.c
+011b6dc0 lib_openssl::PROXY_CERT_INFO_EXTENSION_new  # push &PROXY_CERT_INFO_EXTENSION_it
+011b6dd0 lib_openssl::FUN_011b6dd0  # same bytes as 82 published functions, not told apart
+011b6df0 lib_openssl::X509_verify  # built from the published source (match/slices)
+011b6e20 lib_openssl::X509_CRL_verify  # built from the published source (match/slices)
+011b6e50 lib_openssl::d2i_X509_bio  # built from the published source (match/slices)
+011b6e70 lib_openssl::d2i_X509_CRL_bio  # built from the published source (match/slices)
+011b6e90 lib_openssl::X509_digest  # built from the published source (match/slices)
+011b6ee0 lib_openssl::DH_OpenSSL  # same bytes as several functions; the next functions are from this file (crypto/dh/dh_key.c)
+011b6ef0 lib_openssl::generate_key  # byte-exact from upstream openssl crypto/dh/dh_key.c
+011b7070 lib_openssl::compute_key  # byte-exact from upstream openssl crypto/dh/dh_key.c
+011b7230 lib_openssl::ENGINE_get_default_DH  # byte-exact from upstream openssl crypto/engine/tb_dh.c
+011b7240 lib_openssl::ENGINE_get_DH  # same bytes as several functions; the next functions are from this file (crypto/engine/tb_dh.c)
+011b7250 lib_openssl::X509_LOOKUP_hash_dir  # same bytes as several functions; the next functions are from this file (crypto/x509/by_dir.c)
+011b7330 lib_openssl::add_cert_dir  # byte-exact from upstream openssl crypto/x509/by_dir.c
+011b7520 lib_openssl::get_cert_by_subject  # byte-exact from upstream openssl crypto/x509/by_dir.c
+011b77a0 lib_openssl::dir_ctrl  # byte-exact from upstream openssl crypto/x509/by_dir.c
+011b7810 lib_openssl::X509_LOOKUP_file  # same bytes as several functions; the next functions are from this file (crypto/x509/by_file.c)
+011b7820 lib_openssl::X509_load_cert_file  # byte-exact from upstream openssl crypto/x509/by_file.c
+011b7980 lib_openssl::X509_load_crl_file  # byte-exact from upstream openssl crypto/x509/by_file.c
+011b7ae0 lib_openssl::X509_load_cert_crl_file  # byte-exact from upstream openssl crypto/x509/by_file.c
+011b7c90 lib_openssl::EVP_PBE_alg_add  # byte-exact from upstream openssl crypto/evp/evp_pbe.c
+011b8030 lib_openssl::OTHERNAME_new  # push &OTHERNAME_it
+011b8040 lib_openssl::GENERAL_NAME_new  # push &GENERAL_NAME_it
+011b8050 lib_openssl::FUN_011b8050  # same bytes as 82 published functions, not told apart
+011b8070 lib_openssl::GENERAL_NAMES_new  # push &GENERAL_NAMES_it
+011b8080 lib_openssl::FUN_011b8080  # same bytes as 82 published functions, not told apart
+011b8300 lib_openssl::ASN1_mbstring_ncopy  # byte-exact from upstream openssl crypto/asn1/a_mbstr.c
+011b8700 lib_openssl::FUN_011b8700  # same bytes as 3 published functions, not told apart
+011b8720 lib_openssl::ENGINE_get_digest  # byte-exact from upstream openssl crypto/engine/tb_digest.c
+011b8e10 lib_openssl::MD5_Update  # same bytes as several functions; the next functions are from this file (crypto/md5/md5_dgst.c)
+011b90b0 lib_openssl::MD5_Final  # built from the published source (match/slices)
+011b91f0 lib_openssl::X509V3_add_value  # byte-exact from upstream openssl crypto/x509v3/v3_utl.c
+011b92c0 lib_openssl::X509V3_add_value_uchar  # same bytes as several functions; the next functions are from this file (crypto/x509v3/v3_utl.c)
+011b9350 lib_openssl::i2s_ASN1_ENUMERATED  # byte-exact from upstream openssl crypto/x509v3/v3_utl.c
+011b93a0 lib_openssl::i2s_ASN1_INTEGER  # byte-exact from upstream openssl crypto/x509v3/v3_utl.c
+011b93f0 lib_openssl::s2i_ASN1_INTEGER  # byte-exact from upstream openssl crypto/x509v3/v3_utl.c
+011b9530 lib_openssl::X509V3_get_value_bool  # byte-exact from upstream openssl crypto/x509v3/v3_utl.c
+011b9900 lib_openssl::hex_to_string  # byte-exact from upstream openssl crypto/x509v3/v3_utl.c
+011b9990 lib_openssl::string_to_hex  # byte-exact from upstream openssl crypto/x509v3/v3_utl.c
+011b9d20 lib_openssl::X509V3_parse_list  # byte-exact from upstream openssl crypto/x509v3/v3_utl.c
+011ba540 lib_openssl::X509_NAME_print  # byte-exact from upstream openssl crypto/asn1/t_x509.c
+011ba680 lib_openssl::ASN1_ENUMERATED_to_BN  # byte-exact from upstream openssl crypto/asn1/a_enum.c
+011bb170 lib_openssl::parse_tagging  # byte-exact from upstream openssl crypto/asn1/asn1_gen.c
+011bb2b0 lib_openssl::append_exp  # byte-exact from upstream openssl crypto/asn1/asn1_gen.c
+011bb3d0 lib_openssl::bitstr_cb  # byte-exact from upstream openssl crypto/asn1/asn1_gen.c
+011bb460 lib_openssl::asn1_cb  # byte-exact from upstream openssl crypto/asn1/asn1_gen.c
+011bb700 lib_openssl::asn1_str2type  # byte-exact from upstream openssl crypto/asn1/asn1_gen.c
+011bbad0 lib_openssl::ASN1_generate_v3  # byte-exact from upstream openssl crypto/asn1/asn1_gen.c
+011bbec0 lib_openssl::NCONF_get_section  # byte-exact from upstream openssl crypto/conf/conf_lib.c
+011bbf10 lib_openssl::NCONF_get_string  # byte-exact from upstream openssl crypto/conf/conf_lib.c
+011bbf70 lib_openssl::CONF_get_section  # byte-exact from upstream openssl crypto/conf/conf_lib.c
+011bbfe0 lib_openssl::CONF_get_string  # byte-exact from upstream openssl crypto/conf/conf_lib.c
+011bc920 lib_openssl::tls1_setup_key_block  # byte-exact from upstream openssl ssl/t1_enc.c
+011bcac0 lib_openssl::tls1_enc  # byte-exact from upstream openssl ssl/t1_enc.c
+011bcef0 lib_openssl::tls1_mac  # byte-exact from upstream openssl ssl/t1_enc.c
+011bd580 lib_openssl::ssl_set_pkey  # byte-exact from upstream openssl ssl/ssl_rsa.c
+011bd660 lib_openssl::SSL_use_PrivateKey  # byte-exact from upstream openssl ssl/ssl_rsa.c
+011bd6c0 lib_openssl::ssl_set_cert  # byte-exact from upstream openssl ssl/ssl_rsa.c
+011bd7d0 lib_openssl::SSL_use_certificate  # byte-exact from upstream openssl ssl/ssl_rsa.c
+011bd900 lib_openssl::EVP_VerifyFinal  # byte-exact from upstream openssl crypto/evp/p_verify.c
+011bdaf0 lib_openssl::EVP_SignFinal  # byte-exact from upstream openssl crypto/evp/p_sign.c
+011bdbf0 lib_openssl::update  # byte-exact from upstream openssl crypto/evp/m_ripemd.c
+011bdc20 lib_openssl::EVP_ripemd160  # returns 014f0aa8 whose first field is NID 117 (ripemd160)
+011bdc30 lib_openssl::FUN_011bdc30  # same bytes as 163 published functions, not told apart
+011bdc80 lib_openssl::EVP_sha  # same bytes as several functions; the next functions are from this file (crypto/evp/m_sha.c)
+011bdc90 lib_openssl::PKCS5_PBE_keyivgen  # byte-exact from upstream openssl crypto/evp/p5_crpt.c
+011be020 lib_openssl::PKCS12_PBE_keyivgen  # byte-exact from upstream openssl crypto/pkcs12/p12_crpt.c
+011be3b0 lib_openssl::EVP_cast5_cbc  # same bytes as several functions; the next functions are from this file (crypto/evp/e_cast.c)
+011be3c0 lib_openssl::EVP_cast5_cfb64  # same bytes as several functions; the next functions are from this file (crypto/evp/e_cast.c)
+011be3d0 lib_openssl::EVP_cast5_ofb  # same bytes as several functions; the next functions are from this file (crypto/evp/e_cast.c)
+011be3e0 lib_openssl::EVP_cast5_ecb  # same bytes as several functions; the next functions are from this file (crypto/evp/e_cast.c)
+011be420 lib_openssl::EVP_desx_cbc  # same bytes as several functions; the next functions are from this file (crypto/evp/e_xcbc_d.c)
+011c0060 lib_openssl::SHA256_Final  # built from the published source (match/slices)
+011c4d10 lib_openssl::DES_encrypt1  # built from the published source (match/slices)
+011c5230 lib_openssl::DES_encrypt2  # built from the published source (match/slices)
+011c6c40 lib_openssl::DES_set_key_unchecked  # built from the published source (match/slices)
+011c85a0 lib_openssl::BN_div_recp  # byte-exact from upstream openssl crypto/bn/bn_recp.c
+011c88e0 lib_openssl::general_allocate_prompt  # byte-exact from upstream openssl crypto/ui/ui_lib.c
+011c8960 lib_openssl::general_allocate_string  # byte-exact from upstream openssl crypto/ui/ui_lib.c
+011c89e0 lib_openssl::UI_add_input_string  # byte-exact from upstream openssl crypto/ui/ui_lib.c
+011c8a10 lib_openssl::UI_add_verify_string  # byte-exact from upstream openssl crypto/ui/ui_lib.c
+011c8c30 lib_openssl::UI_set_result  # byte-exact from upstream openssl crypto/ui/ui_lib.c
+011c8e10 lib_openssl::UI_new  # byte-exact from upstream openssl crypto/ui/ui_lib.c
+011c8e80 lib_openssl::ASN1_GENERALIZEDTIME_check  # built from the published source (match/slices)
+011c8ff0 lib_openssl::ASN1_GENERALIZEDTIME_set  # byte-exact from upstream openssl crypto/asn1/a_gentm.c
+011c90e0 lib_openssl::ASN1_UTCTIME_check  # built from the published source (match/slices)
+011c9210 lib_openssl::ASN1_UTCTIME_set  # byte-exact from upstream openssl crypto/asn1/a_utctm.c
+011c9330 lib_openssl::ec_pre_comp_new  # byte-exact from upstream openssl crypto/ec/ec_mult.c
+011c9490 lib_openssl::compute_wNAF  # byte-exact from upstream openssl crypto/ec/ec_mult.c
+011c9630 lib_openssl::ec_wNAF_mul  # byte-exact from upstream openssl crypto/ec/ec_mult.c
+011c9fc0 lib_openssl::ec_wNAF_precompute_mult  # byte-exact from upstream openssl crypto/ec/ec_mult.c
+011ca400 lib_openssl::ECDSA_OpenSSL  # same bytes as several functions; the next functions are from this file (crypto/ecdsa/ecs_ossl.c)
+011ca410 lib_openssl::ecdsa_sign_setup  # byte-exact from upstream openssl crypto/ecdsa/ecs_ossl.c
+011ca680 lib_openssl::ecdsa_do_sign  # byte-exact from upstream openssl crypto/ecdsa/ecs_ossl.c
+011ca8f0 lib_openssl::ecdsa_do_verify  # byte-exact from upstream openssl crypto/ecdsa/ecs_ossl.c
+011cac10 lib_openssl::ENGINE_get_default_ECDSA  # byte-exact from upstream openssl crypto/engine/tb_ecdsa.c
+011cac30 lib_openssl::i2d_ASN1_SET  # byte-exact from upstream openssl crypto/asn1/a_set.c
+011cae60 lib_openssl::BN_mod_exp2_mont  # byte-exact from upstream openssl crypto/bn/bn_exp2.c
+011cb950 lib_openssl::ec_GF2m_montgomery_point_multiply  # byte-exact from upstream openssl crypto/ec/ec2_mult.c
+011cbe10 lib_openssl::ec_GF2m_precompute_mult  # same bytes as several functions; the next functions are from this file (crypto/ec/ec2_mult.c)
+011cbe20 lib_openssl::ec_GF2m_have_precompute_mult  # same bytes as several functions; the next functions are from this file (crypto/ec/ec2_mult.c)
+011cc4d0 lib_openssl::BN_GF2m_mod  # byte-exact from upstream openssl crypto/bn/bn_gf2m.c
+011cc7b0 lib_openssl::BN_GF2m_mod_mul  # byte-exact from upstream openssl crypto/bn/bn_gf2m.c
+011ccc00 lib_openssl::ec_GFp_mont_group_set_curve  # byte-exact from upstream openssl crypto/ec/ecp_mont.c
+011ccd50 lib_openssl::ec_GFp_mont_field_mul  # byte-exact from upstream openssl crypto/ec/ecp_mont.c
+011ccda0 lib_openssl::ec_GFp_mont_field_sqr  # byte-exact from upstream openssl crypto/ec/ecp_mont.c
+011ccde0 lib_openssl::ec_GFp_mont_field_encode  # byte-exact from upstream openssl crypto/ec/ecp_mont.c
+011cce30 lib_openssl::ec_GFp_mont_field_decode  # byte-exact from upstream openssl crypto/ec/ecp_mont.c
+011cce70 lib_openssl::ec_GFp_mont_field_set_to_one  # byte-exact from upstream openssl crypto/ec/ecp_mont.c
+011cceb0 lib_openssl::EC_GFp_mont_method  # same bytes as several functions; the next functions are from this file (crypto/ec/ecp_mont.c)
+011ccef0 lib_openssl::ec_GFp_nist_group_set_curve  # byte-exact from upstream openssl crypto/ec/ecp_nist.c
+011cd030 lib_openssl::ec_GFp_nist_field_mul  # byte-exact from upstream openssl crypto/ec/ecp_nist.c
+011cd0f0 lib_openssl::ec_GFp_nist_field_sqr  # byte-exact from upstream openssl crypto/ec/ecp_nist.c
+011cd1a0 lib_openssl::EC_GFp_nist_method  # same bytes as several functions; the next functions are from this file (crypto/ec/ecp_nist.c)
+011cdba0 lib_openssl::ASN1_item_verify  # byte-exact from upstream openssl crypto/asn1/a_verify.c
+011cdd10 lib_openssl::asn1_d2i_read_bio  # byte-exact from upstream openssl crypto/asn1/a_d2i_fp.c
+011ce000 lib_openssl::FUN_011ce000  # same bytes as 164 published functions, not told apart
+011ce010 lib_openssl::FUN_011ce010  # same bytes as 164 published functions, not told apart
+011ce020 lib_openssl::FUN_011ce020  # same bytes as 164 published functions, not told apart
+011ce030 lib_openssl::FUN_011ce030  # same bytes as 164 published functions, not told apart
+011ce070 lib_openssl::X509_INFO_new  # byte-exact from upstream openssl crypto/asn1/x_info.c
+011ce130 lib_openssl::PEM_X509_INFO_read_bio  # byte-exact from upstream openssl crypto/pem/pem_info.c
+011ced20 lib_openssl::FUN_011ced20  # same bytes as 164 published functions, not told apart
+011ced70 lib_openssl::FUN_011ced70  # same bytes as 2 published functions, not told apart
+011ceda0 lib_openssl::FUN_011ceda0  # same bytes as 2 published functions, not told apart
+011cedf0 lib_openssl::str_copy  # byte-exact from upstream openssl crypto/conf/conf_def.c
+011cf390 lib_openssl::def_load_bio  # built from the published source (match/slices)
+011cf910 lib_openssl::def_load  # byte-exact from upstream openssl crypto/conf/conf_def.c
+011d01c0 lib_openssl::ECDH_DATA_new_method  # byte-exact from upstream openssl crypto/ecdh/ech_lib.c
+011d0330 lib_openssl::FUN_011d0330  # same bytes as 79 published functions, not told apart
+011d0350 lib_openssl::FUN_011d0350  # same bytes as 81 published functions, not told apart
+011d0370 lib_openssl::ECDSA_SIG_new  # push &ECDSA_SIG_it
+011d0380 lib_openssl::FUN_011d0380  # same bytes as 82 published functions, not told apart
+011d1f30 lib_openssl::RIPEMD160_Update  # byte-exact from upstream openssl crypto/ripemd/rmd_dgst.c
+011d21d0 lib_openssl::RIPEMD160_Final  # built from the published source (match/slices)
+011d77e0 lib_openssl::SHA_Final  # built from the published source (match/slices)
+011d7940 lib_openssl::FUN_011d7940  # same bytes as 79 published functions, not told apart
+011d7960 lib_openssl::FUN_011d7960  # same bytes as 82 published functions, not told apart
+011d7b50 lib_openssl::PKCS5_v2_PBE_keyivgen  # byte-exact from upstream openssl crypto/evp/p5_crpt2.c
+011d7de0 lib_openssl::PKCS12_key_gen_uni  # byte-exact from upstream openssl crypto/pkcs12/p12_key.c
+011d8190 lib_openssl::PKCS12_key_gen_asc  # byte-exact from upstream openssl crypto/pkcs12/p12_key.c
+011daee0 lib_openssl::UI_OpenSSL  # same bytes as several functions; the next functions are from this file (crypto/ui/ui_openssl.c)
+011db070 lib_openssl::popsig  # built from the published source (match/slices)
+011db130 lib_openssl::pushsig  # built from the published source (match/slices)
+011db540 lib_openssl::ec_GFp_simple_group_set_curve  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011db7e0 lib_openssl::ec_GFp_simple_group_check_discriminant  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011dbc80 lib_openssl::ec_GFp_simple_point_set_affine_coordinates  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011dbcd0 lib_openssl::ec_GFp_simple_point_get_affine_coordinates  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011dbf60 lib_openssl::ec_GFp_simple_set_compressed_coordinates  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011dc2c0 lib_openssl::ec_GFp_simple_point2oct  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011dc560 lib_openssl::ec_GFp_simple_oct2point  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011dd650 lib_openssl::ec_GFp_simple_make_affine  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011dd740 lib_openssl::ec_GFp_simple_points_make_affine  # byte-exact from upstream openssl crypto/ec/ecp_smpl.c
+011ddbb0 lib_openssl::FUN_011ddbb0  # same bytes as 164 published functions, not told apart
+011ddbc0 lib_openssl::FUN_011ddbc0  # same bytes as 164 published functions, not told apart
+011ddbd0 lib_openssl::FUN_011ddbd0  # same bytes as 164 published functions, not told apart
+011ddbe0 lib_openssl::FUN_011ddbe0  # same bytes as 164 published functions, not told apart
+011ddbf0 lib_openssl::FUN_011ddbf0  # same bytes as 164 published functions, not told apart
+011de110 lib_openssl::_init_256_data  # named by the published function that calls it
+011de160 lib_openssl::BN_nist_mod_256  # built from the published source (match/slices)
+011de5f0 lib_openssl::_init_384_data  # named by the published function that calls it
+011de640 lib_openssl::BN_nist_mod_384  # built from the published source (match/slices)
+011ded00 lib_openssl::policy_node_cmp_new  # byte-exact from upstream openssl crypto/x509v3/pcy_node.c
+011dedb0 lib_openssl::policy_node_free  # same bytes as several functions; the next functions are from this file (crypto/x509v3/pcy_node.c)
+011deeb0 lib_openssl::X509_PKEY_new  # byte-exact from upstream openssl crypto/asn1/x_pkey.c
+011defb0 lib_openssl::DSO_convert_filename  # byte-exact from upstream openssl crypto/dso/dso_lib.c
+011df070 lib_openssl::ECDH_OpenSSL  # same bytes as several functions; the next functions are from this file (crypto/ecdh/ech_ossl.c)
+011df080 lib_openssl::ecdh_compute_key  # byte-exact from upstream openssl crypto/ecdh/ech_ossl.c
+011df2f0 lib_openssl::ENGINE_get_default_ECDH  # byte-exact from upstream openssl crypto/engine/tb_ecdh.c
+011df300 lib_openssl::FUN_011df300  # same bytes as 79 published functions, not told apart
+011df320 lib_openssl::FUN_011df320  # same bytes as 82 published functions, not told apart
+011df340 lib_openssl::FUN_011df340  # same bytes as 79 published functions, not told apart
+011df360 lib_openssl::FUN_011df360  # same bytes as 82 published functions, not told apart
+011df670 lib_openssl::BN_mod_sqrt  # byte-exact from upstream openssl crypto/bn/bn_sqrt.c
+011dfd60 lib_openssl::win32_load  # byte-exact from upstream openssl crypto/dso/dso_win32.c
+011dfe40 lib_openssl::win32_unload  # byte-exact from upstream openssl crypto/dso/dso_win32.c
+011dfee0 lib_openssl::win32_bind_var  # byte-exact from upstream openssl crypto/dso/dso_win32.c
+011dffa0 lib_openssl::win32_bind_func  # byte-exact from upstream openssl crypto/dso/dso_win32.c
+011e0060 lib_openssl::win32_splitter  # byte-exact from upstream openssl crypto/dso/dso_win32.c
+011e0320 lib_openssl::win32_joiner  # byte-exact from upstream openssl crypto/dso/dso_win32.c
+011e0560 lib_openssl::win32_merger  # byte-exact from upstream openssl crypto/dso/dso_win32.c
 011e06d0 lib_cblock::FUN_011e06d0  # C library block (link order)
 011e072c lib_cblock::FUN_011e072c  # C library block (link order)
 011e0732 lib_cblock::FUN_011e0732  # C library block (link order)
@@ -2213,3 +2212,19 @@
 01168380 lib_b5rw::?OpenLayer@CMpegBase@Snd@@UAEHXZ  # lib src_SDKs_EATech_include_snd_CMpegBase.obj byte-exact from BurnoutDecomp RenderWare/EATech reconstruction (license assumed EA-style BSD, see THIRD_PARTY.md)
 011683e0 lib_b5rw::?Close@CMpegBase@Snd@@UAEHXZ  # lib src_SDKs_EATech_include_snd_CMpegBase_wO_01.obj byte-exact from BurnoutDecomp RenderWare/EATech reconstruction (license assumed EA-style BSD, see THIRD_PARTY.md)
 011eaef0 lib_b5rw::?At@StaticAtomTable@atom@core@rw@@QBEGPBD@Z  # lib vendor_renderware_src_rw_core_atom_StaticAtomTable.obj byte-exact from BurnoutDecomp RenderWare/EATech reconstruction (license assumed EA-style BSD, see THIRD_PARTY.md)
+01176770 lib_openssl::EVP_EncryptFinal_ex  # byte-exact from upstream openssl crypto/evp/evp_enc.c
+01176910 lib_openssl::EVP_DecryptFinal_ex  # byte-exact from upstream openssl crypto/evp/evp_enc.c
+0117ca60 lib_openssl::SSL_CTX_new  # byte-exact from upstream openssl ssl/ssl_lib.c
+01183000 lib_openssl::ssl23_accept  # byte-exact from upstream openssl ssl/s23_srvr.c
+01195970 lib_openssl::X509_STORE_add_cert  # byte-exact from upstream openssl crypto/x509/x509_lu.c
+011b7bd0 lib_openssl::by_file_ctrl  # byte-exact from upstream openssl crypto/x509/by_file.c
+011bc410 lib_openssl::tls1_change_cipher_state  # byte-exact from upstream openssl ssl/t1_enc.c
+011c76a0 lib_openssl::DES_cfb_encrypt  # byte-exact from upstream openssl crypto/des/cfb_enc.c
+0117ba00 lib_openssl::SSL_SESSION_cmp_LHASH_COMP  # built from the published source (match/slices/s01179f60)
+01193270 lib_openssl::ssl_cipher_get_disabled  # built from the published source (match/slices/s01192400)
+01195080 lib_openssl::sk_internal_free  # built from the published source (match/slices/s01193740)
+0119a6c0 lib_openssl::update  # built from the published source (match/slices/s0119a2e0)
+0119ecf0 lib_openssl::nconf_get_string  # built from the published source (match/slices/s0119ecf0)
+0119ed00 lib_openssl::nconf_get_section  # built from the published source (match/slices/s0119ecf0)
+0119ed10 lib_openssl::conf_lhash_get_string  # built from the published source (match/slices/s0119ecf0)
+0119ed20 lib_openssl::conf_lhash_get_section  # built from the published source (match/slices/s0119ecf0)
