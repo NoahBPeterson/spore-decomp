@@ -1505,6 +1505,9 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         ((SP::cSPPlayMode*)mPlayMode)->ClearMomStates();
     }
 
+    // Always false. It only gives the delete-all case a branch to the code after the switch, which makes cl place that
+    // code last and then move it up behind the first pose case, where the original has it.
+    bool leaveSwitch = false;
     switch (id) {
     case 0x3a8ede4:     // BtnTakePicture
         if (mbF30)
@@ -1603,11 +1606,12 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
         {
             uint32_t babyEvent = mBabyEventIDs[0];
             mAnim->PlayPose(mEditorBaseMode->mShadowViewer, mPoseAnimIDs[0], 0, 1, 0);
+            _ReadWriteBarrier();  // keeps the fstp of each pose case out of the shared tail
             mEditorBaseMode->FUN_00b267f0(2, 0);
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        return true;
+        break;
     case 0x3fc433c:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1617,7 +1621,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        return true;
+        break;
     case 0x3fc4344:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1627,7 +1631,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        return true;
+        break;
     case 0x3fc4350:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1637,7 +1641,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        return true;
+        break;
     case 0x3fc4358:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1647,7 +1651,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        return true;
+        break;
     case 0x3fc435c:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         {
@@ -1657,7 +1661,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             if (babyEvent != 0xffffffff)
                 mEditorBaseMode->EmitEmotion(babyEvent, -1, 1.0f, 0.0f);
         }
-        return true;
+        break;
 
     case 0x410cf00: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->EnterMoveMode(); return true;
     case 0x410d340: ((SP::cSPPlayModePhotoBrowser*)&mPhotoBrowser)->DeleteSelected(); return true;
@@ -1702,12 +1706,15 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
             ((cSPPlayModeSubModePhoto_s0063_e880*)this)->CloseSendPhotoWindow();
             return true;
         }
-        ((cSPPlayModePhotoBrowser_s0062_ff80*)&mPhotoBrowser)->FUN_0062ff80(0);
-        UIHints()->SetEnabled(false, true);
-        ((cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(false);
-        FUN_00809db0(g_CalloutConfig, g_CalloutDeleteAll);
-        mDialogInProgress = 2;
-        return true;
+        if (!leaveSwitch) {
+            ((cSPPlayModePhotoBrowser_s0062_ff80*)&mPhotoBrowser)->FUN_0062ff80(0);
+            UIHints()->SetEnabled(false, true);
+            ((cSPPlayModeUI_s0063_4490*)mUI)->SetSendEmailDialogVisibility(false);
+            FUN_00809db0(g_CalloutConfig, g_CalloutDeleteAll);
+            mDialogInProgress = 2;
+            return true;
+        }
+        break;
     case 0x447c4e8:
         RecordEvent2(0xa03e74b2, GetRecorderState());
         if (((cSPPlayModePhotoBrowser_s0063_2780*)&mPhotoBrowser)->ResetPhotoMap()) {
@@ -1728,6 +1735,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
     default:
         break;
     }
+    _ReadWriteBarrier();  // the returns above do not share this exit
     return true;
 }
 }  // namespace SP

@@ -995,58 +995,128 @@ __forceinline void Repin(cBlock* block, MathVec pos, const Mat3& rotation)
 // @ 0x005a9d40
 bool mig5a9d40::cManipDrag::OnMouse(float x, float y, int)
 {
-    if (mBlock) {
-    Vec3_s00b82470 origin, dir;
-    Mat3 mat;
-    MathVec v;
-    SP::cViewer* viewer = ((cAppStub* (*)())&SP::App)()->GetViewer();
-    viewer->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
-    if (mBlock->mInfo->F4adc40() && mBlock->F_43bc40(1.0f) && ((m00435d40::Entity*)mBlock)->HasAnyBlockFlag()) {
-        cBlock* block = mBlock;
-        Plane_s005b_5470 plane((const Vector3C&)g_planeNormal, (const Vector3C&)block->pos);
-        float t;
-        if (IntersectRayPlane((EditorVec3 const*)&origin, (EditorVec3 const*)&dir, (EditorPlane const*)&plane, &t)) {
-            v.x = dir.x * t + origin.x - block->pos.x;
-            v.y = dir.y * t + origin.y - block->pos.y;
-            v.z = dir.z * t + origin.z - block->pos.z;
-            LookAt(mat, v, (const Vector3C&)g_up);
-            Repin(mBlock, (const MathVec&)mBlock->pos, mat);
+    // The plane and position types keep the two planes and the pinned position in the stack slots they share here.
+    struct ManipulationPlane {
+        MathVec normal;
+        float distance;
+        ManipulationPlane(const Vector3C& n, float d) : normal(n), distance(d) {}
+    };
+    struct BlockPosition : MathVec {
+        BlockPosition(const cBlock* block) { x = block->pos.x; y = block->pos.y; z = block->pos.z; }
+    };
+    struct Ray {
+        static __forceinline MathVec Mul(const Vec3_s00b82470& v, float s) { return MathVec(v.x * s, v.y * s, v.z * s); }
+        static __forceinline MathVec Mul(const MathVec& v, float s) { return MathVec(v.x * s, v.y * s, v.z * s); }
+        static __forceinline void Scale(MathVec& out, const Vec3_s00b82470& v, float s) { out.x = v.x * s; out.y = v.y * s; out.z = v.z * s; }
+        static __forceinline MathVec Add(const Vec3_s00b82470& a, const MathVec& b) { return MathVec(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline MathVec Add(const MathVec& a, const MathVec& b) { return MathVec(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline MathVec At(const Vec3_s00b82470& origin, const Vec3_s00b82470& dir, float t) { return Add(origin, Mul(dir, t)); }
+        static __forceinline MathVec FromBlock(const MathVec& p, const cBlock* block)
+        {
+            return MathVec(p.x - block->pos.x, p.y - block->pos.y, p.z - block->pos.z);
         }
-    } else {
-        cBlock* block = mBlock;
-        float t = 0.0f;
-        if (IntersectRaySphere(origin, dir, block->pos, CameraDistance(block), &t)) {
-            Assign(v, Normalized(Vector3C(dir.x * t + origin.x - block->pos.x, dir.y * t + origin.y - block->pos.y,
-                                          dir.z * t + origin.z - block->pos.z)));
-            if (Dot((const Vector3C&)g_up, v) > 0.97)
-                v = (const MathVec&)g_up;
-            MathVec up = block->up2;
-            LookAt(mat, v, up);
-            Repin(mBlock, (const MathVec&)mBlock->pos, mat);
+        static __forceinline MathVec Offset(const Vec3_s00b82470& a, const MathVec& b) { return MathVec(a.x - b.x, a.y - b.y, a.z - b.z); }
+        static __forceinline float Along(const Vector3C& n, const Vec3_s00b82470& p) { return n.x * p.x + n.y * p.y + n.z * p.z; }
+        static __forceinline float Distance(const Vec3_s00b82470& a, const Vec3_s00b82470& b)
+        {
+            MathVec d(a.x - b.x, a.y - b.y, a.z - b.z);
+            return Length(d);
+        }
+        static __forceinline float CameraDistance(const cBlock* block)
+        {
+            cCamObj* camera = block->mCam;
+            MathVec d(block->pos.x - camera->pos.x, block->pos.y - camera->pos.y, block->pos.z - camera->pos.z);
+            return Length(d);
+        }
+        static __forceinline bool HitPlane(const Vec3_s00b82470& origin, const Vec3_s00b82470& dir, const ManipulationPlane& plane, MathVec& point)
+        {
+            float t;
+            if (!IntersectRayPlaneInline((const Vector3C*)&origin, (const Vector3C*)&dir, (const Plane_s005b_5470*)&plane, &t))
+                return false;
+            point = At(origin, dir, t);
+            return true;
+        }
+        static __forceinline cBlock* Load(cBlock* block) { return block; }
+    };
+    // These locals emit no code; they only set the operand order.
+    struct SymbolNumbers {
+        static __forceinline void Reserve1() { int n0 = 0; }
+        static __forceinline void Reserve8()
+        {
+            Reserve1(); Reserve1(); Reserve1(); Reserve1();
+            Reserve1(); Reserve1(); Reserve1(); Reserve1();
+        }
+    };
+
+    cBlock* current = mBlock;
+    if (current) {
+        Vec3_s00b82470 origin, dir;
+        Mat3 rotation;
+        float t;
+        cAppStub* app = ((cAppStub* (*)())&SP::App)();
+        app->GetViewer()->GetWorldRayFromScreenCoords(x, y, (cSPVector3*)&origin, (cSPVector3*)&dir);
+        cBlock* first = mBlock;
+        if (first->mInfo->F4adc40() && Ray::Load(mBlock)->F_43bc40(1.0f) && ((m00435d40::Entity*)mBlock)->HasAnyBlockFlag()) {
+            cBlock* __restrict block = mBlock;
+            SymbolNumbers::Reserve1();
+            ManipulationPlane plane((const Vector3C&)g_planeNormal, -Ray::Along((const Vector3C&)g_planeNormal, block->pos));
+            if (IntersectRayPlane((const EditorVec3*)&origin, (const EditorVec3*)&dir, (const EditorPlane*)&plane, &t)) {
+                MathVec facing = Ray::FromBlock(Ray::At(origin, dir, t), block);
+                LookAt(rotation, facing, (const Vector3C&)g_up);
+                ((void (*)(cBlock*, BlockPosition, Mat3, bool))&::RepinBlockToTorso)(Ray::Load(mBlock), BlockPosition(mBlock), rotation, false);
+            }
         } else {
-            Plane_s005b_5470 plane((const Vector3C&)dir, (const Vector3C&)block->pos);
-            float tPlane;
-            if (IntersectRayPlaneInline((const Vector3C*)&origin, (const Vector3C*)&dir, &plane, &tPlane)) {
-                MathVec point = RayPoint(origin, dir, tPlane);
-                MathVec toCentre = Normalized(Offset(block->pos, point));
-                if (IntersectRaySphere(Vec3_s00b82470(point.x, point.y, point.z),
-                                       Vec3_s00b82470(toCentre.x, toCentre.y, toCentre.z),
-                                       block->pos, CameraDistance(block), &t)) {
-                    MathVec hit = Offset(MathVec(toCentre.x * t + point.x, toCentre.y * t + point.y,
-                                                 toCentre.z * t + point.z), block->pos);
-                    Vector3_Normalize((cSPVector3*)&v, (const cSPVector3*)&hit);
-                    if (Dot((const Vector3C&)g_up, v) > 0.97)
-                        v = (const MathVec&)g_up;
-                    MathVec up = block->up2;
-                    LookAt(mat, v, up);
-                    Repin(mBlock, (const MathVec&)mBlock->pos, mat);
+            // Each of these loads is the same block; separate pointers keep the separate reads of its position.
+            const cBlock* firstCentre = mBlock;
+            const cBlock* secondCentre = mBlock;
+            const cBlock* planeBlock = mBlock;
+            const cBlock* farBlock = mBlock;
+            const cBlock* __restrict nearBlock = mBlock;
+            const cBlock* block = mBlock;
+            t = 0.0f;
+            const cCamObj* __restrict nearCamera = nearBlock->mCam;
+            if (IntersectRaySphere(origin, dir, firstCentre->pos, Ray::Distance(nearBlock->pos, nearCamera->pos), &t)) {
+                MathVec step;
+                step.x = 0.0f;
+                step.y = 0.0f;
+                step.z = 0.0f;
+                Ray::Scale(step, dir, t);
+                MathVec facing = Normalized(Ray::FromBlock(Ray::Add(origin, step), block));
+                float upness = Dot(facing, (const Vector3C&)g_up);
+                if (upness > 0.97)
+                    (Vec3&)facing = g_up;
+                LookAt(rotation, facing, MathVec(block->up2));
+                ((void (*)(cBlock*, BlockPosition, Mat3, bool))&::RepinBlockToTorso)(Ray::Load(mBlock), BlockPosition(mBlock), rotation, false);
+            } else {
+                // The ray misses the sphere: cast again from the facing plane towards the block.
+                SymbolNumbers::Reserve1();
+                SymbolNumbers::Reserve1();
+                ManipulationPlane plane((const Vector3C&)dir, -Ray::Along((const Vector3C&)dir, planeBlock->pos));
+                MathVec point;
+                if (Ray::HitPlane(origin, dir, plane, point)) {
+                    Vec3_s00b82470 rayOrigin(point.x, point.y, point.z);
+                    MathVec toCentre = Normalized(Ray::Offset(block->pos, point));
+                    Vec3_s00b82470 rayDirection(toCentre.x, toCentre.y, toCentre.z);
+                    if (IntersectRaySphere(rayOrigin, rayDirection, secondCentre->pos, Ray::CameraDistance(farBlock), &t)) {
+                        MathVec facing;
+                        {
+                            MathVec hit = Ray::FromBlock(Ray::Add(point, Ray::Mul(toCentre, t)), block);
+                            Vector3_Normalize((cSPVector3*)&facing, (const cSPVector3*)&hit);
+                        }
+                        SymbolNumbers::Reserve8();
+                        SymbolNumbers::Reserve8();
+                        SymbolNumbers::Reserve8();
+                        if (Dot(facing, (const Vector3C&)g_up) > 0.97)
+                            (Vec3&)facing = g_up;
+                        LookAt(rotation, facing, MathVec(block->up2));
+                        ((void (*)(cBlock*, BlockPosition, Mat3, bool))&::RepinBlockToTorso)(Ray::Load(mBlock), BlockPosition(mBlock), rotation, false);
+                    }
                 }
             }
         }
-    }
-    if (!mMoved)
-        mMoved = true;
-    return true;
+        if (!mMoved)
+            mMoved = true;
+        return true;
     }
     return false;
 }

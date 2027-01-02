@@ -508,7 +508,6 @@ bool g_cullBySphere = true;         // 0x01551a90
 extern const float kMinusBoxHalf = -0.15f;   // 0x01448bc8 (-0.15)
 template <class T> inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 struct Matrix3 { Matrix3() {} float m[9]; };
-struct Color4f { float r, g, b, a; };
 struct ColorARGB { uint8_t b, g, r, a; };
 class Property {
 public:
@@ -585,14 +584,10 @@ struct DrawSettings {
 };
 typedef float (*RadiusCallback)(void* data, DrawObject* obj, int, int, int, int);
 Matrix3 QuaternionToMatrix(const Quaternion& q);                       // 0x009a46a0
-Matrix3 MatrixFromVectors(const Vector3& up, const Vector3& dir, int, int);  // 0x00a05890
 struct cSPQuaternion; struct cSPVector3;
 namespace nSPCreatureAnim { cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v); }
 // 0x0099c1a0 is nSPCreatureAnim::QuatRotate.
 namespace nSPCreatureAnim { float SmoothBlend(float a, float b, float t); }   // 0x009b01e0
-void GetObjectColor(DrawObject* obj, Color4f* out);                    // 0x00a04590
-void DrawBox(void* ctx, const Matrix3& rot, const Vector3& pos, float scale,
-             const Vector3& lo, const Vector3& hi, ColorARGB color, int flags);   // 0x00a03e80
 struct DebugTarget; struct DebugBody;
 void DrawBodyBoxes(DebugTarget* target, const DebugBody* body, ColorARGB color, ColorARGB firstColor, int flags);  // 0x00a03f50
 extern "C" const ColorARGB kMagenta;    // 0x01448ad4
@@ -1249,10 +1244,37 @@ extern float    gBlendFadeTime;      // 01550b78
 extern uint32_t gAnimUIntB7C;       // 01550b7c
 extern uint32_t gAnimUIntB80;       // 01550b80
 #define VPAD(n) virtual void vpad##n()
-struct Quaternion_s00a0_c690 {
-    float x, y, z, w;
-    Quaternion_s00a0_c690& operator=(const Quaternion_s00a0_c690& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+// Inline bodies of checkerlib's vector members, which the shared headers only declare.
+namespace checkerlib {
+inline vector_3::vector_3(const vector_3& v) : x(v.x), y(v.y), z(v.z) {}
+inline vector_3& vector_3::operator=(const vector_3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+inline vector_4::vector_4() {}
+inline vector_4::vector_4(float fx, float fy, float fz, float fw) : x(fx), y(fy), z(fz), w(fw) {}
+inline vector_4& vector_4::operator=(const vector_4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+inline float vector_3::GetX() const { return x; }
+inline float vector_3::GetY() const { return y; }
+inline float vector_3::GetZ() const { return z; }
+inline void SetXYZ(vector_3& v, const float& x, const float& y, const float& z) { v.x = x; v.y = y; v.z = z; }
+struct composed_vector_3 : vector_3
+{
+    composed_vector_3(const float& x, const float& y, const float& z) { SetXYZ(*this, x, y, z); }
 };
+inline vector_3 operator+(const vector_3& a, const vector_3& b) { return vector_3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline vector_3 operator-(const vector_3& a, const vector_3& b) { return vector_3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline vector_3 operator*(const vector_3& a, float s) { return vector_3(a.x * s, a.y * s, a.z * s); }
+inline vector_3 operator-(const vector_3& v) { return vector_3(-v.x, -v.y, -v.z); }
+inline float LengthSquared(const vector_3& v) { float sum = v.GetX() * v.GetX(); sum += v.GetY() * v.GetY(); sum += v.GetZ() * v.GetZ(); return sum; }
+inline float vector_3::Length() const { return (float)sqrt(GetX() * GetX() + (GetY() * GetY() + GetZ() * GetZ())); }
+inline float DotProduct(const vector_3& a, const vector_3& b) { return a.GetX() * b.GetX() + a.GetY() * b.GetY() + a.GetZ() * b.GetZ(); }
+inline composed_vector_3 CrossProduct(const vector_3& a, const vector_3& b)
+{
+    return composed_vector_3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+}
+namespace nSPCreatureAnim {
+inline context_target::context_target() {}
+inline context_target::context_target(unsigned long type, unsigned long query) : TypeAndFlags(type), Query(query), Reserved(0) {}
+}
 struct Property_s00a0_c690 {
     void*    mpData;      // +0x00 (external data, or the inline value itself)
     uint32_t pad04[3];
@@ -1323,8 +1345,8 @@ struct Frustum {
 };
 struct creature_static_bounds {
     uint32_t pad[0x358 / 4];
-    cSPVector3 mBoundsOrigin;                                              // +0x358
-    cSPVector3 mBoundsSize;                                                // +0x364
+    checkerlib::vector_3 mBoundsOrigin;                                 // +0x358
+    checkerlib::vector_3 mBoundsSize;                                   // +0x364
     float   mBoundsRadius;                                              // +0x370
 };
 struct Bone; struct CreatureMeshDesc;
@@ -1362,25 +1384,22 @@ struct creature_instance_data_s00a0_c690 {
     uint8_t  mbReady;                                                   // +0x0c
     uint32_t mSkippedUpdates;                                           // +0x10
     uint32_t pad14;
-    cSPVector3  mPosition;                                                 // +0x18
+    checkerlib::vector_3 mPosition;                                     // +0x18
     uint32_t pad24[(0x3c - 0x24) / 4];
-    Quaternion_s00a0_c690 mOrientation;                                            // +0x3c
+    checkerlib::vector_4 mOrientation;                                  // +0x3c
     uint32_t pad4c[(0x6c - 0x4c) / 4];
     float    mScale;                                                    // +0x6c
     uint32_t pad70[(0xd8 - 0x70) / 4];
     float    mAngularSpeed;                                             // +0xd8
-    cSPVector3  mVelocity;                                                 // +0xdc
+    checkerlib::vector_3 mVelocity;                                     // +0xdc
     uint32_t pade8[(0x270 - 0xe8) / 4];
     uint8_t  mbFlag270;                                                 // +0x270
     uint8_t  pad271[3];
     int      mTargetMode;                                               // +0x274
-    cSPVector3  mTargetPosition;                                           // +0x278
-    Quaternion_s00a0_c690 mTargetOrientation;                                      // +0x284
+    checkerlib::vector_3 mTargetPosition;                               // +0x278
+    checkerlib::vector_4 mTargetOrientation;                            // +0x284
     AutoRefCountLocal<creature_instance_data_s00a0_c690> mTarget;                       // +0x294
-    uint32_t mTargetContextMode;                                        // +0x298
-    uint32_t mTargetContextValue;                                       // +0x29c
-    uint32_t m2a0;                                                      // +0x2a0
-    uint32_t m2a4;                                                      // +0x2a4
+    nSPCreatureAnim::context_target mTargetContext;                     // +0x298
     uint32_t mRestIdle;                                                 // +0x2a8
     uint32_t mMoveIdle;                                                 // +0x2ac
     void*    mpDataEvents;                                              // +0x2b0
@@ -1388,7 +1407,7 @@ struct creature_instance_data_s00a0_c690 {
     void*    mpTargetData;                                              // +0x2b8
     uint32_t mTargetDataStride;                                         // +0x2bc
     creature_mesh_instance_data* mpMesh;                                // +0x2c0
-    cSPVector3  mColor;                                                    // +0x2c4
+    checkerlib::vector_3 mColor;                                        // +0x2c4
     uint8_t  pad2d0[6];
     uint8_t  mbFlag2d6;                                                 // +0x2d6
     uint32_t pad2d8[(0x2e4 - 0x2d8) / 4];
@@ -1404,19 +1423,22 @@ __forceinline bool HasValidTarget(creature_instance_data_s00a0_c690* inst)
     switch (inst->mTargetMode) {
     case 0:
     case 1:
-        return IsValidTargetPosition(&inst->mTargetPosition);
+        return IsValidTargetPosition((const cSPVector3*)&inst->mTargetPosition);
     case 2:
-        switch (inst->mTargetContextMode & 0x100003) {
+        switch (inst->mTargetContext.TypeAndFlags & 0x100003) {
         case 0:
         case 1:
-            return inst->mTarget.mpObject && inst->mTarget.mpObject->mbReady;
+            if (!inst->mTarget.mpObject || !inst->mTarget.mpObject->mbReady)
+                return false;
+            break;
         case 3:
-            return inst->mTarget.mpObject && inst->mTarget.mpObject->mbReady &&
-                   inst->mTargetContextValue <
-                       (uint32_t)((anim_anim_size*)inst->mTarget.mpObject->mpAnimsEnd -
-                                  (anim_anim_size*)inst->mTarget.mpObject->mpAnimsBegin);
+            if (!inst->mTarget.mpObject || !inst->mTarget.mpObject->mbReady || inst->mTargetContext.Query >= (uint32_t)((anim_anim_size*)inst->mTarget.mpObject->mpAnimsEnd - (anim_anim_size*)inst->mTarget.mpObject->mpAnimsBegin))
+                return false;
+            break;
+        default:
+            return false;
         }
-        break;
+        return true;
     }
     return false;
 }
@@ -1432,12 +1454,12 @@ struct cAnimatingCreature_s00a0_c690 {
     VPAD(22); VPAD(23); VPAD(24); VPAD(25); VPAD(26);
     virtual void PrepareUpdate();                                       // +0x6c
 
-    cSPVector3  mPosition;                                                 // +0x04
-    Quaternion_s00a0_c690 mOrientation;                                            // +0x10
+    checkerlib::vector_3 mPosition;                                     // +0x04
+    checkerlib::vector_4 mOrientation;                                  // +0x10
     uint32_t pad20[(0x3c - 0x20) / 4];
     float    mScale;                                                    // +0x3c
     float    mAngularSpeed;                                             // +0x40
-    cSPVector3  mVelocity;                                                 // +0x44
+    checkerlib::vector_3 mVelocity;                                     // +0x44
     int      mLODCount;                                                 // +0x50
     int      mLODForced;                                                // +0x54
     uint32_t pad58;
@@ -1447,7 +1469,7 @@ struct cAnimatingCreature_s00a0_c690 {
     bool     mbDoUpdate;                                                // +0x64
     uint8_t  pad65[3];
     uint32_t pad68[(0x74 - 0x68) / 4];
-    cSPVector3  mColor;                                                    // +0x74
+    checkerlib::vector_3 mColor;                                        // +0x74
     uint32_t pad80;
     bool     mbHasColor;                                                // +0x84
     uint8_t  pad85[3];
@@ -1461,7 +1483,7 @@ struct cAnimatingCreature_s00a0_c690 {
     int      mTargetContextModeRequest;                                 // +0x158
     cAnimatingCreature_s00a0_c690* mpTargetCreature;                               // +0x15c
     uint32_t mTargetContextValue;                                       // +0x160
-    cSPVector3  mTargetPosition;                                           // +0x164
+    checkerlib::vector_3 mTargetPosition;                               // +0x164
     uint32_t mRestIdle;                                                 // +0x170
     uint32_t mMoveIdle;                                                 // +0x174
     uint32_t pad178;
@@ -1490,9 +1512,8 @@ struct cSPCreatureAnimManager {
 };
 struct ICoreAllocator;
 ICoreAllocator* GetDefaultAllocator();                                  // 00921240
-struct CreatureSizeCompare {
-    float mThreshold;
-    CreatureSizeCompare(float t) : mThreshold(t) {}
+struct CreatureSizeCompare {        // no state: the merge at 00a094d0 reads only mbVisible and mScreenSize
+    bool operator()(const cAnimatingCreature_s00a0_c690* a, const cAnimatingCreature_s00a0_c690* b) const;
 };
 void StableSortCreatures(cAnimatingCreature_s00a0_c690** first, cAnimatingCreature_s00a0_c690** last,
                          ICoreAllocator& allocator, CreatureSizeCompare compare);   // 00a0a4b0
@@ -1508,6 +1529,7 @@ struct CreatureVector {     // eastl::vector<cAnimatingCreature*, sp_vector_allo
     cAnimatingCreature_s00a0_c690** mpCapacity;
     uint32_t mAllocator;
 
+    bool empty() const { return mpBegin == mpEnd; }
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void DoInsertValues(cAnimatingCreature_s00a0_c690** position, uint32_t n, cAnimatingCreature_s00a0_c690* const& value);  // 00999dd0
     void erase(cAnimatingCreature_s00a0_c690** first, cAnimatingCreature_s00a0_c690** last)
@@ -7107,31 +7129,29 @@ void nSPCreatureAnim::pose_bone_set::Refresh(float elapsed, int mode)
 // @ 0x00a06d50
 void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int flags)
 {
+    struct Props { static __forceinline Property* Get(PropertyList* list, uint32_t id) { return list->GetProperty(id); } };
     if (viewer.p && ((SP::cViewer*)viewer.p)->BeginUpdate()) {
         if (mpSettings && mpSettings->mpDrawContext && mpSettings->mpProps) {
-            bool useObjectColor = *mpSettings->mpProps->GetProperty(0xe0e98b25)->GetValueBoolAlt();
+            bool useObjectColor = *Props::Get(mpSettings->mpProps, 0xe0e98b25)->GetValueBoolAlt();
             int drawMode = *((int32_t*)((Property_s0060_d280*)(mbUseDrawModeProperty
-                                 ? mpSettings->mpProps->GetProperty(0xc2dafabb)
-                                 : &Property(0u)))->GetValueInt32Alt());
-            int axesMode = *((EA::Variant*)mpSettings->mpProps->GetProperty(0x567ad0f2))->GetInt();
-            int boxMode = *((EA::Variant*)mpSettings->mpProps->GetProperty(0xcaea3820))->GetInt();
-            bool checkState = *mpSettings->mpProps->GetProperty(0x3d781d85)->GetValueBool();
-            mpSettings->mpProps->GetProperty(0x32710aa4);
+                    ? Props::Get(mpSettings->mpProps, 0xc2dafabb)
+                    : &Property(0u)))->GetValueInt32Alt());
+            int axesMode = *((EA::Variant*)Props::Get(mpSettings->mpProps, 0x567ad0f2))->GetInt();
+            int boxMode = *((EA::Variant*)Props::Get(mpSettings->mpProps, 0xcaea3820))->GetInt();
+            bool checkState = *Props::Get(mpSettings->mpProps, 0x3d781d85)->GetValueBool();
+            Props::Get(mpSettings->mpProps, 0x32710aa4);
             void* ctx = mpSettings->mpDrawContext;
-
+            const int drawPass = pass;
             bool cull = false;
-            if (mbCullingEnabled && pass == 5) {
-                if (*mpSettings->mpProps->GetProperty(0xe536de74)->GetValueBool())
+            if (mbCullingEnabled && drawPass == 5) {
+                if (*Props::Get(mpSettings->mpProps, 0xe536de74)->GetValueBool())
                     cull = true;
             }
             bool needSetup = cull;
-            Vector3 camDir;
-            camDir.x = 0.0f;
-            camDir.y = 0.0f;
-            camDir.z = 0.0f;
+            checkerlib::vector_3 camDir;
+            camDir.x = camDir.y = camDir.z = 0.0f;
             float planeDist;
             float radius;
-
             for (int i = (int)(mObjectsEnd - mObjectsBegin) - 1; i >= 0; --i) {
                 DrawObject* obj = mObjectsBegin[i];
                 if (!obj)
@@ -7139,8 +7159,7 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                 Model* model = obj->mpModel;
                 if (!model || !obj->mbVisible)
                     continue;
-
-                switch (pass) {
+                switch (drawPass) {
                 case 1:
                     if (obj->mAlpha < 1.0f)
                         continue;
@@ -7150,7 +7169,6 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                         continue;
                     break;
                 }
-
                 bool flagged = StateBit(obj->mFlags, 1);
                 if (model->mHasBody != 0) {
                     if (checkState) {
@@ -7159,44 +7177,36 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                     }
                 } else
                     flagged = true;
-
                 if (drawMode == 1 || (drawMode != -1 && flagged)) {
                     float fade = 1.0f;
                     if (needSetup) {
                         needSetup = false;
-                        bool haveCullPlane = false;
                         RadiusCallback cb = mpRadiusCallback;
                         if (cb) {
                             radius = cb(mpRadiusCallbackData, obj, 0, 0, 0, 1);
-                            Vector3 camPos;
+                            checkerlib::vector_3 camPos;
                             ((SP::cViewer*)viewer.p)->GetCameraLocationInfo((cSPVector3*)&camPos, 0, 0, 0);
-                            float dist = sqrtf(camPos.x * camPos.x + camPos.y * camPos.y + camPos.z * camPos.z);
+                            float dist = camPos.Length();
                             float inv = 1.0f / (dist + 1e-8f);
-                            camDir.x = -camPos.x * inv;
-                            camDir.y = -camPos.y * inv;
-                            camDir.z = -camPos.z * inv;
+                            camDir = -camPos * inv;
                             float d2 = dist * dist - radius * radius;
                             if (d2 > 0.0f) {
                                 planeDist = d2 * inv - dist;
-                                haveCullPlane = true;
-                            }
-                        }
-                        if (!haveCullPlane)
+                            } else
+                                cull = false;
+                        } else
                             cull = false;
                     }
                     if (cull) {
                         if (g_cullByPlane) {
-                            ModelResource* res = model->mpResource;
-                            float s = model->mScale;
-                            float hs = s * 0.5f;
-                            Vector3 center;
-                            center.x = res->mBoundsMin.x * s + res->mBoundsSize.x * hs;
-                            center.y = res->mBoundsMin.y * s + res->mBoundsSize.y * hs;
-                            center.z = res->mBoundsMin.z * s + res->mBoundsSize.z * hs;
-                            Vector3 r = nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)&model->mOrientation, *(const cSPVector3*)&center);
-                            float proj = (model->mPosition.x + r.x) * camDir.x
-                                       + (model->mPosition.y + r.y) * camDir.y
-                                       + (model->mPosition.z + r.z) * camDir.z;
+                            const ModelResource* res = model->mpResource;
+                            checkerlib::vector_3 corner = (const checkerlib::vector_3&)res->mBoundsMin * model->mScale;
+                            const checkerlib::vector_3& rotated = (const checkerlib::vector_3&)nSPCreatureAnim::QuatRotate(*(const cSPQuaternion*)&model->mOrientation, (const cSPVector3&)(corner + (const checkerlib::vector_3&)res->mBoundsSize * (model->mScale * 0.5f)));
+                            checkerlib::vector_3 world;
+                            world.y = rotated.y + model->mPosition.y;
+                            world.x = model->mPosition.x + rotated.x;
+                            world.z = rotated.z + model->mPosition.z;
+                            float proj = checkerlib::DotProduct(world, camDir);
                             if (proj > planeDist)
                                 continue;
                             float nearDist = planeDist - 3.0f;
@@ -7204,36 +7214,37 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                                 fade = 1.0f - nSPCreatureAnim::SmoothBlend(nearDist, planeDist, proj);
                         }
                         if (g_cullBySphere) {
-                            Vector3 p = model->mPosition;
+                            checkerlib::vector_3 p;
+                            p.x = p.y = p.z = 0.0f;
+                            p = (const checkerlib::vector_3&)model->mPosition;
                             float lenSq = p.x * p.x + p.y * p.y + p.z * p.z;
                             float radiusSq = radius * radius;
                             if (lenSq > radiusSq) {
-                                const Vector3& d = model->mArrowDir;
-                                Vector3 a;
-                                a.x = p.y * d.z - p.z * d.y;
-                                a.y = p.z * d.x - p.x * d.z;
-                                a.z = p.x * d.y - p.y * d.x;
-                                Vector3 b;
-                                b.x = a.y * d.z - a.z * d.y;
-                                b.y = a.z * d.x - a.x * d.z;
-                                b.z = a.x * d.y - a.y * d.x;
-                                float bLenSq = b.x * b.x + b.y * b.y + b.z * b.z;
+                                checkerlib::vector_3 a;
+                                a.x = a.y = a.z = 0.0f;
+                                checkerlib::SetXYZ(a, p.y * model->mArrowDir.z - p.z * model->mArrowDir.y, p.z * model->mArrowDir.x - p.x * model->mArrowDir.z, p.x * model->mArrowDir.y - p.y * model->mArrowDir.x);
+                                // The second product reads the direction again.
+                                const checkerlib::vector_3& axis = (const checkerlib::vector_3&)model->mArrowDir;
+                                checkerlib::vector_3 b = checkerlib::CrossProduct(a, axis);
+                                float bLenSq = checkerlib::LengthSquared(b);
                                 if (bLenSq < 1e-5f) {
                                     float rr = radius + 0.1f;
                                     if (lenSq > rr * rr)
                                         continue;
                                 } else {
                                     float inv = FastInvSqrt(bLenSq);
-                                    float t = (b.x * inv) * p.x + (b.y * inv) * p.y + (b.z * inv) * p.z;
+                                    checkerlib::vector_3 u;
+                                    u.y = b.y * inv;
+                                    u.x = b.x * inv;
+                                    u.z = b.z * inv;
+                                    float t = u.x * p.x + u.y * p.y + u.z * p.z;
                                     float disc = t * t - (lenSq - radiusSq);
                                     if (!(disc >= 0.0f))
                                         continue;
-                                    float hs = model->mScale * 0.5f;
                                     ModelResource* res = model->mpResource;
-                                    float ex = res->mBoundsSize.x * hs;
-                                    float ey = res->mBoundsSize.y * hs;
+                                    checkerlib::vector_3 half = (const checkerlib::vector_3&)res->mBoundsSize * (model->mScale * 0.5f);
                                     float hit = -t - sqrtf(disc);
-                                    if (hit * hit > ex * ex + ey * ey)
+                                    if (hit * hit > half.x * half.x + half.y * half.y)
                                         continue;
                                 }
                             }
@@ -7241,12 +7252,12 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                     }
                     ColorARGB color;
                     if (useObjectColor) {
-                        Color4f c;
-                        GetObjectColor(obj, &c);
-                        color.b = (uint8_t)(int)(c.b * 255.0f);
-                        color.g = (uint8_t)(int)(c.g * 255.0f);
-                        color.r = (uint8_t)(int)(c.r * 255.0f);
-                        color.a = (uint8_t)(int)(c.a * fade * 255.0f);
+                        BlendVector_s00a0_4590 c;
+                        FUN_00a04590((cAnimatingCreature_s00a0_3da0*)obj, &c);
+                        color.b = (uint8_t)(int)(c.z * 255.0f);
+                        color.g = (uint8_t)(int)(c.y * 255.0f);
+                        color.r = (uint8_t)(int)(c.x * 255.0f);
+                        color.a = (uint8_t)(int)(c.w * fade * 255.0f);
                     } else if (colorMode == 0x10) {
                         color.b = (uint8_t)(int)(obj->mColorB * 255.0f);
                         color.g = (uint8_t)(int)(obj->mColorG * 255.0f);
@@ -7259,93 +7270,51 @@ void cAnimDebugDraw::Draw(uint8_t pass, int colorMode, ViewerRef& viewer, int fl
                         color.r = Max((uint8_t)0x20, (uint8_t)(int)(res->mColorR * 255.0f));
                         color.a = (uint8_t)(int)(obj->mAlpha * fade * 255.0f);
                     }
-
-                    int shape = obj->mShape;
+                    uint32_t shape = obj->mShape;
                     if (shape == 4)
                         shape = obj->mShapeAlt;
-                    switch (shape) {
-                    case 0: {
+                    if (shape != 0) {
+                        if (shape >= 1 && shape <= 2) {
+                            DrawBodyBoxes((DebugTarget*)ctx, (DebugBody*)model, color, color, flags);
+                        }
+                    } else {
                         ModelResource* res = model->mpResource;
-                        float s = model->mScale;
-                        Vector3 lo;
-                        lo.x = s * res->mBoundsMin.x;
-                        lo.y = res->mBoundsMin.y * s;
-                        lo.z = res->mBoundsMin.z * s;
-                        Vector3 hi;
-                        hi.x = res->mBoundsSize.x * s + lo.x;
-                        hi.y = res->mBoundsSize.y * s + lo.y;
-                        hi.z = res->mBoundsSize.z * s + lo.z;
-                        DrawBox(ctx, QuaternionToMatrix(model->mOrientation), model->mPosition, 1.0f,
-                                lo, hi, color, flags);
-                        break;
-                    }
-                    case 1:
-                    case 2:
-                        DrawBodyBoxes((DebugTarget*)ctx, (DebugBody*)model, color, color, flags);
-                        break;
+                        const checkerlib::vector_3& size = (const checkerlib::vector_3&)res->mBoundsSize;
+                        checkerlib::vector_3 lo = (const checkerlib::vector_3&)res->mBoundsMin * model->mScale;
+                        checkerlib::vector_3 hi = lo + size * model->mScale;
+                        FUN_00a03e80((DebugTarget*)ctx, QuaternionToMatrix(model->mOrientation).m, &model->mPosition.x, 1.0f,
+                                &lo.x, &hi.x, *(const uint32_t*)&color, flags);
                     }
                 }
-
                 if (boxMode == 1 || (boxMode != -1 && (obj->mFlags & 4))) {
-                    Vector3 pos;
-                    pos.x = 0.0f;
-                    pos.y = 0.0f;
-                    pos.z = 0.0f;
-                    Quaternion q;
-                    q.x = 0.0f;
-                    q.y = 0.0f;
-                    q.z = 0.0f;
+                    checkerlib::vector_3 pos;
+                    pos.x = pos.y = pos.z = 0.0f;
+                    checkerlib::vector_4 q;
+                    q.x = q.y = q.z = 0.0f;
                     q.w = 1.0f;
                     FUN_009cd580((char*)model, (float*)&pos, &q, 0);
-                    Vector3 hi;
-                    hi.x = 0.15f;
-                    hi.y = 0.15f;
-                    hi.z = 0.15f;
-                    Vector3 lo;
-                    lo.x = kMinusBoxHalf;
-                    lo.y = kMinusBoxHalf;
-                    lo.z = kMinusBoxHalf;
-                    DrawBox(ctx, QuaternionToMatrix(q), pos, 1.0f, lo, hi, kMagenta, flags);
-
-                    Vector3 diff;
-                    diff.x = pos.x - model->mPosition.x;
-                    diff.y = pos.y - model->mPosition.y;
-                    diff.z = pos.z - model->mPosition.z;
-                    Vector3 lineHi;
-                    lineHi.x = 0.025f;
-                    lineHi.y = 0.025f;
-                    lineHi.z = sqrtf(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z);
-                    Vector3 up;
-                    up.x = 0.0f;
-                    up.y = 0.0f;
-                    up.z = 1.0f;
-                    Vector3 zero;
-                    zero.x = 0.0f;
-                    zero.y = 0.0f;
-                    zero.z = 0.0f;
-                    DrawBox(ctx, MatrixFromVectors(up, diff, 0, 0), model->mPosition, 1.0f,
-                            zero, lineHi, kMagenta, flags);
+                    checkerlib::vector_3 hi(0.15f, 0.15f, 0.15f);
+                    checkerlib::vector_3 lo(kMinusBoxHalf, kMinusBoxHalf, kMinusBoxHalf);
+                    FUN_00a03e80((DebugTarget*)ctx, QuaternionToMatrix((const Quaternion&)q).m, &pos.x, 1.0f, &lo.x, &hi.x, *(const uint32_t*)&kMagenta, flags);
+                    checkerlib::vector_3 diff = pos - (const checkerlib::vector_3&)model->mPosition;
+                    const float length = sqrtf(checkerlib::LengthSquared(diff));
+                    // The same corner now bounds the line from the model to pos.
+                    hi.z = length;
+                    hi.y = hi.x = 0.025f;
+                    checkerlib::vector_3 up(0.0f, 0.0f, 1.0f);
+                    Matrix3 rot;
+                    RotationAtoBWrap(&rot, (float*)&up, (float*)&diff, 0, 0);
+                    checkerlib::vector_3 zero(0.0f, 0.0f, 0.0f);
+                    FUN_00a03e80((DebugTarget*)ctx, rot.m, &model->mPosition.x, 1.0f, &zero.x, &hi.x, *(const uint32_t*)&kMagenta, flags);
                 }
-
                 if (axesMode == 1) {
-                    Vector3 hi;
-                    hi.x = 0.15f;
-                    hi.y = 0.15f;
-                    hi.z = 0.05f;
-                    Vector3 up;
-                    up.x = 0.0f;
-                    up.y = 0.0f;
-                    up.z = 1.0f;
-                    Matrix3 rot = MatrixFromVectors(up, model->mArrowDir, 0, 0);
-                    Vector3 lo;
-                    lo.x = kMinusBoxHalf;
-                    lo.y = kMinusBoxHalf;
-                    lo.z = -0.05f;
-                    Vector3 pos;
-                    pos.x = model->mArrowDir.x * 0.05f + model->mArrowBase.x;
-                    pos.y = model->mArrowBase.y + model->mArrowDir.y * 0.05f;
-                    pos.z = model->mArrowBase.z + model->mArrowDir.z * 0.05f;
-                    DrawBox(ctx, rot, pos, 1.0f, lo, hi, kGreen, flags);
+                    checkerlib::vector_3 hi(0.15f, 0.15f, 0.05f);
+                    checkerlib::vector_3 up(0.0f, 0.0f, 1.0f);
+                    Matrix3 rot;
+                    RotationAtoBWrap(&rot, (float*)&up, (float*)&model->mArrowDir, 0, 0);
+                    checkerlib::vector_3 lo(kMinusBoxHalf, kMinusBoxHalf, -0.05f);
+                    checkerlib::vector_3 pos = (const checkerlib::vector_3&)model->mArrowBase + (const checkerlib::vector_3&)model->mArrowDir * 0.05f;
+                    FUN_00a03e80((DebugTarget*)ctx, rot.m, &pos.x, 1.0f, &lo.x, &hi.x, *(const uint32_t*)&kGreen, flags);
                 }
             }
         }
@@ -10638,14 +10607,15 @@ extern "C" const bool kDefaultBoolValue;   // 0x015d115d
 // @ 0x00a0c690
 void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
 {
-    if (mCreatures.mpBegin == mCreatures.mpEnd)
+    if (mCreatures.empty())
         return;
 
-    dt *= *PropOf(mpManager->mpProperties, 0xf29f5604).GetValueFloat(&kDefaultFloatValue);
+    const float* const timeScale = PropOf(mpManager->mpProperties, 0xf29f5604).GetValueFloat(&kDefaultFloatValue);
+    dt *= *timeScale;
     gAnimFlagB04 = *PropOf(mpManager->mpProperties, 0xf113323d).GetValueBool(&kDefaultBoolValue);
     gAnimIntB6C = *PropOf(mpManager->mpProperties, 0xcbb76b7a).GetValueInt32();
     float lod2Size = *PropOf(mpManager->mpProperties, 0xa22260b1).GetValueFloat(&kAnimDefaultFloatValue);
-    CreatureSizeCompare sizeCompare(*PropOf(mpManager->mpProperties, 0x18c01e40).GetValueFloat(&kAnimDefaultFloatValue));
+    float lod1Size = *PropOf(mpManager->mpProperties, 0x18c01e40).GetValueFloat(&kAnimDefaultFloatValue);
     bool hideWhenOutOfGroup = *PropOf(mpManager->mpProperties, 0xe0e98b25).GetValueBool(&kAnimDefaultBoolValue);
     SetMaxCreatureByLOD(2, *PropOf(mpManager->mpProperties, 0x17128238).GetValueInt32());
     SetMaxCreatureByLOD(1, *PropOf(mpManager->mpProperties, 0xf2f23c29).GetValueInt32());
@@ -10655,9 +10625,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
     gAnimUIntB7C = *PropOf(mpManager->mpProperties, 0x52451e18).GetValueUInt32();
     gAnimUIntB80 = *PropOf(mpManager->mpProperties, 0x71ae0ceb).GetValueUInt32();
 
-    mCurrentCreatureByLOD[0] = 0;
-    mCurrentCreatureByLOD[1] = 0;
-    mCurrentCreatureByLOD[2] = 0;
+    memset(mCurrentCreatureByLOD, 0, sizeof(mCurrentCreatureByLOD));
 
     cSPVector3 cameraDir;
     cSPVector3 cameraPos;
@@ -10681,44 +10649,45 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         inst->mbFlag2d6 = creature->mbFlag151;
 
         const creature_static_bounds* bounds = inst->mpStatic;
-        float scale = creature->mScale;
-        cSPVector3 origin(bounds->mBoundsOrigin.x * scale, bounds->mBoundsOrigin.y * scale, bounds->mBoundsOrigin.z * scale);
-        cSPVector3 size(bounds->mBoundsSize.x * scale, bounds->mBoundsSize.y * scale, bounds->mBoundsSize.z * scale);
-        float diameter = bounds->mBoundsRadius * scale;
-        cSPVector3 center(origin.x + size.x * 0.5f, origin.y + size.y * 0.5f, origin.z + size.z * 0.5f);
-        float radius = diameter * 0.5f;
+        struct Box {
+            static __forceinline void Get(const creature_static_bounds* b, const float& s, checkerlib::vector_3& origin, checkerlib::vector_3& size, float& diameter) { origin = b->mBoundsOrigin * s; size = b->mBoundsSize * s; diameter = b->mBoundsRadius * s; }
+        };
+        checkerlib::vector_3 origin, size;
+        float diameter;
+        Box::Get(bounds, creature->mScale, origin, size, diameter);
+        const float radius = diameter * 0.5f;
+        checkerlib::vector_3 center = origin + size * 0.5f;
+        const checkerlib::vector_4& q = inst->mOrientation;
+        const float wx = q.x * q.w;
+        const float wy = q.y * q.w;
+        const float wz = q.z * q.w;
+        const float xx = -(q.x * q.x);
+        const float xy = q.y * q.x;
+        const float xz = q.z * q.x;
+        const float yy = -(q.y * q.y);
+        const float yz = q.z * q.y;
+        const float zz = -(q.z * q.z);
+        const float rx = ((xy - wz) * center.GetY() + (xz + wy) * center.GetZ() + (zz + yy) * center.x) * 2.0f + center.x;
+        const float ry = ((zz + xx) * center.GetY() + (yz - wx) * center.GetZ() + (xy + wz) * center.x) * 2.0f + center.GetY();
+        const float rz = ((yz + wx) * center.GetY() + (yy + xx) * center.GetZ() + (xz - wy) * center.x) * 2.0f + center.GetZ();
+        struct Sum { static __forceinline checkerlib::vector_3 Of(const checkerlib::vector_3& a, const checkerlib::vector_3& b) { return checkerlib::composed_vector_3(a.x + b.x, a.y + b.y, a.z + b.z); } };
+        checkerlib::vector_3 worldCenter = Sum::Of(inst->mPosition, checkerlib::vector_3(rx, ry, rz));
 
-        const Quaternion_s00a0_c690& q = inst->mOrientation;
-        float yw = q.y * q.w, xw = q.x * q.w, zw = q.z * q.w;
-        float xx = -(q.x * q.x), yx = q.y * q.x, zx = q.z * q.x;
-        float yy = -(q.y * q.y), zy = q.z * q.y, zz = -(q.z * q.z);
-        // rotate the local center by the instance orientation: v + 2 * (M' * v)
-        cSPVector3 rotated;
-        rotated.x = (zz + yy) * center.x + (yx - zw) * center.y + (zx + yw) * center.z;
-        rotated.z = (zx - yw) * center.x + (zy + xw) * center.y + (yy + xx) * center.z;
-        cSPVector3 worldCenter(
-            inst->mPosition.x + (rotated.x * 2.0f + center.x),
-            inst->mPosition.y + (((yx + zw) * center.x + (zz + xx) * center.y + (zy - xw) * center.z) * 2.0f + center.y),
-            inst->mPosition.z + (rotated.z * 2.0f + center.z));
-
-        creature->mbInFrustum = (~(frustum.Test(&worldCenter, radius) >> 6)) & 1;
+        creature->mbInFrustum = (~(frustum.Test((const cSPVector3*)&worldCenter, radius) >> 6)) & 1;
         if (creature->mbInFrustum) {
             cSPVector3 screenCenter;
-            App()->GetViewer()->ProjectToScreen(&screenCenter, &worldCenter);
-            cSPVector3 edge(cameraDir.x * radius + worldCenter.x,
-                         cameraDir.y * radius + worldCenter.y,
-                         cameraDir.z * radius + worldCenter.z);
+            App()->GetViewer()->ProjectToScreen(&screenCenter, (const cSPVector3*)&worldCenter);
+            checkerlib::vector_3 edge = (const checkerlib::vector_3&)cameraDir * radius + worldCenter;
             cSPVector3 screenEdge;
-            App()->GetViewer()->ProjectToScreen(&screenEdge, &edge);
-            float dx = screenEdge.x - screenCenter.x;
-            float dy = screenEdge.y - screenCenter.y;
-            float dz = screenEdge.z - screenCenter.z;
-            creature->mScreenSize = dx * dx + dz * dz + dy * dy;
+            App()->GetViewer()->ProjectToScreen(&screenEdge, (const cSPVector3*)&edge);
+            checkerlib::vector_3 extent = (const checkerlib::vector_3&)screenEdge - (const checkerlib::vector_3&)screenCenter;
+            creature->mScreenSize = extent.y * extent.y + extent.z * extent.z + extent.x * extent.x;
         } else {
             creature->mScreenSize = 0.0f;
         }
     }
 
+    CreatureSizeCompare sizeCompare;
     stable_sort(mCreatures.mpBegin, mCreatures.mpEnd, sizeCompare);
 
     // Drop everything from the first null entry on.
@@ -10730,8 +10699,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         }
     }
 
-    count = mCreatures.size();
-    for (uint32_t i = 0; i < count; ++i) {
+    for (uint32_t i = 0, creatureCount = mCreatures.size(); i < creatureCount; ++i) {
         cAnimatingCreature_s00a0_c690* creature = mCreatures.mpBegin[i];
         creature_instance_data_s00a0_c690* inst = creature->mpInstance.mpObject;
         creature->mIndex = i;
@@ -10744,14 +10712,16 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
             continue;
         }
 
-        if (!creature->mbInFrustum)
+        if (creature->mbInFrustum) {
+            if (creature->mScreenSize >= lod2Size)
+                SetCreatureLOD(creature, 2, 0);
+            else if (creature->mScreenSize >= lod1Size)
+                SetCreatureLOD(creature, 1, 0);
+            else
+                SetCreatureLOD(creature, 0, 0);
+        } else {
             SetCreatureLOD(creature, 0, 0);
-        else if (creature->mScreenSize >= lod2Size)
-            SetCreatureLOD(creature, 2, 0);
-        else if (creature->mScreenSize >= sizeCompare.mThreshold)
-            SetCreatureLOD(creature, 1, 0);
-        else
-            SetCreatureLOD(creature, 0, 0);
+        }
 
         int lodCount = creature->mLODForced == 4 ? creature->mLODCount : creature->mLODForced;
         if (lodCount > 0)
@@ -10760,12 +10730,14 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
             creature->mpInstance.mpObject->mSkippedUpdates++;
 
         if (creature->mpModel && mpManager->mHiddenGroup) {
-            uint32_t group = mpModelWorld->GetModelGroup(creature->mpModel, -1);
             if (hideWhenOutOfGroup) {
+                uint32_t group = mpModelWorld->GetModelGroup(creature->mpModel, -1);
                 if (!group)
                     mpModelWorld->SetModelGroup(creature->mpModel, mpManager->mHiddenGroup, -1);
-            } else if (group == mpManager->mHiddenGroup) {
-                mpModelWorld->SetModelGroup(creature->mpModel, 0, -1);
+            } else {
+                uint32_t group = mpModelWorld->GetModelGroup(creature->mpModel, -1);
+                if (group == mpManager->mHiddenGroup)
+                    mpModelWorld->SetModelGroup(creature->mpModel, 0, -1);
             }
         }
 
@@ -10776,9 +10748,7 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         inst->mVelocity = creature->mVelocity;
         inst->mAngularSpeed = creature->mAngularSpeed;
         creature->mAngularSpeed = 0.0f;
-        creature->mVelocity.x = 0.0f;
-        creature->mVelocity.y = 0.0f;
-        creature->mVelocity.z = 0.0f;
+        checkerlib::SetXYZ(creature->mVelocity, 0.0f, 0.0f, 0.0f);
 
         switch (creature->mTargetModeRequest) {
         case 0:  inst->mTargetMode = 2; break;
@@ -10790,27 +10760,17 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
                                                    : AutoRefCountLocal<creature_instance_data_s00a0_c690>();
 
         inst->mTargetPosition = creature->mTargetPosition;
-        inst->mTargetOrientation.x = 0.0f;
-        inst->mTargetOrientation.y = 0.0f;
-        inst->mTargetOrientation.z = 0.0f;
-        inst->mTargetOrientation.w = 1.0f;
+        inst->mTargetOrientation = checkerlib::vector_4(0.0f, 0.0f, 0.0f, 1.0f);
 
-        uint32_t contextMode;
         switch (creature->mTargetContextModeRequest) {
-        case 1:  contextMode = 1; break;
-        case 2:  contextMode = 3; break;
-        default: contextMode = 0; break;
+        case 1:  inst->mTargetContext = nSPCreatureAnim::context_target(1, creature->mTargetContextValue); break;
+        case 2:  inst->mTargetContext = nSPCreatureAnim::context_target(3, creature->mTargetContextValue); break;
+        default: inst->mTargetContext = nSPCreatureAnim::context_target(0, creature->mTargetContextValue); break;
         }
-        inst->mTargetContextMode = contextMode;
-        inst->mTargetContextValue = creature->mTargetContextValue;
-        inst->m2a0 = 0;
-        inst->m2a4 = 0;
 
         if (!HasValidTarget(inst)) {
             inst->mTargetMode = 0;
-            inst->mTargetPosition.x = 0.0f;
-            inst->mTargetPosition.y = -10.0f;
-            inst->mTargetPosition.z = 1.0f;
+            inst->mTargetPosition = checkerlib::vector_3(0.0f, -10.0f, 1.0f);
         }
 
         creature->PrepareUpdate();
@@ -10820,9 +10780,11 @@ void cSPCreatureAnimWorld::Update(float dt, cViewer_s00a0_c690* viewer)
         inst->mpTargetData = creature->mTargetData;
         inst->mTargetDataStride = 0x10;
         inst->mDataEventStride = 0xc;
-        inst->mColor = creature->mbHasColor ? creature->mColor : cSPVector3(1.0f, 1.0f, 1.0f);
+        checkerlib::vector_3& color = inst->mColor;
+        color = creature->mbHasColor ? creature->mColor : checkerlib::vector_3(1.0f, 1.0f, 1.0f);
 
-        ((anim_qb*)creature->mpBlender)->Update(dt, lodCount < 2, lodCount == 0, IsPaused());
+        typedef void (anim_qb::*UpdateFn)(float, bool, bool, bool);
+        (((anim_qb*)creature->mpBlender)->*(UpdateFn)&anim_qb::Update)(dt, lodCount < 2, lodCount == 0, IsPaused());
         ((cAnimatingCreature_s00a0_27a0*)creature)->SetRestIdleAnimHandle();
     }
 }

@@ -2775,6 +2775,48 @@ static __forceinline void EraseCreatures(CrList* v, void** first, void** last)
         if (*p) CrRelease(*p);
     v->mEnd -= (last - first);
 }
+struct SpRef {                      // counted reference to a spatial object
+    void* mPtr;
+    SpRef(void* p) : mPtr(p) { if (mPtr) SpAddRef(mPtr); }
+    SpRef(const SpRef& o) : mPtr(o.mPtr) { if (mPtr) SpAddRef(mPtr); }
+    ~SpRef() { if (mPtr) SpRelease(mPtr); }
+};
+struct CrRef {                      // counted reference to a creature
+    void* mPtr;
+    CrRef(void* p) : mPtr(p) { if (mPtr) CrAddRef(mPtr); }
+    CrRef(const CrRef& o) : mPtr(o.mPtr) { if (mPtr) CrAddRef(mPtr); }
+    ~CrRef() { if (mPtr) CrRelease(mPtr); }
+};
+// eastl::vector<T>::push_back
+template <class L, class T>
+static __forceinline void PushRef(L* v, const T& value)
+{
+    if (v->mEnd < v->mCap)
+        ::new ((void*)v->mEnd++) T(value);
+    else
+        v->DoInsertValue(v->mEnd, (void* const&)value);
+}
+static __forceinline void PushCrRef(CrList* v, void* c) { PushRef(v, CrRef(c)); }
+template <class A>
+static __forceinline void AddNear(A* self, void* p)
+{
+    void** const last = self->mNear.mEnd;
+    void** const it = FindEntry(self->mNear.mBegin, last, p);
+    if (it == self->mNear.mEnd)
+        PushRef(&self->mNear, SpRef(p));
+}
+// v->erase(v->begin(), v->end()); v is &self->mCreatures
+template <class A>
+static __forceinline void EraseAllCreatures(A* self, CrList* v)
+{
+    void** const first = self->mCreatures.mBegin;
+    void** const last = self->mCreatures.mEnd;
+    void** const moved = CopyPtrRange(last, self->mCreatures.mEnd, first);
+    void** const end = v->mEnd;
+    for (void** p = moved; p < end; ++p)
+        if (*p) CrRelease(*p);
+    v->mEnd -= (last - first);
+}
 struct PtrRange { void** mBegin; void** mEnd; };
 struct GameDataVec { int pad0; PtrRange vec; };
 typedef void (__cdecl *GameDataFn)();
@@ -10424,6 +10466,14 @@ bool cVehicle::CheckAndReplaceData()
 // @ 0x00cacf40
 void Agent34::Update()
 {
+    struct NounIter {
+        void** mCur;
+        void** mEnd;
+        __forceinline NounIter(void** b, void** e) : mCur(b), mEnd(e) {}
+        __forceinline bool Valid() const { return mCur != mEnd; }
+        __forceinline void* Get() const { return *mCur; }
+        __forceinline void Next() { ++mCur; }
+    };
     BaseUpdate();
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         OwnerInfo* info = ((OwnerInfo*(__thiscall*)(void*))VSLOT(this, 0x68))(this);
@@ -10438,36 +10488,26 @@ void Agent34::Update()
 
     // 1. all other tribes
     PtrRange* gv = &((NounMgr*)SP::NounManager())->GetGameDataVector((void (__cdecl*)())CreateGameDataVector, Fn_00d3d420, FUN_00ae72d0, FUN_00b1e500, &kTypeTribes)->vec;
-    void** it = gv->mBegin;
-    void** end = gv->mEnd;
-    if (it != end) {
-        do {
-            void* t = *it;
-            if (t != (void*)R()) {
-                RwVector3* a = PosOf(this);
-                RwVector3* b = PosOf((char*)t + 0x34);
-                if (DistXYZ(a, b) < range)
-                    AddUnique(&mNear, (char*)t + 0x34);
-            }
-            ++it;
-        } while (it != end);
+    for (NounIter it(gv->mBegin, gv->mEnd); it.Valid(); it.Next()) {
+        void* t = it.Get();
+        if (t != (void*)R()) {
+            RwVector3* a = PosOf(this);
+            RwVector3* b = PosOf((char*)t + 0x34);
+            if (DistXYZ(a, b) < range)
+                AddNear(this, (char*)t + 0x34);
+        }
     }
 
     // 2. the SimSingleton object list
     if (!gSimSingleton)
         gSimSingleton = new ("Simulator/SimSingleton", 0, 0, 0, 0) SimSingleton();
     SimList* sl = gSimSingleton->GetObjects();
-    it = sl->mBegin;
-    end = sl->mEnd;
-    if (it != end) {
-        do {
-            void* sp = *it;
-            RwVector3* a = PosOf(this);
-            RwVector3* b = PosOf(sp);
-            if (DistZYX(a, b) < range)
-                AddUnique(&mNear, sp);
-            ++it;
-        } while (it != end);
+    for (NounIter it(sl->mBegin, sl->mEnd); it.Valid(); it.Next()) {
+        void* sp = it.Get();
+        RwVector3* a = PosOf(this);
+        RwVector3* b = PosOf(sp);
+        if (DistZYX(a, b) < range)
+            AddNear(this, sp);
     }
 
     // 3. nearest tribe and its members / agents
@@ -10483,9 +10523,9 @@ void Agent34::Update()
             float d = DistZYX(a, b);
             if (d < bestDist) {
                 bestDist = d;
-                if (t != best) {
+                Tribe* const old = best;
+                if (t != old) {
                     TrAddRef(t);
-                    Tribe* old = best;
                     best = t;
                     if (old) TrRelease(old);
                 }
@@ -10493,29 +10533,19 @@ void Agent34::Update()
             TribeInfo* ti = ((TribeInfo*(__thiscall*)(void*))VSLOT(t, 0x6c))(t);
             if (d - ti->radius < range) {
                 MemberVec* mv = ((MemberVec*)((City_s00c8_e810*)t)->GetMembers());
-                void** mp = mv->mBegin;
-                void** me = mv->mEnd;
-                if (mp != me) {
-                    do {
-                        char* m = (char*)*mp;
-                        RwVector3* a2 = PosOf(this);
-                        RwVector3* b2 = PosOf(m + 0x34);
-                        if (DistZYX(a2, b2) < range)
-                            AddUnique(&mNear, m + 0x34);
-                        ++mp;
-                    } while (mp != me);
+                for (NounIter mp(mv->mBegin, mv->mEnd); mp.Valid(); mp.Next()) {
+                    char* m = (char*)mp.Get();
+                    RwVector3* a2 = PosOf(this);
+                    RwVector3* b2 = PosOf(m + 0x34);
+                    if (DistZYX(a2, b2) < range)
+                        AddNear(this, m + 0x34);
                 }
-                void** ap = t->mAgentsBegin;
-                void** ae = t->mAgentsEnd;
-                if (ap != ae) {
-                    do {
-                        char* m = (char*)*ap;
-                        RwVector3* a2 = PosOf(this);
-                        RwVector3* b2 = PosOf(m + 0x34);
-                        if (DistZYX(a2, b2) < range)
-                            AddUnique(&mNear, m + 0x34);
-                        ++ap;
-                    } while (ap != ae);
+                for (NounIter ap(t->mAgentsBegin, t->mAgentsEnd); ap.Valid(); ap.Next()) {
+                    char* m = (char*)ap.Get();
+                    RwVector3* a2 = PosOf(this);
+                    RwVector3* b2 = PosOf(m + 0x34);
+                    if (DistZYX(a2, b2) < range)
+                        AddNear(this, m + 0x34);
                 }
             }
         }
@@ -10536,7 +10566,7 @@ void Agent34::Update()
 
     // 4. rebuild the creature list from the near list
     CrList* const creatures = &mCreatures;
-    EraseCreatures(creatures, creatures->mBegin, creatures->mEnd);
+    EraseAllCreatures(this, creatures);
     int myId = mGauge.GetOwnerId();
     void** np = mNear.mBegin;
     void** ne = mNear.mEnd;
@@ -10549,24 +10579,24 @@ void Agent34::Update()
             void* q3 = CastOrNull(np, 0x116d858);
             void* q4 = CastOrNull(np, 0xb033b403);
             if (!q1 && !q2 && !q3 && !q4) {
-                if (SP::GetCurrentGameMode() != 0x1654c10) {
+                const int mode = SP::GetCurrentGameMode();
+                if (mode != 0x1654c10) {
                     int v = ((int (__thiscall*)(void*))VSLOT(c, 0x10))(c);
                     if (v != myId && v != -1) {
                         void* rel = ((void*(__thiscall*)(void*))VSLOT(c, 0xc))(c);
                         int a = ((int(__thiscall*)(void*))VSLOT(R(), 0x4c))(R());
                         int b = ((int(__thiscall*)(void*))VSLOT(rel, 0x4c))(rel);
                         RelBook* rels = (RelBook*)SP::RelationshipManager();
-                        if (rels->GetRelLevel(b, a, 1) > 1)
-                            continue;
+                        if (rels->GetRelLevel(b, a, 1) <= 1)
+                            PushCrRef(creatures, c);
                     } else {
                         void* r = ((void*(__thiscall*)(void*, uint32_t))VSLOT(c, 0x5c))(c, 0xce9f6639);
-                        if (!r || !((C_s00c0_bd70*)r)->Flag388())
-                            continue;
+                        if (r && ((C_s00c0_bd70*)r)->Flag388())
+                            PushCrRef(creatures, c);
                     }
-                } else if (((int (__thiscall*)(void*))VSLOT(c, 0x10))(c) == myId) {
-                    continue;
+                } else if (mode == 0x1654c10 && ((int (__thiscall*)(void*))VSLOT(c, 0x10))(c) != myId) {
+                    PushCrRef(creatures, c);
                 }
-                PushCreature(creatures, c);
             }
         }
     }

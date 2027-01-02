@@ -1,8 +1,11 @@
 01468454 kPlanetProbeRange
 01468468 kEmitScale
 0146847c kCityFloatMax
+01468480 kCityEpsilon
 0146869c kUseToolDistanceByKind
 01471064 kGrowthChance_bdc8a0
+0156e140 g_LaneMergeDistance
+0156e144 g_LanePushStrength
 0156ea28 gPropDesc_miHousingAmount
 0156ea64 gPropDesc_mFrameRate
 0156eaa0 gPropDesc_mbIsPlayerCity

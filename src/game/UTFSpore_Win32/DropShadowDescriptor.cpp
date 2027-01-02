@@ -34,7 +34,7 @@ struct ShadowDesc {
     unsigned f1c;
     unsigned f20;
     unsigned f24;
-    void SetMode2(int);   // 0x830150
+    __declspec(noalias) void SetMode2(int);   // 0x830150
 };
 struct BoolVec {
     void* v[3];
@@ -276,6 +276,22 @@ void GlyphVec::resize(unsigned n)
 // @ 0x0096e740
 void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsigned color, short flag, unsigned char mode)
 {
+    class Sink {
+    public:
+        virtual void v00() = 0;
+        virtual void SetColor(unsigned color) = 0;
+        virtual void v08() = 0;
+        virtual void v0c() = 0;
+        virtual void v10() = 0;
+        virtual void v14() = 0;
+        virtual void v18() = 0;
+        virtual void v1c() = 0;
+        virtual void v20() = 0;
+        virtual void v24() = 0;
+        virtual void v28() = 0;
+        virtual void v2c() = 0;
+        virtual void Draw(void* indices, void* vertices, unsigned count) = 0;
+    };
     ((vbvec*)g_vec1c0)->resize(count);
     ((GlyphVec*)g_vec1d4)->resize(count);
     memcpy(g_vec1c0[0], a, count * 2);
@@ -283,59 +299,79 @@ void DropShadowText::draw(int* sink, void* a, void* glyphs, unsigned count, unsi
         struct G32 { unsigned d[8]; };
         G32* dst = (G32*)g_vec1d4[0];
         G32* sp = (G32*)glyphs;
-        G32* send = sp + count;
-        for (; sp != send; ++sp, ++dst)
-            *dst = *sp;
+        G32* const send = sp + count;
+        while (sp != send) {
+            const G32& from = *sp;
+            G32* const next = dst + 1;
+            ++sp;
+            *dst = from;
+            dst = next;
+        }
     }
     ShadowDesc local;
     local.f00 = 0; local.f04 = 2; local.f08 = 3;
-    local.f0c = 0.0f; local.f10 = 0.0f; local.f14 = 0.0f; local.f18 = 0.0f;
+    local.f14 = 0.0f; local.f18 = 0.0f; local.f0c = 0.0f; local.f10 = 0.0f;
     local.f24 = 0;
     local.SetMode2(2);
     CopyWithQualityAdjustment(&local, (ShadowDesc*)this, 0);
-    float amp   = *(float*)&local.f20;
-    float bias  = *(float*)&local.f1c;
-    float rad1  = (float)sqrt((double)(local.f14 * local.f14 + local.f18 * local.f18)) + 1.0f;
-    float cu    = (-local.f14 + local.f14) * 0.5f;     // v-range centre
-    float cv    = (-local.f18 + local.f18) * 0.5f;     // u-range centre
-    float du    = local.f18 - cv, dv = local.f14 - cu;
+    // both arms are the same: the test emits nothing, but it makes the glyph vector's begin pointer live into the
+    // two glyph loops, which then lose their alignment pad as in retail
+    double extent;
+    if (g_vec1d4[0])
+        extent = local.f14 * local.f14 + local.f18 * local.f18;
+    else
+        extent = local.f14 * local.f14 + local.f18 * local.f18;
+    float rad1  = (float)sqrt(extent) + 1.0f;
+    const float minU = -local.f14;
+    const float cu = (minU + local.f14) * 0.5f;
+    const float minV = -local.f18;
+    const float cv = (minV + local.f18) * 0.5f;
+    const float du = local.f18 - cv;
+    const float dv = local.f14 - cu;
     float rad2  = dv * dv + du * du + 1.0f;
     unsigned baseColor = local.f24 & 0xffffff;
     float lastP = 0.0f, lastQ = 0.0f;
-    for (float u = -local.f14; u <= local.f14; u += 1.0f) {
-        float p = u + local.f0c;
-        for (float v = -local.f18; v <= local.f18; v += 1.0f) {
+    for (float u = minU; u <= local.f14; u += 1.0f) {
+        for (float v = minV; v <= local.f18; v += 1.0f) {
+            float p = u + local.f0c;
             float q = v + local.f10;
             if (p != 0.0f || q != 0.0f) {
-                float dp = p - lastP;
-                float dq = q - lastQ;
-                lastP = p;
-                lastQ = q;
+                const float newP = p, newQ = q;
+                p = lastP;
+                q = lastQ;
+                lastP = newP;
+                lastQ = newQ;
+                p = newP - p;
+                q = newQ - q;
                 for (unsigned j = 0; j < count; j++) {
-                    unsigned char* g = (unsigned char*)g_vec1d4[0] + j * 0x20;
-                    *(float*)(g + 4) += dp;
-                    *(float*)(g + 8) += dq;
-                    *(float*)(g + 0x10) += dp;
-                    *(float*)(g + 0x14) += dq;
-                    *(float*)(g + 0x18) += dp;
-                    *(float*)(g + 0x1c) += dq;
+                    GlyphLayoutInfo& f = ((GlyphLayoutInfo*)g_vec1d4[0])[j];
+                    f.mfPenX += p;
+                    f.mfPenY += q;
+                    f.mfX1 += p;
+                    f.mfY1 += q;
+                    f.mfX2 += p;
+                    f.mfY2 += q;
                 }
                 float ev = v - cv, eu = u - cu;
-                float t = (amp / rad1) * (1.0f - (eu * eu + ev * ev) / rad2) + bias;
+                const float falloff = 1.0f - (eu * eu + ev * ev) / rad2;
+                __assume(falloff <= 1.0f);
+                float t = (*(float*)&local.f20 / rad1) * falloff + *(float*)&local.f1c;
                 if (t < 0.0f) t = 0.0f;
                 else if (t > 1.0f) t = 1.0f;
                 int alpha = (int)X87RoundToInt64(t * 255.0f);
-                (*(void(__thiscall**)(int*, int))((char*)*(void**)sink + 4))(sink, (alpha << 24) + baseColor);
-                (*(void(__thiscall**)(int*, void*, void*, unsigned))((char*)*(void**)sink + 0x30))(sink, g_vec1c0[0], g_vec1d4[0], count);
+                ((Sink*)sink)->SetColor((alpha << 24) + baseColor);
+                ((Sink*)sink)->Draw(g_vec1c0[0], g_vec1d4[0], count);
             }
         }
     }
-    (*(void(__thiscall**)(int*, unsigned))((char*)*(void**)sink + 4))(sink, color);
+    ((Sink*)sink)->SetColor(color);
     if (mode != 0) {
-        unsigned c = (flag == -1) ? 0xff00ff00 : 0xffff0000;
-        (*(void(__thiscall**)(int*, unsigned))((char*)*(void**)sink + 4))(sink, c);
+        if ((unsigned short)flag == 0xffff)
+            ((Sink*)sink)->SetColor(0xff00ff00);
+        else
+            ((Sink*)sink)->SetColor(0xffff0000);
     }
-    (*(void(__thiscall**)(int*, void*, void*, unsigned))((char*)*(void**)sink + 0x30))(sink, a, glyphs, count);
+    ((Sink*)sink)->Draw(a, glyphs, count);
 }
 
 // globals this file uses, with the values the game starts with

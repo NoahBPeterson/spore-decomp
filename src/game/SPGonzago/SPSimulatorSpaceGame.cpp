@@ -2951,6 +2951,21 @@ void cSPSimulatorSpaceGame::ChangeCameraByOffset(float a, float b)
 }
 
 // ---- helpers for the interceptor-UFO update (slice s01003df0) ----
+inline float LengthNeverZero_01003df0(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f); }
+// Inline here with its body visible: 0x01003df0 shares stack slots across the call, which cl does only when it can see
+// what the callee writes. The matched definition is in SPCastingManager.cpp; precise, so that these stay plain divisions.
+#pragma float_control(precise, on, push)
+namespace SP { inline __declspec(noinline) cSPVector3 normalized_safe(const Vector3& v)  // 0x00449c20
+{
+    const float length = LengthNeverZero_01003df0(v);
+    cSPVector3 unit;
+    unit.x = v.x / length;
+    unit.y = v.y / length;
+    unit.z = v.z / length;
+    return unit;
+} }
+#pragma float_control(pop)
+
 namespace s01003df0 {
 struct Q { float x, y, z, w; };
 struct V3Ops {
@@ -2960,7 +2975,27 @@ struct V3Ops {
 };
 __forceinline Vector3* SdfNormalize(Vector3* out, const Vector3* v) { return SP::normalized_safe(out, v); }      // 0x00449c20
 __forceinline void SdfQuatFromFacingUp(Q* out, const Vector3* facing, const Vector3* up) { SP::QuaternionFromFacingAndUp_0069b600(out, facing, up); }  // 0x0069b600
+template <int N, bool Many = (N >= 16)> struct SymbolNumbers {
+    static __forceinline void Reserve()
+    {
+        int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0;
+        int n8 = 0, n9 = 0, n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0;
+        SymbolNumbers<N - 16>::Reserve();
+    }
+};
+template <int N> struct SymbolNumbers<N, false> {
+    static __forceinline void Reserve() { int number = 0; SymbolNumbers<N - 1>::Reserve(); }
+};
+template <> struct SymbolNumbers<0, false> { static __forceinline void Reserve() {} };
+__forceinline cSPVector3 Minus(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+__forceinline cSPVector3 Plus(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+__forceinline cSPVector3 Times(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+__forceinline cSPVector3 Negative(const Vector3& v) { Vector3 r; r.x = -v.x; r.y = -v.y; r.z = -v.z; return r; }
+__forceinline cSPVector3 Cross(const Vector3& a, const Vector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+__forceinline cSPVector3 ScaledBy(const Vector3& v, float s) { cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+__forceinline cSPVector3 Opposite(const Vector3& v) { cSPVector3 r; r.x = -v.x; r.y = -v.y; r.z = -v.z; return r; }
 __forceinline void SdfGetFloatProperty(void* propList, uint32_t id, float* value) { SP::GetFloatProperty((const ::SP::cPropertyList*)propList, id, *value); }  // 0x0040cf10
+__forceinline float SdfFloatProperty(void* propList, uint32_t id, float value) { SdfGetFloatProperty(propList, id, &value); return value; }
 struct SdfUniverse { char pad0[0x10]; void* mpPropList; };                // +0x10
 struct SdfStar { char pad0[0x70]; uint32_t mStarID; const Vector3& GetPosition(); }; // 0x005c65e0
 struct SdfStarHolder {
@@ -2975,7 +3010,7 @@ struct SdfEmpire {
 struct SdfStarMgr { __forceinline SdfEmpire* GetEmpireByID(int id) { return (SdfEmpire*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(id); } };                   // 0x00ba9370
 struct SdfSphere { __forceinline bool HasModel(uint32_t id) { return ((cHashTableD*)this)->Contains(id); } };                          // 0x00c772c0
 struct SdfTerrain { __forceinline SdfSphere* GetCurrentTerrainSphere() { return (SdfSphere*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); } };               // 0x00f67d90
-struct SdfGameMode { bool IsPaused() { return FUN_00ac80f0(this) != 0; } };                                    // 0x00ac80f0
+struct SdfGameMode { __forceinline bool IsPaused() { return ((bool (__fastcall*)(void*))&FUN_00ac80f0)(this); } };                                    // 0x00ac80f0
 __forceinline SdfGameMode* SdfGameModeManager() { return (SdfGameMode*)::SP::TribeRelationshipManager(); }   // 0x00b3d4d0
 __forceinline void* SdfGetPlayerEmpire() { return ::SP::GetPlayerEmpire(); }
 __forceinline int SdfGetUniverseContext() { return ::GetUniverseContext(); }                                              // 0x01021080
@@ -3027,6 +3062,10 @@ using namespace s01003df0;
 // @ 0x01003df0
 bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100_77e0* ufoArg, bool abandon)
 {
+    struct Local {
+        static __forceinline bool Not(bool b) { return b ? false : !b; }   // tests b twice, as the register choice needs
+        static __forceinline SP::cCombatant* AsTarget(SdfUFO* u) { return u ? &u->mCombatant : 0; }
+    };
     SdfUFO* ufo = (SdfUFO*)ufoArg;
     if (ufo->IsDestroyed() || !ufo->mpTargetStar)
         return true;
@@ -3036,34 +3075,39 @@ bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100
     const Vector3& playerPos = *player->mSpatial.GetPosition();
     bool bothInFlight = player->mbInFlight && ufo->mbInFlight;
 
-    SdfEmpire* empire = ((SdfStarMgr*)SP::StarManager())->GetEmpireByID(ufo->GetPoliticalID());
+    SdfEmpire* empire = (SdfEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ufoArg->GetPoliticalID());
     SdfSphere* sphere = ((SdfTerrain*)SP::NounManager())->GetCurrentTerrainSphere();
-    bool atWar = sphere->HasModel(0x5f1f0bc) && !sphere->HasModel(0x5f1f0ca);
+    bool atWar = sphere->HasModel(0x5f1f0bc) && Local::Not(sphere->HasModel(0x5f1f0ca));
     bool hostile = !empire || empire->IsHostileToPlayer();
     atWar = !empire || empire->IsAtWarWithPlayer() || atWar;
 
     switch (SdfGetUniverseContext()) {
     case 2: {
-        float range = 10.0f;
-        SdfGetFloatProperty(((SdfUniverse*)::g_16dc798)->mpPropList, 0x55e7dad, &range);
-        range = range * range;
+        float t = 0.0f;
+        SymbolNumbers<130>::Reserve();   // emits no code: orders the operands of the vector products below
+        void* const properties = ((SdfUniverse*)::g_16dc798)->mpPropList;
+        float range = SdfFloatProperty(properties, 0x55e7dad, 10.0f);
+        range *= range;
 
         bool leave = false;
         if (abandon || player->mCombatant.GetDamageState() == 2 || (!hostile && !atWar)) {
             leave = true;
         } else {
             SdfStarHolder* cur = SdfGetCurrentStar();
-            if (cur && cur->GetOwnerID() != -1) {
-                int id = ufo->GetPoliticalID();
-                if (cur->GetOwnerID() != id) {
-                    Vector3 d = V3Ops::sub(cur->GetPosition(), playerPos);
-                    if (d.x * d.x + d.y * d.y + d.z * d.z < range)
-                        leave = true;
-                }
+            if (cur && cur->GetOwnerID() != -1 && cur->GetOwnerID() != ufo->GetPoliticalID()) {
+                const cSPVector3 d = Minus(cur->GetPosition(), playerPos);
+                float sum = d.x * d.x;
+                sum += d.y * d.y;
+                sum += d.z * d.z;
+                if (sum < range)
+                    leave = true;
             }
             if (!leave) {
-                Vector3 d = V3Ops::sub(playerPos, ufo->mpTargetStar->GetPosition());
-                if (d.x * d.x + d.z * d.z + d.y * d.y > range)
+                const cSPVector3 d = Minus(playerPos, ufo->mpTargetStar->GetPosition());
+                float sum = d.x * d.x;
+                sum += d.z * d.z;
+                sum += d.y * d.y;
+                if (sum > range)
                     leave = true;
             }
         }
@@ -3072,77 +3116,39 @@ bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100
             ufo->LeaveStar(ufo->mpTargetStar);
             uint32_t starID = ufo->mpTargetStar->mStarID;
             SdfStarMapGet()->RemoveVisual(starID, 0xb7735c3, 0, 0);
-            return false;
+            break;
         }
 
         const Vector3& tp = ufo->mpTargetStar->GetPosition();
-        Vector3 tmp;
-        const Vector3* pDir;
-        if (ufo->mpTargetStar == (SdfStar*)SdfGetCurrentStar()) {
-            pDir = &::kYAxis_15b64c4;
-        } else {
-            Vector3 d = V3Ops::sub(tp, playerPos);
-            pDir = SdfNormalize(&tmp, &d);
-        }
-        Vector3 dir = *pDir;
+        SdfStar* const target = ufo->mpTargetStar;
+        SdfStar* const current = (SdfStar*)SdfGetCurrentStar();
+        cSPVector3 dir = target == current
+            ? (const cSPVector3&)::kYAxis_15b64c4 : target != current ? SP::normalized_safe(Minus(tp, playerPos)) : (const cSPVector3&)::kYAxis_15b64c4;
 
         if (!bothInFlight || SdfGameModeManager()->IsPaused()) {
             ufo->mOrbitTimer.Reset();
-            Vector3 dest;
-            dest.x = playerPos.x + dir.x * ::kUFOEscortDistance;
-            dest.y = playerPos.y + ::kUFOEscortDistance * dir.y;
-            dest.z = playerPos.z + dir.z * ::kUFOEscortDistance;
+            const cSPVector3 dest = Plus(playerPos, ScaledBy(dir, ::kUFOEscortDistance));
             ufo->SetDestination(&dest);
         } else {
             SP::cSPTimer& timer = ufo->mOrbitTimer;
             if (!timer.IsRunning())
                 timer.Restart();
             unsigned __int64 elapsed = timer.GetElapsedTime();
+            t = (float)elapsed * 0.001f;
             int period = ufo->mOrbitPeriod + ::kUFOOrbitPeriodBias;
-            float t = (float)elapsed * 0.001f;
 
-            Vector3 tmp2;
-            const Vector3* pUp;
-            if (fabsf(dir.z) < 0.99998474f) {
-                Vector3 p;
-                p.x = ::kZAxis.x - dir.x * dir.z;
-                p.y = ::kZAxis.y - dir.z * dir.y;
-                p.z = ::kZAxis.z - dir.z * dir.z;
-                pUp = SdfNormalize(&tmp2, &p);
-            } else {
-                pUp = &::kYAxis_15b64c4;
-            }
-            Vector3 up = *pUp;
-
-            float fPeriod = (float)period;
-            float angle = -((::kOrbitSpeed * t) / (fPeriod * ::kUFOOrbitPeriodScale));
-            Vector3 neg;
-            neg.x = -dir.x; neg.y = -dir.y; neg.z = -dir.z;
-            Vector3 c;
-            c.x = neg.y * up.z - neg.z * up.y;
-            c.y = up.x * neg.z - neg.x * up.z;
-            c.z = neg.x * up.y - up.x * neg.y;
-            Vector3 side;
-            SdfNormalize(&side, &c);
-            float r = sinf(fPeriod * angle) * ::kUFOOrbitWobble;
+            const cSPVector3 up = fabsf(dir.z) < 0.99998474f
+                ? SP::normalized_safe(Minus(::kZAxis, Times(dir, dir.z))) : (const cSPVector3&)::kYAxis_15b64c4;
+            float angle = -((::kOrbitSpeed * t) / (period * ::kUFOOrbitPeriodScale));
+            const cSPVector3 side = SP::normalized_safe(Cross(Opposite(dir), up));
+            float r = sinf(period * angle) * ::kUFOOrbitWobble;
             float ca = cosf(angle) * r;
             float sa = sinf(angle) * r;
-            Vector3 n;
-            n.x = up.x * ca + dir.x + side.x * sa;
-            n.y = ca * up.y + dir.y + sa * side.y;
-            n.z = dir.z + ca * up.z + sa * side.z;
-            SdfNormalize(&dir, &n);
-
-            Vector3 dest;
-            dest.x = playerPos.x + dir.x * ::kUFOEscortDistance;
-            dest.y = playerPos.y + dir.y * ::kUFOEscortDistance;
-            dest.z = playerPos.z + dir.z * ::kUFOEscortDistance;
+            const cSPVector3 around = SP::normalized_safe(Plus(Plus(ScaledBy(up, ca), dir), ScaledBy(side, sa)));
+            const cSPVector3 dest = Plus(playerPos, ScaledBy(around, ::kUFOEscortDistance));
             ufo->SetDestination(&dest);
-
-            Vector3 facing;
-            facing.x = -dir.x; facing.y = -dir.y; facing.z = -dir.z;
             Q q;
-            SdfQuatFromFacingUp(&q, &facing, &up);
+            SdfQuatFromFacingUp(&q, &Negative(around), &up);
             ufo->SetOrientation(&q);
             ufo->PopToDestination();
         }
@@ -3151,131 +3157,78 @@ bool cSPSimulatorSpaceGame_s0100_77e0::UpdateInterceptorUFO(cSPGameDataUFO_s0100
         if (hostile && ufo->mDamageMode != 3) {
             if (player->mDamageMode != 3)
                 best = player;
-            Vector3 pos = *ufo->mSpatial.GetPosition();
+            const cSPVector3 pos = *ufo->mSpatial.GetPosition();
             float bestDist = 3.402823466e+38F;
             for (SdfUFO** it = (SdfUFO**)mUFOsBegin; it != (SdfUFO**)mUFOsEnd; ++it) {
                 SdfUFO* other = *it;
                 if (other->mState == 3 && other->mDamageMode != 3) {
                     const Vector3* op = other->mSpatial.GetPosition();
-                    float dy = pos.y - op->y;
                     float dx = pos.x - op->x;
+                    float dy = pos.y - op->y;
                     float dz = pos.z - op->z;
                     float d = dz * dz + dy * dy + dx * dx;
                     if (d < bestDist) { bestDist = d; best = other; }
                 }
             }
-            if (best) {
-                ufo->mCombatant.FireAtTarget(&best->mCombatant);
-                return false;
-            }
         }
+        ufo->mCombatant.FireAtTarget(Local::AsTarget(best));
         break;
     }
     case 1: {
         float radius = (player->GetSize() + 1.0f) * ::kUFOOrbitRadiusScale;
         if (!bothInFlight || SdfGameModeManager()->IsPaused()) {
             ufo->mOrbitTimer.Reset();
-            Vector3 dest;
-            dest.x = ufo->mOrbitAxis.x * radius + playerPos.x;
-            dest.y = playerPos.y + ufo->mOrbitAxis.y * radius;
-            dest.z = playerPos.z + ufo->mOrbitAxis.z * radius;
+            const cSPVector3 dest = Plus(Times(ufo->mOrbitAxis, radius), playerPos);
             ufo->SetDestination(&dest);
         } else {
             SP::cSPTimer& timer = ufo->mOrbitTimer;
             if (!timer.IsRunning())
                 timer.Restart();
             unsigned __int64 elapsed = timer.GetElapsedTime();
-            int period = ufo->mOrbitPeriod + ::kUFOOrbitPeriodBias;
             float t = (float)elapsed * 0.001f;
+            int period = ufo->mOrbitPeriod + ::kUFOOrbitPeriodBias;
 
             const Vector3& axis = ufo->mOrbitAxis;
-            Vector3 tmp;
-            const Vector3* pUp;
-            if (axis.z * ::kZAxis.z + axis.y * ::kZAxis.y + axis.x * ::kZAxis.x < 0.99998474f) {
-                float d = axis.x * ::kZAxis.x + axis.y * ::kZAxis.y + axis.z * ::kZAxis.z;
-                Vector3 p;
-                p.x = ::kZAxis.x - d * axis.x;
-                p.y = ::kZAxis.y - d * axis.y;
-                p.z = ::kZAxis.z - d * axis.z;
-                pUp = SdfNormalize(&tmp, &p);
-            } else {
-                pUp = &::kYAxis_15b64c4;
-            }
-            Vector3 up = *pUp;
-
-            float fPeriod = (float)period;
-            float angle = -((t * ::kOrbitSpeed) / (fPeriod * ::kUFOOrbitPeriodScale));
-            Vector3 neg;
-            neg.x = -axis.x; neg.y = -axis.y; neg.z = -axis.z;
-            Vector3 c;
-            c.x = neg.y * up.z - neg.z * up.y;
-            c.y = up.x * neg.z - neg.x * up.z;
-            c.z = neg.x * up.y - up.x * neg.y;
-            Vector3 side;
-            SdfNormalize(&side, &c);
-            float r = sinf(fPeriod * angle) * ::kUFOOrbitWobble;
+            const cSPVector3 up = ufo->mOrbitAxis.x * ::kZAxis.x + ufo->mOrbitAxis.y * ::kZAxis.y + ufo->mOrbitAxis.z * ::kZAxis.z < 0.99998474f
+                ? SP::normalized_safe(Minus(::kZAxis, Times(axis, axis.x * ::kZAxis.x + axis.y * ::kZAxis.y + axis.z * ::kZAxis.z))) : (const cSPVector3&)::kYAxis_15b64c4;
+            float angle = -((t * ::kOrbitSpeed) / (period * ::kUFOOrbitPeriodScale));
+            const cSPVector3 side = SP::normalized_safe(Cross(Opposite(ufo->mOrbitAxis), up));
+            float r = sinf(period * angle) * ::kUFOOrbitWobble;
             float ca = cosf(angle) * r;
             float sa = sinf(angle) * r;
-            Vector3 n;
-            n.x = up.x * ca + axis.x + side.x * sa;
-            n.y = axis.y + ca * up.y + sa * side.y;
-            n.z = axis.z + ca * up.z + sa * side.z;
-            Vector3 dir;
-            SdfNormalize(&dir, &n);
-
-            Vector3 dest;
-            dest.x = dir.x * radius + playerPos.x;
-            dest.y = dir.y * radius + playerPos.y;
-            dest.z = dir.z * radius + playerPos.z;
+            const cSPVector3 around = SP::normalized_safe(Plus(Plus(ScaledBy(up, ca), axis), ScaledBy(side, sa)));
+            const cSPVector3 dest = Plus(Times(around, radius), playerPos);
             ufo->SetDestination(&dest);
-
-            Vector3 facing;
-            facing.x = -dir.x; facing.y = -dir.y; facing.z = -dir.z;
             Q q;
-            SdfQuatFromFacingUp(&q, &facing, &up);
+            SdfQuatFromFacingUp(&q, &Negative(around), &up);
             ufo->SetOrientation(&q);
             ufo->PopToDestination();
         }
 
         if (hostile) {
-            Vector3 pos = *ufo->mSpatial.GetPosition();
+            const cSPVector3 pos = *ufo->mSpatial.GetPosition();
             SdfUFO* best = player;
             float bestDist = 3.402823466e+38F;
             for (SdfUFO** it = (SdfUFO**)mUFOsBegin; it != (SdfUFO**)mUFOsEnd; ++it) {
                 SdfUFO* other = *it;
                 if (other->mState == 3) {
                     const Vector3* op = other->mSpatial.GetPosition();
-                    float dz = pos.z - op->z;
-                    float dy = pos.y - op->y;
                     float dx = pos.x - op->x;
+                    float dy = pos.y - op->y;
+                    float dz = pos.z - op->z;
                     float d = dz * dz + dy * dy + dx * dx;
                     if (d < bestDist) { bestDist = d; best = other; }
                 }
             }
-            if (best) {
-                ufo->mCombatant.FireAtTarget(&best->mCombatant);
-                return false;
-            }
-        } else {
-            if (!atWar) {
-                ufo->mState = 6;
-                Vector3 tmp;
-                const Vector3* n = SdfNormalize(&tmp, ufo->mSpatial.GetPosition());
-                Vector3 dest;
-                dest.x = n->x * 3000.0f;
-                dest.y = n->y * 3000.0f;
-                dest.z = n->z * 3000.0f;
-                ufo->SetDestination(&dest);
-            }
-            return false;
+            ufo->mCombatant.FireAtTarget(Local::AsTarget(best));
+        } else if (!atWar) {
+            ufo->mState = 6;
+            ufo->SetDestination(&Times(SP::normalized_safe(*ufo->mSpatial.GetPosition()), 3000.0f));
         }
         break;
     }
-    default:
-        return false;
     }
 
-    ufo->mCombatant.FireAtTarget(0);
     return false;
 }
 

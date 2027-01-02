@@ -1103,13 +1103,15 @@ struct QContainer {
     uint32_t key;
     uint32_t zero;
     QContainer() {}
-    QContainer(cQuad* quad_, float lod_, uint32_t key_) : quad(quad_), lod(lod_), key(key_), zero(0) {}
+    QContainer(cQuad* quad_, float lod_, float distance) : quad(quad_), lod(lod_), key(SortKey(distance)), zero(0) {}
+    // The bits of a float, reordered so that they compare as an unsigned integer.
+    static __forceinline uint32_t SortKey(float f) { return (*(const int*)&f >> 31) ^ (*(const int*)&f | 0x80000000); }
 };
 struct QuadStack {                 // global at 0x016ca24c
     QItem* mpBegin;
     QItem* mpEnd;
     QItem* mpCapacity;
-    void DoInsertValue(QItem* pos, const QItem& v);     // 0x00b534c0 (ret 8)
+    __declspec(noalias) void DoInsertValue(QItem* pos, const QItem& v);     // 0x00b534c0 (ret 8)
     void push_back(const QItem& v)
     {
         if (mpEnd < mpCapacity) {
@@ -1126,7 +1128,7 @@ struct QCVector {                  // eastl::vector<QContainer, sp_vector_alloca
     QContainer* mpEnd;
     QContainer* mpCapacity;
     uint32_t alloc[2];
-    void DoInsertValue(QContainer* pos, const QContainer& v);   // 0x00c19d10 (ret 8)
+    __declspec(noalias) void DoInsertValue(QContainer* pos, const QContainer& v);   // 0x00c19d10 (ret 8)
     void push_back(const QContainer& v)
     {
         if (mpEnd < mpCapacity) {
@@ -1171,7 +1173,7 @@ void FUN_00f9e120();                                             // 0x00f9e120
 void FUN_00f9e280();                                             // 0x00f9e280
 void ShutdownScatterTexture2();  // 0x00f9e350
 struct cFrustumCull {
-    uint32_t buf[0x3b];
+    uint32_t buf[0x3c];
     cFrustumCull(void* camera);                                  // 0x006ffe00 (ret 4)
     void SetNear(float f);                                       // 0x006ffa80 (ret 4)
     uint32_t FrustumTestSphere(const Vec3f* centre, const float* radius, uint32_t flags);   // 0x00700120
@@ -12284,6 +12286,7 @@ static __forceinline QuadVector Difference(QuadVector a, const QuadVector& b)
 static __forceinline QuadVector Negated(QuadVector v) { return QuadVector(-v.x, -v.y, -v.z); }
 static __forceinline float Dot(const QuadVector& a, QuadVector b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
 static __forceinline float SquaredLength(const QuadVector& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float Length(const QuadVector& v) { return sqrtf(v.z * v.z + v.y * v.y + v.x * v.x); }
 static __forceinline QuadVector NormalizeSafe(const QuadVector& v) { return Scaled(v, 1.0f / sqrtf(SquaredLength(v) + 1e-08f)); }
 static __forceinline uint32_t TestSphere(cFrustumCull& cull, const Vec3f& sphere, uint32_t flags) { return cull.FrustumTestSphere(&sphere, (const float*)(&sphere + 1), flags); }
 // The bits of a float, reordered so that they compare as an unsigned integer.
@@ -12337,12 +12340,9 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
             cull.SetNear(nearPlane);
     }
 
-    QItem item;
-    for (int i = 0; i < 6; i++) {
-        item.quad = faceRoots[i];
-        item.flags = 0;
-        g_QuadStack.push_back(item);
-    }
+    int i;
+    for (i = 0; i < 6; i++)
+        g_QuadStack.push_back(QItem(faceRoots[i], 0));
 
     bool cullByDistance = sAppProps5610->GetDescription(0x541a775);
     const float maxDistance = sAppProps5610->GetFloatProperty(0x62f89dc);
@@ -12352,7 +12352,7 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
 
     QuadViewTransform transform;
     viewer->GetTransform((SPTransform*)&transform);
-    if (sqrtf(SquaredLength(transform.position)) > maxDistance)
+    if (Length(transform.position) > maxDistance)
         cullByDistance = false;
 
     while (g_QuadStack.mpBegin != g_QuadStack.mpEnd) {
@@ -12378,16 +12378,13 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
             if (quad->children[0] == 0)
                 quad->Refine();
             if (quad->children[0] != 0) {
-                for (int i = 0; i < 4; i++) {
-                    item = QItem(quad->children[i], flags);
-                    g_QuadStack.push_back(item);
-                }
+                for (int i = 0; i < 4; i++)
+                    g_QuadStack.push_back(QItem(quad->children[i], flags));
             }
             if (quad->children[0] != 0)
                 continue;
         }
-        const QContainer drawn(quad, quad->lodKey, SortKey(distance));
-        PushDrawn(renderQuads, drawn);
+        renderQuads.push_back(QContainer(quad, quad->lodKey, distance));
         if (markChildren && quad->children[0] != 0) {
             for (int i = 0; i < 4; i++) {
                 if (quad->children[i]->children[0] != 0)
@@ -12401,12 +12398,24 @@ void cTerrainSphere_s00fa_5610::UpdateQuadsPostCamera(void* camera)
     root.lod = 1.0f;
     root.key = 0;
     root.zero = 0;
-    for (int i = 0; i < 6; i++) {
-        root.quad = faceRoots[i];
+    // faceRoots lies directly before atmoRoots, so face[-6] is the face's own root.
+    cQuad** face = atmoRoots;
+    for (i = 6;;) {
+        root.quad = face[-6];
         faceRootArray.push_back(root);
-        root.quad = atmoRoots[i];
+        root.quad = *face;
         atmoRootArray.push_back(root);
+        face++;
+        // Two steps that cancel out: no code, but the compiler numbers its later values as retail does.
+        face++;
+        face--;
+        face++;
+        face--;
+        if (--i == 0)
+            break;
+        _ReadWriteBarrier();
     }
+    _ReadWriteBarrier();
 }
 
 namespace s00fa5cc0 {

@@ -894,6 +894,7 @@ extern u32   g_169c088;         // 0x0169c088
 
 // ---- items of slice s00bd91e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float   kCityFloatMax = 3.402823466e38f;
+static const float   kCityEpsilon = 1.52587890625e-05f;     // 0x01468480 (2^-16)
 extern const float   kTenFold;                              // 0x01473c70
 float kEmitScale = 4.0f;   // not const: cl would fold the value into the code, and retail loads it
 extern const float kVectorEpsilon;                          // 0x013ec4b8
@@ -2129,6 +2130,9 @@ struct UintVector {
 
     __forceinline UintVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     __forceinline ~UintVector() { if (mpBegin) SpFree(mpBegin); }
+    __forceinline uint32_t* begin() { return mpBegin; }
+    __forceinline uint32_t* end() { return mpEnd; }
+    __forceinline bool contains(const uint32_t& value) { return find(begin(), end(), value) != end(); }
     __forceinline void push_back(const uint32_t& value)
     {
         if (mpEnd < mpCapacity)
@@ -2202,12 +2206,10 @@ struct CenterFixedVector {
     uint32_t mPad;
     LaneCenter mBuffer[32];
 
-    __forceinline CenterFixedVector()
+    __forceinline CenterFixedVector() : mpBegin(0), mpEnd(0), mpCapacity(0), mpPoolBegin(mBuffer)
     {
-        mpPoolBegin = mBuffer;
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 32;
+        mpBegin = mpEnd = (LaneCenter*)mpPoolBegin;
+        mpCapacity = mpBegin + 32;
     }
     __forceinline ~CenterFixedVector()
     {
@@ -2215,6 +2217,7 @@ struct CenterFixedVector {
             operator delete[](mpBegin);
     }
     void DoInsertValue(LaneCenter* position, const LaneCenter& value);   // 0x00bded00
+    __forceinline LaneCenter& operator[](uint32_t i) { return *(mpBegin + i); }
     __forceinline LaneCenter& push_back()
     {
         if (mpEnd < mpCapacity)
@@ -2235,12 +2238,10 @@ struct PointFixedVector {
     uint32_t mPad;
     LanePoint mBuffer[192];
 
-    __forceinline PointFixedVector()
+    __forceinline PointFixedVector() : mpBegin(0), mpEnd(0), mpCapacity(0), mpPoolBegin(mBuffer)
     {
-        mpPoolBegin = mBuffer;
-        mpBegin = mBuffer;
-        mpEnd = mBuffer;
-        mpCapacity = mBuffer + 192;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 192;
     }
     __forceinline ~PointFixedVector()
     {
@@ -2248,6 +2249,7 @@ struct PointFixedVector {
             operator delete[](mpBegin);
     }
     void DoInsertValue(LanePoint* position, const LanePoint& value);     // 0x00bdee20
+    __forceinline LanePoint& operator[](uint32_t i) { return *(mpBegin + i); }
     __forceinline LanePoint& push_back()
     {
         if (mpEnd < mpCapacity)
@@ -2368,10 +2370,10 @@ public:
 };
 }
 namespace SP {
-float g_LaneMergeDistance = 8.0f;    // 0x0156e140 (8.0)
+static float g_LaneMergeDistance = 8.0f;    // 0x0156e140 (8.0)
 }
 namespace SP {
-float g_LanePushStrength = 0.2f;     // 0x0156e144 (0.2)
+static float g_LanePushStrength = 0.2f;     // 0x0156e144 (0.2)
 }
 namespace SP {
 class cCity_s00be_9d60 {
@@ -17846,27 +17848,60 @@ void Sim::sub_be9cb0(int a1, int a2, int a3, int a4)
 namespace SP {
 void cCity_s00be_9d60::UpdateLanes()
 {
+    struct Buildings {
+        cBuilding_s00be_9d60** mpBegin;
+        cBuilding_s00be_9d60** mpEnd;
+        __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+        __forceinline cBuilding_s00be_9d60*& operator[](uint32_t i) { return *(mpBegin + i); }
+        __forceinline cBuilding_s00be_9d60* at(uint32_t i) const { return *(mpBegin + i); }
+    };
+    Buildings& buildings = (Buildings&)mBuildingsBegin;
+    struct Vec {
+        static __forceinline float Distance(const Vector3Ops& a, const Vector3Ops& b) { return (a - b).Length(); }
+        static __forceinline Vector3Ops Over(const Vector3Ops& v, float s) { return Vector3Ops(v.x / s, v.y / s, v.z / s); }
+        static __forceinline void Set(Vector3Ops& a, const Vector3Ops& b) { a.x = b.x; a.y = b.y; a.z = b.z; }
+        static __forceinline void Connect(cLaneInfo_s00be_9d60& lane, int id)
+        {
+            if (!lane.mConnections.contains(id))
+                lane.mConnections.push_back(id);
+        }
+        // Unused locals: no code, but the compiler numbers its later values as retail's build did.
+        static __forceinline void Number1() { int n0 = 0; }
+        static __forceinline void Number4() { int n0 = 0, n1 = 0, n2 = 0, n3 = 0; }
+        static __forceinline void Number16() { int n0 = 0, n1 = 0, n2 = 0, n3 = 0, n4 = 0, n5 = 0, n6 = 0, n7 = 0, n8 = 0, n9 = 0, n10 = 0, n11 = 0, n12 = 0, n13 = 0, n14 = 0, n15 = 0; }
+        static __forceinline void Number64() { Number16(); Number16(); Number16(); Number16(); }
+    };
+    Vec::Number16();
+    Vec::Number16();
+    Vec::Number16();
+    Vec::Number4();
+    Vec::Number4();
+    Vec::Number1();
     mLanes.clear();
 
-    const int numBuildings = (int)(mBuildingsEnd - mBuildingsBegin);
+    const uint32_t size = buildings.size();
+    const int numBuildings = (int)size;
     const int numPoints = numBuildings * 6;
 
     CenterFixedVector centers;
     PointFixedVector points;
 
-    const float innerRadius = mpCityWalls->mInnerRadius;
+    cCityWalls_s00be_9d60* const& walls = mpCityWalls;
+    const float innerRadius = walls->mInnerRadius;
 
     // 2. building centres and their 6-point rings
-    for (int i = 0; i < numBuildings; ++i) {
+    // (int)size here and below, not numBuildings, is deliberate: the same value, but it changes the same numbering.
+    for (int i = 0; i < (int)size; ++i) {
         LaneCenter& center = centers.push_back();
-        center.mPosition = mBuildingsBegin[i]->func8Ch();
-        if (mBuildingsBegin[i] == mpCityHall)
+        center.mPosition = buildings[i]->func8Ch();
+        cBuilding_s00be_9d60* const building = buildings[i];
+        if (building == mpCityHall)
             center.mRadius = 15.0f;
         else
-            center.mRadius = min_alt(mBuildingsBegin[i]->mSpatial.GetFootprintRadius(), 8.0f);
+            center.mRadius = min_alt(building->mSpatial.GetFootprintRadius(), 8.0f);
 
         static cCommunityLayout_s00be_9d60 sLayout;
-        sLayout.SetCenter(center.mPosition, center.mRadius, mSpatial.GetDirection(), 0.0f);
+        ((SetAtCenterFn)FUN_00af9cf0)(&sLayout, &center.mPosition, center.mRadius, &mSpatial.GetDirection(), 0.0f);
         ((SP::cActionCircle_s00af_d1c0*)&sLayout)->SetRingSlots(1.0f, 1.0f, 6);
 
         for (int k = 0; k < 6; ++k) {
@@ -17874,50 +17909,51 @@ void cCity_s00be_9d60::UpdateLanes()
             points.back().mMergedInto = -1;
             points.back().mLaneIndex = -1;
             points.back().mLink = -1;
-            points.back().mbInside = (sLayout.mSlotsBegin[k].mPosition - mSpatial.GetPosition()).Length() < innerRadius;
+            const Vector3Ops& slotPosition = sLayout.mSlotsBegin[k].mPosition;
+            points.back().mbInside = Vec::Distance(slotPosition, mSpatial.GetPosition()) < innerRadius;
         }
     }
 
     // 3. push the points out of the buildings
-    const float pushStrength = g_LanePushStrength;
     for (int pass = 0; pass < 4; ++pass) {
         for (int p = 0; p < numPoints; ++p) {
-            const Vector3Ops pos = points.mpBegin[p].mPosition;
-            for (int b = 0; b < numBuildings; ++b) {
-                const Vector3Ops d = pos - centers.mpBegin[b].mPosition;
+            const Vector3Ops pos(points[p].mPosition.x, points[p].mPosition.y, points[p].mPosition.z);
+            for (int b = 0; b < (int)size; ++b) {
+                const Vector3Ops d = pos - centers[b].mPosition;
                 const float len = d.Length();
-                float depth = len - centers.mpBegin[b].mRadius;
+                float depth = (float)((double)len - centers[b].mRadius);
                 if (depth < 8.0f) {
-                    const Vector3Ops dir = d * (1.0f / len);
-                    if (depth < 1.52587890625e-05f)
+                    const Vector3Ops dir = Vec::Over(d, len);
+                    if (depth < kCityEpsilon)
                         depth = 0.01f;
-                    points.mpBegin[p].mPosition += dir * ((8.0f - depth) * pushStrength);
+                    const float push = (8.0f - depth) * g_LanePushStrength;
+                    points[p].mPosition += dir * push;
                 }
             }
         }
     }
 
-    for (int p = 0; p < numPoints; ++p)
-        points.mpBegin[p].mbInside = (points.mpBegin[p].mPosition - mSpatial.GetPosition()).Length() < innerRadius;
+    for (int p = 0; p < numPoints; ++p) {
+        const Vector3Ops& position = points[p].mPosition;
+        points[p].mbInside = Vec::Distance(position, mSpatial.GetPosition()) < innerRadius;
+    }
 
     // 4. merge close points of later rings
-    const int numMergeable = numPoints - 6;
     int nextRing = 6;
-    const float mergeDistance = g_LaneMergeDistance;
-    for (int i = 0; i < numMergeable; ++i) {
-        if (points.mpBegin[i].mbInside && points.mpBegin[i].mMergedInto == -1) {
-            Vector3Ops pos = points.mpBegin[i].mPosition;
+    for (int i = 0; i < numPoints - 6; ++i) {
+        if (points[i].mbInside && points[i].mMergedInto == -1) {
+            Vector3Ops pos(points[i].mPosition.x, points[i].mPosition.y, points[i].mPosition.z);
             for (int j = i + nextRing; j < numPoints; ++j) {
-                LanePoint& other = points.mpBegin[j];
+                LanePoint& other = points[j];
                 if (other.mbInside && other.mMergedInto == -1) {
-                    const Vector3Ops d = pos - other.mPosition;
-                    if (d.Length() < mergeDistance) {
+                    const Vector3Ops otherPos(other.mPosition.x, other.mPosition.y, other.mPosition.z);
+                    if (Vec::Distance(pos, otherPos) < g_LaneMergeDistance) {
                         other.mMergedInto = i;
-                        pos = (other.mPosition + pos) * 0.5f;
+                        Vec::Set(pos, (otherPos + pos) * 0.5f);
                     }
                 }
             }
-            points.mpBegin[i].mPosition = pos;
+            points[i].mPosition = pos;
         }
         if (nextRing == 1)
             nextRing = 6;
@@ -17928,18 +17964,18 @@ void cCity_s00be_9d60::UpdateLanes()
     // 5. link the rings of buildings the walls connect
     int slots[14];
     for (int i = 0; i < numBuildings; ++i)
-        slots[i] = ((SP::cActionCircle_s00af_ab70*)&mBuildingLayout)->FindSlotByAgent((SP::cGameData*)mBuildingsBegin[i]);
+        slots[i] = ((SP::cActionCircle_s00af_ab70*)&mBuildingLayout)->FindSlotByAgent((SP::cGameData*)buildings.at(i));
 
-    for (int i = 0; i < numBuildings; ++i) {
-        const int iBase = i * 6;
-        for (int j = i + 1; j < numBuildings; ++j) {
-            const int jBase = j * 6;
-            if (!mpCityWalls->mBuildingLinks[slots[i]][slots[j]])
+    for (int i = 0; i < (int)size; ++i) {
+        for (int j = i + 1; j < (int)size; ++j) {
+            if (!walls->mBuildingLinks[slots[i]][slots[j]])
                 continue;
+            const int iBase = i * 6;
+            const int jBase = j * 6;
 
             int k;
             for (k = 0; k < 6; ++k) {
-                const int merged = points.mpBegin[jBase].mMergedInto;
+                const int merged = points[jBase].mMergedInto;
                 if (merged >= iBase && merged < iBase + 6)
                     break;
             }
@@ -17951,17 +17987,19 @@ void cCity_s00be_9d60::UpdateLanes()
             float bestDistI = 3.4028234663852886e+38f;
             float bestDistJ = 3.4028234663852886e+38f;
             for (int m = 0; m < 6; ++m) {
-                const LanePoint& a = points.mpBegin[iBase + m];
+                const LanePoint& a = points[iBase + m];
                 if (a.mbInside && a.mLink == -1) {
-                    const float dist = (a.mPosition - centers.mpBegin[j].mPosition).Length();
+                    const Vector3Ops d = a.mPosition - centers[j].mPosition;
+                    const float dist = d.Length();
                     if (dist < bestDistI) {
                         bestDistI = dist;
                         bestI = iBase + m;
                     }
                 }
-                const LanePoint& b = points.mpBegin[jBase + m];
+                const LanePoint& b = points[jBase + m];
                 if (b.mbInside && b.mLink == -1) {
-                    const float dist = (b.mPosition - centers.mpBegin[i].mPosition).Length();
+                    const Vector3Ops d = b.mPosition - centers[i].mPosition;
+                    const float dist = d.Length();
                     if (dist < bestDistJ) {
                         bestDistJ = dist;
                         bestJ = jBase + m;
@@ -17969,8 +18007,8 @@ void cCity_s00be_9d60::UpdateLanes()
                 }
             }
             if (bestI != -1 && bestJ != -1) {
-                points.mpBegin[bestI].mLink = bestJ;
-                points.mpBegin[bestJ].mLink = bestI;
+                points[bestI].mLink = bestJ;
+                points[bestJ].mLink = bestI;
             }
         }
     }
@@ -17978,14 +18016,14 @@ void cCity_s00be_9d60::UpdateLanes()
     // 6. one lane per unmerged inside point
     int numLanes = 0;
     for (int p = 0; p < numPoints; ++p) {
-        LanePoint& pt = points.mpBegin[p];
+        LanePoint& pt = points[p];
         if (pt.mbInside) {
             if (pt.mMergedInto == -1) {
                 mLanes.push_back();
                 mLanes.back().mPosition = pt.mPosition;
                 pt.mLaneIndex = numLanes++;
             } else {
-                pt.mLaneIndex = points.mpBegin[pt.mMergedInto].mLaneIndex;
+                pt.mLaneIndex = points[pt.mMergedInto].mLaneIndex;
             }
         }
     }
@@ -17993,23 +18031,30 @@ void cCity_s00be_9d60::UpdateLanes()
     // connect each point's lane to its ring neighbours and to its link
     int corner = 0;
     for (int p = 0; p < numPoints; ++p) {
-        const LanePoint& pt = points.mpBegin[p];
+        const LanePoint& pt = points[p];
         if (pt.mbInside) {
             cLaneInfo_s00be_9d60& lane = mLanes.mpBegin[pt.mLaneIndex];
-            const LanePoint& next = points.mpBegin[(corner == 5) ? p - 5 : p + 1];
+            const LanePoint& next = points[(corner == 5) ? p - 5 : p + 1];
             if (next.mbInside)
-                AddConnection(lane.mConnections, next.mLaneIndex);
-            const LanePoint& prev = points.mpBegin[(corner == 0) ? p + 5 : p - 1];
+                Vec::Connect(lane, next.mLaneIndex);
+            const LanePoint& prev = points[(corner == 0) ? p + 5 : p - 1];
             if (prev.mbInside)
-                AddConnection(lane.mConnections, prev.mLaneIndex);
+                Vec::Connect(lane, prev.mLaneIndex);
             if (pt.mLink != -1)
-                AddConnection(lane.mConnections, points.mpBegin[pt.mLink].mLaneIndex);
+                Vec::Connect(lane, points[pt.mLink].mLaneIndex);
         }
         if (corner == 5)
             corner = 0;
         else
             ++corner;
     }
+    Vec::Number64();
+    Vec::Number64();
+    Vec::Number64();
+    Vec::Number64();
+    Vec::Number1();
+    Vec::Number1();
+    Vec::Number1();
 }
 }  // namespace SP
 

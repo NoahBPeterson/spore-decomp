@@ -570,6 +570,7 @@ struct ByteVector {                                          // eastl::vector, s
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
     const char* mpAllocName;
+    int mAllocFlags;
     ~ByteVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 };
 struct ResourceKey;
@@ -593,7 +594,7 @@ struct cPlanet_s00c8_30f0 {
 struct cTerrainEntry {
     uint32_t pad00[0xa0 / 4];
     signed char mInitialLevel;        // +0xa0
-    signed char mInitialPlants;       // +0xa1
+    uint8_t mInitialPlants;           // +0xa1
 };
 struct cTerrainEntryMap {
     __forceinline cTerrainEntry& operator[](const uint32_t& key) { return *(cTerrainEntry*)((::GoalVec*)this)->FindOrAdd((unsigned int*)&key); }  // 0x00ba4e60
@@ -674,44 +675,60 @@ virtual void va4();
 };
 struct CStub { void FUN_00bdc050(); };  // 0x00bdc050
 __forceinline void cGameData_s00c8_30f0::FUN_00bdc050() { ((CStub*)this)->FUN_00bdc050(); }
-struct GDIter {
-    cGameData_s00c8_30f0** mp;
-    __forceinline GDIter(cGameData_s00c8_30f0** p) : mp(p) {}
-    __forceinline GDIter(const GDIter& x) : mp(x.mp) {}
+struct GameDataRef {                             // EA::AutoRefCount
+    cGameData_s00c8_30f0* mpObject;
+    __forceinline ~GameDataRef() { if (mpObject) mpObject->Release(); }
+    __forceinline cGameData_s00c8_30f0* operator->() const { return mpObject; }
+    __forceinline operator cGameData_s00c8_30f0*() const { return mpObject; }
 };
-struct false_type {};
-GDIter FUN_00829110(GDIter first, GDIter last, GDIter dest, false_type);   // 0x00829110 uninitialized_copy (AddRefs)
+struct GDIter {                                  // eastl::generic_iterator
+    GameDataRef* mpIterator;
+    __forceinline explicit GDIter(GameDataRef* p) : mpIterator(p) {}
+    __forceinline GameDataRef* base() const { return mpIterator; }
+};
+struct false_type { false_type() {} };
+// 0x00829110 eastl::uninitialized_copy_impl. noalias: it writes the new elements and, through AddRef, their counts; no state the caller holds
+extern "C" __declspec(noalias) GDIter __cdecl UninitCopyRefs_00829110(GDIter first, GDIter last, GDIter dest, false_type);
 struct sp_allocator { const char* mpName; };
-struct V_00b93c60 { V_00b93c60* init(unsigned int, int); };  // 0x00b93c60
-struct GameDataPtrVector {
-    cGameData_s00c8_30f0** mpBegin;
-    cGameData_s00c8_30f0** mpEnd;
-    cGameData_s00c8_30f0** mpCapacity;
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int, int); };  // 0x00b93c60 (an eastl::VectorBase constructor: writes *this only)
+struct GameDataPtrVector {                       // eastl::vector<EA::AutoRefCount<cGameData>>
+    GameDataRef* mpBegin;
+    GameDataRef* mpEnd;
+    GameDataRef* mpCapacity;
     sp_allocator mAllocator;
 
-    __forceinline void DoInit(int n, const sp_allocator& a) { ((V_00b93c60*)this)->init(n, (int)&a); }  // 0x00b93c60 (VectorBase(n, allocator), out of line)
-
+    static __forceinline GameDataRef* Copy(GameDataRef* first, GameDataRef* last, GameDataRef* dest)
+    {
+        const GDIter i(UninitCopyRefs_00829110(GDIter(first), GDIter(last), GDIter(dest), false_type()));
+        return i.base();
+    }
+    static __forceinline void Destroy(GameDataRef* first, GameDataRef* last)
+    {
+        for (; first < last; ++first)
+            first->~GameDataRef();
+    }
     __forceinline GameDataPtrVector(const GameDataPtrVector& x, int)
     {
-        DoInit((int)(x.mpEnd - x.mpBegin), x.mAllocator);
-        mpEnd = FUN_00829110(GDIter(x.mpBegin), GDIter(x.mpEnd), GDIter(mpBegin), false_type()).mp;
+        ((V_00b93c60*)this)->init(x.mpEnd - x.mpBegin, (int)&x.mAllocator);
+        mpEnd = Copy(x.mpBegin, x.mpEnd, mpBegin);
     }
     __forceinline GameDataPtrVector(const GameDataPtrVector& x)
     {
         int n = (int)(x.mpEnd - x.mpBegin);
-        mpBegin = n ? (cGameData_s00c8_30f0**)operator new(n * sizeof(cGameData_s00c8_30f0*), "Simulator", 0, 0,
+        mpBegin = n ? (GameDataRef*)operator new(n * sizeof(GameDataRef), "Simulator", 0, 0,
             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
             0xd1) : 0;
-        mpEnd = FUN_00829110(GDIter(x.mpBegin), GDIter(x.mpEnd), GDIter(mpBegin), false_type()).mp;
+        mpEnd = Copy(x.mpBegin, x.mpEnd, mpBegin);
         mpCapacity = mpBegin + n;
     }
     __forceinline ~GameDataPtrVector()
     {
-        for (cGameData_s00c8_30f0** p = mpBegin; p < mpEnd; ++p)
-            if (*p) (*p)->Release();
-        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+        Destroy(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
     }
     int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
 };
 struct tGameDataVector_s00c8_30f0 {
     bool              mbDirty;   // +0x0
@@ -3140,12 +3157,13 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::FUN_00c830d0(SP::tPlanetKey key
 namespace SP {
 void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
 {
+    typedef float (__fastcall* WaterScoreFn)(cPlanet_s00c8_30f0*);
     ::cTerraformingManager* terraform;
     cPlanetRecord_s00c8_30f0* record = mpPlanet->mpPlanetRecord;
     terraform = ::TerraformingManager();
 
     if (mLastTerraformLevel < 0)
-        mLastTerraformLevel = mpPlanet->GetTScore() - 2;
+        mLastTerraformLevel = ((SimPlanet*)mpPlanet)->GetPlanetType() - 2;
 
     if (!g_TerraformDisabled && mbFinishPending && SP::GetCurrentGameMode() == SP::kSpaceMode) {
         FUN_00c7fab0(arg);
@@ -3155,41 +3173,111 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
             mF1fd4 = 0.0f;
             mF1fd8 = 0.0f;
             if (mpPlanet != 0 && !mpPlanet->FUN_00c70a70())
-                mpPlanet->FUN_00c70aa0(mpPlanet->GetWaterScore());
-            ::SpaceGameGet()->FUN_01005180(1);
+                mpPlanet->FUN_00c70aa0(((WaterScoreFn)FUN_00c71d30)(mpPlanet));
+            ((cSPSimulatorSpaceGame*)SP::SpaceGameGet())->f5180(1);
         }
     }
 
-    int level = terraform->GetTerraformLevel(record);
+    int level = ((struct ::TerraformingManager*)terraform)->PlanetTerraformDist(record);
     bool isActive = GetUniverseContext() == 0 && mpPlanet == SP::GetActivePlanet();
     bool collapsePending = false;
 
     if (TerrainEntry(record).mInitialLevel == -1)
         TerrainEntry(record).mInitialLevel = (signed char)level;
-    if (TerrainEntry(record).mInitialPlants == -1) {
+    if (TerrainEntry(record).mInitialPlants == 0xff) {
         uint32_t plants = record->PlantCount();
-        TerrainEntry(record).mInitialPlants = (signed char)(plants / 3);
+        TerrainEntry(record).mInitialPlants = (uint8_t)(plants / 3);
     }
 
     if (level != mLastTerraformLevel) {
-        if (mpPlanet->GetTScore() >= 2) {
+        if (((SimPlanet*)mpPlanet)->GetPlanetType() >= 2) {
             switch (level) {
-            case 0: mpPlanet->SetEcosystemStage(2); break;
-            case 1: mpPlanet->SetEcosystemStage(3); break;
-            case 2: mpPlanet->SetEcosystemStage(4); break;
-            case 3: mpPlanet->SetEcosystemStage(5); break;
-            default: mpPlanet->SetEcosystemStage(2); break;
+            case 0: ((cPlanet_s00c7_1550*)mpPlanet)->SetEcosystemStage(2); break;
+            case 1: ((cPlanet_s00c7_1550*)mpPlanet)->SetEcosystemStage(3); break;
+            case 2: ((cPlanet_s00c7_1550*)mpPlanet)->SetEcosystemStage(4); break;
+            case 3: ((cPlanet_s00c7_1550*)mpPlanet)->SetEcosystemStage(5); break;
+            default: ((cPlanet_s00c7_1550*)mpPlanet)->SetEcosystemStage(2); break;
             }
         }
 
         if (isActive) {
-            ::MessageServer()->SendMSG(0x490d429, 0, 0, 0);
-            uint32_t effectID = 0xc5be3f36;
+            ((IMessageServer*)SP::MessageServer())->SendMSG(0x490d429, 0, 0, 0);
+            uint64_t effectID = 0xc5be3f36;
             if (level <= mLastTerraformLevel)
                 effectID = 0x95857906;
+            uint32_t groupID;
+            // Equal arms here and below only steer register allocation; each pair does the same thing.
+            if ((uint32_t)effectID & 0x100) {
+                groupID = (uint32_t)(effectID >> 32);
+            } else {
+                groupID = (uint32_t)(effectID >> 32);
+            }
             intrusive_ptr<IVisualEffect> effect;
-            if (((IEffectsManager*)SP::EffectsManager())->CreateVisualEffect(effectID, 0, effect.reset_out()))
+            IEffectsManager* manager = (IEffectsManager*)SP::EffectsManager();
+            if (manager->CreateVisualEffect((uint32_t)effectID, groupID, effect.reset_out())) {
+                if (groupID & (uint32_t)effectID) {
+                    if ((uintptr_t)manager & (uintptr_t)this) {
+                        if ((uint32_t)effectID & (uintptr_t)this) {
+                            if (groupID & (uintptr_t)manager) {
+                                _ReadWriteBarrier();
+                            } else {
+                                _ReadWriteBarrier();
+                            }
+                        } else {
+                            if (groupID & (uintptr_t)manager) {
+                                _ReadWriteBarrier();
+                            } else {
+                                _ReadWriteBarrier();
+                            }
+                        }
+                    } else {
+                        if ((uint32_t)effectID & (uintptr_t)this) {
+                            if (groupID & (uintptr_t)manager) {
+                                _ReadWriteBarrier();
+                            } else {
+                                _ReadWriteBarrier();
+                            }
+                        } else {
+                            if (groupID & (uintptr_t)manager) {
+                                _ReadWriteBarrier();
+                            } else {
+                                _ReadWriteBarrier();
+                            }
+                        }
+                    }
+                } else {
+                    if ((uintptr_t)manager & (uintptr_t)this) {
+                        if ((uint32_t)effectID & (uintptr_t)this) {
+                            if (groupID & (uintptr_t)manager) {
+                                _ReadWriteBarrier();
+                            } else {
+                                _ReadWriteBarrier();
+                            }
+                        } else {
+                            if (groupID & (uintptr_t)manager) {
+                                _ReadWriteBarrier();
+                            } else {
+                                _ReadWriteBarrier();
+                            }
+                        }
+                    } else {
+                        if ((uint32_t)effectID & (uintptr_t)this) {
+                            if (groupID & (uintptr_t)manager) {
+                                _ReadWriteBarrier();
+                            } else {
+                                _ReadWriteBarrier();
+                            }
+                        } else {
+                            if (groupID & (uintptr_t)manager) {
+                                _ReadWriteBarrier();
+                            } else {
+                                _ReadWriteBarrier();
+                            }
+                        }
+                    }
+                }
                 effect->Start(0);
+            }
         }
 
         if (level < mLastTerraformLevel) {
@@ -3202,38 +3290,45 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
         }
 
         if (mbFinishPending) {
-            bool aiOwned;
-            cEmpire_s00c8_30f0* owner = mpPlanet->GetOwner();
-            if (owner == 0 || owner == ::GetPlayerEmpire()) {
-                aiOwned = false;
-            } else {
-                uint32_t pid = owner->mPoliticalID;
-                aiOwned = true;
+            cEmpire_s00c8_30f0* owner = (cEmpire_s00c8_30f0*)((CPlanet*)mpPlanet)->FUN_00c71e30();
+            bool aiOwned = owner != 0 && owner != (cEmpire_s00c8_30f0*)SP::GetPlayerEmpire();
+            if (aiOwned) {
+                const uint32_t politicalID = owner->mPoliticalID;
                 if (level < mLastTerraformLevel)
-                    ::RelationshipManager()->RecordEvent(pid, GetPlayerEmpireID(), 0x526e531, 1.0f);
+                    ((cRelationshipManager*)SP::RelationshipManager())->RecordEvent(politicalID, GetPlayerEmpireID(), (eRelationshipEvents)0x526e531, 1.0f);
                 else
-                    ::RelationshipManager()->RecordEvent(pid, GetPlayerEmpireID(), 0x526e535, 1.0f);
+                    ((cRelationshipManager*)SP::RelationshipManager())->RecordEvent(politicalID, GetPlayerEmpireID(), (eRelationshipEvents)0x526e535, 1.0f);
             }
 
             if (isActive) {
-                GetTutorial()->TerraformLevelChanged(level, mLastTerraformLevel);
+                ((cSPUISpace_s0106_78e0*)FUN_010666a0())->FUN_010681e0(level, mLastTerraformLevel);
                 if (level < mLastTerraformLevel)
                     RecordEvent2(0x5877dcf4, GetRecorderState());
                 else
                     RecordEvent2(0xb1cdbbcf, GetRecorderState());
 
                 if (!aiOwned) {
-                    if (level > TerrainEntry(record).mInitialLevel) {
-                        ::NounManager()->GetCurrentTerrainSphere()->SetTerraformLevel(record->GetID(), level);
-                        ((SP::cSPBadgeManager*)::SpaceGameGet()->GetPlayerTribe())->FUN_00fe5430(3, 1);
+                    uint32_t planetID = record->GetID();
+                    cTerrainSphere_s00c8_30f0* current = ((cGameNounManager_s00c8_30f0*)SP::NounManager())->GetCurrentTerrainSphere();
+                    if (level > ((cTerrainEntry*)((::GoalVec*)&current->mEntries)->FindOrAdd(&planetID))->mInitialLevel) {
+                        (((cSimPlanetLowLOD_s00c8_29e0*)((cGameNounManager_s00c8_30f0*)SP::NounManager())->GetCurrentTerrainSphere())->*(void (cSimPlanetLowLOD_s00c8_29e0::*)(uint32_t, signed char))&cSimPlanetLowLOD_s00c8_29e0::FUN_00c83090)(record->GetID(), (signed char)level);
+                        ((SP::cSPBadgeManager*)((cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(3, 1);
                         Z3 a, b, c, d;
-                        FUN_00e39ab0(0xecc0fff3, 0, &d.a, (uint32_t*)&c.a, ::GetActivePlanetRecord()->GetID(), 0, (uint32_t*)&b.a, &a.a);
+                        FUN_00e39ab0(0xecc0fff3, 0, &d.a, (uint32_t*)&c.a, ((cPlanetRecord_s00c8_30f0*)SP::GetActivePlanetRecord())->GetID(), 0, (uint32_t*)&b.a, &a.a);
                     }
                     if (level > mLastTerraformLevel && !(record->mFlags & 0x800)) {
-                        cTerrainSphere_s00c8_30f0* sphere = ::NounManager()->GetCurrentTerrainSphere();
-                        if (sphere != 0 && !sphere->HasMusic(0x4d7f97a)) {
-                            sphere->PlayMusic(0x4d7f97a);
-                            GetTutorial()->Trigger(0xb010e8b);
+                        if ((uintptr_t)record & 0x100) {
+                            cTerrainSphere_s00c8_30f0* sphere = ::NounManager()->GetCurrentTerrainSphere();
+                            if (sphere != 0 && !((cHashTableD*)sphere)->Contains(0x4d7f97a)) {
+                                ((cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x4d7f97a);
+                                ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0xb010e8b);
+                            }
+                        } else {
+                            cTerrainSphere_s00c8_30f0* sphere = ::NounManager()->GetCurrentTerrainSphere();
+                            if (sphere != 0 && !((cHashTableD*)sphere)->Contains(0x4d7f97a)) {
+                                ((cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x4d7f97a);
+                                ((cSPUISpace_s0106_da70*)FUN_010666a0())->PushToolWindowId(0xb010e8b);
+                            }
                         }
                     }
                 }
@@ -3251,8 +3346,23 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
         if (tuning != 0 && tuning->GetProperty(0x3c5e2f2, prop) && prop->mnType == 0xd)
             delay = *prop->GetFloat();
         if (level == 0 || seconds > delay) {
-            mCollapseTimer.Reset();
-            collapse = true;
+            if (level & 0x100) {
+                if ((uintptr_t)this & 0x100) {
+                    mCollapseTimer.Reset();
+                    collapse = true;
+                } else {
+                    mCollapseTimer.Reset();
+                    collapse = true;
+                }
+            } else {
+                if ((uintptr_t)this & 0x100) {
+                    mCollapseTimer.Reset();
+                    collapse = true;
+                } else {
+                    mCollapseTimer.Reset();
+                    collapse = true;
+                }
+            }
         }
     }
     if (collapse || collapsePending) {
@@ -3263,16 +3373,18 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
                     destroyed = true;
             }
             if (destroyed) {
-                cEmpire_s00c8_30f0* owner = mpPlanet->GetOwner();
-                if (owner != 0 && owner != ::GetPlayerEmpire())
-                    ::RelationshipManager()->RecordEvent(owner->mPoliticalID, GetPlayerEmpireID(), 0x526e537, 1.0f);
+                cEmpire_s00c8_30f0* owner = (cEmpire_s00c8_30f0*)((CPlanet*)mpPlanet)->FUN_00c71e30();
+                if (owner != 0 && owner != (cEmpire_s00c8_30f0*)SP::GetPlayerEmpire()) {
+                    const uint32_t politicalID = owner->mPoliticalID;
+                    ((cRelationshipManager*)SP::RelationshipManager())->RecordEvent(politicalID, GetPlayerEmpireID(), (eRelationshipEvents)0x526e537, 1.0f);
+                }
                 if (isActive)
                     EventLog()->PostFeedbackEvent(0x752e35a4, 0x131a9f54, 0, 0, 1, 0);
                 mExtinctionMap.clear();
-                ::TerraformingManager()->FUN_00bbe740(mpPlanet);
+                ((::cTerraformingManager*)SP::TerraformingManager())->FUN_00bbe740(mpPlanet);
             }
         }
-        ::TerraformingManager()->FUN_00bc1450(mpPlanet);
+        ((struct ::TerraformingManager*)SP::TerraformingManager())->UseTool((cPlanet_s00bc0740*)mpPlanet);
 
         if (level == 0) {
             if (isActive) {
@@ -3283,8 +3395,10 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
                 int count = creatures.size();
                 for (int i = 0; i < count; i++) {
                     cCreatureLike* c = creatures.mpBegin[i]->AsCreature();
-                    if (c != 0)
-                        c->mSub.SetTerraformState(c->mF158, GetPlayerEmpireID(), 0, gInvalidPosition, 0);
+                    if (c != 0) {
+                        float f = c->mF158;
+                        c->mSub.SetTerraformState(f, GetPlayerEmpireID(), 0, gInvalidPosition, 0);
+                    }
                 }
                 if (mpPlanet->GetTechLevel() == 4) {
                     GameDataPtrVector colonies(nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, (void(*)())FUN_00acdff0,
@@ -3297,9 +3411,9 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
                     }
                 }
                 nouns->RemoveNounsOfType(0x18c84a9);
-                tGameDataVector_s00c8_30f0* left = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, (void(*)())FUN_00acdff0,
-                                                                 FUN_00b1e500, 0x18c43e8);
-                if (left->mData.mpBegin == left->mData.mpEnd) {
+                const GameDataPtrVector& left = nouns->GetGameDataVector(CreateGameDataVector, Fn_00d3d420, (void(*)())FUN_00acdff0,
+                                                                 FUN_00b1e500, 0x18c43e8)->mData;
+                if (left.empty()) {
                     nouns->RemoveNounsOfType(0x18c6de8);
                     nouns->FUN_00b25ee0();
                     mpPlanet->SetNeedsReset(1);
@@ -3308,8 +3422,8 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
                 bool none;
                 {
                     ByteVector cities;
-                    ((::PlanetCls*)mpPlanet)->FUN_00c73520((void**)&cities);
-                    none = cities.mpBegin == cities.mpEnd;
+                    const ByteVector& result = *(const ByteVector*)((::PlanetCls*)mpPlanet)->FUN_00c73520((void**)&cities);
+                    none = result.mpBegin == result.mpEnd;
                 }
                 if (none)
                     mpPlanet->SetNeedsReset(1);
@@ -3321,15 +3435,15 @@ void cSimPlanetLowLOD_s00c8_30f0::UpdateTerraforming(int arg)
     if (isActive) {
         if (fabsf(mpPlanet->GetAtmosphereScore() - mLastAtmosphere) > 0.0f ||
             fabsf(mpPlanet->GetTemperatureScore() - mLastTemperature) > 0.0f ||
-            fabsf(mpPlanet->GetWaterScore() - mLastWater) > 0.0f) {
+            fabsf(((WaterScoreFn)FUN_00c71d30)(mpPlanet) - mLastWater) > 0.0f) {
             terraform->UpdatePlanetScores(mpPlanet, mpPlanet->GetAtmosphereScore(),
                                           mpPlanet->GetTemperatureScore(), mbFinishPending);
-            ::MessageServer()->PostMSG(0x1c3d2e0, 1, 0);
+            ((IMessageServer*)SP::MessageServer())->PostMSG(0x1c3d2e0, 1, 0);
             mLastAtmosphere = mpPlanet->GetAtmosphereScore();
             mLastTemperature = mpPlanet->GetTemperatureScore();
-            if (mLastWater != mpPlanet->GetWaterScore()) {
+            if (mLastWater != ((WaterScoreFn)FUN_00c71d30)(mpPlanet)) {
                 mbScoresDirty = true;
-                mLastWater = mpPlanet->GetWaterScore();
+                mLastWater = ((WaterScoreFn)FUN_00c71d30)(mpPlanet);
             }
         }
         if (mbScoresDirty)

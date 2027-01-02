@@ -6842,6 +6842,56 @@ void NotifyActivePlanetRecord(void* record_)
 // @ 0x00fde3e0
 void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
 {
+    // The math header's value operations, as 0x007dcb00 (the out-of-line quaternion product) uses them.
+    struct Math
+    {
+        static __forceinline bool GetViewFlags(const cCameraView* view, bool* pFlagA)
+        {
+            if (view)
+                *pFlagA = gViewFlagA;
+            else
+                *pFlagA = false;
+            if (view)
+                return view->mbFlag;
+            return false;
+        }
+        static __forceinline cSPVector3 Make(float x, float y, float z) { return cSPVector3(x, y, z); }
+        static __forceinline cSPVector3 Value(const Vector3& v) { return cSPVector3(v); }
+        static __forceinline cSPVector3 Scale(const Vector3& v, float s) { return Make(v.x * s, v.y * s, v.z * s); }
+        static __forceinline cSPVector3 Add(const Vector3& a, const Vector3& b) { return Make(a.x + b.x, a.y + b.y, a.z + b.z); }
+        static __forceinline cSPVector3 Norm(const Vector3& v) { const float inv = 1.0f / (float)sqrt(v.y * v.y + v.z * v.z + v.x * v.x); return Scale(v, inv); }
+    };
+
+    struct QMath
+    {
+        static __forceinline Quaternion MakeQ(float x, float y, float z, float w)
+        {
+            Quaternion r;
+            r.x = x; r.y = y; r.z = z; r.w = w;
+            return r;
+        }
+        static __forceinline Quaternion CopyQ(const Quaternion& q) { return MakeQ(q.x, q.y, q.z, q.w); }
+        static __forceinline const float& X(const Vector3& v) { return v.x; }
+        static __forceinline const float& Y(const Vector3& v) { return v.y; }
+        static __forceinline const float& Z(const Vector3& v) { return v.z; }
+        static __forceinline float DotProduct(const Vector3& a, const Vector3& b) { return X(a) * X(b) + Y(a) * Y(b) + Z(a) * Z(b); }
+        static __forceinline cSPVector3 Sum(const Vector3& a, const Vector3& b) { return cSPVector3(X(a) + X(b), Y(a) + Y(b), Z(a) + Z(b)); }
+        static __forceinline cSPVector3 Cross(const Vector3& a, const Vector3& b) { return cSPVector3(Y(a) * Z(b) - Z(a) * Y(b), Z(a) * X(b) - X(a) * Z(b), X(a) * Y(b) - Y(a) * X(b)); }
+        static __forceinline cSPVector3 Scale(const Vector3& v, const float& s) { return cSPVector3(X(v) * s, Y(v) * s, Z(v) * s); }
+        static __forceinline Quaternion Multiply(const Quaternion& a, const Quaternion& b)
+        {
+            const cSPVector3 av((const Vector3&)a);
+            const cSPVector3 bv((const Vector3&)b);
+            const cSPVector3 v = Sum(Sum(Scale(bv, a.w), Scale(av, b.w)), Cross(av, bv));
+            Quaternion r;
+            r.x = X(v);
+            r.y = Y(v);
+            r.z = Z(v);
+            r.w = a.w * b.w - DotProduct(av, bv);
+            return CopyQ(r);
+        }
+    };
+
     mpSpaceGame->mFlags |= 1;
     mModels.clear();
 
@@ -6854,64 +6904,33 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
         hud->Show();
 
     cModeObject* mode = ((cApp*)SP::App())->GetModeManager()->GetCurrentMode();
-    cCameraView* view = 0;
+    cCameraView* view = mode ? (cCameraView*)mode->Query(0x303154cd) : 0;
     bool viewFlagA;
-    bool viewFlagB;
-    if (mode && (view = (cCameraView*)mode->Query(0x303154cd)) != 0)
+    bool viewFlagB = false;
+    viewFlagB |= Math::GetViewFlags(view, &viewFlagA);
+
+    const cSPVector3 camTarget = Math::Value(view ? Math::Value(view->mTarget) : (const cSPVector3&)kUpAxisY);
+
     {
-        viewFlagA = gViewFlagA;
-        viewFlagB = view->mbFlag;
+        const cSPVector3 ufoPos = Math::Value(*ufo->mSpatial.GetPosition());
+
+        ((SP::cSPSimulatorSpaceGame*)mpSpaceGame)->PlanetContextDeactivate();
+        ((cPlanetModel*)SP::PlanetModel())->Shutdown();
+        ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x574ac66);
+        ((::cSelf_s00fd_cd40*)SP::GonzagoSystem())->f(0x1103192);
+
+        if (viewFlagA)
+        {
+            typedef cSPVector3 (__cdecl* RotateFn)(const Vector3& v, const Quaternion& q);
+            const cSPVector3 up(((RotateFn)RotateByQuaternion)(ufoPos, *planet->GetOrientation()));
+            const cSPVector3 offset = Math::Scale(Math::Value(Math::Norm(up)), kFlyOutScale.x);
+            const cSPVector3 dest = Math::Value(Math::Add(*planet->GetPosition(), offset));
+            ufo->SetDestination(&dest);
+        }
     }
-    else
-    {
-        view = 0;
-        viewFlagA = false;
-        viewFlagB = false;
-    }
-
-    const Vector3* src;
-    Vector3 viewTarget;
-    if (view == 0)
-        src = &kUpAxisY;
-    else
-    {
-        viewTarget.x = view->mTarget.x;
-        viewTarget.y = view->mTarget.y;
-        viewTarget.z = view->mTarget.z;
-        src = &viewTarget;
-    }
-    Vector3 camTarget;
-    camTarget.x = src->x; camTarget.y = src->y; camTarget.z = src->z;
-
-    const Vector3* ufoSrc = ufo->mSpatial.GetPosition();
-    Vector3 ufoPos;
-    ufoPos.x = ufoSrc->x; ufoPos.y = ufoSrc->y; ufoPos.z = ufoSrc->z;
-
-    ((SP::cSPSimulatorSpaceGame*)mpSpaceGame)->PlanetContextDeactivate();
-    ((cPlanetModel*)SP::PlanetModel())->Shutdown();
-    ((SP::cPlayer_s00c7_7380*)((cNounManager_s00fd_dba0*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x574ac66);
-    ((::cSelf_s00fd_cd40*)SP::GonzagoSystem())->f(0x1103192);
-
     if (viewFlagA)
     {
-        const Quaternion* planetOri = planet->GetOrientation();
-        Vector3 rotated;
-        Vector3* p = RotateByQuaternion(&rotated, &ufoPos, planetOri);
-        float x = p->x, y = p->y, z = p->z;
-        float inv = 1.0f / (float)sqrt(x * x + z * z + y * y);
-        float offX = (inv * x) * kFlyOutScale.x;
-        float offY = (y * inv) * kFlyOutScale.x;
-        float offZ = (z * inv) * kFlyOutScale.x;
-        const Vector3* pos = planet->GetPosition();
-        Vector3 dest;
-        dest.x = pos->x + offX;
-        dest.y = pos->y + offY;
-        dest.z = pos->z + offZ;
-        ufo->SetDestination(&dest);
-
-        const Quaternion* a = planet->GetOrientation();
-        const Quaternion* b = ufo->mSpatial.GetOrientation();
-        ufo->mOrientation = QuatMul(*a, *b);
+        ufo->mOrientation = QMath::Multiply(*ufo->mSpatial.GetOrientation(), *planet->GetOrientation());
         ufo->PopToDestination();
         ufo->SetDestination(planet);
     }
@@ -6954,22 +6973,46 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
 
     unsigned __int64 elapsed = ((SP::cSPTimer*)((char*)Instance() + 0xa8))->GetElapsedTime();
     if (elapsed > 144000000)
-        ((cAchievementsController*)SP::Achievements::GetController_00675250())->AwardAchievement(0x256184b1);
+        ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AwardAchievement(0x256184b1);
 
-    cStarList* list = SpaceGameGet_s00fd_dba0()->mpStars;
-    int count = (int)(list->mEnd - list->mBegin);
-    cStar** buf;
-    if (count != 0)
-        buf = (cStar**)operator new[](count * 4, "Simulator", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1);
-    else
-        buf = 0;
-    cStar** bufEnd;
-    UninitCopyRefs_00829110(&bufEnd, list->mBegin, list->mEnd, buf, bUpdateEmpire);
+    // A copy of the game's vector of star references (eastl::vector at +0x2c).
+    struct Tag { Tag() {} };
+    struct Iterator
+    {
+        cStar** mIterator;
+        Iterator(cStar** const& x) : mIterator(x) {}
+        cStar** base() const { return mIterator; }
+    };
+    typedef cStar*** (__cdecl* CopyFn)(cStar*** out, Iterator first, Iterator last, Iterator dest, Tag tag);
+    struct Stars
+    {
+        cStar** mpBegin;
+        cStar** mpEnd;
 
-    if ((unsigned)(bufEnd - buf) >= 10)
+        Stars(cStar** const* x)
+        {
+            const int n = (int)(x[1] - x[0]);
+            mpBegin = n ? (cStar**)operator new[](n * sizeof(cStar*), "Simulator", 0, 0, EASTL_ALLOCATOR_FILE, 0xd1) : 0;
+            cStar** end;
+            ((CopyFn)UninitCopyRefs_00829110)(&end, Iterator(x[0]), Iterator(x[1]), Iterator(mpBegin), Tag());
+            mpEnd = end;
+        }
+        ~Stars()
+        {
+            for (cStar** it = mpBegin; it < mpEnd; ++it)
+                if (*it)
+                    (*it)->Release();
+            if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+                operator delete[](mpBegin);
+        }
+        unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    };
+    Stars stars(&SpaceGameGet_s00fd_dba0()->mpStars->mBegin);
+
+    if (stars.size() >= 10)
     {
         int full = 0;
-        for (cStar** it = buf; it != bufEnd; ++it)
+        for (cStar** it = stars.mpBegin; it != stars.mpEnd; ++it)
         {
             int turrets = 0, buildings = 0;
             GetTurretAndBuildingCounts((SimCivObject_c7*)*it, &turrets, &buildings);
@@ -6977,7 +7020,7 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
                 full++;
         }
         if (full >= 10)
-            ((cAchievementsController*)SP::Achievements::GetController_00675250())->AwardAchievement(0xfbe4dc0d);
+            ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AwardAchievement(0xfbe4dc0d);
     }
 
     cTutorial* tut = GetTutorial();
@@ -6993,12 +7036,6 @@ void cAppModeSpace_s00fd_dba0::TransitionFromPlanetToSolar(bool bUpdateEmpire)
     NotifyActivePlanetRecord(GetActivePlanetRecord_s00fd_dba0());
     mpSpaceGame->mFlags &= 0xfffffffe;
     ((cMessageServer*)SP::MessageServer())->PostMessage(0x5e37a2c, 0, 0, 0);
-
-    for (cStar** it = buf; it < bufEnd; ++it)
-        if (*it)
-            (*it)->Release();
-    if (buf && ((int*)buf)[-1] != 0)
-        operator delete[](buf);
 }
 
 // @ 0x00fdeac0

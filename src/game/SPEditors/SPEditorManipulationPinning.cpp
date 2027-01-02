@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "eastl/bitset.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "SP/cSPEditorBlock.h"
@@ -29,7 +30,7 @@ struct X982;
 struct cSPEditorBlock_s004a_6f10;
 struct cSPEditorBlock_s004a_7c30;
 struct cRefCounted;
-struct RefPtrVec { void DoInsertValue(cRefCounted** position, cRefCounted** value); };  // 0x00454ee0
+struct RefPtrVec { __declspec(noalias) void DoInsertValue(cRefCounted** position, cRefCounted** value); };  // 0x00454ee0
 namespace SP {
 struct cSPEditorBlock_s0044_8380;
 struct cSPEditorBlock_s004541f0;
@@ -367,15 +368,25 @@ inline float PinLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y
 struct cSPMatrix3_s005b_2d90 {
   cSPVector3 xAxis, yAxis, zAxis;
   cSPMatrix3_s005b_2d90() {}
-  cSPMatrix3_s005b_2d90(const cSPMatrix3_s005b_2d90& m);  // 0x0041cb40
+  __declspec(noalias) cSPMatrix3_s005b_2d90(const cSPMatrix3_s005b_2d90& m);  // 0x0041cb40
 };
 struct cSPQuaternion_s005b_2d90 {
   float x, y, z, w;
   cSPQuaternion_s005b_2d90() {}
+  cSPQuaternion_s005b_2d90(const QuaternionBase& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
   cSPQuaternion_s005b_2d90(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+  struct SquareRoot {
+    float v;
+    SquareRoot Root() const {
+      SquareRoot r;
+      r.v = sqrtf(v);
+      return r;
+    }
+  };
   cSPQuaternion_s005b_2d90 Normalized() const {
-    float inv = 1.0f / sqrtf(w * w + z * z + y * y + x * x);
-    return cSPQuaternion_s005b_2d90(x * inv, y * inv, z * inv, w * inv);
+    SquareRoot sum = {w * w + z * z + y * y + x * x};
+    float s = 1.0f / sum.Root().v;
+    return cSPQuaternion_s005b_2d90(x * s, y * s, z * s, w * s);
   }
 };
 struct hkAabb_s005b_2d90 {
@@ -505,18 +516,28 @@ class cSPEditorBlock_s004a_c610 {
   uint32_t pad114[(0x18c - 0x114) / 4];
   void* mpPhysicsBlock;                  // +0x18c
   uint32_t pad190[(0x33c - 0x190) / 4];
-  cSPEditorBlock_s004a_c610* mpParent;              // +0x33c (AutoRefCount)
+  EA::AutoRefCount<cSPEditorBlock_s004a_c610> mpParent;              // +0x33c
   uint32_t pad340[(0x3c8 - 0x340) / 4];
   bool pad3c8;
   bool mIsOnGround;                      // +0x3c9
   uint8_t pad3ca[2];
   uint32_t pad3cc[(0x3e0 - 0x3cc) / 4];
-  cSPEditorBlock_s004a_c610* mpSymmetricBlock;      // +0x3e0 (AutoRefCount)
+  EA::AutoRefCount<cSPEditorBlock_s004a_c610> mpSymmetricBlock;      // +0x3e0
   uint32_t pad3e4[(0xdc8 - 0x3e4) / 4];
-  uint32_t mBooleanAttributes[2];        // +0xdc8 (bitset)
+  eastl::bitset<60> mBooleanAttributes;        // +0xdc8
 
-  bool GetBooleanAttribute(int index) const {
-    return (mBooleanAttributes[index >> 5] >> (index & 31)) & 1;
+  // the bitset's test(), with the word loaded before it is masked, as retail has it
+  bool GetBooleanAttribute(uint32_t index) const {
+    if (index < 60) {
+      uint32_t word = mBooleanAttributes.mWord[index >> 5];
+      return (word & (1u << (index % 32))) != 0;
+    }
+    return false;
+  }
+  void SetIsOnGround(bool value) {
+    mIsOnGround = value;
+    if (mpSymmetricBlock)
+      mpSymmetricBlock->mIsOnGround = value;
   }
   void SetBooleanAttribute(int index, bool value);                 // 0x00435a10
   void SetSnapType(int type);                                      // 0x0044e7c0
@@ -540,11 +561,7 @@ class cSPEditorBlock_s004a_c610 {
 };
 }
 namespace SP {
-inline cSPMatrix3_s005b_2d90 Matrix3FromQuaternion(const cSPQuaternion_s005b_2d90& q) {   // 0x0059c190
-  cSPMatrix3_s005b_2d90 m;
-  Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&m, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)&q);
-  return m;
-}
+cSPMatrix3_s005b_2d90 Matrix3FromQuaternion(const cSPQuaternion_s005b_2d90& q);   // 0x0059c190, returned by value
 }
 inline void __cdecl FUN_00799320(float* out, float* in) { port_00799320::FUN_00799320(out, in); }  // 0x00799320
 namespace SP {
@@ -737,7 +754,7 @@ class cSPEditorManipulationPinning_s005b_2d90 {
   float mInitialY;                                    // +0x10
   void* mRefCountVtbl;                                // +0x14
   int mRefCount;                                      // +0x18
-  cSPEditorBlock_s004a_c610* mBlock;                             // +0x1c (AutoRefCount)
+  EA::AutoRefCount<cSPEditorBlock_s004a_c610> mBlock;            // +0x1c
   EA::AutoRefCount<cSPEditorBlock_s004a_c610> mBumpedBlock;      // +0x20
   cSPEditorBlock_s004a_c610* mOriginalParent;                    // +0x24
   PileList mPileList;                                 // +0x28
@@ -1056,10 +1073,12 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
 
   if (mManipulateCursor && !mDidMoveCursor) {
     mUseOffset = false;
-    x += mMouseOffset2D.x;
-    y += mMouseOffset2D.y;
-    mInitialX += mMouseOffset2D.x;
-    mInitialY += mMouseOffset2D.y;
+    const cSPVector3& offset = mMouseOffset2D;
+    const float offsetX = offset.x;
+    x += offsetX;
+    y += offset.y;
+    mInitialX += offsetX;
+    mInitialY += offset.y;
     CursorManager()->SetCursorPosition((int)x, (int)y);
     mDidMoveCursor = true;
   }
@@ -1096,9 +1115,12 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
   mDidNotStack = true;
 
   if (orientResult) {
-    if (snapParent && PinLength(snapHitPoint - origin) < PinLength(skinHitPoint - origin) &&
-        !snapParent->GetBooleanAttribute(kAttrIsVertebra))
-      shouldSnap = true;
+    if (snapParent) {
+      cSPVector3 toSnap = snapHitPoint - origin;
+      cSPVector3 toSkin = skinHitPoint - origin;
+      if (PinLength(toSnap) < PinLength(toSkin) && !snapParent->GetBooleanAttribute(kAttrIsVertebra))
+        shouldSnap = true;
+    }
   } else if (snapParent) {
     shouldSnap = true;
   }
@@ -1150,15 +1172,15 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
         hkAabb_s005b_2d90 physicsBlockAABB;
         mBlock->mpParent->GetPhysicsAABB(physicsBlockAABB, false);
         if (fabsf(physicsBlockAABB.mMax[1] - physicsPickPoint.z) < 0.5f &&
-            pickNormal.x * kEditorUpAxis.x + pickNormal.y * kEditorUpAxis.y +
-                    pickNormal.z * kEditorUpAxis.z > 0.99)
+            pickNormal.x * kEditorUpAxis.x + pickNormal.z * kEditorUpAxis.z +
+                    pickNormal.y * kEditorUpAxis.y > 0.99)
           isOnTopOfParent = true;
       }
 
-      cSPMatrix3_s005b_2d90 currentRotation(newRotation);
       bool fiddledWithBlock = false;
-      cSPMatrix3_s005b_2d90 topRotation(mBlock->mBaseOrientation);
+      { cSPMatrix3_s005b_2d90 currentRotation(newRotation); }
       bool setOnGround = false;
+      cSPMatrix3_s005b_2d90 topRotation(mBlock->mBaseOrientation);
       cSPVector3 positionBeforeAlign = mBlock->mPosition;
       mBlock->SetSnapType(-2);
       bool allowTop = mBlock->mpParent && mBlock->mpParent->GetBooleanAttribute(kAttrAllowTopBehaviors);
@@ -1172,6 +1194,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
       if (EditorUtils::GetAlignmentPosition(mBlock, mPileList, originalPosition, topRotation, newPosition,
                                             newRotation, setOnGround, isOnTopOfParent,
                                             behaviorRotation) != -1.0f) {
+        cSPVector3 pinOrigin = newPosition - newRotation.yAxis * 10.0f;
         int triangleIndex = -1;
         bool hitHull2 = false;
         fiddledWithBlock = true;
@@ -1179,7 +1202,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
         cSPVector3 hitPoint;
         cSPVector3 hitNormal;
         cSPEditorBlock_s004a_c610* pinBlock = EditorUtils::PickBlockForPinning(
-            mBlock, mPileList, newPosition - newRotation.yAxis * 10.0f, newRotation.yAxis, hitPoint,
+            mBlock, mPileList, pinOrigin, newRotation.yAxis, hitPoint,
             hitNormal, hitHull2, &triangleIndex);
         cSPVector3 alignmentDistance = hitPoint - newPosition;
         if (pinBlock && PinLength(alignmentDistance) <= 0.2f) {
@@ -1187,11 +1210,9 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
           mBlock->SetParentTriangle(triangleIndex, hitHull2);
         }
         if (mBlock->mpParent) {
-          mBlock->mIsOnGround = false;
-          if (mBlock->mpSymmetricBlock)
-            mBlock->mpSymmetricBlock->mIsOnGround = false;
+          mBlock->SetIsOnGround(false);
         } else {
-          ((Y9c0*)mBlock)->Set(setOnGround);
+          ((Y9c0*)mBlock.mpObject)->Set(setOnGround);
         }
         if (!mAlignFeedbackOn) {
           KillSeti(kPinningAlignOnFeedback);
@@ -1213,7 +1234,7 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
       bool wasOnSymmetryPlane = mBlock->GetBooleanAttribute(kAttrOnSymmetryPlane);
       bool symmetrySnapped = EditorUtils::CheckAndSnapBlockToPlaneOfSymmetry(
           mBlock, newPosition, newRotation, newUserOrientation, true, snapScale, false, false);
-      mBlock->SetUserOrientation(newUserOrientation);
+      mBlock.mpObject->SetUserOrientation(newUserOrientation);
       if (symmetrySnapped) {
         shouldSnap = true;
         fiddledWithBlock = true;
@@ -1257,25 +1278,25 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
   bool recordPosition;
   if (mBlock->mpParent) {
     recordPosition = shouldSnap || needToRePin;
-    EditorEffects()->SetVisibility(kPinningEffect, false);
+    ((cSwarmManager*)EditorEffects())->SetEnabled(kPinningEffect, false);
     if (mManipulateCursor && (!originalParent || mHaveNotAlreadyPlayedPinningEffect))
       mHaveNotAlreadyPlayedPinningEffect = false;
   } else {
-    EditorEffects()->SetVisibility(kPinningEffect, true);
+    ((cSwarmManager*)EditorEffects())->SetEnabled(kPinningEffect, true);
     if (mManipulateCursor && EditorEffects()->Get(kPinningCursorEffect))
-      EditorEffects()->Stop(kPinningCursorEffect);
+      ((cSwarmManager*)EditorEffects())->Stop(kPinningCursorEffect);
     recordPosition = needToRePin;
   }
   if (recordPosition)
-    mBlock->RecordPosition(((Block2*)mBlock)->GetA(), mBlock->mPosition,
-                           mBlock->GetTrianglePickDirection(true), true);
+    ((m00436d80::SnapBlock*)mBlock.get())->Reposition((m00436d80::Anchor*)((Block2*)mBlock.get())->GetA(),
+                                                         mBlock->mPosition, mBlock->GetTrianglePickDirection(true), true);
 
   mBlock->UpdateAfterMove();
   EditorUtils::SetSymmetricBlocksUIState(mBlock, &mPileList, false);
   EditorUtils::MarkInvalidBlocks(mBlock, &mPileList, false, false, false, false, true, true);
 
-  int oldSymmetrySign = mBlock->GetSymmetrySign();
-  int symmetrySign = mBlock->CalculateSymmetrySign();
+  int oldSymmetrySign = mBlock.mpObject->GetSymmetrySign();
+  int symmetrySign = ((mig_0044f240::D_0044f240*)mBlock.mpObject)->FUN_0044f240();
   if ((!mBlock->mpEditorModel || mBlock->mpEditorModel->UsingSymmetry()) && symmetrySign != oldSymmetrySign) {
     mBlock->SetModelBasedOnSymmetrySign(symmetrySign, false, true, false, false);
     EditorUtils::RecordBlockAndPileHistory(mBlock, mPileList);
@@ -1307,17 +1328,19 @@ bool cSPEditorManipulationPinning_s005b_2d90::DoOnMouseMove(float x, float y, ui
   if (!shouldSnap && !mBlock->mpParent && originalParent) {
     cSPMatrix3_s005b_2d90 badPositionOrientation = mBlock->GetNeutralOrientation(dir);
     float srcQ[4];
-    Matrix33ToQuaternion(srcQ, (const float*)&badPositionOrientation);
     float dstQ[4];
-    FUN_00799320(dstQ, srcQ);
-    mTargetOrientation = cSPQuaternion_s005b_2d90(dstQ[0], dstQ[1], dstQ[2], dstQ[3]);
+    mTargetOrientation = *(cSPQuaternion_s005b_2d90*)port_00799320::FUN_00799320(
+        dstQ, Matrix33ToQuaternion(srcQ, (const float*)&badPositionOrientation));
   } else {
-    mTargetOrientation = rw::math::fpu::QuaternionFromMatrix33(mBlock->mBaseOrientation, 0.0f).Normalized();
+    cSPQuaternion_s005b_2d90 rotation;
+    mTargetOrientation = cSPQuaternion_s005b_2d90(*(const QuaternionBase*)rw::math::fpu::QuaternionFromMatrix33(
+        (rw::math::fpu::QuaternionTemplate<float, 0>*)&rotation,
+        (const rw::math::fpu::Matrix33Template<float, 0>*)&mBlock->mBaseOrientation, 0.0f)).Normalized();
   }
   mTargetPosition = mBlock->mPosition;
 
   if (!mBlock->mpParent)
-    mBlock->SetBlockPickDirection(EditorUtils::GetNearestBlockDirection(mBlock));
+    ((m00437b00::RWXform*)mBlock.get())->SetVecC(EditorUtils::GetNearestBlockDirection(mBlock));
   else if (mDidNotStack)
     mDidNotStack = false;
 
