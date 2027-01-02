@@ -37,6 +37,21 @@ struct D_0048bca0 {  // defined in SPBake/_at_0048bca0_b.cpp
     float FUN_0048bca0();  // 0x0048bca0
 };
 namespace SP { class cSPEditorBlock_s0048_a4e0; }
+struct C_0047e6c0 { int Get(); };  // 0x0047e6c0 (the handle's block)
+namespace mig_0044f240 { class D_0044f240; }
+namespace m00435d40 {
+class Entity { public: bool HasAnyBlockFlag(); };  // 0x00435d40
+}
+namespace SP {
+struct cSPEditorBlock_s004a_5970;
+struct cSPEditorLimbStructure_s0048_9530 {  // defined in SPBake/SPEditorManipulationUtilities.cpp
+    void Rebuild(mig_0044f240::D_0044f240*);  // 0x004898a0
+};
+namespace EditorUtils { cSPEditorBlock_s004a_5970* GetLimbRoot(cSPEditorBlock_s004a_5970*); }  // 0x004a5e10
+}
+struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
+    __declspec(noalias) void DoInsertValue(unsigned int*, const unsigned int&);  // 0x004558a0
+};
 namespace SP { class cSPEditorLimbJoint_s0048_a4e0; }
 struct EditorLimbStructure_s0048_8a20 {  // defined in SPBake/SmallFunctions.cpp
     int GetFootCount();  // 0x00488a20
@@ -66,6 +81,9 @@ struct cSPEditorLimbStructure_s0048_8600 {  // defined in SPBake/_at_00480000.cp
     void RelocateTargets(SP::cSPEditorLimbJoint_s0048_8600*, SP::cSPEditorLimbJoint_s0048_8600*);  // 0x00488fe0
     void Refresh(bool);  // 0x004890e0
     void Clear();  // 0x00488980
+    cSPEditorLimbStructure_s0048_8600();  // 0x00488850
+    void BuildLimb(SP::cSPEditorBlock_s0048_8600*, bool, bool);  // 0x004891a0
+    unsigned char mData[0x54];
 }; }
 struct RefObj_s004a_7c30;
 struct SocketUintVector;
@@ -106,6 +124,7 @@ struct EditorVec3 : public rw::math::fpu::Vector3Template<float, 0> {
   EditorVec3(const EditorVec3& v) { x = v.x; y = v.y; z = v.z; }
   EditorVec3(const base& v) { x = v.x; y = v.y; z = v.z; }
   EditorVec3& operator=(const base& v) { x = v.x; y = v.y; z = v.z; return *this; }
+  EditorVec3& operator+=(const base& v) { x += v.x; y += v.y; z += v.z; return *this; }
 };
 
 template <typename T, int N>
@@ -223,6 +242,12 @@ class EditorPtrVector {
   int size() const { return static_cast<int>(mpEnd - mpBegin); }
   unsigned int usize() const { return unsigned(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
+  void push_back(const T& value) {
+    if (mpEnd < mpCapacity)
+      ::new (mpEnd++) T(value);
+    else
+      ((SpUIntVector*)this)->DoInsertValue((unsigned int*)mpEnd, (const unsigned int&)value);  // 0x004558a0
+  }
 };
 
 template <typename T>
@@ -232,6 +257,17 @@ class EditorAutoRef {
   EditorAutoRef() : mpObject(0) {}
   EditorAutoRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
   ~EditorAutoRef() { if (mpObject) mpObject->Release(); }
+  EditorAutoRef& operator=(T* p) {
+    if (p != mpObject) {
+      T* const old = mpObject;
+      if (p)
+        p->AddRef();
+      mpObject = p;
+      if (old)
+        old->Release();
+    }
+    return *this;
+  }
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
 };
@@ -419,6 +455,7 @@ class cISPEditorBadnessCalculator {
   virtual bool IsEnabled();  // +0x18
 };
 
+class cSPEditorHandle;
 struct cSPEditorHighlight { char data[0x3c]; };
 
 struct HighlightVector {
@@ -532,6 +569,7 @@ class cSPEditorManipulationLimb : public EditorManipulationBase, public EditorRe
   void CopyJointsToSymmetricLimbs();
   void RecalculateLimbMissPlane();
   void RefreshJointLists();
+  void Init(cSPEditorHandle* handle, EditorBlock* block, cSPEditorSkinManager* skin, EditorVec3 mouseOffset, int modifiers);  // 0x005ae870
   void Update(float deltaTime);
   cSPEditortLimbTry PickOptimalPointOnLine(EditorLimbJoint* joint, EditorVec3 lineStart, EditorVec3 lineEnd,
                                            int numTries, cSPEditortLimbTry* tries, cSPEditortLimbTry* worstTry,
@@ -1003,6 +1041,23 @@ __forceinline cSPVector3 ScaleBy(const Vec3f& a, float s) { return cSPVector3(a.
 __forceinline cSPVector3 Plus(Vec3f a, Vec3f b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 __forceinline cSPVector3 Minus(Vec3f a, Vec3f b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
 
+// The badness calculators of the joint types 1, 2 and 3.
+class C_005a8580 : public SP::cISPEditorBadnessCalculator {
+ public:
+  C_005a8580();  // 0x005a8580
+  uint8_t mBody[0x78 - 4];
+};
+class C_005a8e30 : public SP::cISPEditorBadnessCalculator {
+ public:
+  C_005a8e30();  // 0x005a8e30
+  uint8_t mBody[0x78 - 4];
+};
+class C_005a7890 : public SP::cISPEditorBadnessCalculator {
+ public:
+  C_005a7890();  // 0x005a7890
+  uint8_t mBody[0x78 - 4];
+};
+
 // @ 0x005adb00
 namespace SP {
 void cSPEditorManipulationLimb::ClearSymmetricHighlights()
@@ -1288,6 +1343,119 @@ void cSPEditorManipulationLimb::RefreshJointLists()
     if (joint->mUpperJoint)
       joint->mUpperJoint->RemoveLowerJoint(joint);
   }
+}
+}  // namespace SP
+
+// a - b, one component after the other
+static inline EditorVec3 EditorDifference(const EditorVec3& a, const EditorVec3& b) {
+  const float dx = a.x - b.x;
+  const float dy = a.y - b.y;
+  const float dz = a.z - b.z;
+  return EditorVec3(dx, dy, dz);
+}
+// @ 0x005ae870
+namespace SP {
+void cSPEditorManipulationLimb::Init(cSPEditorHandle* handle, EditorBlock* block, cSPEditorSkinManager* skin,
+                                     EditorVec3 mouseOffset, int modifiers)
+{
+  mSkin = skin;
+  if (handle) {
+    mBlock = (EditorBlock*)((::C_0047e6c0*)handle)->Get();
+  } else if ((modifiers & 8) && !(modifiers & 2)) {
+    mBlock = (EditorBlock*)EditorUtils::GetLimbRoot((cSPEditorBlock_s004a_5970*)block);
+    mouseOffset += EditorDifference(mBlock->mPosition, block->mPosition);
+  } else {
+    mBlock = block;
+  }
+
+  mLimbStructure = (EditorLimbStructure*)new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s0048_8600();
+  ((cSPEditorLimbStructure_s0048_8600*)mLimbStructure)->BuildLimb((cSPEditorBlock_s0048_8600*)mBlock, handle == 0, false);
+  mMirrorLimbStructure = 0;
+  if (mBlock->mSymmetricBlock) {
+    mSymmetricLimbStructure = (EditorLimbStructure*)new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s0048_8600();
+    ((cSPEditorLimbStructure_s0048_8600*)mSymmetricLimbStructure)->BuildLimb((cSPEditorBlock_s0048_8600*)mBlock->mSymmetricBlock, handle == 0, false);
+  } else {
+    mSymmetricLimbStructure = 0;
+    if (handle && mBlock->mpParent && mBlock->mpParent->mSymmetricBlock) {
+      mMirrorLimbStructure = (EditorLimbStructure*)new ("Editor", 0, 0, 0, 0) cSPEditorLimbStructure_s0048_8600();
+      ((cSPEditorLimbStructure_s0048_8600*)mMirrorLimbStructure)->BuildLimb((cSPEditorBlock_s0048_8600*)mBlock->mpParent->mSymmetricBlock, false, false);
+    }
+  }
+
+  EditorLimbJoint* joint = (EditorLimbJoint*)((cSPEditorLimbStructure_s0048_a4e0*)mLimbStructure)->FindJoint((cSPEditorBlock_s0048_a4e0*)mBlock);
+  EditorLimbJoint* upperJoint = joint->mUpperJoint;
+  if (upperJoint) {
+    int count = upperJoint->mLowerJoints.size();
+    for (int i = 0; i < count; i++)
+      mManipulatingJoints.push_back(upperJoint->mLowerJoints[i]);
+  } else {
+    mManipulatingJoints.push_back(joint);
+  }
+
+  if (mSymmetricLimbStructure) {
+    EditorBlock* symmetricBlock = mBlock->mSymmetricBlock;
+    EditorLimbJoint* symmetricJoint = (EditorLimbJoint*)((cSPEditorLimbStructure_s0048_a4e0*)mSymmetricLimbStructure)->FindJoint((cSPEditorBlock_s0048_a4e0*)symmetricBlock);
+    EditorLimbJoint* symmetricUpper = symmetricJoint->mUpperJoint;
+    if (symmetricUpper) {
+      int count = symmetricUpper->mLowerJoints.size();
+      for (int i = 0; i < count; i++)
+        mSymmetricJoints.push_back(symmetricUpper->mLowerJoints[i]);
+    } else {
+      mSymmetricJoints.push_back(symmetricJoint);
+    }
+  }
+
+  if (mMirrorLimbStructure) {
+    EditorBlock* mirrorBlock = mBlock->mpParent->mSymmetricBlock;
+    EditorLimbJoint* mirrorJoint = (EditorLimbJoint*)((cSPEditorLimbStructure_s0048_a4e0*)mMirrorLimbStructure)->FindJoint((cSPEditorBlock_s0048_a4e0*)mirrorBlock);
+    if (mirrorJoint) {
+      int count = mirrorJoint->mLowerJoints.size();
+      for (int i = 0; i < count; i++)
+        mMirrorJoints.push_back(mirrorJoint->mLowerJoints[i]);
+    }
+  }
+
+  if (handle) {
+    switch (joint->mJointType) {
+    case 0:
+      mManipType = 0;
+      break;
+    case 1:
+      mManipType = 1;
+      mBadnessCalculator = new ("Editor", 0, 0, 0, 0) ::C_005a8580();
+      break;
+    case 5:
+      mManipType = 5;
+      break;
+    case 4:
+      mManipType = 4;
+      break;
+    case 3:
+      mBadnessCalculator = new ("Editor", 0, 0, 0, 0) ::C_005a7890();
+      // fall through
+    default:
+      mManipType = 3;
+      break;
+    case 2:
+      mManipType = 2;
+      mBadnessCalculator = new ("Editor", 0, 0, 0, 0) ::C_005a8e30();
+      break;
+    }
+  } else if (((::m00435d40::Entity*)mBlock)->HasAnyBlockFlag()) {
+    mManipType = 7;
+  } else {
+    mManipType = 6;
+  }
+
+  if (mBlock)
+    mOriginalParent = mBlock->mpParent;
+  mOriginalManipType = mManipType;
+  mMouseOffset = mouseOffset;
+  mOriginalMouseOffset = mouseOffset;
+  mOriginalBlockPosition = mBlock->mPosition;
+  ((cSPEditorLimbStructure_s0048_9530*)mLimbStructure)->Rebuild((::mig_0044f240::D_0044f240*)mBlock);
+  if (mSymmetricLimbStructure)
+    ((cSPEditorLimbStructure_s0048_9530*)mSymmetricLimbStructure)->Rebuild((::mig_0044f240::D_0044f240*)mBlock->mSymmetricBlock);
 }
 }  // namespace SP
 
@@ -8260,10 +8428,6 @@ void GaitAnim::A1d0()
     mWaypoints.mpEnd -= (e3 - b3);
 }
 
-struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
-    unsigned* mBegin;
-    void DoInsertValue(unsigned* position, const unsigned& value);  // 0x004558a0
-};
 struct U32Vec {
     u32* mpBegin;
     u32* mpEnd;

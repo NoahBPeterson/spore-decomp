@@ -12,3 +12,4 @@
 ../src/game/RenderWare/rwgdrvrast.cpp  ?SetMipLevelData@RasterReceiver@graphics@rw@@QAEHPBXE@Z  011f0270  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwgdrvrast.cpp  ?D3D9Create@RasterReceiver@graphics@rw@@QAEHXZ  011efb60  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwgdrvrast.cpp  ?FillSpriteTexture@RasterReceiver@graphics@rw@@QAEHPAXIE@Z  011f0440  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwgdrvrast.cpp  ?Initialize@RasterReceiver@graphics@rw@@SAPAV123@ABUMemoryResource@23@GGEHI@Z  011efeb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

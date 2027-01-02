@@ -575,12 +575,8 @@ public:
     NameMap  mSectionNameMap;     // +0x460
 
     bool LoadSectionNames(int mode);
-    int  EnumEntries(const wchar_t* section,
-                     bool (__cdecl* callback)(const wchar_t*, const wchar_t*, void*),
-                     void* user);
 };
 
-typedef bool (__cdecl* SectionEntryCallback)(const wchar_t*, const wchar_t*, void*);
 
 // @ 0x009350f0
 bool IniFile::LoadSectionNames(int mode) {
@@ -637,79 +633,4 @@ bool IniFile::LoadSectionNames(int mode) {
 
     m442 = 1;
     return true;
-}
-
-// @ 0x00935560
-int IniFile::EnumEntries(const wchar_t* section, bool (__cdecl* callback)(const wchar_t*, const wchar_t*, void*), void* user) {
-    WString key;
-    WString line;
-    WString lowerSection(section);
-    int count = 0;
-
-    if (!m442) {
-        if (!CacheSections(1))
-            count = -1;
-    }
-
-    if (count >= 0) {
-        for (wchar_t* p = lowerSection.mpBegin; p != lowerSection.mpEnd; ++p) {
-            uint32_t ch = (uint32_t)*p;
-            if (ch <= 0xff)
-                ch = (uint32_t)(uint16_t)tolower((int)(ch & 0xff));
-            *p = (wchar_t)ch;
-        }
-
-        PosIter it = mSectionPositionMap.find(lowerSection);
-        if (it.p != (PosNode*)mSectionPositionMap.end()) {
-            if (mpStream->SetPosition(it.p->mValue, 0)) {
-                if (GetFileLine(&line)) {
-                    PairVec entries;
-                    entries.reserve(0x40);
-
-                    while (GetFileLine(&line)) {
-                        wchar_t whitespace[3] = { L' ', L'\t', 0 };
-                        line.erase(0, line.find_first_not_of(whitespace));
-
-                        if (line.mpBegin == line.mpEnd)
-                            continue;
-                        if (line.mpBegin[0] == L';')
-                            continue;
-                        if (line.mpBegin[0] == L'[')
-                            break;
-
-                        wchar_t* equals = line.mpBegin;
-                        while (equals != line.mpEnd && *equals != L'=')
-                            ++equals;
-                        if (equals == line.mpEnd)
-                            continue;
-
-                        unsigned equalsPos = (unsigned)(equals - line.mpBegin);
-                        key.assign(line.mpBegin, line.mpBegin + equalsPos);
-                        key.rtrim();
-                        if (key.mpBegin == key.mpEnd)
-                            continue;
-
-                        line.erase(0, equalsPos + 1);
-
-                        wchar_t valueWhitespace[3] = { L' ', L'\t', 0 };
-                        line.erase(0, line.find_first_not_of(valueWhitespace, 0));
-                        line.rtrim();
-
-                        entries.push_back(PairStr(key, line));
-                        ++count;
-                    }
-
-                    for (PairStr* entry = entries.mpBegin; entry != entries.mpEnd; ++entry) {
-                        PairStr copy(*entry);
-                        if (!callback(copy.first.mpBegin, copy.second.mpBegin, user))
-                            break;
-                    }
-                }
-            }
-        }
-    }
-
-    if (!m441)
-        Close();
-    return count;
 }

@@ -1,5 +1,0 @@
-# 0x00d71780: c2's choices that make cl 15.00 build retail's bytes from SPTribeGameBehaviorBabyPlay.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-csplit ?EAT_EGG_Tick@@YA_NPAVcSPCreatureBase@@HHHHPAUEggCtx@@HM@Z _eaten$17394
-corder ?EAT_EGG_Tick@@YA_NPAVcSPCreatureBase@@HHHHPAUEggCtx@@HM@Z _offset$17337 < _target$ < _facing$17334 < _surface$17340 < _eaten$17394
-order ?EAT_EGG_Tick@@YA_NPAVcSPCreatureBase@@HHHHPAUEggCtx@@HM@Z 7 18 < 17 < 19 < 20 < 21 < 22

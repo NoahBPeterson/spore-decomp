@@ -5796,29 +5796,31 @@ string8_s00b1b980* IntStrMap_s00b1b980::Index(int a4)
     return (string8_s00b1b980*)t1031;
 }
 
+// The order of two strings.  Its definition has to be visible here: cl then knows which registers the call leaves alone.
+__declspec(noinline) bool __cdecl operator<(const string8_s00b1b980& a, const string8_s00b1b980& b)   // 0x00812210
+{
+  return CompareStrings(a.mpBegin, a.mpEnd, b.mpBegin, b.mpEnd) < 0;
+}
+
 // @ 0x00b1b980
 StrIntIter_s00b1b980 StrIntMap::DoInsertValueHint_s00b1b980(StrIntIter_s00b1b980 position, const StrIntPair_s00b1b980& value, StrIntTrueType_s00b1b980) {
-  RBNodeBase_s00b1b980* const pAnchorRight = mAnchor.mpNodeRight;
-  if (position.mpNode != pAnchorRight && position.mpNode != &mAnchor) {
+  RBNodeBase_s00b1b980* const pLast = mAnchor.mpNodeRight;
+  if (position.mpNode != pLast && position.mpNode != &mAnchor) {
     StrIntIter_s00b1b980 itNext(position);
     ++itNext;
-    RBNodeBase_s00b1b980* const pPos = position.mpNode;
-    const bool bPositionLessThanValue = CompareStringSlices(&((StrIntNode_s00b1b980*)pPos)->first, &value.first);
-    if (bPositionLessThanValue) {
-      const bool bValueLessThanNext = CompareStringSlices(&value.first, &((StrIntNode_s00b1b980*)itNext.mpNode)->first);
-      if (bValueLessThanNext) {
-        if (pPos->mpNodeRight)
-          return DoInsertNode(itNext.mpNode, value, true);
-        return DoInsertNode(pPos, value, false);
-      }
+    RBNodeBase_s00b1b980* const pPosition = position.mpNode;
+    if (((StrIntNode_s00b1b980*)pPosition)->first < value.first && value.first < ((StrIntNode_s00b1b980*)itNext.mpNode)->first) {
+      if (pPosition->mpNodeRight)
+        return DoInsertNode(itNext.mpNode, value, true);
+      return DoInsertNode(pPosition, value, false);
     }
-    const StrIntResult_s00b1b980 itResult(DoInsertUnique(value, StrIntTrueType_s00b1b980()));
-    return itResult.first;
+    const StrIntResult_s00b1b980 result = DoInsertUnique(value, StrIntTrueType_s00b1b980());
+    return result.first;
   } else {
-    if (mnSize && CompareStringSlices(&((StrIntNode_s00b1b980*)pAnchorRight)->first, &value.first))
-      return DoInsertNode(pAnchorRight, value, false);
-    const StrIntResult_s00b1b980 itResult(DoInsertUnique(value, StrIntTrueType_s00b1b980()));
-    return itResult.first;
+    if (mnSize && ((StrIntNode_s00b1b980*)pLast)->first < value.first)
+      return DoInsertNode(pLast, value, false);
+    const StrIntResult_s00b1b980 result = DoInsertUnique(value, StrIntTrueType_s00b1b980());
+    return result.first;
   }
 }
 

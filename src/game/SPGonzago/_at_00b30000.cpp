@@ -1063,7 +1063,17 @@ struct cSpatialProxy
 Matrix33&   Matrix3FromQuaternion(Matrix33& out, const Quaternion& q);        // 0x0059c190
 Quaternion& QuaternionFromMatrix33(Quaternion& out, const Matrix33& m, float w); // 0x00472b80
 void        FUN_00b3d8d0(cSPVector3* out, const cSPVector3& a, const cSPVector3& b, cSPVector3 c);
-bool        FUN_0059ab70(float* v);
+static inline bool IsFinite_00b3faa0(float f)
+{
+    union { float f; uint32_t i; } u;
+    u.f = f;
+    return (u.i & 0x7fffffff) == 0 || ((u.i - 0x800000) & 0x7f800000) < 0x7f000000;
+}
+// 0x0059ab70: every component is finite. Its body is here because the registers it leaves alone decide those of its caller.
+__declspec(noinline) inline bool FUN_0059ab70(const float* v)
+{
+    return IsFinite_00b3faa0(v[0]) && IsFinite_00b3faa0(v[1]) && IsFinite_00b3faa0(v[2]);
+}
 void        eastl_vector_insert(void* vec, void* pos, int size);              // 0x011e0744
 static void ScaleBox(cSPBoundingBox_s00b3_ef30* out, float s)
 {
@@ -7386,7 +7396,9 @@ struct Contact_s00b3dfa0 {
 };
 
 void FUN_00b3e620(void* self, int mode, int a3, int a4, int a5, int a6);  // 0x00b3e620
-void FUN_00b55680(void* obj, int a, int b);                               // 0x00b55680
+class hkRigidBody;
+namespace SP { class cSpatialObject; }
+void FUN_00b55680(SP::cSpatialObject* spatial, hkRigidBody* body, bool useCenterDistance);   // 0x00b55680
 
 static __forceinline cSPVector3 Add_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline cSPVector3 Subtract_s00b3dfa0(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
@@ -7737,7 +7749,7 @@ void ThisObj::Refresh(void* param)
         if ((u32)(m20 - 1) <= 1 && *(char*)((char*)param + 0xa6) != 0)
             FUN_00b3e620(param, 1, 0, 0, 0, 0);
     } else {
-        FUN_00b55680(param, 0, 0);
+        FUN_00b55680((SP::cSpatialObject*)param, 0, false);
     }
 }
 

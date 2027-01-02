@@ -47,7 +47,7 @@ void __cdecl FUN_0120ea30() {}
 void __cdecl FUN_0120ec10() {}
 // @ 0x0120ec30
 void __cdecl FUN_0120ec30() {}
-// @ 0x0120ed30
+// @ 0x0120ed30 (source in src/game/SPEngine/_at_006d0000.cpp)
 void __cdecl FUN_0120ed30() {}
 // @ 0x0120ee80
 void __cdecl FUN_0120ee80() {}

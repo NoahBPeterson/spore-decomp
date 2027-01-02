@@ -209,3 +209,7 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SubA490@cModelWorld_s0074_a290_s0074_a290@SP@@QAEXPAX0@Z  0074a490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FinishBackgroundLoad@cModelWorld@SP@@QAEXAAUcLoadingModel@12@@Z  00751560  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CreateModel@cModelWorld_s0074_d4b0@@QAEPAXIII@Z  0074d4b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?RayCastModels@cModelWorld_s0074_e2b0@@QAE_NPBUcSPVector3@@0PAUHitVec@@PBUModelFilter@@M@Z  0074e2b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DrawLayer@cModelWorld_s0074_f200@@QAEX_NPAUDrawList@@IPAXPAUCamera@@@Z  0074f800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$?CreateModel@cModelWorld_s0074_d4b0@@QAEPAXIII@Z$0  01211e50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$?FinishBackgroundLoad@cModelWorld@SP@@QAEXAAUcLoadingModel@12@@Z$0  012120a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

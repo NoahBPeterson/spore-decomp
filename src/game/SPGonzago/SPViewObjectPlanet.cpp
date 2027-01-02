@@ -420,15 +420,22 @@ static __forceinline MatrixRows Multiply(const MatrixRows& a, const MatrixRows& 
     int i = 0;
     do
     {
-        const float a0 = a[i][0];
+        float* middle = &product[i][1];
         const float a1 = a[i][1];
         const float a2 = a[i][2];
+        const float a0 = a[i][0];
         float x = a1 * b[1][0];
         x += a2 * b[2][0];
         x += a0 * b[0][0];
-        product[i][0] = x;
-        product[i][1] = a1 * b[1][1] + (a0 * b[0][1] + a2 * b[2][1]);
-        product[i][2] = a1 * b[1][2] + (a0 * b[0][2] + a2 * b[2][2]);
+        middle[-1] = x;
+        x = a2 * b[2][1];
+        x += a0 * b[0][1];
+        x += a1 * b[1][1];
+        middle[0] = x;
+        x = a2 * b[2][2];
+        x += a0 * b[0][2];
+        x += a1 * b[1][2];
+        middle[1] = x;
     } while (++i < 3);
     return product;
 }

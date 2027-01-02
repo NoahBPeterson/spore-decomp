@@ -32,7 +32,6 @@ extern volatile uint32_t gStubSink;                      // keeps stub calls ali
 
 class cSimPlanetLowLOD {
 public:
-    void FUN_00c829e0();
     __declspec(noinline) void FUN_00c82d50(cPlanet* pPlanet, bool bValue);
     void FUN_00c82ea0();
     void FUN_00c82f00();
@@ -52,11 +51,6 @@ public:
 } // namespace SP
 
 using namespace SP;
-
-// @ 0xc829e0 SP::cSimPlanetLowLOD::FUN_00c829e0
-void __thiscall cSimPlanetLowLOD::FUN_00c829e0()
-{
-}
 
 // @ 0xc82d50 SP::cSimPlanetLowLOD::FUN_00c82d50
 __declspec(noinline) void __thiscall cSimPlanetLowLOD::FUN_00c82d50(cPlanet* pPlanet, bool bValue)

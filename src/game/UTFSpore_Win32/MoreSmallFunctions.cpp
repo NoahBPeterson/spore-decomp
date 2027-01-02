@@ -33,7 +33,6 @@ struct P { RC* p; P(const P& o) : p(o.p) { if (p) p->AddRef(); } };
 
 typedef unsigned int size_t;
 
-
 struct ChildCacheTable { void Reset(); };   // defined in Window.cpp
 
 namespace EA { namespace UTFWin { class IWindowMgr; } }
@@ -141,10 +140,6 @@ void cParser_s0084_13f0::ParseFloat() {
   typedef void (EA::ArgScript::cExpression::*Fn)();
   (m.*(Fn)&EA::ArgScript::cExpression::ParseReal)();
 }
-
-// @ 0x0086aa20
-void FUN_0086d850();
-extern "C" void FUN_0086aa20() throw(...) { FUN_0086d850(); }
 
 // @ 0x0087fab0
 struct PackText_0068d480 {

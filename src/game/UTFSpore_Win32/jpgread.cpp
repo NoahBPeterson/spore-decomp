@@ -4,7 +4,6 @@
 
 #include "game/types.h"
 #include <setjmp.h>
-void finish_pass_huff(int *);
 #ifndef NULL
 #define NULL 0
 #endif
@@ -174,28 +173,26 @@ extern "C" unsigned int __cdecl   strlen(const char* s);
 extern "C" int          __cdecl   setjmp3(void* jb, int arg);                      // 0x011e0cac
 #pragma function(memset)
 
-// Glue to the bundled libjpeg, called through its public entry points.
-// The retail jpgread calls the extern "C" destroy thunk at 0x00850370.
-extern "C" void FUN_00850370(void* cinfo) throw(...); // 0x00850370
-
-namespace lib_jpeg {
-    jpeg_error_mgr* jpeg_std_error(void* errmgr);
-    void  jpeg_CreateDecompress(void* cinfo, int version, u32 structsize);          // 0x00857730
-    extern "C" void  FUN_00857820(void* cinfo, int marker, int (*reader)(void*)) throw(...); // 0x00857820
-    void  jpeg_stdio_src(void* cinfo, void* io);
-    int   jpeg_read_header(void* cinfo, int require_image);                         // 0x00857bf0
-    void  jpeg_start_decompress(void* cinfo);                                       // 0x00857e10
-    int   jpeg_read_scanlines(void* cinfo, u8** rows, int count);                   // 0x00857d70
-    void  jpeg_finish_decompress(void* cinfo);                                      // 0x00857b20
-    void  jpeg_stdio_dest(void* cinfo, void* io);                                   // 0x00857fb0
-} void jpeg_set_defaults(jpeg_compress_struct *cinfo); namespace lib_jpeg { using ::jpeg_set_defaults;                                           // 0x00855a30
-    void  jpeg_set_quality(void* cinfo, int q, int force);                          // 0x008550e0
-    extern "C" void  jpeg_finish_compress2(void* cinfo, int write_all) throw(...);                          // 0x00850570
-    extern "C" void  write_raw_dispatch(void* cinfo, int marker, const void* data, unsigned len) throw(...); // 0x00850510
-    extern "C" int   output_pass_setup(void* cinfo, u8** rows, int count) throw(...);                  // 0x008505f0
+// The bundled libjpeg 6a's entry points, built from its published source (THIRD_PARTY.md).
+extern "C" {
+    jpeg_error_mgr* jpeg_std_error(void* errmgr) throw(...);                             // 0x0085f190
+    void  jpeg_CreateDecompress(void* cinfo, int version, u32 structsize) throw(...);    // 0x00857730
+    void  jpeg_set_marker_processor(void* cinfo, int marker, int (*reader)(void*)) throw(...); // 0x00857820
+    void  jpeg_stdio_src(void* cinfo, void* io) throw(...);
+    int   jpeg_read_header(void* cinfo, int require_image) throw(...);                   // 0x00857bf0
+    void  jpeg_start_decompress(void* cinfo) throw(...);                                 // 0x00857e10
+    int   jpeg_read_scanlines(void* cinfo, u8** rows, int count) throw(...);             // 0x00857d70
+    void  jpeg_finish_decompress(void* cinfo) throw(...);                                // 0x00857b20
+    void  jpeg_stdio_dest(void* cinfo, void* io) throw(...);                             // 0x00857fb0
+    void  jpeg_CreateCompress(int* cinfo, int version, int structsize) throw(...);       // 0x008502a0
+    void  jpeg_destroy_compress(void* cinfo) throw(...);                                 // 0x00850370
+    void  jpeg_set_defaults(jpeg_compress_struct* cinfo) throw(...);                     // 0x00855a30
+    void  jpeg_set_quality(void* cinfo, int q, int force) throw(...);                    // 0x008550e0
+    void  jpeg_start_compress(void* cinfo, int write_all) throw(...);                    // 0x00850570
+    void  jpeg_write_marker(void* cinfo, int marker, const void* data, unsigned len) throw(...); // 0x00850510
+    int   jpeg_write_scanlines(void* cinfo, u8** rows, int count) throw(...);            // 0x008505f0
+    void  jpeg_finish_compress(int* cinfo) throw(...);                                   // 0x008503f0
 }
-// libjpeg's jpeg_CreateCompress(cinfo, version, structsize), defined under this name in _at_00850000.cpp.
-void jinit_huff_encoder(int* cinfo, int version, int structsize);                  // 0x008502a0
 
 // Local Gimex JPEG helper functions (address in the comment).
 extern "C" int  ReadGimexApp0Marker(void* cinfo) throw(...);                                   // 0x00863c50
@@ -295,21 +292,21 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
     GINFO* ginfo = NULL;
     int    ok = 1;
 
-    cinfo.err = lib_jpeg::jpeg_std_error(&jerr);
+    cinfo.err = jpeg_std_error(&jerr);
     jerr.pub.error_exit = &JpgErrorExit;
     if (setjmp(jerr.setjmp_buffer)) {
-        FUN_00850370(&cinfo);
+        jpeg_destroy_compress(&cinfo);
         return NULL;
     }
-    lib_jpeg::jpeg_CreateDecompress(&cinfo, 0x3d, sizeof(cinfo));
-    lib_jpeg::FUN_00857820(&cinfo, 0xed, &ReadGimexApp0Marker);
-    lib_jpeg::FUN_00857820(&cinfo, 0xfe, &ReadCommentMarker);
+    jpeg_CreateDecompress(&cinfo, 0x3d, sizeof(cinfo));
+    jpeg_set_marker_processor(&cinfo, 0xed, &ReadGimexApp0Marker);
+    jpeg_set_marker_processor(&cinfo, 0xfe, &ReadCommentMarker);
     gseek(gx->gstream, 0, 0);
-    lib_jpeg::jpeg_stdio_src(&cinfo, gx->gstream);
+    jpeg_stdio_src(&cinfo, gx->gstream);
     gJpgHasArgbMarker = 0;
-    lib_jpeg::jpeg_read_header(&cinfo, 1);
+    jpeg_read_header(&cinfo, 1);
     const int isArgb = gJpgHasArgbMarker;
-    lib_jpeg::jpeg_start_decompress(&cinfo);
+    jpeg_start_decompress(&cinfo);
 
     const int rowBytes = cinfo.output_width * cinfo.output_components;
     const int width = cinfo.output_width;
@@ -320,9 +317,9 @@ GINFO* __stdcall JPG_info(GINSTANCE* gx, int framenum)
     const int components = cinfo.output_components;
     u8** const row = cinfo.mem->alloc_sarray(&cinfo, 1, rowBytes, 1);
     while (cinfo.output_scanline < cinfo.output_height)
-        lib_jpeg::jpeg_read_scanlines(&cinfo, row, 1);
-    lib_jpeg::jpeg_finish_decompress(&cinfo);
-    FUN_00850370(&cinfo);
+        jpeg_read_scanlines(&cinfo, row, 1);
+    jpeg_finish_decompress(&cinfo);
+    jpeg_destroy_compress(&cinfo);
 
     if (ok) {
         int bpp;
@@ -448,38 +445,38 @@ int __stdcall JPG_read(GINSTANCE* gx, const GINFO* ginfo, u8* dst, int stride)
     int            y;
     int            ok = 1;
 
-    cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
+    cinfo.err = jpeg_std_error(&errmgr);
     errmgr.pub.error_exit = &JpgErrorExit;
 
     if (setjmp(errmgr.setjmp_buffer) != 0) {
-        FUN_00850370(&cinfo);
+        jpeg_destroy_compress(&cinfo);
         return 0;
     }
-    lib_jpeg::jpeg_CreateDecompress(&cinfo, 0x3d, sizeof(cinfo));
-    lib_jpeg::FUN_00857820(&cinfo, 0xed, &ReadGimexApp0Marker);
-    lib_jpeg::FUN_00857820(&cinfo, 0xfe, &ReadCommentMarker);
+    jpeg_CreateDecompress(&cinfo, 0x3d, sizeof(cinfo));
+    jpeg_set_marker_processor(&cinfo, 0xed, &ReadGimexApp0Marker);
+    jpeg_set_marker_processor(&cinfo, 0xfe, &ReadCommentMarker);
     gseek(gx->gstream, 0, 0);
-    lib_jpeg::jpeg_stdio_src(&cinfo, gx->gstream);
+    jpeg_stdio_src(&cinfo, gx->gstream);
     gJpgHasArgbMarker = 0;
-    lib_jpeg::jpeg_read_header(&cinfo, 1);
+    jpeg_read_header(&cinfo, 1);
     flag = gJpgHasArgbMarker;
     if (cinfo.jpeg_color_space == kJcsYCbCr)
         cinfo.out_color_space = kJcsRgb;
     else if (cinfo.jpeg_color_space == kJcsYcck)
         cinfo.out_color_space = kJcsCmyk;
-    lib_jpeg::jpeg_start_decompress(&cinfo);
+    jpeg_start_decompress(&cinfo);
     int row_stride = cinfo.output_width * cinfo.output_components;
     width = cinfo.output_width;
     row = cinfo.mem->alloc_sarray(&cinfo, 1, static_cast<u32>(row_stride), 1);
     for (y = 0; y < static_cast<int>(cinfo.output_height); y++) {
-        lib_jpeg::jpeg_read_scanlines(&cinfo, row, 1);
+        jpeg_read_scanlines(&cinfo, row, 1);
         if (y < ginfo->height) {
             ReorderColorSamples(*row, dst, width, cinfo.out_color_space, flag);
             dst += stride;
         }
     }
-    lib_jpeg::jpeg_finish_decompress(&cinfo);
-    FUN_00850370(&cinfo);
+    jpeg_finish_decompress(&cinfo);
+    jpeg_destroy_compress(&cinfo);
     return ok;
 }
 
@@ -607,17 +604,17 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
         }
     }
 
-    cinfo.err = lib_jpeg::jpeg_std_error(&errmgr);
+    cinfo.err = jpeg_std_error(&errmgr);
     errmgr.pub.error_exit = &JpgWriteErrorExit;
     if (setjmp(errmgr.setjmp_buffer) == 0) {
-        jinit_huff_encoder(reinterpret_cast<int*>(&cinfo), 0x3d, sizeof(cinfo));
-        lib_jpeg::jpeg_stdio_dest(&cinfo, gx->gstream);
+        jpeg_CreateCompress(reinterpret_cast<int*>(&cinfo), 0x3d, sizeof(cinfo));
+        jpeg_stdio_dest(&cinfo, gx->gstream);
         cinfo.image_width = width;
         cinfo.image_height = height;
         cinfo.input_components = inComponents;
         cinfo.in_color_space = jpegColorSpace;
-        lib_jpeg::jpeg_set_defaults(&cinfo);
-        lib_jpeg::jpeg_set_quality(&cinfo, quality, 1);
+        jpeg_set_defaults(&cinfo);
+        jpeg_set_quality(&cinfo, quality, 1);
         {
             float dpi = ginfo->dpi;
             if (dpi != 0.0f) {
@@ -631,14 +628,14 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
                 cinfo.Y_density = 1;
             }
         }
-        lib_jpeg::jpeg_finish_compress2(&cinfo, 1);
+        jpeg_start_compress(&cinfo, 1);
         if (ginfo->subtype & 1)
-            lib_jpeg::write_raw_dispatch(&cinfo, 0xed, "GIMEXARGB", 9);
+            jpeg_write_marker(&cinfo, 0xed, "GIMEXARGB", 9);
         {
             const char* comment = ginfo->comment;
             unsigned len = strlen(comment);
             if (len != 0)
-                lib_jpeg::write_raw_dispatch(&cinfo, 0xfe, comment, len);
+                jpeg_write_marker(&cinfo, 0xfe, comment, len);
         }
         buf = static_cast<u8*>(galloc(static_cast<u32>(inComponents * width)));
         if (buf != NULL) {
@@ -646,15 +643,15 @@ int __stdcall JPG_write(GINSTANCE* gx, const GINFO* ginfo, u8* src, int stride)
             for (y = 0; y < cinfo.image_height; y++) {
                 JpgPackScanline(src + y * stride, buf, width, jpegColorSpace, ginfo);
                 rowPtr = buf;
-                lib_jpeg::output_pass_setup(&cinfo, &rowPtr, 1);
+                jpeg_write_scanlines(&cinfo, &rowPtr, 1);
             }
-            finish_pass_huff((int *)&cinfo);
+            jpeg_finish_compress((int *)&cinfo);
             ok = 1;
         }
     }
     if (buf != NULL)
         gfree(buf);
-    FUN_00850370(&cinfo);
+    jpeg_destroy_compress(&cinfo);
     return ok;
 }
 

@@ -38,39 +38,6 @@ struct SubRefApi {
 };
 
 // ---------------------------------------------------------------------------
-// @ 0x011e0560  OpenSSL DSO_merge(dso, filespec1, filespec2)
-// PARTIAL: only the two strdup arms are reproduced exactly.
-// ---------------------------------------------------------------------------
-char* DSO_merge(void* dso, char* a, char* b)
-{
-    char* p;
-    char* out;
-    if (a == 0) {
-        if (b == 0)
-            return 0;
-        p = b + 1;
-        while (*b++) ;
-        out = (char*)CRYPTO_malloc((int)(b - p), ".\\crypto\\dso\\dso_win32.c", 0x232);
-        if (out == 0)
-            return 0;
-        char* d = out;
-        while ((*d++ = *p++) != 0) ;
-        return out;
-    }
-    if (b == 0) {
-        p = a + 1;
-        while (*a++) ;
-        out = (char*)CRYPTO_malloc((int)(a - p), ".\\crypto\\dso\\dso_win32.c", 0x227);
-        if (out == 0)
-            return 0;
-        char* d = out;
-        while ((*d++ = *p++) != 0) ;
-        return out;
-    }
-    return 0;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x011e07e6
 // ---------------------------------------------------------------------------
 void __cdecl crt_unlock_8(int n);

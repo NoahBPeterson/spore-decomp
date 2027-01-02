@@ -447,6 +447,8 @@ virtual void v34();
     void FUN_00e47460();                                                   // 0x00e47460
 };
 union FloatBits { float f; uint32_t u; };
+struct TimelineMarkerState { uint32_t value; };
+
 struct TimelineNode {
     uint8_t   pad00[0x1c];
     IWindow*  p1c;                                          // +0x1c (window)
@@ -454,11 +456,28 @@ struct TimelineNode {
     float     mf70;                                         // +0x70
     FloatBits m74;                                          // +0x74
     uint32_t  pad78[0x1e];                                  // +0x78 .. +0xef
-    uint32_t  fF0;                                          // +0xf0
+    TimelineMarkerState mMarkerState;                       // +0xf0
     uint32_t  padF4;                                        // +0xf4
     float     fF8;                                          // +0xf8
     float     fFC;                                          // +0xfc
+
+    TimelineMarkerState MarkerState() const { return mMarkerState; }
 };
+
+struct MarkerNodeRef {
+    TimelineNode* ptr;
+};
+
+struct MarkerNodes {
+    MarkerNodeRef* mpBegin;
+    MarkerNodeRef* mpEnd;
+
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    MarkerNodeRef operator[](uint32_t i) const {
+        return mpBegin[i];
+    }
+};
+
 struct cCameraManager_s0098_f940 {
     void* ActiveControllerIndex();                          // 0x0098f940
 };
@@ -492,8 +511,7 @@ struct cSPUITimeline : cSPUITimelineBase_s00e3_7910, IWinProc_s00e3_7910 {
     float         mf80;                                       // +0x80
     float         mf84;                                       // +0x84
     uint32_t      pad88[0x3f];                                // +0x88 .. +0x183
-    TimelineNode** mpNodesBegin;                              // +0x184
-    TimelineNode** mpNodesEnd;                                // +0x188
+    MarkerNodes   mNodes;                                     // +0x184
     uint32_t      pad18c[0x0f];                               // +0x18c .. +0x1c7
     int           mnState1c8;                                 // +0x1c8
     uint32_t      pad1cc[0x1f];                               // +0x1cc .. +0x247
@@ -3037,15 +3055,15 @@ int SP::cSPUITimeline::FUN_00e37780(void* p)
 {
     int result = 0;
     if (p != 0 && TimelineKeyValid(*(int*)((char*)p + 0x68))) {
-        int n = (int)(mpNodesEnd - mpNodesBegin);
+        int n = (int)(mNodes.mpEnd - mNodes.mpBegin);
         result = 1;
         for (int i = 0; i < n; ++i) {
-            VecContainer* node = (VecContainer*)mpNodesBegin[i];
+            VecContainer* node = (VecContainer*)mNodes.mpBegin[i].ptr;
             if ((void*)node == p)
                 break;
             if (node->IsMember((int)p))
                 break;
-            VecContainer* cur = (VecContainer*)mpNodesBegin[i];
+            VecContainer* cur = (VecContainer*)mNodes.mpBegin[i].ptr;
             _ReadWriteBarrier();
             if (cur != 0 && TimelineKeyValid(*(int*)((char*)cur + 0x68)))
                 ++result;
@@ -3147,9 +3165,9 @@ void SP::cSPUITimeline::BeginCloseTimeline()
     if (IWindow* w = mpLayout->FindWindowByID(0x694d94b, true))
         w->SetVisible(1, 0);
 
-    int n = (int)(mpNodesEnd - mpNodesBegin);
+    int n = (int)(mNodes.mpEnd - mNodes.mpBegin);
     for (int i = 0; i < n; ++i)
-        ((VisNode*)mpNodesBegin[i])->SetVisibleRecursive(0);
+        ((VisNode*)mNodes.mpBegin[i].ptr)->SetVisibleRecursive(0);
 }
 
 struct Vec2_e37b40 {
@@ -3216,11 +3234,6 @@ struct TimelineWindow {
     virtual MarkerPoint ToParent(MarkerPoint point);         // +0xc0
 };
 
-struct MarkerNodes {
-    TimelineNode** mpBegin; TimelineNode** mpEnd;
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    TimelineNode*& operator[](uint32_t i) { return mpBegin[i]; }
-};
 // @ 0x00e37be0
 // Places the marker window at the last node that is shown, kept between the two ends of the timeline.
 void SP::cSPUITimeline::FUN_00e37be0()
@@ -3230,14 +3243,14 @@ void SP::cSPUITimeline::FUN_00e37be0()
     if (!mpWin60 || !mnState1c8 || mb371)
         return;
 
-    TimelineNode* last = 0;
     const TimelineArea& marker = ((TimelineWindow*)mpWin60)->GetArea();
     const float width = marker.right - marker.left;
 
-    if ((*(MarkerNodes*)&mpNodesBegin).size() >= 2) {
-        for (int i = (*(MarkerNodes*)&mpNodesBegin).size() - 2; i >= 0; --i) {
-            if ((*(MarkerNodes*)&mpNodesBegin)[i]->fF0 != 0) {
-                last = (*(MarkerNodes*)&mpNodesBegin)[i];
+    TimelineNode* last = 0;
+    if (mNodes.size() >= 2) {
+        for (int i = mNodes.size() - 2; i >= 0; --i) {
+            if (mNodes[i].ptr->MarkerState().value != 0) {
+                last = mNodes[i].ptr;
                 break;
             }
         }
@@ -3248,6 +3261,7 @@ void SP::cSPUITimeline::FUN_00e37be0()
         TimelineWindow* const window = (TimelineWindow*)last->p1c;
         if (window) {
             const float offset = last->m74.f;
+            _ReadWriteBarrier();
             MarkerPoint point;
             point.x = last->fF8 + offset;
             point.y = last->fFC;
@@ -3284,7 +3298,7 @@ double SP::cSPUITimeline::FUN_00e37d70(float v)
 // @ 0x00e37e50
 TimelineNode* SP::cSPUITimeline::FUN_00e37e50(int idx, int which)
 {
-    int last = (int)(mpNodesEnd - mpNodesBegin) - 1;
+    int last = (int)(mNodes.mpEnd - mNodes.mpBegin) - 1;
     if (idx < 0)
         idx = 0;
     else if (idx > last)
@@ -3293,17 +3307,17 @@ TimelineNode* SP::cSPUITimeline::FUN_00e37e50(int idx, int which)
     int current = idx;
     const int step = which > 0 ? 1 : -1;
     for (;;) {
-        last = (int)(mpNodesEnd - mpNodesBegin) - 1;
+        last = (int)(mNodes.mpEnd - mNodes.mpBegin) - 1;
         const int next = current + step;
         const int index = ClampLoHi(next, 0, last);
-        TimelineNode* node = static_cast<TimelineNode** volatile&>(mpNodesBegin)[index];
+        TimelineNode* node = static_cast<MarkerNodeRef* volatile&>(mNodes.mpBegin)[index].ptr;
         if (!((::cCameraManager_s0098_f940*)node)->ActiveControllerIndex() || current == idx + which)
             break;
         current = next;
     }
 
-    last = (int)(mpNodesEnd - mpNodesBegin) - 1;
-    return static_cast<TimelineNode** volatile&>(mpNodesBegin)[ClampLoHi(current, 0, last)];
+    last = (int)(mNodes.mpEnd - mNodes.mpBegin) - 1;
+    return static_cast<MarkerNodeRef* volatile&>(mNodes.mpBegin)[ClampLoHi(current, 0, last)].ptr;
 }
 
 // @ 0x00e37f30

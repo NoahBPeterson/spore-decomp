@@ -1470,168 +1470,6 @@ void __cdecl f_00c289b0(Timing_s00c289b0* timing, cCreatureFactory* self, Body_s
 	}
 }
 
-// @ 0x00c28b40
-extern "C" __declspec(noinline) bool __cdecl f_00c28b40(Motion_s00c28b40* p1, cCreatureFactory* self, Vec3_s00c289b0* dir3, char param4) throw(...)
-{
-	bool bVar3 = false;
-	Pm_s00c289b0* pm = (Pm_s00c289b0*)SP::PlanetModel();
-	Vec3_s00c289b0* pfVar7 = BodyPos((char*)self + 0xc0);
-	int iVar8 = self->FnC0C2F0();
-
-	float* q = (float*)VtCall0(p1->obj14, 0x68);
-	float fVar17 = q[0x14 / 4];
-	float fVar1 = q[8 / 4];
-
-	if (self->mB5e == 0 && (self->m110 & 0x1000) != 0)
-	{
-		bool c = ((C_s00c0_bd70*)self)->Flag388();
-		self->m2b0 = c ? 0 : 3;
-		*(char*)(*(int*)((char*)self->mB54 + 0x17c) + 0x168c) = self->m137;
-		return true;
-	}
-
-	if (self->m137 != 0)
-		self->m2b0 = 0;
-
-	if ((self->m110 & 0x1000) == 0)
-	{
-		int st = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c);
-		bool skip = (st == 1 || st == 2) || (iVar8 < 2 && self->mF90 == 0);
-		if (skip)
-		{
-			if (param4 != 0)
-				return !bVar3;
-		}
-		else
-		{
-			if (param4 != 0)
-				return !bVar3;
-
-			float len = sqrtf(pfVar7->x * pfVar7->x + pfVar7->y * pfVar7->y + pfVar7->z * pfVar7->z);
-			float wh = ((SP::cPlanetModel*)pm)->GetWaterHeight();
-			float dist2 = 0.0f;
-			float diff = len - wh;
-
-			if (((C_s00c0_bd70*)self)->Flag388())
-			{
-				void* t = ((SP::cSPCreatureBase*)self)->GetTargetObject();
-				if (t)
-				{
-					void* a = VtCall0(t, 0x08);
-					Vec3_s00c289b0* b = BodyPos(a);
-					dist2 = sqrtf((b->y - pfVar7->y) * (b->y - pfVar7->y) +
-					              ((b->z - pfVar7->z) * (b->z - pfVar7->z) +
-					               (b->x - pfVar7->x) * (b->x - pfVar7->x)));
-				}
-			}
-
-			void* g = SP::GonzagoPhysics();
-			float f16 = (*(int*)((char*)g + 0x20) == 0) ? 1.0f : 10.0f;
-
-			if (diff > f16 + dist2 + (fVar17 - fVar1))
-			{
-				float stp = p1->step;
-				Vec3_s00c289b0 tmp;
-				pm->RotateTo(&tmp, pfVar7);
-				bool bVar2 = (dir3->y * tmp.y + dir3->z * tmp.z) + tmp.x * dir3->x > 0.3f;
-
-				Vec3_s00c289b0 p;
-				p.x = pfVar7->x + p1->v.x * stp;
-				p.y = pfVar7->y + p1->v.y * stp;
-				p.z = pfVar7->z + p1->v.z * stp;
-
-				void* sph = *(void**)((char*)pm + 0x24);
-				void* hit = VtCall0(sph, 0x0c);
-				float lim = *(float*)((char*)hit + 0x4c);
-				if (!(lim > 45.0f))
-					lim = 45.0f;
-
-				float fv = pm->HeightAt(&p);
-				char* cls = (char*)VtCall0(self, 0x20);
-
-				if (cls == (char*)kCreatureAnimal)
-				{
-					if (fv > lim + 13.0f)
-					{
-						bVar3 = true;
-						if (SP::GetCurrentGameMode() != kScenarioMode)
-							VtCallV0(p1->obj14, 0xec);
-						p1->v.x = tmp.x * -30.0f;
-						p1->v.y = tmp.y * -30.0f;
-						p1->v.z = tmp.z * -30.0f;
-					}
-					else if (bVar2)
-					{
-						if (fv > lim + 10.0f)
-						{
-							bVar3 = true;
-							if (SP::GetCurrentGameMode() != kScenarioMode)
-								VtCallV0(p1->obj14, 0xec);
-							p1->v.x = 0.0f;
-							p1->v.y = 0.0f;
-							p1->v.z = 0.0f;
-						}
-						else if (lim < fv)
-						{
-							float sc = 1.0f - (fv - lim) / lim;
-							p1->v.x *= sc;
-							p1->v.y *= sc;
-							p1->v.z *= sc;
-						}
-					}
-				}
-				else if (bVar2)
-				{
-					float sc;
-					if (fv > lim + 13.0f)      sc = 0.1f;
-					else if (fv > lim + 10.0f) sc = 0.25f;
-					else if (fv > lim)         sc = 0.5f;
-					else                       sc = -1.0f;
-					if (sc >= 0.0f)
-					{
-						p1->v.x *= sc;
-						p1->v.y *= sc;
-						p1->v.z *= sc;
-					}
-				}
-			}
-		}
-	}
-	else
-	{
-		if (param4 != 0)
-			return !bVar3;
-	}
-
-	if (self->m137 != 0)
-	{
-		if (p1->v.x != g_0168dd78.x || p1->v.y != g_0168dd78.y || p1->v.z != g_0168dd78.z)
-		{
-			float stp = p1->step;
-			Vec3_s00c289b0 d;
-			d.x = pfVar7->x + p1->v.x * stp;
-			d.y = pfVar7->y + p1->v.y * stp;
-			d.z = pfVar7->z + p1->v.z * stp;
-
-			Vec3_s00c289b0 rt;
-			Vec3_s00c289b0* r = pm->Transform(&rt, &d);
-			Vec3_s00c289b0 dv;
-			dv.x = r->x - pfVar7->x;
-			dv.y = r->y - pfVar7->y;
-			dv.z = r->z - pfVar7->z;
-
-			Vec3_s00c289b0 nn;
-			SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&nn, (rw::math::fpu::Vector3Template<float, 0> const*)&dv);
-
-			float L = sqrtf(p1->v.x * p1->v.x + (p1->v.y * p1->v.y + p1->v.z * p1->v.z));
-			p1->v.x = nn.x * L;
-			p1->v.y = nn.y * L;
-			p1->v.z = nn.z * L;
-		}
-	}
-	return !bVar3;
-}
-
 // Weight of a point on the path: rises over the first fifth of the range, falls over the last fifth, and has soft edges.
 inline float PathWeight(float distance, float range)
 {
@@ -2596,6 +2434,125 @@ float CreatureObstacleSweep(cSweepContext* ctx, const Vector3* pos, const Vector
         SweepSphereVsPlanet(pos, dir, 1.0f, result, &curDist);
 
     return curDist;
+}
+
+// 0x00c28b40 stands after 0x00c2b170 because cl lets every later 45.0f of the file share kMinSphereRadius.
+struct ModelBounds_s00c28b40 { Vector3 min, max; };
+struct PlanetShape_s00c28b40 { char _pad00[0x4c]; float radius; };   // radius at +0x4c
+
+// Helpers of the function below, all inlined; their names are ours.
+static inline const float& LargerOf(const float& a, const float& b) { return a > b ? a : b; }
+static inline bool TribeBusy() { int state = *(int*)((char*)SP::TribeRelationshipManager() + 0x2c); return state == 1 || state == 2; }
+static inline Vector3 VectorTimes(const Vector3& v, float s) { Vector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static inline Vector3 VectorSum(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+static inline Vector3 VectorBetween(const Vector3& a, const Vector3& b) { Vector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+static inline void AssignVector(Vector3& out, cSPVector3 v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+static inline void AssignScaled(Vector3& out, const Vector3& v, float s) { cSPVector3 r(v[0] * s, v[1] * s, v[2] * s); out.x = r.x; out.y = r.y; out.z = r.z; }
+static inline void ScaleInPlace(Vector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+static inline float DotOf(const Vector3& a, const Vector3& b) { return a[0] * b.x + a[1] * b.y + a[2] * b.z; }
+static inline float SpeedOf(const Vector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static inline float CenterDistance(const Vector3& v) { float s = v.z * v.z; s += v.y * v.y + v.x * v.x; return sqrtf(s); }
+static inline float LengthOf(const Vector3& v) { return sqrtf(v.y * v.y + (v.z * v.z + v.x * v.x)); }
+static __forceinline float DistanceBetween(const Vector3& a, const Vector3& b) { return LengthOf(VectorBetween(a, b)); }
+
+// @ 0x00c28b40
+extern "C" __declspec(noinline) bool __cdecl f_00c28b40(Motion_s00c28b40* motion, cCreatureFactory* self, Vec3_s00c289b0* heading, char frozen) throw(...)
+{
+	bool stopped = false;
+	SP::cPlanetModel* planet = (SP::cPlanetModel*)SP::PlanetModel();
+	const Vector3* pos = (const Vector3*)BodyPos((char*)self + 0xc0);
+	int lod = self->FnC0C2F0();
+	const ModelBounds_s00c28b40* bounds = (const ModelBounds_s00c28b40*)VtCall0(motion->obj14, 0x68);
+	float height = bounds->max.z - bounds->min.z;
+	Vector3& velocity = (Vector3&)motion->v;
+
+	if (self->mB5e == 0 && (self->m110 & 0x1000) != 0)
+	{
+		self->m2b0 = ((C_s00c0_bd70*)self)->Flag388() ? 0 : 3;
+		*(char*)(*(int*)((char*)self->mB54 + 0x17c) + 0x168c) = self->m137;
+	}
+	else
+	{
+		if (self->m137 != 0)
+			self->m2b0 = 0;
+
+		if ((self->m110 & 0x1000) == 0 && !TribeBusy() && (lod > 1 || self->mF90 != 0) && frozen == 0)
+		{
+			float altitude = CenterDistance(*pos) - planet->GetWaterHeight();
+			float distance = 0.0f;
+			if (((C_s00c0_bd70*)self)->Flag388() && ((SP::cSPCreatureBase*)self)->GetTargetObject())
+				distance = DistanceBetween(*(const Vector3*)BodyPos(VtCall0(((SP::cSPCreatureBase*)self)->GetTargetObject(), 0x08)), *pos);
+
+			float margin = *(int*)((char*)SP::GonzagoPhysics() + 0x20) == 0 ? 1.0f : 10.0f;
+			if (altitude > height + (margin + distance))
+			{
+				cSPVector3 next(VectorSum(*pos, VectorTimes(velocity, motion->step)));
+
+				float radius = ((PlanetShape_s00c28b40*)VtCall0(*(void**)((char*)planet + 0x24), 0x0c))->radius;
+				static const float kMinSphereRadius = 45.0f;
+				float limit = LargerOf(radius, kMinSphereRadius);
+				Vector3 up;
+				((Pm_s00c289b0*)planet)->RotateTo((Vec3_s00c289b0*)&up, (const Vec3_s00c289b0*)pos);
+				bool rising = DotOf(up, *(const Vector3*)heading) > 0.3f;
+				float nextHeight = ((Pm_s00c289b0*)planet)->HeightAt((const Vec3_s00c289b0*)&next);
+
+				if (VtCall0(self, 0x20) == (void*)kCreatureAnimal)
+				{
+					if (nextHeight > limit + 13.0f)
+					{
+						stopped = true;
+						if (SP::GetCurrentGameMode() != kScenarioMode)
+							VtCallV0(motion->obj14, 0xec);
+						AssignScaled(velocity, up, -30.0f);
+					}
+					else if (rising)
+					{
+						if (nextHeight > limit + 10.0f)
+						{
+							stopped = true;
+							if (SP::GetCurrentGameMode() != kScenarioMode)
+								VtCallV0(motion->obj14, 0xec);
+							velocity.x = 0.0f;
+							velocity.y = 0.0f;
+							velocity.z = 0.0f;
+						}
+						else if (nextHeight > limit)
+						{
+							float scale = 1.0f - (nextHeight - limit) / limit;
+							ScaleInPlace(velocity, scale);
+						}
+					}
+				}
+				else if (rising)
+				{
+					if (nextHeight > limit + 13.0f)
+					{
+						ScaleInPlace(velocity, 0.1f);
+					}
+					else if (nextHeight > limit + 10.0f)
+					{
+						ScaleInPlace(velocity, 0.25f);
+					}
+					else if (nextHeight > limit)
+					{
+						ScaleInPlace(velocity, 0.5f);
+					}
+				}
+			}
+		}
+
+		if (frozen == 0 && self->m137 != 0 && (velocity.x != g_0168dd78.x || velocity.y != g_0168dd78.y || velocity.z != g_0168dd78.z))
+		{
+			cSPVector3 next(VectorSum(*pos, VectorTimes(velocity, motion->step)));
+			cSPVector3 projected;
+			(Vector3&)next = *((PlanetModelT*)planet)->Project(&projected, &next);
+			AssignVector(projected, VectorBetween(next, *pos));
+			SP::normalized_safe(&next, &projected);
+			float speed = SpeedOf(velocity);
+			AssignScaled(velocity, next, speed);
+		}
+	}
+	return !stopped;
 }
 
 #include "cSPVector3.h"

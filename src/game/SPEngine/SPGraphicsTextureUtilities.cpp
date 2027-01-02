@@ -1411,12 +1411,14 @@ static __forceinline uint8_t ClampLow(int value) { return value < 0 ? 0 : value;
 static __forceinline uint8_t ClampHigh(int value, int limit) { return value > limit ? limit : value; }
 
 static __forceinline uint32_t Max(uint32_t a, uint32_t b) { return a > b ? a : b; }
+static __forceinline uint32_t Pack565(uint32_t r, uint32_t g, uint32_t b) { return ((r << 6 | g) << 5) | b; }
 
 // Looks for the two 5:6:5 end colours that give the block the smallest error, trying harder the higher the quality.
 static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1, const uint32_t* pixels, uint32_t* map,
                                               uint32_t& e0, uint32_t& e1, uint32_t& best, int quality)
 {
     uint32_t lastRed0, lastBlue0, lastGreen0, lastRed1, lastBlue1, lastGreen1;
+    uint32_t r = 0, g = 0, b = 0, up = 0;
     uint32_t thresh = 4;
     if (quality >= 40) thresh = 3;
     if (quality >= 60) thresh = 1;
@@ -1464,6 +1466,7 @@ static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1
     for (int pass = 0; pass < 1; ++pass) {
         if (quality > 10) {
             DxtColor lo8, hi8;
+            uint32_t r0 = 0, r1 = 0, b0 = 0, redBlue0 = 0, b1 = 0, g0 = 0, g1 = 0;
             int x;
             lo8.c.r = ClampLow(c0.c.r * 2 - c1.c.r);
             lo8.c.g = ClampLow(c0.c.g * 2 - c1.c.g);
@@ -1475,8 +1478,7 @@ static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1
             lo.r = CLAMP0((int)(lo8.c.r >> 3) - 1);
             lo.g = CLAMP0((int)(lo8.c.g >> 2) - 1);
             lo.b = CLAMP0((int)(lo8.c.b >> 3) - 1);
-            x = (hi8.c.r >> 3) + 2;
-            hi.r = x > 0x1f ? 0x1f : x;
+            hi.r = MIN(0x1f, (hi8.c.r >> 3) + 2);
             x = (hi8.c.g >> 2) + 2;
             hi.g = x > 0x3f ? 0x3f : x;
             x = (hi8.c.b >> 3) + 2;
@@ -1489,7 +1491,7 @@ static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1
                 hi1 = hi;
             } else {
                 const uint32_t down = quality / 50;
-                const uint32_t up = quality / 40 + 1;
+                up = quality / 40 + 1;
                 uint32_t red = (e0 >> 11) & 0x1f;
                 lo0.r = Max(lo.r, red - down);
                 lo0.g = Max(lo.g, ((e0 >> 5) & 0x3f) - down);
@@ -1513,11 +1515,10 @@ static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1
             }
 
             if (quality >= 20) {
-                uint32_t r, b, g;
                 for (r = lo0.r, lastRed0 = hi0.r; r <= lastRed0; ++r)
                     for (b = lo0.b, lastBlue0 = hi0.b; b <= lastBlue0; ++b)
                         for (g = lo0.g, lastGreen0 = hi0.g; g <= lastGreen0; ++g) {
-                            uint32_t c = ((r << 6 | g) << 5) | b;
+                            uint32_t c = Pack565(r, g, b);
                             if (c > e1) {
                                 uint32_t err = trymapblock(c, e1, map, pixels, best);
                                 if (err < best) {
@@ -1535,7 +1536,7 @@ static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1
                 for (r = lo1.r, lastRed1 = hi1.r; r <= lastRed1; ++r)
                     for (b = lo1.b, lastBlue1 = hi1.b; b <= lastBlue1; ++b)
                         for (g = lo1.g, lastGreen1 = hi1.g; g <= lastGreen1; ++g) {
-                            uint32_t c = ((r << 6 | g) << 5) | b;
+                            uint32_t c = Pack565(r, g, b);
                             if (e0 > c) {
                                 uint32_t err = trymapblock(e0, c, map, pixels, best);
                                 if (err < best) {
@@ -1549,7 +1550,6 @@ static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1
             }
 
             if (quality >= 30) {
-                uint32_t r0, r1, b0, b1, g0, g1;
                 for (r0 = lo0.r, lastRed0 = hi0.r; r0 <= lastRed0; ++r0)
                     for (r1 = lo1.r, lastRed1 = hi1.r; r1 <= lastRed1; ++r1) {
                         if (!(r0 > r1 || quality >= 50))
@@ -1557,27 +1557,33 @@ static __forceinline void SearchEndpoints(const DxtColor& c0, const DxtColor& c1
                         if (MapRedBlock(pixels, r0, r1) >= best)
                             continue;
                         for (b0 = lo0.b, lastBlue0 = hi0.b; b0 <= lastBlue0; ++b0) {
-                            const uint32_t redBlue0 = b0 | r0 << 11;
+                            redBlue0 = b0 | r0 << 11;
                             for (b1 = lo1.b, lastBlue1 = hi1.b; b1 <= lastBlue1; ++b1) {
                                 uint32_t err = MapRedBlueBlock(pixels, redBlue0, r1 << 11 | b1);
                                 if (err < best) {
-                                    for (g0 = lo0.g, lastGreen0 = hi0.g; g0 <= lastGreen0; ++g0) {
-                                        uint32_t ca = ((r0 << 6 | g0) << 5) | b0;
-                                        for (g1 = lo1.g, lastGreen1 = hi1.g; g1 <= lastGreen1; ++g1) {
-                                            uint32_t cb = ((r1 << 6 | g1) << 5) | b1;
-                                            if (ca > cb || quality >= 60) {
-                                                uint32_t e = trymapblock(ca, cb, map, pixels, best);
-                                                if (e < best) {
-                                                    best = e;
-                                                    e0 = ca;
-                                                    e1 = cb;
-                                                    if (e <= thresh)
-                                                        return;
-                                                } else if (e - best > 16) {
-                                                    ++g1;
+                                    // limit is reused below for the second colour's green, so the outer bound keeps its own copy.
+                                    g0 = lo0.g;
+                                    uint32_t limit = hi0.g;
+                                    lastGreen0 = limit;
+                                    if (g0 <= limit) {
+                                        do {
+                                            const uint32_t ca = Pack565(r0, g0, b0);
+                                            for (g1 = lo1.g, limit = hi1.g; g1 <= limit; ++g1) {
+                                                uint32_t cb = Pack565(r1, g1, b1);
+                                                if (ca > cb || quality >= 60) {
+                                                    uint32_t e = trymapblock(ca, cb, map, pixels, best);
+                                                    if (e < best) {
+                                                        best = e;
+                                                        e0 = ca;
+                                                        e1 = cb;
+                                                        if (e <= thresh)
+                                                            return;
+                                                    } else if (e - best > 16) {
+                                                        ++g1;
+                                                    }
                                                 }
                                             }
-                                        }
+                                        } while (++g0 <= lastGreen0);
                                     }
                                 } else if (err - best > 0x1000) {
                                     ++b1;
@@ -1598,7 +1604,7 @@ static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const
 {
     DxtColor c0, c1;
     uint32_t map[257];
-    uint32_t e0, e1;
+    uint32_t e0 = 0, e1 = 0;
     c0 = *(const DxtColor*)&colors[0];
     c1 = *(const DxtColor*)&colors[1];
     map[0] = 0;

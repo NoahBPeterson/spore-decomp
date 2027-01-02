@@ -13,17 +13,17 @@
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void  __cdecl BIO_clear_flags(void* bio, int flags);            // 0x01176F90
-extern "C" int   __cdecl Fn0117c940(void* ssl, int cmd, long larg, void* parg);  // 0x0117C940
+extern "C" long  __cdecl SSL_ctrl(void* ssl, int cmd, long larg, void* parg);    // 0x0117C940
 extern "C" int   __cdecl SSL_accept(void* ssl);                            // 0x0117CDF0
 extern "C" int   __cdecl SSL_connect(void* ssl);                           // 0x0117CE30
 extern "C" void  __cdecl SSL_free(void* ssl);                              // 0x0117C790
 extern "C" int   __cdecl SSL_set_bio(void* ssl, void* rbio, void* wbio);   // 0x0117B350
-int __cdecl SSL_clear_s0117c440(int* ssl);                                 // 0x0117C440
-extern "C" int   __cdecl Fn0117b410(void* ssl, void* buf, int n);          // 0x0117B410
-extern "C" int   __cdecl Fn0117b4a0(void* ssl, void* buf, int n);          // 0x0117B4A0
-struct ssl_st_s0117ccd0;
-int __cdecl SSL_get_error_s0117ccd0(ssl_st_s0117ccd0* ssl, int ret);        // 0x0117CCD0
-extern "C" int   __cdecl EC_GROUP_get_curve_name(void* g);                 // 0x011B1E50
+extern "C" int   __cdecl SSL_clear(void* ssl);                             // 0x0117C440
+extern "C" int   __cdecl SSL_shutdown(void* ssl);                          // 0x0117C8F0
+extern "C" int   __cdecl SSL_read(void* ssl, void* buf, int n);            // 0x0117B410
+extern "C" int   __cdecl SSL_write(void* ssl, const void* buf, int n);     // 0x0117B4A0
+extern "C" int   __cdecl SSL_get_error(void* ssl, int ret);                // 0x0117CCD0
+extern "C" int   __cdecl SSL_get_shutdown(void* ssl);                      // 0x011B1E50
 #include <intrin.h>
 extern wchar_t gEmptyString16[];
 struct SocketISocketView {  // defined in UTFSpore_Win32/Socket_imp.cpp
@@ -48,12 +48,10 @@ struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
 void operator delete[](void*);  // 0x00f47380
 struct ssl_ctx_st;
 struct ssl_st;
-ssl_st* SSL_new(ssl_ctx_st*);  // 0x0117c560
+extern "C" ssl_st* SSL_new(ssl_ctx_st*);  // 0x0117c560
 struct bio_method_st;
 struct bio_st;
-bio_st* BIO_new(bio_method_st*);  // 0x01177470
-struct SSL;
-int SSL_accept(SSL*);  // 0x0117c8f0
+extern "C" bio_st* BIO_new(bio_method_st*);  // 0x01177470
 using EA::Allocator::ICoreAllocator;
 #pragma intrinsic(_InterlockedIncrement, _InterlockedExchangeAdd)
 
@@ -242,7 +240,7 @@ char __fastcall Fn00950280(void* self)
                     if (bio != 0) {
                         SSL_set_bio(ssl, bio, bio);
                         PTR(bio, 0x20) = B(self) - 8;
-                        Fn0117c940(ssl, 0x21, 4, 0);
+                        SSL_ctrl(ssl, 0x21, 4, 0);
                     }
                 }
             }
@@ -276,9 +274,9 @@ bool EA::Sockets::Socket::Shutdown(EA::Sockets::ShutdownMode v)
 void __fastcall Fn00950350(void* self)
 {
     if (I32(self, 0x90) == 2)
-        SSL_accept(PTR(self, 0x88));
+        SSL_shutdown(PTR(self, 0x88));
     else
-        SSL_clear_s0117c440((int*)PTR(self, 0x88));
+        SSL_clear(PTR(self, 0x88));
     if (I32(self, 0x8c) != 0)
         I32(self, 0x8c) = 0;
     if (PTR(self, 0x88) != 0) {
@@ -304,7 +302,7 @@ char Sock::Accept(int a, int b, int c)
             }
         }
         if (!ok) {
-        SSL_accept(PTR(self, 0x10));
+        SSL_shutdown(PTR(self, 0x10));
         char* b2 = B(self) - 0x78;
         I32(b2, 0x7c) = 4;
         ((SocketISocketView*)b2)->ShutdownRaw(2);
@@ -324,10 +322,10 @@ int Sock::Read(int buf, int len, unsigned char flag)
     if ((flag & 1) == 0 && I32(self, 0x54) != 2 && I32(self, 0x54) != 0) {
         int r = 0;
         if (len > 0) {
-            r = Fn0117b410(PTR(self, 0x10), (void*)buf, len);
+            r = SSL_read(PTR(self, 0x10), (void*)buf, len);
             if (r <= 0) {
-                SSL_get_error_s0117ccd0((ssl_st_s0117ccd0*)PTR(self, 0x10), r);
-                unsigned u = (unsigned)EC_GROUP_get_curve_name(PTR(self, 0x10));
+                SSL_get_error(PTR(self, 0x10), r);
+                unsigned u = (unsigned)SSL_get_shutdown(PTR(self, 0x10));
                 I32(self, 0x18) = (u & 2) ? 2 : 1;
             }
         }
@@ -343,10 +341,10 @@ int Sock::Write(int buf, int len, unsigned char flag)
     if ((flag & 1) == 0 && I32(self, 0x54) != 2 && I32(self, 0x54) != 1) {
         int r = 0;
         if (len > 0) {
-            r = Fn0117b4a0(PTR(self, 0x10), (void*)buf, len);
+            r = SSL_write(PTR(self, 0x10), (void*)buf, len);
             if (r <= 0) {
-                SSL_get_error_s0117ccd0((ssl_st_s0117ccd0*)PTR(self, 0x10), len);
-                unsigned u = (unsigned)EC_GROUP_get_curve_name(PTR(self, 0x10));
+                SSL_get_error(PTR(self, 0x10), len);
+                unsigned u = (unsigned)SSL_get_shutdown(PTR(self, 0x10));
                 I32(self, 0x18) = (u & 2) ? 2 : 1;
             }
         }
@@ -355,7 +353,6 @@ int Sock::Write(int buf, int len, unsigned char flag)
     return -1;
 }
 
-extern "C" void __cdecl FUN_01176f90(...);
 // @ 0x00950540
 int __cdecl Fn00950540(void* bio, int b, int c)
 {
@@ -363,13 +360,12 @@ int __cdecl Fn00950540(void* bio, int b, int c)
     if ((int)b != 0) {
         int t1005 = *(int*)((char*)bio + 32);
         int t1011 = ((int)((SocketSecondaryView*)(((int)(t1005 + 128))))->StreamRead((void *)b, (int)c, 0));
-        FUN_01176f90(bio, 15);
+        BIO_clear_flags(bio, 15);
         t1001 = t1011;
     }
     return t1001;
 }
 
-extern "C" void __cdecl FUN_01176f90(...);
 // @ 0x00950580
 int __cdecl Fn00950580(void* bio, int b, int c)
 {
@@ -377,7 +373,7 @@ int __cdecl Fn00950580(void* bio, int b, int c)
     if ((int)b != 0) {
         int t1005 = *(int*)((char*)bio + 32);
         int t1011 = ((int)((SocketSecondaryView*)(((int)(t1005 + 128))))->StreamWrite((void const *)b, (int)c, 0));
-        FUN_01176f90(bio, 15);
+        BIO_clear_flags(bio, 15);
         t1001 = t1011;
     }
     return t1001;

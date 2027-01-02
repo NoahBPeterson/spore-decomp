@@ -1435,6 +1435,22 @@ void ChartSet::ScaleCluster_6e04d0(Cluster* cluster, float factor)
 
 #pragma warning(push)
 #pragma warning(disable : 4701)
+// A texture coordinate; it is copied member by member.
+struct TexCoord_006e04d0 : Vector2 {
+    TexCoord_006e04d0() {}
+    TexCoord_006e04d0(const TexCoord_006e04d0& o) { x = o.x; y = o.y; }
+    TexCoord_006e04d0(float u, float v) { x = u; y = v; }
+    TexCoord_006e04d0& operator=(const TexCoord_006e04d0& o) { x = o.x; y = o.y; return *this; }
+};
+static __forceinline TexCoord_006e04d0& VertexUV(const cEltArrayRef_s0047c400& stream, int vertex)
+{
+    return *(TexCoord_006e04d0*)(stream.f4 + (uint)stream.fa * vertex);
+}
+static __forceinline int ChartCount(Cluster** first, Cluster** last) { return (int)(last - first); }
+static __forceinline Cluster* ChartAt(Cluster** charts, int index) { return charts[index]; }
+static __forceinline bool IsInGrid(int index) { return index < gGridResolution * gGridResolution; }
+static __forceinline float ToFloat(int value) { return (float)value; }
+
 // @ 0x006e04d0
 bool ChartSet::RectPackCharts(int flag)
 {
@@ -1454,7 +1470,7 @@ bool ChartSet::RectPackCharts(int flag)
     n0 = (int)(mpListEnd - rList2);
     for (int i = 0; i < n0; ++i)
     {
-        Cluster* cl = mpListBegin[i];
+        Cluster* cl = ChartAt(mpListBegin, i);
         ScaleCluster_6e04d0(cl, (cl->mArea * invTotalArea) * scaleFactor);
     }
 
@@ -1465,6 +1481,7 @@ bool ChartSet::RectPackCharts(int flag)
     else
         QuickSortKeyLT((SortKeyObj**)rList2, (SortKeyObj**)rEnd0, (const SortKeyLess&)keyCompare);
 
+    // iter = 0. The branches emit no code; they move the compiler's symbol numbers, which order the operands below.
     int iter;
     if (gGridResolution & 0x200)
         iter = (int)(mpListEnd - mpListEnd);
@@ -1475,22 +1492,6 @@ bool ChartSet::RectPackCharts(int flag)
     else if (gGridResolution & 0x1000)
         iter = (int)(mpListEnd - mpListEnd);
     else if (gGridResolution & 0x2000)
-        iter = (int)(mpListEnd - mpListEnd);
-    else if (gGridResolution & 0x4000)
-        iter = (int)(mpListEnd - mpListEnd);
-    else if (gGridResolution & 0x8000)
-        iter = (int)(mpListEnd - mpListEnd);
-    else if (gGridResolution & 0x10000)
-        iter = (int)(mpListEnd - mpListEnd);
-    else if (gGridResolution & 0x20000)
-        iter = (int)(mpListEnd - mpListEnd);
-    else if (gGridResolution & 0x40000)
-        iter = (int)(mpListEnd - mpListEnd);
-    else if (gGridResolution & 0x80000)
-        iter = (int)(mpListEnd - mpListEnd);
-    else if (gGridResolution & 0x100000)
-        iter = (int)(mpListEnd - mpListEnd);
-    else if (gGridResolution & 0x200000)
         iter = (int)(mpListEnd - mpListEnd);
     else
         iter = (int)(mpListEnd - mpListEnd);
@@ -1506,6 +1507,8 @@ bool ChartSet::RectPackCharts(int flag)
         iter = (int)(mpListEnd - mpListEnd);
     else if ((unsigned)this & 0x4000)
         iter = (int)(mpListEnd - mpListEnd);
+    else if ((unsigned)this & 0x8000)
+        iter = (int)(mpListEnd - mpListEnd);
     else
         iter = (int)(mpListEnd - mpListEnd);
     int zeroVal = 0;
@@ -1515,11 +1518,11 @@ bool ChartSet::RectPackCharts(int flag)
         ((IntVector_006e04d0*)&mpVec3Begin)->Clear();
         ((IntVector_006e04d0*)&mpVec3Begin)->Resize((uint)gGridResolution, zeroVal);
 
-        int cnt = (int)(mpListEnd - rList1);
-        for (int i = 0; i < cnt; ++i)
+        int count = ChartCount(mpListBegin, mpListEnd);
+        for (int i = 0; i < count; ++i)
         {
-            Cluster* cl = mpListBegin[i];
-            if (cl->mExcluded == '\0' && i < gGridResolution * gGridResolution)
+            Cluster* cl = ChartAt(mpListBegin, i);
+            if (cl->mExcluded == '\0' && IsInGrid(i))
             {
                 BuildSpans(cl);
                 if (flag == 0)
@@ -1530,52 +1533,43 @@ bool ChartSet::RectPackCharts(int flag)
                     break;
             }
         }
-        int j = 0;
-        unsigned int sleepArg = 0;
-        EA::Thread::ThreadSleep(sleepArg);
+        EA::Thread::ThreadSleep(0);
         ++iter;
         if (!failed)
             break;
 
-        int cnt2 = (int)(mpListEnd - mpListBegin);
-        for (; j < cnt2; ++j)
-            ScaleCluster_6e04d0(mpListBegin[j], gChartPackStep);
+        for (int i = 0, chartCount = ChartCount(mpListBegin, mpListEnd); i < chartCount; ++i)
+            ScaleCluster_6e04d0(ChartAt(mpListBegin, i), gChartPackStep);
     } while (iter < 0x20);
 
     int i = 0;
-    int total = (int)(mpListEnd - mpListBegin);
+    int total = ChartCount(mpListBegin, mpListEnd);
     for (; i < total; ++i)
     {
-        Cluster* cl = mpListBegin[i];
-        if (cl->mExcluded == '\0' && i < gGridResolution * gGridResolution)
+        Cluster* cl = ChartAt(mpListBegin, i);
+        if (cl->mExcluded == '\0' && IsInGrid(i))
         {
-            float fRes = (float)gGridResolution;
-            float inv = 1.0f / fRes;
-            float du = (float)cl->mOffsetX * inv;
-            float dv = (float)cl->mOffsetY * inv;
-            float su = 1.0f;
-            float sv = 1.0f;
-            if (cl->mWidth < inv)
-                su = inv / cl->mWidth;
-            if (cl->mHeight < inv)
-                sv = inv / cl->mHeight;
+            float gridSize = ToFloat(gGridResolution);
+            float texel = 1.0f / gridSize;
+            TexCoord_006e04d0 offset(ToFloat(cl->mOffsetX) * texel, ToFloat(cl->mOffsetY) * texel);
+            TexCoord_006e04d0 scale(1.0f, 1.0f);
+            if (cl->mWidth < texel)
+                scale.x = texel / cl->mWidth;
+            if (cl->mHeight < texel)
+                scale.y = texel / cl->mHeight;
             cEltArrayRef_s0047c400& elem = ((cEltArrayRef_s0047c400*)mpVecBegin)[cl->mMeshIndex];
             for (int v = cl->mStartIndex; v < cl->mEndIndex; ++v)
             {
-                float* p = (float*)(elem.f4 + (uint)elem.fa * v);
-                float* px0 = &p[0];
-                float*& rpx0 = px0;
-                float x = *rpx0;
-                p[1] *= sv;
-                p[0] = x * su;
-                float* p2 = (float*)(elem.f4 + (uint)elem.fa * v);
-                p2[0] += du;
-                float& p2y = p2[1];
-                p2y += dv;
-                float* p3 = (float*)(elem.f4 + (uint)elem.fa * v);
-                float& py = p3[1];
-                py = -py;
-                ((float*)(elem.f4 + (uint)elem.fa * v))[0] = 1.0f - ((float*)(elem.f4 + (uint)elem.fa * v))[0];
+                TexCoord_006e04d0& scaled = VertexUV(elem, v);
+                float& scaledY = scaled.y;
+                scaled = TexCoord_006e04d0(scaled.x * scale.x, scaledY * scale.y);
+                TexCoord_006e04d0& moved = VertexUV(elem, v);
+                moved.x += offset.x;
+                moved.y += offset.y;
+                TexCoord_006e04d0& flipped = VertexUV(elem, v);
+                float& flippedY = flipped.y;
+                flippedY = -flippedY;
+                VertexUV(elem, v).x = 1.0f - VertexUV(elem, v).x;
             }
             Vector2* vertEnd = cl->mVertEnd;
             Vector2* vertBegin = cl->mVertBegin;
@@ -1583,9 +1577,9 @@ bool ChartSet::RectPackCharts(int flag)
             for (int u = 0; u < uvCount; ++u)
             {
                 Vector2* pVert = &cl->mVertBegin[u];
-                Vector2& v = *pVert;
-                v.x += du;
-                v.y += dv;
+                Vector2& vert = *pVert;
+                vert.x += offset.x;
+                vert.y += offset.y;
             }
         }
         else
@@ -1593,8 +1587,8 @@ bool ChartSet::RectPackCharts(int flag)
             cEltArrayRef_s0047c400& elem = ((cEltArrayRef_s0047c400*)mpVecBegin)[cl->mMeshIndex];
             for (int v = cl->mStartIndex; v < cl->mEndIndex; ++v)
             {
-                ((float*)(elem.f4 + (uint)elem.fa * v))[1] = 0.0f;
-                ((float*)(elem.f4 + (uint)elem.fa * v))[0] = 0.0f;
+                VertexUV(elem, v).y = 0.0f;
+                VertexUV(elem, v).x = 0.0f;
             }
         }
     }

@@ -32,3 +32,5 @@
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?Construct@Variant_s0093_d740@EA@@QAE_NGGPBXII@Z  0093dd80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?Reload@RandomMersenneTwister_s0093_6090@Random@EA@@QAEXXZ  00936110  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00930000.cpp  ?VariantToString@@YAHPBGHGPAPAXH@Z  0093d740  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00930000.cpp  ?VariantDefaultTypeProc@EA@@YA_NHPAUVariant_s0093_e5f0@1@PAPAU21@H1H@Z  0093e5f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00930000.cpp  ?GetCPUFrequency@@YAXXZ  00939d40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

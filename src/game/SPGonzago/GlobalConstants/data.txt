@@ -3,3 +3,4 @@
 016a0eb8 gSavedGameTopMargin
 016a0ec8 gSavedGameBottomMargin
 0147d24c kNewElementScale
+0145cd14 kMinDirLengthSq

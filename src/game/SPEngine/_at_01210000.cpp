@@ -301,7 +301,7 @@ void* __cdecl s01211e10_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x01211e50
+// @ 0x01211e50 (source in src/game/SPEngine/SPGraphicsModelManager.cpp)
 void* __cdecl s01211e50_cleanup(Frame fp)
 {
     ((T_4a9b10*)((char*)fp - 0x18))->d();
@@ -319,7 +319,7 @@ void* __cdecl s01211f40_cleanup(Frame fp)
     return 0;
 }
 
-// @ 0x012120a0
+// @ 0x012120a0 (source in src/game/SPEngine/SPGraphicsModelManager.cpp)
 void* __cdecl s012120a0_cleanup(Frame fp)
 {
     ((T_74a910*)((char*)fp - 0x3a4))->d();
@@ -739,7 +739,7 @@ void Unwind_01215f30(Frame fp)
     Clean<T_73a820>(fp, -0x24);
 }
 
-// @ 0x01216090  (two destructor thunks, FuncInfo 0x01504068 and 0x01504094)
+// @ 0x01216090 (source in src/game/SPEngine/_at_007d0000.cpp)  (two destructor thunks, FuncInfo 0x01504068 and 0x01504094)
 void Unwind_01216090(Frame fp)
 {
     Clean<T_530670>(fp, -0xc0);

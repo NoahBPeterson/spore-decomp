@@ -1,3 +1,0 @@
-# 0x00979440: c2's choices that make cl 15.00 build retail's bytes from Grid.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?SortColumnsByRow@WinGridView_s0097_8df0@@QAEXHH_NP6AHPBUCellData_s0097_8df0@@1@Z@Z local1160 edi

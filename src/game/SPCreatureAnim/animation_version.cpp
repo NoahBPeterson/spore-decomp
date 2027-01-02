@@ -190,84 +190,64 @@ void nSPCreatureAnim::converters::ConvertEvent_v9_v10(uint32_t* src, uint32_t* d
     }
 }
 
-// @ 0x009a85c0
-// lifted byte-exact from match/slices/s009a85c0/s009a85c0.cpp
-struct context_target_s009a86b0;
-__declspec(noinline) uint32_t* GetAvailableDeformIDsForContextTarget_s009a86b0(const context_target_s009a86b0* target, uint32_t* count)
+extern "C" EventPropEntry g_DeformTable[8];                             // 0x015506c8
+
+// @ 0x009a84f0
+extern "C" uint32_t* __cdecl FUN_009a84f0(EventPropEntry* table, uint32_t numEntries, uint32_t query, uint32_t* count)
 {
-    int a4 = reinterpret_cast<int>(target);
-    int a8 = reinterpret_cast<int>(count);
-    int t1000;
-    int t1001;
-    int t1002;
-    int t1003;
-    int t1007;
-    int t1008;
-    int t1009;
-    int t1010;
-    int t1011;
-    int t1012;
-    int t1014;
-    int t9;
-    int t1015;
-    int t1016;
-    int t1017;
-    int t10;
-    int t1018;
-    int t13;
-    int t1019;
-    int t1020;
-    int t14;
-    int t1021;
-    t1000 = (int)((int)(a4));
-    t1001 = (int)(*(int*)((char*)(t1000)));
-    t1002 = (int)(t1001);
-    t1003 = (int)(t1002 & (int)1048579);
-    switch ((unsigned int)(t1003)) {
-      case 1:
-        t1007 = (int)((int)1953460082);
-        do {
-            break;
-          case 0:
-            t1007 = (int)(*(int*)((char*)(t1000) + 4));
-        } while (0);
-        t1008 = (int)(t1001 & (int)&FUN_00801c00);
-        if (t1008 == (int)6144 || t1008 == (int)7168) {
-            t1007 = (int)(*(int*)((char*)(t1000) + 8));
-        }
-        t1009 = (int)((int)0);
-        t1010 = (int)((int)0);
-        do {
-            if ((int)*(int*)((char*)(t1010) + (int)g_eventPropTable) == t1007) {
-                t1014 = (int)((int)(a8));
-                if (t1014 != (int)0) {
-                    t9 = (int)(t1009 << (int)3);
-                    t1015 = (int)(t9);
-                    t1016 = (int)((int)0);
-                    t1017 = (int)(t1015 - t1009);
-                    t10 = (int)(t1017 << (int)2);
-                    t1018 = (int)(t10 + (int)g_eventPropTable[0].values);
-                    while ((int)*(int*)((char*)(t1018)) != (int)0 && (t1016 = (int)(t1016 + (int)1), t1018 = (int)(t1018 + (int)4), (unsigned int)(t1016) < (unsigned int)6)) {
-                    }
-                    *(int*)((char*)(t1014)) = (int)(t1016);
-                }
-                t13 = (int)(t1009 << (int)3);
-                t1019 = (int)(t13);
-                t1020 = (int)(t1019 - t1009);
-                t14 = (int)(t1020 << (int)2);
-                t1021 = (int)(t14 + (int)g_eventPropTable[0].values);
-                return reinterpret_cast<uint32_t*>(t1021);
+    for (uint32_t i = 0; i < numEntries; i++) {
+        if (table[i].key == query) {
+            if (count) {
+                uint32_t n = 0;
+                while (n < 6 && table[i].values[n] != 0)
+                    n++;
+                *count = n;
             }
-            t1010 = (int)(t1010 + (int)28);
-            t1009 = (int)(t1009 + (int)1);
-        } while ((unsigned int)(t1010) < (unsigned int)560);
+            return (uint32_t*)table[i].values;
+        }
     }
-    t1011 = (int)((int)(a8));
-    if (t1011 != (int)0) {
-        *(int*)((char*)(t1011)) = (int)((int)0);
+    if (count)
+        *count = 0;
+    return 0;
+}
+
+// @ 0x009a8560
+int* nSPCreatureAnim::GetAvailableDeformsForContextTarget(uint32_t* contextFlags, uint32_t* outCount)
+{
+    if ((*contextFlags & 0x101c03) == 0)
+        return (int*)FUN_009a84f0(g_DeformTable, 8, contextFlags[1], outCount);
+    if ((*contextFlags & 0x100003) == 1)
+        return (int*)FUN_009a84f0(g_DeformTable, 8, 'toor', outCount);
+    if (outCount != 0)
+        *outCount = 0;
+    return 0;
+}
+
+// @ 0x009a85c0
+struct context_target_s009a86b0 {              // size 0x10
+    uint32_t TypeAndFlags;                     // +0x0
+    uint32_t Query;                            // +0x4
+    uint32_t Reserved[2];                      // +0x8
+};
+uint32_t* GetAvailableDeformIDsForContextTarget_s009a86b0(const context_target_s009a86b0* target, uint32_t* count)
+{
+    uint32_t query;
+    switch (target->TypeAndFlags & 0x100003) {
+    case 1:
+        query = 'toor';
+        break;
+    case 0:
+        query = target->Query;
+        break;
+    default:
+        if (count)
+            *count = 0;
+        return 0;
     }
-    t1012 = (int)((int)0);
-    return reinterpret_cast<uint32_t*>(t1012);
+    uint32_t kind = target->TypeAndFlags & (uint32_t)&FUN_00801c00;
+    if (kind == 0x1800 || kind == 0x1c00)
+        query = target->Reserved[0];
+    return FUN_009a84f0(g_eventPropTable, 20, query, count);
 }
 
 // @ 0x009a8670
@@ -287,15 +267,9 @@ unsigned long ComputeAnimationStaticDataSizeBytesForVersion(latest_version::anim
 }
 }  // namespace nSPCreatureAnim
 
-// @ 0x009a86b0
 // ---- local stand-ins for the on-disk layouts this converter walks (v6..v25) ----
 // These mirror the versions' blobs; the retail header's latest_version::animation_static_data
 // is only used by ComputeAnimationStaticDataSizeBytesForVersion above.
-struct context_target_s009a86b0 {              // size 0x10
-    uint32_t TypeAndFlags;                     // +0x0
-    uint32_t Query;                            // +0x4
-    uint32_t Reserved[2];                      // +0x8
-};
 struct context_s009a86b0 {                     // size 0x24
     uint32_t Flags;                            // +0x0
     context_target_s009a86b0 Primary;          // +0x4
@@ -409,7 +383,7 @@ struct animation_static_data_s009a86b0 {       // size 0x200
     uint32_t Reserved1[41];                    // +0x15c
 };
 
-extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n); // CRT memmove
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, unsigned int n); // CRT memmove
 uint32_t* GetAvailableDeformIDsForContextTarget_s009a86b0(const context_target_s009a86b0* target, uint32_t* count); // 0x009a85c0
 namespace converters_s009a86b0 {
 }
@@ -428,10 +402,10 @@ static inline uint8_t* GetKey_s009a86b0(animation_channel_static_data_s009a86b0*
 static __forceinline bool ChannelHasKeyEvents_s009a86b0(animation_channel_static_data_s009a86b0* ch)
 {
     bool found = false;
-    for (uint32_t i = 0; i < ch->NumKeyDataDescriptions; i++) {
+    for (uint32_t i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
         key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
         if (KeyType_s009a86b0(d) == kKeyFrameInfo_s009a86b0) {
-            for (uint32_t k = 0; k < ch->NumKeys; k++) {
+            for (uint32_t k = 0, numKeys = ch->NumKeys; k < numKeys; k++) {
                 if (((key_data_frame_info_s009a86b0*)GetKey_s009a86b0(ch, d, k))->NumEvents != 0) {
                     found = true;
                     break;
@@ -445,29 +419,48 @@ static __forceinline bool ChannelHasKeyEvents_s009a86b0(animation_channel_static
         return true;
     return false;
 }
+static __forceinline uint32_t FindBlendGroup_s009a86b0(animation_static_data_s009a86b0* data, animation_channel_static_data_s009a86b0* ch, uint32_t numChannels)
+{
+    for (uint32_t i = 0; i < numChannels; i++) {
+        animation_channel_static_data_s009a86b0* other = data->ChannelPointers[i];
+        if (ch->Context.Primary.TypeAndFlags == other->Context.Primary.TypeAndFlags &&
+            ch->Context.Primary.Query == other->Context.Primary.Query)
+            return other->BlendGroup;
+    }
+    return 0xffffffff;
+}
+// index of the first event from i on that has a name, numEvents if there is none
+template <class Event>
+static __forceinline uint32_t NextNamedEvent_s009a86b0(const Event* events, uint32_t numEvents, uint32_t i)
+{
+    while (i < numEvents && events[i].NameString == 0)
+        i++;
+    return i;
+}
 static inline uint32_t AlignSize_s009a86b0(uint32_t n) { return (n + 3) & ~3u; }
 
+// @ 0x009a86b0
 namespace nSPCreatureAnim {
 bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
 {
     uint32_t sizeBytes = data->SizeBytes;
+    uint32_t i;
+    uint32_t numDescs;
     while (data->Version != 25) {
         switch (data->Version) {
         case 6: {
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
+                uint32_t deform = 0;
                 uint32_t numDeforms;
                 uint32_t* deforms = (uint32_t*)nSPCreatureAnim::GetAvailableDeformsForContextTarget(&ch->Context.Primary.TypeAndFlags, &numDeforms);
-                uint32_t deform = 0;
-                uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
-                    uint32_t t = ch->KeyDataDescriptions[i].TypeAndFlags;
-                    if ((t & 0xf) == kKeyDeform_s009a86b0) {
+                for (i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
+                    key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
+                    if (KeyType_s009a86b0(d) == kKeyDeform_s009a86b0) {
                         if (deform < numDeforms && deforms[deform] != 0x70e47545)
-                            t |= 0x10;
+                            d->TypeAndFlags |= 0x10;
                         else
-                            t &= ~0x10u;
-                        ch->KeyDataDescriptions[i].TypeAndFlags = t;
+                            d->TypeAndFlags &= ~0x10u;
                         deform++;
                     }
                 }
@@ -476,18 +469,15 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             break;
         }
         case 7: {
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
-                uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
+                for (i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
                     key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
                     if (KeyType_s009a86b0(d) == kKeyVector3_s009a86b0) {
-                        uint32_t numKeys = ch->NumKeys;
-                        for (uint32_t k = 0; k < numKeys; k++)
+                        for (uint32_t k = 0, numKeys = ch->NumKeys; k < numKeys; k++)
                             ((float*)GetKey_s009a86b0(ch, d, k))[3] = 1.0f;
                     } else if (KeyType_s009a86b0(d) == kKeyQuaternion_s009a86b0) {
-                        uint32_t numKeys = ch->NumKeys;
-                        for (uint32_t k = 0; k < numKeys; k++)
+                        for (uint32_t k = 0, numKeys = ch->NumKeys; k < numKeys; k++)
                             ((float*)GetKey_s009a86b0(ch, d, k))[4] = 1.0f;
                     }
                 }
@@ -500,29 +490,27 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             data->Version = 9;
             break;
         case 9: {
+            uint32_t eventsOffset = AlignSize_s009a86b0(sizeBytes);
             uint32_t numEvents = data->NumEvents;
             v9_s009a86b0::animation_event_static_data* oldEvents = (v9_s009a86b0::animation_event_static_data*)data->Events;
-            uint32_t eventsOffset = AlignSize_s009a86b0(sizeBytes);
             v10_s009a86b0::animation_event_static_data* newEvents =
                 (v10_s009a86b0::animation_event_static_data*)((char*)data + eventsOffset);
             data->Events = newEvents;
             for (uint32_t e = 0; e < numEvents; e++)
                 nSPCreatureAnim::converters::ConvertEvent_v9_v10((unsigned int *)&oldEvents[e], (unsigned int *)&newEvents[e]);
             uint32_t* fixups = (uint32_t*)((char*)data + data->FixupTableOffsetBytes);
-            uint32_t e = 0;
-            while (e < numEvents && newEvents[e].NameString == 0)
-                e++;
-            if (e < numEvents) {
+            uint32_t next = NextNamedEvent_s009a86b0(newEvents, numEvents, 0);
+            if (next < numEvents) {
+                uint32_t e = next;
                 uint32_t oldOffset = (uint32_t)((char*)&oldEvents[e].NameString - (char*)data);
                 uint32_t numFixups = data->NumFixups;
                 for (uint32_t f = 0; f < numFixups; f++) {
                     if (fixups[f] == oldOffset) {
                         fixups[f] = (uint32_t)((char*)&newEvents[e].NameString - (char*)data);
-                        e++;
-                        while (e < numEvents && newEvents[e].NameString == 0)
-                            e++;
-                        if (e >= numEvents)
+                        next = NextNamedEvent_s009a86b0(newEvents, numEvents, e + 1);
+                        if (next >= numEvents)
                             break;
+                        e = next;
                         oldOffset = (uint32_t)((char*)&oldEvents[e].NameString - (char*)data);
                     }
                 }
@@ -533,22 +521,22 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
         }
         case 10: {
             data->Flags &= ~4u;
-            if ((uint8_t)(data->Flags & 3) == 1)
+            if ((data->Flags & 3) == 1)
                 data->Flags |= 8;
             data->Flags &= ~3u;
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
-                ch->Flags &= ~2u;
                 ch->StaticData = data;
+                ch->Flags &= ~2u;
                 if (ch->Flags & 4) {
                     ch->Flags &= ~4u;
-                    uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
+                    for (i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
                         key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
                         if (KeyType_s009a86b0(d) == kKeyFrameInfo_s009a86b0) {
-                            uint32_t numKeys = ch->NumKeys;
-                            for (uint32_t k = 0; k < numKeys; k++)
-                                ((key_data_frame_info_s009a86b0*)GetKey_s009a86b0(ch, d, k))->KeyedFlags |= 2;
+                            for (uint32_t k = 0, numKeys = ch->NumKeys; k < numKeys; k++) {
+                                key_data_frame_info_s009a86b0* info = (key_data_frame_info_s009a86b0*)GetKey_s009a86b0(ch, d, k);
+                                info->KeyedFlags |= 2;
+                            }
                         }
                     }
                 }
@@ -560,25 +548,23 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             uint32_t numEvents = data->NumEvents;
             v10_s009a86b0::animation_event_static_data* events = (v10_s009a86b0::animation_event_static_data*)data->Events;
             v12_s009a86b0::animation_event_static_data* newEvents = (v12_s009a86b0::animation_event_static_data*)events;
-            for (uint32_t i = 0; i < numEvents; i++) {
+            for (i = 0; i < numEvents; i++) {
                 v10_s009a86b0::animation_event_static_data old = events[i];
-                nSPCreatureAnim::converters::ConvertEvent_v11_v12(reinterpret_cast<uint32_t*>(&old), reinterpret_cast<uint32_t*>(&newEvents[i]));
+                nSPCreatureAnim::converters::ConvertEvent_v11_v12(reinterpret_cast<uint32_t*>(&old), reinterpret_cast<uint32_t*>(&events[i]));
             }
             uint32_t* fixups = (uint32_t*)((char*)data + data->FixupTableOffsetBytes);
-            uint32_t e = 0;
-            while (e < numEvents && newEvents[e].NameString == 0)
-                e++;
-            if (e < numEvents) {
+            uint32_t next = NextNamedEvent_s009a86b0(newEvents, numEvents, 0);
+            if (next < numEvents) {
+                uint32_t e = next;
                 uint32_t oldOffset = (uint32_t)((char*)&events[e].NameString - (char*)data);
                 uint32_t numFixups = data->NumFixups;
                 for (uint32_t f = 0; f < numFixups; f++) {
                     if (fixups[f] == oldOffset) {
                         fixups[f] = (uint32_t)((char*)&newEvents[e].NameString - (char*)data);
-                        e++;
-                        while (e < numEvents && newEvents[e].NameString == 0)
-                            e++;
-                        if (e >= numEvents)
+                        next = NextNamedEvent_s009a86b0(newEvents, numEvents, e + 1);
+                        if (next >= numEvents)
                             break;
+                        e = next;
                         oldOffset = (uint32_t)((char*)&events[e].NameString - (char*)data);
                     }
                 }
@@ -587,26 +573,19 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             break;
         }
         case 12: {
-            uint8_t nextGroup = 0;
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            uint32_t nextGroup = 0;
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
                 bool hasEvents = ChannelHasKeyEvents_s009a86b0(ch);
-                if ((ch->Flags & 8) || hasEvents) {
-                    ch->Flags &= ~8u;
-                    uint32_t j;
-                    for (j = 0; j < c; j++) {
-                        animation_channel_static_data_s009a86b0* other = data->ChannelPointers[j];
-                        if (ch->Context.Primary.TypeAndFlags == other->Context.Primary.TypeAndFlags &&
-                            ch->Context.Primary.Query == other->Context.Primary.Query)
-                            break;
-                    }
-                    if (j < c && data->ChannelPointers[j]->BlendGroup != 0xffffffff)
-                        ch->BlendGroup = data->ChannelPointers[j]->BlendGroup;
-                    else
-                        ch->BlendGroup = nextGroup++;
+                if (!(ch->Flags & 8) && !hasEvents) {
+                    ch->BlendGroup = (uint8_t)nextGroup++;
                 } else {
-                    ch->BlendGroup = nextGroup++;
+                    ch->Flags &= ~8u;
+                    uint32_t group = FindBlendGroup_s009a86b0(data, ch, c);
+                    if (group == 0xffffffff)
+                        ch->BlendGroup = (uint8_t)nextGroup++;
+                    else
+                        ch->BlendGroup = (uint8_t)group;
                 }
             }
             data->Version = 13;
@@ -614,8 +593,8 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
         }
         case 13: {
             char* oldEnd = (char*)data + 0x154;
-            uint32_t size = sizeBytes;
-            memmove((char*)data + 0x200, oldEnd, size - 0x154);
+            uint32_t newSizeBytes = AlignSize_s009a86b0(sizeBytes);
+            memmove((char*)data + 0x200, oldEnd, sizeBytes - 0x154);
             memset(oldEnd, 0, 0xac);
             data->FixupTableOffsetBytes += 0xac;
             uint32_t* fixups = (uint32_t*)((char*)data + data->FixupTableOffsetBytes);
@@ -627,13 +606,12 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
                 if (*p >= oldEnd)
                     *p += 0xac;
             }
-            sizeBytes = AlignSize_s009a86b0(size) + 0xac;
+            sizeBytes = newSizeBytes + 0xac;
             data->Version = 14;
             break;
         }
         case 14: {
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
                 if ((ch->Context.Primary.TypeAndFlags & 0x100003) == 0 && ch->Context.Primary.Query == 'toor') {
                     ch->Context.Primary.TypeAndFlags = (ch->Context.Primary.TypeAndFlags & 0xffeffffd) | 1;
@@ -644,10 +622,10 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
                     ch->Context.Secondary.Query = 0;
                 }
                 ch->Flags16 &= 0xfff7;
-                for (uint32_t i = 0; i < ch->NumKeyDataDescriptions; i++) {
+                for (i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
                     key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
                     if (KeyType_s009a86b0(d) == kKeyFrameInfo_s009a86b0) {
-                        for (uint32_t k = 0; k < ch->NumKeys; k++) {
+                        for (uint32_t k = 0, numKeys = ch->NumKeys; k < numKeys; k++) {
                             if (((key_data_frame_info_s009a86b0*)GetKey_s009a86b0(ch, d, k))->NumEvents != 0) {
                                 ch->Flags16 |= 8;
                                 break;
@@ -664,14 +642,12 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
         case 16:
         case 17:
         case 18: {
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
-                uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
+                for (i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
                     key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
                     if (KeyType_s009a86b0(d) == kKeyQuaternion_s009a86b0) {
-                        uint32_t numKeys = ch->NumKeys;
-                        for (uint32_t k = 0; k < numKeys; k++) {
+                        for (uint32_t k = 0, numKeys = ch->NumKeys; k < numKeys; k++) {
                             float* q = (float*)GetKey_s009a86b0(ch, d, k);
                             if (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3] < 1e-6f) {
                                 q[0] = 0.0f;
@@ -687,31 +663,30 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             break;
         }
         case 19: {
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
                 ch->Context.Primary.TypeAndFlags &= 0xfffefcff;
                 ch->Context.Secondary.TypeAndFlags &= 0xfffefcff;
-                uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
-                    uint32_t t = ch->KeyDataDescriptions[i].TypeAndFlags;
-                    if ((t & 0xf) == kKeyQuaternion_s009a86b0) {
+                for (i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
+                    key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
+                    if (KeyType_s009a86b0(d) == kKeyQuaternion_s009a86b0) {
                         uint32_t keep = 0;
                         if (!(ch->Context.Flags & 1)) {
-                            if (t & 0x20)
+                            if (d->TypeAndFlags & 0x20)
                                 keep = 0x20;
                         } else {
                             switch (ch->Context.Flags & 6) {
                             case 0:
-                                if (t & 0x20)
+                                if (d->TypeAndFlags & 0x20)
                                     keep = 0x20;
                                 break;
                             case 2:
-                                if (t & 0x40)
+                                if (d->TypeAndFlags & 0x40)
                                     keep = 0x40;
                                 break;
                             }
                         }
-                        ch->KeyDataDescriptions[i].TypeAndFlags = (t & ~0x60u) | keep;
+                        d->TypeAndFlags = (d->TypeAndFlags & ~0x60u) | keep;
                     }
                 }
             }
@@ -724,34 +699,27 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             data->Version = 23;
             break;
         case 23: {
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
                 uint32_t deform = 0;
                 uint32_t numDeforms;
                 uint32_t* deforms = GetAvailableDeformIDsForContextTarget_s009a86b0(&ch->Context.Primary, &numDeforms);
-                uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
+                for (i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
                     key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
-                    uint32_t t = d->TypeAndFlags;
-                    switch (t & 0xf) {
-                    case kKeyFrameInfo_s009a86b0:
-                        d->TypeAndFlags = t & ~0x20u;
-                        break;
-                    case kKeyVector3_s009a86b0:
+                    if (KeyType_s009a86b0(d) == kKeyFrameInfo_s009a86b0) {
+                        d->TypeAndFlags &= ~0x20u;
+                    } else if (KeyType_s009a86b0(d) == kKeyVector3_s009a86b0) {
                         if (ch->Context.Flags & 1)
-                            d->TypeAndFlags = t & ~0xc0u;
-                        break;
-                    case kKeyDeform_s009a86b0:
-                        t &= ~0x40u;
-                        d->TypeAndFlags = t;
+                            d->TypeAndFlags &= ~0xc0u;
+                    } else if (KeyType_s009a86b0(d) == kKeyDeform_s009a86b0) {
+                        d->TypeAndFlags &= ~0x40u;
                         if (deform < numDeforms) {
                             d->DataID = deforms[deform];
                         } else {
-                            d->TypeAndFlags = t & ~0x10u;
+                            d->TypeAndFlags &= ~0x10u;
                             d->DataID = 0;
                         }
                         deform++;
-                        break;
                     }
                 }
             }
@@ -759,17 +727,17 @@ bool UpdateAnimationStaticDataVersion(animation_static_data_s009a86b0* data)
             break;
         }
         case 24: {
-            uint32_t numChannels = data->NumChannels;
-            for (uint32_t c = 0; c < numChannels; c++) {
+            for (uint32_t c = 0, numChannels = data->NumChannels; c < numChannels; c++) {
                 animation_channel_static_data_s009a86b0* ch = data->ChannelPointers[c];
                 uint32_t kind = ch->Context.Primary.TypeAndFlags & 0x100003;
                 if (kind == 1 || (kind == 0 && ch->Context.Primary.Query == 'toor')) {
-                    uint32_t numDescs = ch->NumKeyDataDescriptions; for (uint32_t i = 0; i < numDescs; i++) {
+                    for (i = 0, numDescs = ch->NumKeyDataDescriptions; i < numDescs; i++) {
                         key_data_description_s009a86b0* d = &ch->KeyDataDescriptions[i];
                         if (KeyType_s009a86b0(d) == kKeyFrameInfo_s009a86b0) {
-                            uint32_t numKeys = ch->NumKeys;
-                            for (uint32_t k = 0; k < numKeys; k++)
-                                ((key_data_frame_info_s009a86b0*)GetKey_s009a86b0(ch, d, k))->KeyedFlags &= ~2u;
+                            for (uint32_t k = 0, numKeys = ch->NumKeys; k < numKeys; k++) {
+                                key_data_frame_info_s009a86b0* info = (key_data_frame_info_s009a86b0*)GetKey_s009a86b0(ch, d, k);
+                                info->KeyedFlags &= ~2u;
+                            }
                         }
                     }
                 }

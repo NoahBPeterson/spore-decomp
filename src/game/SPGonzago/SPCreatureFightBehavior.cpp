@@ -198,11 +198,12 @@ namespace SP { extern "C" void* CreatureModeStrategy() throw(...); }   // 0x00d3
 // ---- items of slice s00d661a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma intrinsic(asin)
 namespace SP {
-struct Vec3 {
-    float x, y, z;
+typedef rw::math::fpu::Vector3Template<float, 0> VecT;
+struct Vec3 : public VecT {
     Vec3() {}
-    Vec3(float px, float py, float pz) : x(px), y(py), z(pz) {}
-    Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vec3(float px, float py, float pz) { x = px; y = py; z = pz; }
+    Vec3(const Vec3& v) { x = v.x; y = v.y; z = v.z; }
+    Vec3(const VecT& v) { x = v.x; y = v.y; z = v.z; }
 };
 }
 struct SlotPayload {
@@ -251,8 +252,6 @@ public:
 
     void GetObject(uint32_t id);     // 0xd66d60
 };
-}
-namespace SP {
 }
 namespace SP {
 struct PtrRange { void** mpBegin; void** mpEnd; };  // returned by FUN_00c420d0
@@ -460,8 +459,6 @@ struct PropValue {
 };
 }
 namespace SP {
-}
-namespace SP {
 class cCreatureModeStrategy { public: char pad[0xb4]; SP::cPropertyList* mpProps; };
 }
 namespace SP {
@@ -538,10 +535,6 @@ float DAT_0169ed08 = 0.0f;          // arc constant used by the slot estimate
 namespace SP {
 } extern "C" void* gPropertyList;   // 0x01581288
 namespace SP {
-}
-namespace SP {
-}
-namespace SP {
 float  FUN_00d38a30(int which, cSPCreatureBase_s00d6_61a0* c);
 }
 namespace SP {
@@ -581,13 +574,7 @@ namespace SP {
 cSPCreatureBase_s00d6_61a0* FUN_00d99500(void* obj);
 }
 namespace SP {
-}
-namespace SP {
 float  DistanceBetweenBodies(const Vec3* a, float rA, const Vec3* b, float rB, bool clamp);
-}
-namespace SP {
-}
-namespace SP {
 }
 namespace SP {
 template <class T> static const T& MinRef_s00d6_61a0(const T& a, const T& b) { return (a < b) ? a : b; }
@@ -838,13 +825,34 @@ struct FindKey {
 
 // ---- items of slice s00d67d30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-static inline Vec3 operator-(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline VecT operator-(const VecT& a, const VecT& b)
+{
+    VecT r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
 }
 namespace SP {
-static inline Vec3 operator+(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline VecT operator+(const VecT& a, const VecT& b)
+{
+    VecT r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
 }
 namespace SP {
-static inline Vec3 operator*(const Vec3& a, float s) { return Vec3(s * a.x, s * a.y, s * a.z); }
+static inline VecT operator*(const VecT& a, float s)
+{
+    VecT r;
+    r.x = s * a.x;
+    r.y = s * a.y;
+    r.z = s * a.z;
+    return r;
+}
 }
 namespace SP {
 static inline Vec3 operator-(const Vec3& a) { return Vec3(-a.x, -a.y, -a.z); }
@@ -889,6 +897,7 @@ struct LocoState {
     char     pad60[0x70 - 0x60];
     uint32_t mMoveFlags;                               // +0x70
     const Vec3* GetGoal();                             // 0xc423c0
+    void KeepGoal() { mMoveFlags |= 1; }
 };
 }
 namespace SP {
@@ -921,7 +930,7 @@ virtual void s19();
 virtual void s20();
 virtual void s21();
     virtual bool IsMoving();                           // +0x58
-    virtual const Vec3* GetFacing(Vec3* out);          // +0x5c
+    virtual Vec3 GetFacing();                         // +0x5c
 virtual void s24();
 virtual void s25();
 virtual void s26();
@@ -1030,7 +1039,7 @@ struct Behav_s00d6_7d30 {
 namespace SP {
 struct Herd {
     char  pad[0x164];
-    cSPCreatureBase_s00d6_7d30* mpLeader;                         // +0x164
+    struct Ref { cSPCreatureBase_s00d6_7d30* mpObject; operator cSPCreatureBase_s00d6_7d30*() const { return mpObject; } } mpLeader;                         // +0x164
     struct ListNode { ListNode* next; ListNode* prev; } mList;     // +0x168
     bool HasMembers() { return mList.next != &mList; }
 };
@@ -1137,7 +1146,9 @@ virtual void s47();
     AttackEntry* mpAttacks;                            // +0xc28
     char      padc2c[0xe8c - 0xc2c];
     int       mActiveTarget;                           // +0xe8c
-    char      pade90[0xfc0 - 0xe90];
+    char      pade90[0xf90 - 0xe90];
+    bool      mbFlagF90;                               // +0xf90
+    char      padf91[0xfc0 - 0xf91];
     cSPTimer_s00d6_7d30  mTimer;                                  // +0xfc0
 
     bool  FUN_00c0b780();
@@ -1147,7 +1158,7 @@ virtual void s47();
 };
 }
 namespace SP {
-struct CooldownNode { CooldownNode* mpNodeRight; CooldownNode* mpNodeLeft; CooldownNode* mpNodeParent; int mColor; int first; float second; };
+struct CooldownNode { CooldownNode* mpNodeRight; CooldownNode* mpNodeLeft; CooldownNode* mpNodeParent; int mColor; struct Value { int first; float second; } mValue; };
 }
 namespace SP {
 RBNode *RBTreeIncrement(RBNode *p);  // eastl::RBTreeIncrement 0x921580
@@ -1157,6 +1168,8 @@ struct CooldownIter {
     CooldownNode* mpNode;
     CooldownIter(CooldownNode* p) : mpNode(p) {}
     CooldownIter(const CooldownIter& x) : mpNode(x.mpNode) {}
+    CooldownNode::Value* operator->() const { return &mpNode->mValue; }
+    CooldownNode::Value& operator*() const { return mpNode->mValue; }
     CooldownIter& operator++() { mpNode = (SP::CooldownNode *)(RBTreeIncrement((SP::RBNode *)mpNode)); return *this; }
     bool operator!=(const CooldownIter& x) const { return mpNode != x.mpNode; }
 };
@@ -1205,18 +1218,10 @@ struct FightMem_s00d6_7d30 {
 };
 }
 namespace SP {
-}
-namespace SP {
-}
-namespace SP {
 struct PlanetModelT { Vec3 ProjectToSurface(const Vec3* p); };       // 0xb81630
 }
 namespace SP {
-}
-namespace SP {
 struct RandomLinearCongruential { double RandomDoubleUniform(); };
-}
-namespace SP {
 }
 namespace SP {
 extern char g_CreatureGameMode;                        // 0x1654c10
@@ -1224,8 +1229,6 @@ extern char g_CreatureGameMode;                        // 0x1654c10
 
 namespace SP {
 extern "C" char DAT_013f94d4[];  // 0x013f94d4
-}
-namespace SP {
 }
 namespace SP {
 const uint32_t kNounCreatureCitizen = 0x18eb4b7;
@@ -1255,8 +1258,6 @@ namespace SP {
 bool       FIGHT_Tick(FightMem_s00d6_7d30* mem, cSPCreatureBase_s00d6_7d30* self, TargetObj_s00d6_7d30* target);   // 0x00d65c40
 }
 namespace SP {
-}
-namespace SP {
 int        FUN_00d998f0(const void* p);
 }
 namespace SP {
@@ -1269,17 +1270,10 @@ namespace SP {
 cSPCreatureBase_s00d6_7d30* FUN_00d66600(cSPCreatureBase_s00d6_7d30* c, int tgt);
 }
 namespace SP {
-cSPCreatureBase_s00d6_7d30* FUN_00d655d0(cSPCreatureBase_s00d6_7d30* c, int tgt, float a, float b);
-}
-namespace SP {
 cSPCreatureBase_s00d6_7d30* FUN_00d66400(cSPCreatureBase_s00d6_7d30* c, void* animal, float a, float b);
 }
 namespace SP {
-}
-namespace SP {
 extern "C" void*      FUN_00ae6740(TargetQuery* q) throw(...);
-}
-namespace SP {
 }
 namespace SP {
 float      FUN_00d38a30(int which, cSPCreatureBase_s00d6_7d30* c);
@@ -1305,17 +1299,15 @@ static __forceinline bool IsCreatureGame() { return SP::GetCurrentGameMode() == 
 // ---- items of slice s00d67d30 end
 
 // ---- items of slice s00d697a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-namespace SP {
-struct LocoState_s00d6_97a0 {
+struct ContextInfo {                // a locomotion's state
     uint32_t pad00[0x5c / 4];
     int      mHasPath;      // +0x5c
     uint32_t pad60[(0x70 - 0x60) / 4];
     uint32_t mMoveFlags;    // +0x70
-    Vec3* GetPos();         // FUN_00c423c0
+    void KeepGoal() { mMoveFlags |= 1; }
+    void KeepGoalInPlace() { mMoveFlags |= 3; }
 };
-}
-namespace SP {
-struct Loco_s00d6_97a0 {
+struct Spatial {                    // creature+0xc0
 virtual void s00();
 virtual void s01();
 virtual void s02();
@@ -1327,7 +1319,7 @@ virtual void s07();
 virtual void s08();
 virtual void s09();
 virtual void s10();
-    virtual Vec3* GetPosition();                       // +0x2c
+    virtual SP::Vec3* GetPosition();                       // +0x2c
 virtual void s12();
 virtual void s13();
 virtual void s14();
@@ -1339,22 +1331,21 @@ virtual void s19();
 virtual void s20();
 virtual void s21();
     virtual bool IsMovingFast();                       // +0x58
-    virtual Vec3* GetFacing(Vec3* out);                // +0x5c
+    virtual SP::Vec3 GetFacing();                          // +0x5c
 virtual void s24();
 virtual void s25();
 virtual void s26();
 virtual void s27();
     virtual void s28();
     virtual float GetRadius();                         // +0x74
-    LocoState_s00d6_97a0* GetState();                             // FUN_00c41ec0
+    ContextInfo* GetContext();                         // 0x00c41ec0
 };
-}
 namespace SP {
 struct IdleRes_s00d6_97a0 { uint32_t pad[3]; int mId; };
 }
 namespace SP {
 struct BehStim_s00d6_97a0 {
-    void ClearAll(uint32_t a, uint32_t b);
+    uint32_t pad00;
 };
 }
 namespace SP {
@@ -1363,9 +1354,10 @@ struct Big { uint32_t pad[0x1a4 / 4]; int m1a4; };
 namespace SP {
 struct Behav_s00d6_97a0 {
     uint32_t pad0[2];
-    uint32_t pad1[(0x1c8 - 8) / 4];
-    uint32_t mFlags;                                   // +0x1c8
-    uint32_t pad2[(0x600 - 0x1cc) / 4];
+    BehStim_s00d6_97a0 mStim;                          // +0x08
+    uint32_t pad1[(0x1c8 - 0xc) / 4];
+    uint64_t mFlags;                                   // +0x1c8
+    uint32_t pad2[(0x600 - 0x1d0) / 4];
     Big*     mBig;                                     // +0x600
 };
 }
@@ -1411,7 +1403,6 @@ virtual void s27();
     float    mF4;
     uint32_t padf8[(0x130 - 0xf8) / 4];
     int      m130;
-    bool  FUN_00c0b000();
 };
 }
 namespace SP {
@@ -1424,14 +1415,13 @@ struct Citizen {
 };
 }
 namespace SP {
-struct StratMgr {
-    int  FUN_00bc2240(int hash, Vec3 pos);
-    void FUN_00bc23d0(int handle, Vec3 pos);
-    void FUN_00bc2180(int handle);
+struct StratMgr;
+struct StratMgrRef {
+    StratMgr* mpObject;
 };
 }
 namespace SP {
-struct TribeStrategy { uint32_t pad[0x1c8 / 4]; StratMgr* mMgr; };
+struct TribeStrategy { uint32_t pad[0x1c8 / 4]; StratMgrRef mMgr; };
 }
 namespace SP {
 struct RefSlot { void* mp; };       // FUN_00ae6690
@@ -1509,7 +1499,7 @@ virtual void s47();
     virtual bool CanReach(Obj* o, float a, float b);   // +0xc0
 
     uint32_t pad04[(0xc0 - 4) / 4];
-    Loco_s00d6_97a0     mLoco;                                    // +0xc0
+    ::Spatial           mLoco;                                    // +0xc0
     uint32_t padc4[(0xb4c - 0xc4) / 4];
     Behav_s00d6_97a0*   mBehav;                                   // +0xb4c
     uint32_t padb50[(0xb5c - 0xb50) / 4];
@@ -1518,73 +1508,31 @@ virtual void s47();
     uint32_t padb60[(0xb80 - 0xb60) / 4];
     float    mTurnRate;                                // +0xb80
     uint32_t padb84[(0xc28 - 0xb84) / 4];
-    char*    mNeighbors;                               // +0xc28
+    AttackEntry* mpAttacks;                            // +0xc28
     uint32_t padc2c[(0xe8c - 0xc2c) / 4];
     int      mActiveTarget;                            // +0xe8c
 
-    int  GetMode();                                    // FUN_00c22dc0
     bool AnimationFinished(int id);                    // 0xc12400
     bool AnimationFinished2(int id);                   // 0xc123f0
-    bool WaitForAnimEventOrEnd(int id, int* out, int a, int b, int c);  // 0x00c14ef0 (SP::cSPCreatureBase::WaitForAnimEventOrEnd)
-    void FUN_00c26c80();
-    bool FUN_00c26c90(int a, int b);                   // thiscall, ret 8
-    float FUN_00c0c070();
-    int  FUN_00c22a70();
 };
-}
-namespace SP {
-Citizen* FUN_00d994c0(int creature);
-}
-namespace SP {
-void*    FUN_00d998d0(IdleRes_s00d6_97a0* idle, int hash);
-}
-namespace SP {
 }
 namespace SP {
 float    FUN_00d38a30(int which, cSPCreatureBase_s00d6_97a0* c);
 }
 namespace SP {
-Obj*     CheckForNewTarget(cSPCreatureBase_s00d6_97a0* c, Obj* o, int hint);
-}
-namespace SP {
                                    // 0x00b3d480
-}
-namespace SP {
-void     FUN_00d66e10(cSPCreatureBase_s00d6_97a0* c, int slot);
-}
-namespace SP {
-void     FindGroup(cSPCreatureBase_s00d6_97a0* c);
 }
 namespace SP {
 extern "C" void     FUN_00da8370(cSPCreatureBase_s00d6_97a0* c, int id, int handle) throw(...);
 }
 namespace SP {
-TribeStrategy* Instance();                             // cTribeModeStrategy::Instance
-}
-namespace SP {
-}
-namespace SP {
-}
-namespace SP {
 Vec3*    normalized_safe(Vec3* out, const Vec3* in);
-}
-namespace SP {
-char     Vector3Equal(const Vec3* a, const Vec3* b);
-}
-namespace SP {
-}
-namespace SP {
-bool     GetFightSlots(cSPCreatureBase_s00d6_97a0* c, int* slot, int arg);
-}
-namespace SP {
 }
 namespace SP {
 extern "C" float gGroupMaxSpeed;  // 0x0157206c
 }
 namespace SP {
 float DAT_01582ea8 = 3.0f;
-}
-namespace SP {
 }
 namespace SP {
 TuningRange DAT_01581254;
@@ -1594,8 +1542,6 @@ TuningRange DAT_0158124c;
 }
 namespace SP {
 TuningRange DAT_01581244;
-}
-namespace SP {
 }
 namespace SP {
 static inline const float& MaxRef(const float& a, const float& b) { return (a > b) ? a : b; }
@@ -1629,17 +1575,16 @@ namespace Simulator { struct cCreatureBase; }
 bool __fastcall FUN_00c0b000(Simulator::cCreatureBase*);
 struct cRoadTail;
 int* __fastcall FUN_00c423c0(cRoadTail*);
-struct ContextInfo;
-struct Spatial { ContextInfo* GetContext(); };         // 0x00c41ec0
 struct CLocoObject { bool IsNearGoal(); };             // 0x00c42e20
 struct Loco_s00d2_0610 { int* GetVelocity(); };        // 0x00d20610
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);                      // 0x00921580
 struct cSPVector3;
 cSPVector3* Vector3_Normalize(cSPVector3*, cSPVector3 const*);   // 0x00436ce0
-struct FloatMap { float* Find(unsigned int const&); };          // 0x00c8c550
+struct FloatMap { __declspec(noalias) float* Find(unsigned int const&); };          // 0x00c8c550
 namespace rw { namespace math { namespace fpu {
-bool operator!=(const Vector3Template<float, 0>&, const Vector3Template<float, 0>&);   // 0x0041dd30
+__declspec(noalias) bool operator!=(const Vector3Template<float, 0>&, const Vector3Template<float, 0>&);   // 0x0041dd30
+__declspec(noalias) uint8_t operator==(const Vector3Template<float, 0>&, const Vector3Template<float, 0>&);   // 0x004232c0
 }}}
 namespace SP {
 rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>*, rw::math::fpu::Vector3Template<float, 0> const*);  // 0x00449c20
@@ -1650,7 +1595,6 @@ public:
     cSPVector3* DirectionToSurfacePosition(cSPVector3*, cSPVector3 const*) const;  // 0x00b815a0
 };
 }
-int FUN_00d65580(int, int, int);
 int FUN_00d655d0(int*, void*, float, float);
 uint32_t FUN_00d659e0(int, void*, uint8_t, void*, int*);
 bool FUN_00d65fe0(int, uint32_t, int*, float, float);
@@ -1695,7 +1639,7 @@ __forceinline const Vec3& cLocomotiveObject_s00d6_7d30::GetVelocity()
 { return *(const Vec3*)((Loco_s00d2_0610*)this)->GetVelocity(); }
 __forceinline LocoState* Loco_s00d6_7d30::GetState() { return (LocoState*)((::Spatial*)this)->GetContext(); }
 __forceinline bool Loco_s00d6_7d30::IsNearGoal() { return ((CLocoObject*)this)->IsNearGoal(); }
-__forceinline bool FightMem_s00d6_7d30::FUN_00d678d0(bool b) { return ((FightAction*)this)->FUN_00d678d0(b) != 0; }
+__forceinline bool FightMem_s00d6_7d30::FUN_00d678d0(bool b) { return (((FightAction*)this)->*(bool (FightAction::*)(U8))&FightAction::FUN_00d678d0)(b); }
 __forceinline cSPCreatureBase_s00d6_7d30* FUN_00d99470_s00d6_7d30(int c)
 { return (cSPCreatureBase_s00d6_7d30*)ExtinguishTarget((::cSPCreatureBase*)c); }
 __forceinline int FUN_00d99500(cSPCreatureBase_s00d6_7d30* c) { return (int)BuildingTarget((::cSPCreatureBase*)c); }
@@ -1704,14 +1648,10 @@ __forceinline cSPCreatureBase_s00d6_61a0* FUN_00d99500(void* o)
 __forceinline int FUN_00d998f0(const void* p) { return (int)GetExtinguishAnchor((::cSPCreatureBase*)p); }
 __forceinline float FUN_00d99ac0(Loco_s00d6_7d30* me, Spatial* other, int a)
 { return ComputeBodyDistance((::cSpatialObject*)me, (::cSpatialObject*)other, a); }
-__forceinline Vec3 FUN_00d65580(cSPCreatureBase_s00d6_7d30* c, const Vec3& p)
-{ Vec3 r; ::FUN_00d65580((int)&r, (int)c, (int)&p); return r; }
 __forceinline bool FUN_00d659e0(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, int flags, TargetObj_s00d6_7d30* t, cSPCreatureBase_s00d6_7d30* tc)
-{ return ::FUN_00d659e0((int)m, c, flags, t, (int*)tc) != 0; }
+{ return ((bool (*)(int, void*, uint8_t, void*, int*))::FUN_00d659e0)((int)m, c, flags, t, (int*)tc); }
 __forceinline bool FUN_00d65fe0(FightMem_s00d6_7d30* m, cSPCreatureBase_s00d6_7d30* c, TargetObj_s00d6_7d30* t, float minR, float maxR)
 { return ::FUN_00d65fe0((int)m, (uint32_t)c, (int*)t, minR, maxR); }
-__forceinline cSPCreatureBase_s00d6_7d30* FUN_00d655d0(cSPCreatureBase_s00d6_7d30* c, int tgt, float a, float b)
-{ return (cSPCreatureBase_s00d6_7d30*)::FUN_00d655d0((int*)c, (void*)tgt, a, b); }
 __forceinline cSPCreatureBase_s00d6_7d30* FUN_00d66600(cSPCreatureBase_s00d6_7d30* c, int tgt)
 { return (cSPCreatureBase_s00d6_7d30*)FindNeighbourCreature((cSPCreatureBase_s00d6_61a0*)c, (cSPCreatureBase_s00d6_61a0*)tgt); }
 __forceinline bool GetFightSlots(cSPCreatureBase_s00d6_7d30* c, FightMem_s00d6_7d30* m, int arg)
@@ -1740,15 +1680,18 @@ long double FUN_00d65530(float base, char doubled)
   return value;
 }
 
+namespace SP {
 // @ 0x00d65580
-__declspec(noinline) int FUN_00d65580(int param1, int param2, int param3)
-{  ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)param1, (cSPVector3 const*)param3);
-
-  GameObject* go = (GameObject*)param2;
-  if (go->mFlagF90 != 0) {
-    ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)(((FnI)go->mpVtable[0x2c / 4])(&go->mpVtable)), (rw::math::fpu::Vector3Template<float, 0>*)param1);
-  }
-  return param1;}
+// The point on the planet's surface below a position, moved into the creature's reach if its mbFlagF90 is set.
+__declspec(noinline) Vec3 FUN_00d65580(cSPCreatureBase_s00d6_7d30* creature, const Vec3& position)
+{
+    Vec3 surface;
+    ((cPlanetModel_s00b8_15a0__match*)PlanetModel())->DirectionToSurfacePosition((cSPVector3*)&surface, (const cSPVector3*)&position);
+    if (creature->mbFlagF90)
+        ::ProjectToSurface((const FpuVector3*)creature->mLoco.GetPosition(), (FpuVector3*)&surface);
+    return surface;
+}
+}
 
 // @ 0x00d655d0
 __declspec(noinline) int FUN_00d655d0(int* self, void* target, float arg3, float arg4)
@@ -2415,7 +2358,7 @@ int FUN_00d66710(FightMem_s00d6_7d30* mem, cSPCreatureBase_s00d6_7d30* self, Tar
     int result;
     if (creatureGame) {
         for (CooldownIter it = mem->mCooldowns.begin(); it != mem->mCooldowns.end(); ++it) {
-            Ability* const ability = self->GetAbility(it.mpNode->first);
+            Ability* const ability = self->GetAbility(it->first);
             if (ability)
                 abilities.reset(*(uint32_t*)((char*)ability + 8));
         }
@@ -3061,12 +3004,32 @@ bool FIGHT_Activate(Creature* c, int, int, int, U32 bits, FightAction* fa, Fight
 
 // @ 0x00d67d30
 namespace SP {
-// Both callees return their vector through a hidden pointer. Where the result is only passed on, the call site uses
-// normalize-safe as returning it by value; where it is kept, the site passes the address of the variable.
-typedef Vec3 (*NormalizeByValue)(const Vec3&);
-typedef cSPVector3* (*NormalizeOut)(cSPVector3*, cSPVector3 const*);
-typedef FpuVector3* (*NormalizeSafeOut)(FpuVector3*, FpuVector3 const*);
-#define kNormalizedSafe ((NormalizeByValue)static_cast<NormalizeSafeOut>(&SP::normalized_safe))
+// The engine's normalizers are inline functions that stay out of line; the compiler sees their bodies at every call.
+__declspec(noinline) inline Vec3 UnitVector_00449c20(const Vec3& v)   // 0x00449c20
+{
+    const float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    return Vec3(v.x * scale, v.y * scale, v.z * scale);
+}
+__declspec(noinline) inline Vec3 UnitVector_00436ce0(const Vec3& v)   // 0x00436ce0
+{
+    const float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return Vec3(v.x * scale, v.y * scale, v.z * scale);
+}
+// how far v reaches along the axis n
+static inline float Along(const VecT& n, const VecT& v) { return n.z * v.z + (v.x * n.x + n.y * v.y); }
+static __forceinline bool IsMemberAttacking(FightGroup_s00d6_7d30* group)
+{
+    const uint32_t count = group->mCount;
+    for (uint32_t i = 0; i < count; ++i) {
+        const GroupMember& m = group->mMembers[i];
+        if (m.mActive) {
+            const cSPCreatureBase_s00d6_7d30* member = m.mpCreature;
+            if (member && member->mActiveTarget != -1)
+                return true;
+        }
+    }
+    return false;
+}
 static inline bool TestStateBit(uint32_t flags, int bit) { return (bool)((flags >> bit) & 1); }
 bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint32_t flags2, FightMem_s00d6_7d30* mem, int, float dt)
 {
@@ -3077,15 +3040,13 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
     Spatial* targetOwner = target ? target->GetOwner() : 0;
     float dist = targetOwner ? FUN_00d99ac0(self ? &self->mLoco : 0, targetOwner, 1) : 0.0f;
 
-    int* attackAnim = &mem->mAttackAnim;
-    float* pDist = &mem->mDistance;
-    *pDist = dist;
-    if ((*attackAnim == 0 || self->AnimationFinished(*attackAnim))
+    mem->mDistance = dist;
+    if ((mem->mAttackAnim == 0 || self->AnimationFinished(mem->mAttackAnim))
         && FUN_00d659e0(mem, self, flags2, target, targetCreature))
         return false;
 
     if (IsCreatureGame()) {
-        if (*pDist > fn264b0(self)) {
+        if (mem->mDistance > fn264b0(self)) {
             mem->mFrustrationTimer = dt + mem->mFrustrationTimer;
             if (mem->mFrustrationTimer > 5.0f && mem->mFrustrationAnim == 0)
                 mem->mFrustrationAnim = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x3238f953, -1, 0);
@@ -3103,16 +3064,12 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
             int prevIdx = -1;
             float maxR = 0.0f, minR = 0.0f;
             int idx = FUN_00d66710(mem, self, target, &prevIdx, &maxR, &minR);
-            if (targetValid && maxR >= *pDist && *pDist >= minR) {
-                Loco_s00d6_7d30* loco = &self->mLoco;
-                const Vec3* myPos = loco->GetPosition();
+            if (targetValid && maxR >= mem->mDistance && mem->mDistance >= minR) {
+                const Vec3* myPos = self->mLoco.GetPosition();
                 const Vec3* tgtPos = targetOwner->GetPosition();
-                Vec3 toTarget;
-                ((NormalizeSafeOut)&SP::normalized_safe)((FpuVector3*)&toTarget, (const FpuVector3*)&(const Vec3&)(*tgtPos - *myPos));
-                Vec3 facingBuf;
-                const Vec3* facing = loco->GetFacing(&facingBuf);
-                if (Dot(*facing, toTarget) > 0.85f && idx != -1)
-                    ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(idx, (unsigned int*)attackAnim);
+                Vec3 toTarget = UnitVector_00449c20(*tgtPos - *myPos);
+                if (Dot(self->mLoco.GetFacing(), toTarget) > 0.85f && idx != -1)
+                    ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(idx, (unsigned int*)&mem->mAttackAnim);
                 return true;
             }
             void* newTarget;
@@ -3165,7 +3122,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                     else {
                         if (self->mLoco.IsMoving() || (flags & 0x1000) || !mustSee)
                             break;
-                        found = FUN_00d655d0(self, targetCitizen, mem->m50, mem->m54);
+                        found = (cSPCreatureBase_s00d6_7d30*)::FUN_00d655d0((int*)self, (void*)targetCitizen, mem->m50, mem->m54);
                     }
                 } else {
                     found = FUN_00d66400(self, FUN_00ac80d0_00ac80d0((IObj*)targetCreature, kNounCreatureCitizen), mem->m50, mem->m54);
@@ -3178,7 +3135,7 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
                     break;
                 int h = target->GetHandle()->m24;
                 KeyPair inserted;
-                ((T00a18440*)&self->mSeenHandles)->FUN_00a18440(&inserted, h);
+                ((T00a18440*)&self->mSeenHandles)->FUN_00a18440(&inserted, (int)&h);
                 if (((Sim*)((CreatureBase_s00c0_45a0*)self)->Sub4750())->mUseOtherTargeting)
                     newTarget = FUN_00ae6740(((TargetQuery*)((cTargetList*)&self->mTargetSrc)->FindTargetThunk()));
                 else
@@ -3220,272 +3177,253 @@ bool FIGHT_Tick(cSPCreatureBase_s00d6_7d30* self, int, int, uint32_t flags, uint
         }
         return true;
     }
-    case 1:
-        break;
-    default:
-        return true;
-    }
+    case 1: {
+        // engaged
+        if (!group || ((FindStuffState_s00a7_5010*)group)->IsFinished())
+            return false;
 
-    // state 1: engaged
-    if (!group || ((FindStuffState_s00a7_5010*)group)->IsFinished())
-        return false;
-
-    bool specialTarget = false;
-    if (!targetCreature && targetOwner) {
-        void* h = target->GetHandle();
-        if (h) {
-            if (FUN_00ac80d0_00ac80d0((IObj*)h, kNounGameDataUFO))
-                specialTarget = true;
-            else {
-                CastObj* c = (CastObj*)FUN_00ac80d0_00ac80d0((IObj*)h, kNounVehicle);
-                if (c) {
-                    if (c->mb1c == 2)
-                        specialTarget = true;
-                    else if (c->mb1c == 1)
-                        specialTarget = true;
+        bool specialTarget = false;
+        if (!targetCreature && targetOwner) {
+            void* h = target->GetHandle();
+            if (h) {
+                if (FUN_00ac80d0_00ac80d0((IObj*)h, kNounGameDataUFO))
+                    specialTarget = true;
+                else {
+                    CastObj* c = (CastObj*)FUN_00ac80d0_00ac80d0((IObj*)h, kNounVehicle);
+                    if (c) {
+                        if (c->mb1c == 2)
+                            specialTarget = true;
+                        else if (c->mb1c == 1)
+                            specialTarget = true;
+                    }
                 }
             }
         }
-    }
 
-    int prevIdx = -1;
-    float maxR = 0.0f, minR = 0.0f;
-    int idx = FUN_00d66710(mem, self, target, &prevIdx, &maxR, &minR);
+        int prevIdx = -1;
+        float maxR = 0.0f, minR = 0.0f;
+        const int idx = FUN_00d66710(mem, self, target, &prevIdx, &maxR, &minR);
 
-    if (IsCreatureGame()) {
-        if (mem->mAbilityIdx != idx) {
-            mem->mAbilityIdx = idx;
-            mem->mAbilityTimer = 0.0f;
-            Ability* ab = self->GetAbility(idx);
-            if (ab)
-                mem->mAbilityTimer = (1.0f - self->mpAttacks[idx].mReadiness) * ab->mCooldown + 5.0f;
-        }
-        if (mem->mAbilityIdx != -1) {
-            mem->mAbilityTimer = mem->mAbilityTimer - dt;
-            if (mem->mAbilityTimer < 0.0f) {
-                mem->mAbilityIdx = -1;
+        if (IsCreatureGame()) {
+            if (mem->mAbilityIdx != idx) {
+                mem->mAbilityIdx = idx;
                 mem->mAbilityTimer = 0.0f;
-                mem->mCooldowns[idx] = 30.0f;
+                Ability* ab = self->GetAbility(idx);
+                if (ab)
+                    mem->mAbilityTimer = (1.0f - self->mpAttacks[idx].mReadiness) * ab->mCooldown + 5.0f;
+            }
+            if (mem->mAbilityIdx != -1) {
+                mem->mAbilityTimer = mem->mAbilityTimer - dt;
+                if (mem->mAbilityTimer < 0.0f) {
+                    mem->mAbilityIdx = -1;
+                    mem->mAbilityTimer = 0.0f;
+                    *((FloatMap*)&mem->mCooldowns)->Find(*(const unsigned int*)&idx) = 30.0f;
+                }
+            }
+            for (CooldownIter it = mem->mCooldowns.begin(); it != mem->mCooldowns.end(); ) {
+                it->second -= dt;
+                if (it->second <= 0.0f)
+                    it = mem->mCooldowns.erase(it);
+                else
+                    ++it;
             }
         }
-        for (CooldownIter it = mem->mCooldowns.begin(); it != mem->mCooldowns.end(); ) {
-            it.mpNode->second = it.mpNode->second - dt;
-            if (!(0.0f < it.mpNode->second))
-                it = mem->mCooldowns.erase(it);
-            else
-                ++it;
-        }
-    }
 
-    Spatial* owner = targetOwner;
-    Vec3 targetPos = ((PlanetModelT*)SP::PlanetModel())->ProjectToSurface(owner->GetPosition());
-    Loco_s00d6_7d30* loco = &self->mLoco;
-    float radii = owner->GetRadius();
-    radii = loco->GetRadius() + radii;
+        Vec3 targetPos = ((PlanetModelT*)SP::PlanetModel())->ProjectToSurface(targetOwner->GetPosition());
+        Loco_s00d6_7d30* loco = &self->mLoco;
+        float radii = targetOwner->GetRadius() + loco->GetRadius();
 
-    if (self->mActiveTarget != -1) {
-        // an ability is being used: stay in its range
-        if (loco->GetState()->mHasPath != 0)
+        if (self->mActiveTarget != -1) {
+            // an ability is being used: stay in its range
+            if (loco->GetState()->mHasPath != 0)
+                return true;
+            Ability* ab = self->GetAbility(self->mActiveTarget);
+            float scale = FUN_00d38a30(0, self);
+            bool b = TestStateBit(self->mStateFlags, 9);
+            float bound = ((TuningObj*)ab)->GetBound(b) * scale;
+            if (IsCreatureGame() && bound > mem->mDistance) {
+                // too close: back off to the edge of the range
+                Vec3 away = UnitVector_00436ce0(*loco->GetPosition() - targetPos);
+                float over = bound - mem->mDistance;
+                Vec3 off = away * over;
+                Vec3 dest = *loco->GetPosition() + off;
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(UnitVector_00449c20(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
+                return true;
+            }
+            float ownerR = targetOwner->GetRadius();
+            float myR = loco->GetRadius();
+            float sumR = myR + ownerR;
+            float speed = (ab ? ab->mRange * scale : 0.0f) + sumR;
+            float speedMax = speed + myR;
+            Vec3 goal = FUN_00d65580(self, targetPos);
+            float dsq = DistSq(goal, targetPos);
+            if (dsq > 1.5258789e-05f) {
+                float d = sqrtf(dsq);
+                speed = speed + d;
+                speedMax = d + speedMax;
+            }
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(goal), (Vec3f*)&(UnitVector_00449c20(targetPos - *loco->GetPosition())), speed, speedMax);
+            cLocomotiveObject_s00d6_7d30* ol = FUN_00b33e40(targetOwner);
+            if (!ol)
+                return true;
+            if (Length(ol->GetVelocity()) > 0.01f)
+                loco->GetState()->KeepGoal();
             return true;
-        Ability* ab = self->GetAbility(self->mActiveTarget);
-        float scale = FUN_00d38a30(0, self);
-        bool b = TestStateBit(self->mStateFlags, 9);
-        float bound = ((TuningObj*)ab)->GetBound(b) * scale;
-        if (IsCreatureGame() && bound > *pDist) {
-            // too close: back off to the edge of the range
-            Vec3 away;
-            ((NormalizeOut)&::Vector3_Normalize)((cSPVector3*)&away, (const cSPVector3*)&(const Vec3&)(*loco->GetPosition() - targetPos));
-            float over = bound - *pDist;
-            Vec3 off(over * away.x, away.y * over, away.z * over);
-            Vec3 dest = *loco->GetPosition() + off;
-            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(kNormalizedSafe(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
-            return true;
         }
-        float ownerR = owner->GetRadius();
-        float myR = loco->GetRadius();
-        float sumR = myR + ownerR;
-        float speed = (ab ? ab->mRange * scale : 0.0f) + sumR;
-        float speedMax = speed + myR;
-        Vec3 goal = FUN_00d65580(self, targetPos);
-        float dsq = DistSq(goal, targetPos);
-        if (dsq > 1.5258789e-05f) {
-            float d = sqrtf(dsq);
-            speed = speed + d;
-            speedMax = d + speedMax;
-        }
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(goal), (Vec3f*)&(kNormalizedSafe(targetPos - *loco->GetPosition())), speed, speedMax);
-        cLocomotiveObject_s00d6_7d30* ol = FUN_00b33e40(owner);
-        if (!ol)
-            return true;
-        if (Length(ol->GetVelocity()) > 0.01f)
-            loco->GetState()->mMoveFlags |= 1;
-        return true;
-    }
 
-    bool mutualTarget;
-    if (targetCreature && ((Simulator_cCreatureBase*)targetCreature)->ApplyCombatTarget() == self && targetCreature->mActiveTarget != -1)
-        mutualTarget = true;
-    else
-        mutualTarget = false;
+        bool mutualTarget;
+        if (targetCreature && ((Simulator_cCreatureBase*)targetCreature)->ApplyCombatTarget() == self && targetCreature->mActiveTarget != -1)
+            mutualTarget = true;
+        else
+            mutualTarget = false;
 
-    bool engaged = self->mActiveTarget != -1;
-    if (!engaged && targetCreature && targetCreature->mLoco.IsMoving()) {
-        for (uint32_t i = 0; i < group->mCount; ++i) {
-            GroupMember& m = group->mMembers[i];
-            if (m.mActive && m.mpCreature && m.mpCreature->mActiveTarget != -1) {
+        bool engaged = self->mActiveTarget != -1;
+        if (!engaged && targetCreature && targetCreature->mLoco.IsMoving()) {
+            if (IsMemberAttacking(group))
                 engaged = true;
-                break;
-            }
         }
-    }
-    if (mutualTarget || engaged)
-        mem->m10 = mem->m14;
-
-    bool canAct;
-    if (((Herd*)((COps_s00c0_4590*)self)->FUN_00c04590())->mpLeader == self
-        && ((Herd*)((COps_s00c0_4590*)self)->FUN_00c04590())->HasMembers()
-        && !((IdleRes*)((Stimuli*)&self->mpBehav->mStim)->Find(0x400, 0)))
-        canAct = false;
-    else
-        canAct = true;
-
-    if (mem->mMoveTimer < 0.0f && !mutualTarget && !engaged && idx != -1
-        && self->mpAttacks[idx].mReadiness >= 1.0f && canAct) {
-        // ready to attack
-        bool slotted = GetFightSlots(self, mem, group->m1a4);
-        if (FUN_00d65fe0(mem, self, target, minR, maxR))
-            return false;
-        bool targetValid = FUN_00d998f0(target) != 0;
-        Vec3 toTarget;
-        ((NormalizeSafeOut)&SP::normalized_safe)((FpuVector3*)&toTarget, (const FpuVector3*)&(const Vec3&)(targetPos - *loco->GetPosition()));
-        Vec3 up;
-        ((NormalizeSafeOut)&SP::normalized_safe)((FpuVector3*)&up, (const FpuVector3*)&(const Vec3&)(*loco->GetPosition()));
-        float d = up.x * toTarget.x + toTarget.y * up.y + toTarget.z * up.z;
-        Vec3 flat(toTarget.x - d * up.x, toTarget.y - d * up.y, toTarget.z - d * up.z);
-        if (flat != kZeroVec)
-            toTarget = kNormalizedSafe(flat);
-
-        Vec3 facingBuf;
-        if (targetValid && maxR >= *pDist && *pDist >= minR
-            && Dot(*loco->GetFacing(&facingBuf), toTarget) > 0.85f) {
-            if (IsCreatureGame()) {
-                mem->mAbilityIdx = -1;
-                mem->mAbilityTimer = 0.0f;
-            }
-            ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(idx, (unsigned int*)attackAnim);
-            mem->m4e = false;
-            mem->m44 = false;
-            if (idx == prevIdx)
-                mem->mStandardAttackCounter = 0;
-            else
-                ++mem->mStandardAttackCounter;
+        if (mutualTarget || engaged)
             mem->m10 = mem->m14;
-            bool b = ((C_s00c0_bd70*)self)->Flag388();
-            mem->mMoveTimer = FUN_00d65530(self->GetAbility(idx)->mA0, b);
-            mem->mNoActivityTimer = 0.0f;
-            return true;
-        }
 
-        float scale = FUN_00d38a30(0, self);
-        Ability* ab = self->GetAbility(idx);
-        float maxRange = (ab->mF4 + ab->mRange) * scale;
-        bool b = TestStateBit(self->mStateFlags, 9);
-        float bound = ((TuningObj*)ab)->GetBound(b) * scale;
-        bool moved;
-        if (IsCreatureGame() && bound > *pDist) {
-            // too close: back off to a quarter of the way into the range
-            Vec3 away;
-            ((NormalizeOut)&::Vector3_Normalize)((cSPVector3*)&away, (const cSPVector3*)&(const Vec3&)(*loco->GetPosition() - targetPos));
-            float over = ((maxRange - bound) * 0.25f + bound) - *pDist;
-            Vec3 off(over * away.x, over * away.y, over * away.z);
-            Vec3 dest = *loco->GetPosition() + off;
-            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(kNormalizedSafe(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
-            moved = loco->SlotF8();
-        } else {
-            float jumpChance = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x4f7cf2c, 0.25f);
-            if (!((C_s00c0_bd70*)self)->Flag388() && self->mpTuning->m58c > 1.5258789e-05f
-                && (TestStateBit(self->mStateFlags, 8) || self->FUN_00c0b780())
-                && jumpChance > SP::sMathRandom.RandomDoubleUniform()
-                && targetCreature && self->CanReach(targetCreature, mem->m54, 0.0f)) {
-                Loco_s00d6_7d30* tl = &targetCreature->mLoco;
-                self->TryJumpToTarget(0, targetPos, ((cLocomotiveObject_s00d6_7d30*)tl)->GetVelocity(), tl->GetRadius(), 0);
+        bool canAct;
+        if (((Herd*)((COps_s00c0_4590*)self)->FUN_00c04590())->mpLeader == self
+            && ((Herd*)((COps_s00c0_4590*)self)->FUN_00c04590())->HasMembers()
+            && !((IdleRes*)((Stimuli*)&self->mpBehav->mStim)->Find(0x400, 0)))
+            canAct = false;
+        else
+            canAct = true;
+
+        if (mem->mMoveTimer < 0.0f && !mutualTarget && !engaged && idx != -1
+            && self->mpAttacks[idx].mReadiness >= 1.0f && canAct) {
+            // ready to attack
+            bool slotted = GetFightSlots(self, mem, group->m1a4);
+            if (FUN_00d65fe0(mem, self, target, minR, maxR))
+                return false;
+            bool targetValid = FUN_00d998f0(target) != 0;
+            Vec3 toTarget = UnitVector_00449c20(targetPos - *loco->GetPosition());
+            Vec3 up = UnitVector_00449c20(*loco->GetPosition());
+            const float along = Along(up, toTarget);
+            Vec3 flat = toTarget - up * along;
+            if (flat != kZeroVec)
+                toTarget = UnitVector_00449c20(flat);
+
+            if (targetValid && maxR >= mem->mDistance && mem->mDistance >= minR
+                && Dot(loco->GetFacing(), toTarget) > 0.85f) {
+                if (IsCreatureGame()) {
+                    mem->mAbilityIdx = -1;
+                    mem->mAbilityTimer = 0.0f;
+                }
+                ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(idx, (unsigned int*)&mem->mAttackAnim);
+                mem->m4e = false;
+                mem->m44 = false;
+                if (idx == prevIdx)
+                    mem->mStandardAttackCounter = 0;
+                else
+                    ++mem->mStandardAttackCounter;
+                mem->m10 = mem->m14;
+                mem->mMoveTimer = FUN_00d65530(self->GetAbility(idx)->mA0, ((C_s00c0_bd70*)self)->Flag388());
+                mem->mNoActivityTimer = 0.0f;
                 return true;
             }
 
-            float approach = maxRange;
-            if (self->GetAbility(idx)->m7c == 1)
-                approach = Min(approach, Max(*pDist, minR));
-            approach = approach + radii;
-            float approachMax = loco->GetRadius() + approach;
-
-            LocoState* st = loco->GetState();
-            bool needMove = true;
-            if (st->mHasPath != 0 && !(*pDist < 40.0f)) {
-                const Vec3* g = loco->GetState()->GetGoal();
-                float gd = DistSq(*g, targetPos);
-                float r = owner->Slot70();
-                if (!(gd > owner->Slot70() * r))
-                    needMove = false;
-            }
-            if (needMove) {
-                if (slotted) {
-                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&(targetPos), approach, approachMax);
-                    loco->GetState()->mMoveFlags |= 4;
-                } else {
-                    Vec3 goal = FUN_00d65580(self, targetPos);
-                    float dsq = DistSq(targetPos, goal);
-                    if (dsq > 1.5258789e-05f) {
-                        float d2 = sqrtf(dsq);
-                        approach = approach + d2;
-                        approachMax = d2 + approachMax;
-                    }
-                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(goal), (Vec3f*)&(kNormalizedSafe(goal - *loco->GetPosition())), approach, approachMax);
+            float scale = FUN_00d38a30(0, self);
+            Ability* ab = self->GetAbility(idx);
+            float maxRange = (ab->mF4 + ab->mRange) * scale;
+            bool b = TestStateBit(self->mStateFlags, 9);
+            float bound = ((TuningObj*)ab)->GetBound(b) * scale;
+            bool moved;
+            if (IsCreatureGame() && bound > mem->mDistance) {
+                // too close: back off to a quarter of the way into the range
+                Vec3 away = UnitVector_00436ce0(*loco->GetPosition() - targetPos);
+                float over = ((maxRange - bound) * 0.25f + bound) - mem->mDistance;
+                Vec3 off = away * over;
+                Vec3 dest = *loco->GetPosition() + off;
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(dest), (Vec3f*)&(UnitVector_00449c20(targetPos - *loco->GetPosition())), 1.0f, 2.0f);
+                moved = loco->SlotF8();
+            } else {
+                float jumpChance = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x4f7cf2c, 0.25f);
+                if (!((C_s00c0_bd70*)self)->Flag388() && self->mpTuning->m58c > 1.5258789e-05f
+                    && (TestStateBit(self->mStateFlags, 8) || self->FUN_00c0b780())
+                    && SP::sMathRandom.RandomDoubleUniform() < jumpChance
+                    && targetCreature && self->CanReach(targetCreature, mem->m54, 0.0f)) {
+                    self->TryJumpToTarget(0, targetPos, *(const Vec3*)((Loco_s00d2_0610*)&targetCreature->mLoco)->GetVelocity(), targetCreature->mLoco.GetRadius(), 0);
+                    return true;
                 }
-            }
-            cLocomotiveObject_s00d6_7d30* tl = FUN_00bfc6c0(((TargetObj_s00d6_7d30*)((SP::cSPCreatureBase*)self)->GetTargetObject()));
-            if (tl && Length(tl->GetVelocity()) > 0.01f)
-                loco->GetState()->mMoveFlags |= 1;
-            moved = loco->SlotF8();
-        }
-        if (!moved)
-            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
-        return true;
-    }
 
-    // not ready to attack: circle / approach
-    bool slotted = GetFightSlots(self, mem, group->m1a4);
-    float closeDist = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x8b034ce0, 1.0f);
-    if (!specialTarget
-        && !(targetCreature && ((Simulator_cCreatureBase*)targetCreature)->ApplyCombatTarget() == self)
-        && (mem->mNoActivityTimer < 0.0f || *pDist > closeDist)) {
-        float extra = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0xf290181f, 1.0f);
-        float timerBase = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x2140064f, 1.0f);
-        float keep = extra + radii + minR;
-        mem->mNoActivityTimer = FUN_00d65530(timerBase, ((C_s00c0_bd70*)self)->Flag388());
-        if (slotted) {
-            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&(targetPos), keep, keep + 0.2f);
-            loco->GetState()->mMoveFlags |= 4;
-        } else {
-            Vec3 dir;
-            ((NormalizeSafeOut)&SP::normalized_safe)((FpuVector3*)&dir, (const FpuVector3*)&(const Vec3&)(targetPos - *loco->GetPosition()));
-            Vec3 off = -dir * keep;
-            const Vec3* op = owner->GetPosition();
-            Vec3 dest(off.x + op->x, op->y + off.y, op->z + off.z);
-            dest = FUN_00d65580(self, dest);
-            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&(dest), loco->GetRadius() * 0.5f, loco->GetRadius());
+                float approach = maxRange;
+                if (self->GetAbility(idx)->m7c == 1)
+                    approach = Min(approach, Max(mem->mDistance, minR));
+                approach = approach + radii;
+                float approachMax = loco->GetRadius() + approach;
+
+                LocoState* st = loco->GetState();
+                bool needMove = true;
+                if (st->mHasPath != 0 && !(mem->mDistance < 40.0f)) {
+                    const Vec3* g = loco->GetState()->GetGoal();
+                    if (!(DistSq(*g, targetPos) > targetOwner->Slot70() * targetOwner->Slot70()))
+                        needMove = false;
+                }
+                if (needMove) {
+                    if (slotted) {
+                        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&(targetPos), approach, approachMax);
+                        loco->GetState()->mMoveFlags |= 4;
+                    } else {
+                        Vec3 goal = FUN_00d65580(self, targetPos);
+                        float dsq = DistSq(targetPos, goal);
+                        if (dsq > 1.5258789e-05f) {
+                            float d2 = sqrtf(dsq);
+                            approach = approach + d2;
+                            approachMax = d2 + approachMax;
+                        }
+                        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)&(goal), (Vec3f*)&(UnitVector_00449c20(goal - *loco->GetPosition())), approach, approachMax);
+                    }
+                }
+                cLocomotiveObject_s00d6_7d30* tl = FUN_00bfc6c0(((TargetObj_s00d6_7d30*)((SP::cSPCreatureBase*)self)->GetTargetObject()));
+                if (tl && Length(tl->GetVelocity()) > 0.01f)
+                    loco->GetState()->KeepGoal();
+                moved = loco->SlotF8();
+            }
+            if (!moved)
+                ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
+            return true;
         }
-        if (!loco->SlotF8())
-            ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
+
+        // not ready to attack: circle / approach
+        bool slotted = GetFightSlots(self, mem, group->m1a4);
+        float closeDist = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x8b034ce0, 1.0f);
+        if (!specialTarget
+            && !(targetCreature && ((Simulator_cCreatureBase*)targetCreature)->ApplyCombatTarget() == self)
+            && (mem->mNoActivityTimer < 0.0f || mem->mDistance > closeDist)) {
+            float extra = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0xf290181f, 1.0f);
+            float timerBase = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps, 0x2140064f, 1.0f);
+            float keep = extra + radii + minR;
+            mem->mNoActivityTimer = FUN_00d65530(timerBase, ((C_s00c0_bd70*)self)->Flag388());
+            if (slotted) {
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&(targetPos), keep, keep + 0.2f);
+                loco->GetState()->mMoveFlags |= 4;
+            } else {
+                Vec3 dir = UnitVector_00449c20(targetPos - *loco->GetPosition());
+                Vec3 off = -dir * keep;
+                Vec3 dest = *targetOwner->GetPosition() + off;
+                dest = FUN_00d65580(self, dest);
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&(dest), loco->GetRadius() * 0.5f, loco->GetRadius());
+            }
+            if (!loco->SlotF8())
+                ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
+        }
+        if (!self->AnimationFinished2(0))
+            return true;
+        int anim = 0x26ede51;
+        if (!loco->IsNearGoal())
+            anim = 0x39e477b;
+        if (((CCM*)self)->e0c0(anim))
+            return true;
+        ((CreatureBase*)self)->PlayAnimation(anim, 1, -1);
+        return true;
     }
-    if (!self->AnimationFinished2(0))
+    default:
         return true;
-    int anim = 0x26ede51;
-    if (!loco->IsNearGoal())
-        anim = 0x39e477b;
-    if (((CCM*)self)->e0c0(anim))
-        return true;
-    ((CreatureBase*)self)->PlayAnimation(anim, 1, -1);
-    return true;
+    }
 }
 }  // namespace SP
 
@@ -3638,36 +3576,37 @@ __forceinline int Citizen_s00d695a0::GetTribe() { return (int)((SP::cSPCreatureC
 __forceinline bool cCreature::FUN_00c232b0() { return ((CStage_s00c2_32b0*)this)->hasA(); }
 __forceinline void FindGroup(cCreature* c) { FindGroup((Creature*)c); }
 namespace SP {
-__forceinline LocoState_s00d6_97a0* Loco_s00d6_97a0::GetState()
-{ return (LocoState_s00d6_97a0*)((::Spatial*)this)->GetContext(); }
-__forceinline Vec3* LocoState_s00d6_97a0::GetPos() { return (Vec3*)FUN_00c423c0((cRoadTail*)this); }
-__forceinline void BehStim_s00d6_97a0::ClearAll(uint32_t a, uint32_t b) { ((Stimuli*)this)->ClearAll(a, b); }
-__forceinline bool Obj::FUN_00c0b000() { return ::FUN_00c0b000((Simulator::cCreatureBase*)this); }
-__forceinline void StratMgr::FUN_00bc2180(int handle) { ::FUN_00bc2180((SoundSlots*)this, 0, handle); }
-__forceinline int StratMgr::FUN_00bc2240(int hash, Vec3 pos)
-{ return ::FUN_00bc2240((SoundSlots*)this, 0, (void*)hash, pos.x, pos.y, pos.z); }
-__forceinline void StratMgr::FUN_00bc23d0(int handle, Vec3 pos)
-{ ::FUN_00bc23d0((SoundSlots*)this, 0, handle, pos.x, pos.y, pos.z); }
-__forceinline int cSPCreatureBase_s00d6_97a0::GetMode() { return (int)((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); }
-__forceinline int cSPCreatureBase_s00d6_97a0::FUN_00c22a70() { return (int)((SP::cSPCreatureCitizen*)this)->GetCurrentToolEffect(); }
-__forceinline void cSPCreatureBase_s00d6_97a0::FUN_00c26c80() { ((SP::cSPCreatureCitizen*)this)->RebuildCitizenOrderListDefault(); }
-__forceinline bool cSPCreatureBase_s00d6_97a0::FUN_00c26c90(int a, int b)
-{ return ((SP::cSPCreatureCitizen*)this)->ApplyToolOrder(a, b != 0); }
-__forceinline float cSPCreatureBase_s00d6_97a0::FUN_00c0c070() { return ::FUN_00c0c070(); }
-__forceinline bool cSPCreatureBase_s00d6_97a0::WaitForAnimEventOrEnd(int id, int* out, int a, int b, int c)
-{ return ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd(id, (unsigned int*)out, a, b, c) != 0; }
-__forceinline Citizen* FUN_00d994c0(int c) { return (Citizen*)FireTarget((::cSPCreatureBase*)c); }
-__forceinline void* FUN_00d998d0(IdleRes_s00d6_97a0* idle, int hash)
-{ return (void*)QueryStimulus((::cStimulusContext*)idle, hash); }
-__forceinline Obj* CheckForNewTarget(cSPCreatureBase_s00d6_97a0* c, Obj* o, int hint)
-{ return (Obj*)CheckForNewTarget((cSPCreatureBase_s00d6_61a0*)c, (cCombatant_s00d6_61a0*)o, hint); }
-__forceinline void FUN_00d66e10(cSPCreatureBase_s00d6_97a0* c, int slot) { FUN_00d66e10((cSPCreatureBase_s00d6_61a0*)c, (uint32_t)slot); }
-__forceinline void FindGroup(cSPCreatureBase_s00d6_97a0* c) { ::FindGroup((Creature*)c); }
-__forceinline TribeStrategy* Instance() { return (TribeStrategy*)TribeModeStrategy(); }
-__forceinline Vec3* normalized_safe(Vec3* out, const Vec3* in)
-{ return (Vec3*)normalized_safe((FpuVector3*)out, (FpuVector3 const*)in); }
-__forceinline bool GetFightSlots(cSPCreatureBase_s00d6_97a0* c, int* slot, int arg)
-{ return GetFightSlots((cSPCreatureBase_s00d6_61a0*)c, slot, (uint32_t)arg); }
+// one bit per ability
+struct AttackMask {
+    uint32_t mWord[3];
+    AttackMask() { memset(mWord, 0, sizeof(mWord)); }
+    __forceinline void flip()
+    {
+        uint32_t i = 0;
+        do {
+            mWord[i] = ~mWord[i];
+            ++i;
+        } while (i < 3);
+        mWord[2] &= 0xffffff;
+    }
+    void set(uint32_t i) { mWord[i >> 5] |= 1u << (i & 31); }
+    void reset(uint32_t i) { mWord[i >> 5] &= ~(1u << (i & 31)); }
+};
+static __forceinline float Square(float v) { return v * v; }
+static __forceinline float DistSqXZY(const Vec3& a, const Vec3& b)
+{
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
+    const float dz = a.z - b.z;
+    return (dx * dx + dz * dz) + dy * dy;
+}
+static __forceinline StratMgr* GetSoundManager()
+{
+    StratMgrRef& manager = ((TribeStrategy*)TribeModeStrategy())->mMgr;
+    return manager.mpObject;
+}
+__forceinline bool operator==(const Vec3& a, const Vec3& b)
+{ return rw::math::fpu::operator==((FpuVector3 const&)a, (FpuVector3 const&)b) != 0; }
 }
 
 // @ 0x00d695a0
@@ -3760,142 +3699,148 @@ bool FUN_00d695a0(cCreature* self, int, int, int, int,
 
 // @ 0x00d697a0
 namespace SP {
-bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, FightState* st, int, float dt)
+// A point at `radius` around `center`, on the side `from` is on.
+static __forceinline Vec3 PointOnRing(Vec3 center, const Vec3& from, float radius)
 {
+    return center + UnitVector_00449c20(from - center) * radius;
+}
+
+bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* creature, int, int, int, int, FightState* state, int, float dt)
+{
+    cSPCreatureBase_s00d6_97a0* self = creature;
+    FightState* st = state;
     Obj* targetObj = ((Obj*)((SP::cSPCreatureBase*)self)->GetTargetObject());
-    int mode = self->GetMode();
+    int mode = (int)((SP::cSPCreatureCitizen*)self)->GetSpecializedTool();
 
     if (!targetObj) {
-        if (st->mNoRetarget) return false;
+        if (st->mNoRetarget)
+            return false;
         return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
     }
 
     Obj* myObj = targetObj->GetOwner();
     int tgtCreature = ((int)((::Simulator_cCreatureBase*)self)->GetTargetAsCreature());
-    Citizen* citizen = FUN_00d994c0(tgtCreature);
-    BehStim_s00d6_97a0* stim = (BehStim_s00d6_97a0*)((char*)self->mBehav + 8);
-    IdleRes_s00d6_97a0* idle = ((IdleRes_s00d6_97a0*)((Stimuli*)stim)->Find(0, 0x400000));
-
-    bool checkCitizen = true;
-    if (idle != 0 && citizen) {
-        void* r = FUN_00d998d0(idle, 0x4f396a66);
-        if (r && (int)r == (int)((SP::cSPCreatureCitizen*)citizen)->GetTribe()) {
-            ((BehStim_s00d6_97a0*)((char*)self->mBehav + 8))->ClearAll(0, 0x400000);
+    Citizen* citizen = (Citizen*)FireTarget((::cSPCreatureBase*)tgtCreature);
+    IdleRes_s00d6_97a0* idle = (IdleRes_s00d6_97a0*)((Stimuli*)&self->mBehav->mStim)->Find(0, 0x400000);
+    if (idle && citizen) {
+        void* tribe = (void*)QueryStimulus((::cStimulusContext*)idle, 0x4f396a66);
+        if (tribe && tribe == (void*)((SP::cSPCreatureCitizen*)citizen)->GetTribe()) {
+            ((Stimuli*)&self->mBehav->mStim)->ClearAll(0, 0x400000);
             return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
         }
-    } else if (idle != 0) {
-        checkCitizen = false;
     }
-    if (checkCitizen && citizen && ((cAgentOrderManager*)citizen->mSub)->FindSlot(0, 2, 0, 0) != -1)
+    if (citizen && ((cAgentOrderManager*)citizen->mSub)->FindSlot(0, 2, 0, 0) != -1)
         return false;
 
     if (st->mAnim) {
-        if (!self->AnimationFinished(st->mAnim)) return true;
-        if (st->mNoRetarget) return false;
+        if (!self->AnimationFinished(st->mAnim))
+            return true;
+        if (st->mNoRetarget)
+            return false;
         return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
     }
 
-    if (!self->FUN_00c26c90(0x6000e, 1)) return true;
+    if (!((SP::cSPCreatureCitizen*)self)->ApplyToolOrder(0x6000e, true))
+        return true;
 
     if (st->mEventAnim) {
-        int tmp = 0;
-        if (!self->WaitForAnimEventOrEnd(0x7d7502fc, &tmp, -1, 0, 1)) return true;
-        self->FUN_00c26c80();
+        int event = 0;
+        if (!((CreatureBase_s00c1_4350*)self)->WaitForAnimEventOrEnd(0x7d7502fc, (unsigned int*)&event, -1, 0, 1))
+            return true;
+        ((SP::cSPCreatureCitizen*)self)->RebuildCitizenOrderListDefault();
         st->mEventAnim = 0;
     }
 
-    st->mTimer0 = st->mTimer0 - dt;
-    st->mTimer1 = st->mTimer1 - dt;
-    st->mTimer2 = st->mTimer2 - dt;
-    st->mAttackTimer = st->mAttackTimer - dt;
+    st->mTimer0 -= dt;
+    st->mTimer1 -= dt;
+    st->mTimer2 -= dt;
+    st->mAttackTimer -= dt;
 
     if (!self->mLoco.IsMovingFast() && st->mAttackTimer < 0.0f) {
         st->mAnim = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x5b93649, -1, 0);
-        ((BehStim_s00d6_97a0*)((char*)self->mBehav + 8))->ClearAll(0x400, 0);
+        ((Stimuli*)&self->mBehav->mStim)->ClearAll(0x400, 0);
         return true;
     }
 
     if (!st->mB24) {
-        st->mB24 = (FUN_00d998f0(targetObj) == 0);
+        st->mB24 = !targetObj || !GetExtinguishAnchor((::cSPCreatureBase*)targetObj);
         if (st->mB24) {
             st->mTimer0 = RandomInRange(DAT_01581254) + 2.0f;
             st->mTimer2 = 0.0f;
         }
     }
 
-    {
-        Obj* ao;
-        if (self->mActiveTarget == -1
-            || !(ao = self->GetObjectById(self->mActiveTarget))
-            || !ao->FUN_00c0b000())
-            self->mFlag5c = 1;
-    }
+    Obj* attack;
+    if (self->mActiveTarget == -1
+        || !(attack = self->GetObjectById(self->mActiveTarget))
+        || !::FUN_00c0b000((Simulator::cCreatureBase*)attack))
+        self->mFlag5c = 1;
 
     if (!((SP::cSPCreatureBase*)self)->IsStealthed())
-        self->mTurnRate = self->FUN_00c0c070() * DAT_01582ea8;
+        self->mTurnRate = ((float (__thiscall*)(cSPCreatureBase_s00d6_97a0*))::FUN_00c0c070)(self) * DAT_01582ea8;
 
-    Vec3* pos  = self->mLoco.GetPosition();
-    Vec3* tpos = myObj->GetPosition();
-    float objRadius = myObj->GetRadius();
-    float sum = self->mLoco.GetRadius() + objRadius;
-    float dx = tpos->x - pos->x;
-    float dy = tpos->y - pos->y;
-    float dz = tpos->z - pos->z;
-    float dist = (float)(sqrt((double)(dz * dz + dy * dy + dx * dx)) - sum);
-    if (!(dist >= 0.0f)) dist = 0.0f;
+    const Vec3* pos = self->mLoco.GetPosition();
+    const Vec3* tpos = myObj->GetPosition();
+    float sum = myObj->GetRadius();
+    sum += self->mLoco.GetRadius();
+    const float dx = tpos->x - pos->x;
+    const float dy = tpos->y - pos->y;
+    const float dz = tpos->z - pos->z;
+    const float dist = SseMaxZero(sqrtf(dz * dz + dy * dy + dx * dx) - sum);
 
-    float scale1 = FUN_00d38a30(1, self);
-    float scale2 = FUN_00d38a30(2, self);
+    const float scale1 = FUN_00d38a30(1, self);
+    const float scale2 = FUN_00d38a30(2, self);
 
     bool inRange;
     if (!st->mB24 && !self->mLoco.IsMovingFast()
-        && (tgtCreature == 0
+        && (!tgtCreature
             || (!((SP::cSPCreatureBase*)self)->CanHear((SP::cSPCreatureBase*)tgtCreature, scale1, dist)
                 && !self->CanReach((Obj*)tgtCreature, scale2, dist))))
         inRange = false;
     else
         inRange = true;
 
-    ((P_00ae6690*)&st->mRef)->assign((O_00ae6690*)(FUN_00d998f0(st->mRef.mp)));
+    ((P_00ae6690*)&st->mRef)->assign((O_00ae6690*)(GetExtinguishAnchor((::cSPCreatureBase*)st->mRef.mp)));
 
     if (st->mRef.mp == 0) {
-        if (mode == 9) return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
+        if (mode == 9)
+            return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
         if (self->mActiveTarget == -1 && (st->mTimer2 <= 0.0f || !inRange)) {
             st->mTimer2 = RandomInRange(DAT_01581254) + 1.0f;
             if (!st->mNoRetarget) {
-                Obj* newT = CheckForNewTarget(self, targetObj, st->mHintArg);
-                if (newT) {
+                Obj* newTarget = (Obj*)CheckForNewTarget((cSPCreatureBase_s00d6_61a0*)self, (cCombatant_s00d6_61a0*)targetObj, st->mHintArg);
+                if (newTarget) {
                     if (self->mLoco.IsMovingFast()) {
                         ((::GameCreature*)SP::CastingManager())->FUN_00aca360((void*)(targetObj->GetHandle()));
-                        ((::VO*)SP::CastingManager())->FUN_00acd2d0((void*)(newT->GetHandle()));
+                        ((::VO*)SP::CastingManager())->FUN_00acd2d0((void*)(newTarget->GetHandle()));
                     }
-                    self->SetTarget(newT, 1, 1);
+                    self->SetTarget(newTarget, 1, 1);
                     st->mB24 = false;
                     st->mTimer0 = 0.0f;
                     st->mTimer1 = 0.0f;
-                    FUN_00d66e10(self, st->mSlot);
-                    FindGroup(self);
-                    FUN_00da8370(self, st->mId, newT->GetHandle());
+                    FUN_00d66e10((cSPCreatureBase_s00d6_61a0*)self, (uint32_t)st->mSlot);
+                    ::FindGroup((Creature*)self);
+                    FUN_00da8370(self, st->mId, newTarget->GetHandle());
                 }
             }
         }
     }
 
     if (st->mB24) {
-        if (0.0f <= st->mTimer0) return true;
-        return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
+        if (st->mTimer0 < 0.0f)
+            return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)self, st->mId);
+        return true;
     }
 
     if (self->mLoco.IsMovingFast()) {
         if (((Citizen_s00db_10d0*)self)->GetCreatureToolInteraction()) {
-            Vec3 p = *self->mLoco.GetPosition();
-            if (st->mStratHandle == 0) {
-                st->mStratHandle = Instance()->mMgr->FUN_00bc2240(0xad1a17d, p);
-            } else {
-                Instance()->mMgr->FUN_00bc23d0(st->mStratHandle, p);
-            }
+            Vec3 soundPos = *self->mLoco.GetPosition();
+            if (st->mStratHandle == 0)
+                st->mStratHandle = ((int (__thiscall*)(StratMgr*, int, Vec3))::FUN_00bc2240)(GetSoundManager(), 0xad1a17d, soundPos);
+            else
+                ((void (__thiscall*)(StratMgr*, int, Vec3))::FUN_00bc23d0)(GetSoundManager(), st->mStratHandle, soundPos);
         } else if (st->mStratHandle) {
-            Instance()->mMgr->FUN_00bc2180(st->mStratHandle);
+            ((void (__thiscall*)(StratMgr*, int))::FUN_00bc2180)(GetSoundManager(), st->mStratHandle);
             st->mStratHandle = 0;
         }
     }
@@ -3903,241 +3848,177 @@ bool TRIBE_FIGHT_Tick(cSPCreatureBase_s00d6_97a0* self, int, int, int, int, Figh
     Big* big = self->mBehav->mBig;
     ((EntryState*)big)->CurrentId();
 
-    if ((uint64_t)self->mBehav->mFlags & 0x10000000ULL) {
-        IdleRes_s00d6_97a0* res = ((IdleRes_s00d6_97a0*)((Stimuli*)((char*)self->mBehav + 8))->Find(0x10000000, 0));
-        int id = res->mId;
-        Obj* o = self->GetObjectById(id);
-        if (o && o->m0c == 1
-            && *(float*)(self->mNeighbors + id * 16 + 4) >= 1.0f) {
+    if (self->mBehav->mFlags & 0x10000000ULL) {
+        int id = ((IdleRes_s00d6_97a0*)((Stimuli*)&self->mBehav->mStim)->Find(0x10000000, 0))->mId;
+        Obj* ready = self->GetObjectById(id);
+        if (ready && ready->m0c == 1 && self->mpAttacks[id].mReadiness >= 1.0f) {
             st->mTarget = id;
             st->mTimer0 = -1.0f;
             st->mTimer1 = -1.0f;
             ((CSetId*)self)->set(-1);
             ((CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
         }
-        ((BehStim_s00d6_97a0*)((char*)self->mBehav + 8))->ClearAll(0x10000000, 0);
+        ((Stimuli*)&self->mBehav->mStim)->ClearAll(0x10000000, 0);
     }
 
-    Loco_s00d6_97a0* loco = &self->mLoco;
-
-    do {
-        if (self->mActiveTarget != -1) {
-            Obj* o = self->GetObjectById(self->mActiveTarget);
-            if (loco->GetState()->mHasPath == 0 && o && !o->FUN_00c0b000()) {
-                float scale0 = FUN_00d38a30(0, self);
-                float a = (o->mF4 + o->mA8) * scale0;
-                float b = ((TuningObj*)o)->GetBound(0);
-                float total = MaxRef(a, b) + sum;
-                float speed = total * 0.98f;
-                if (speed < dist) {
-                    Vec3* p = myObj->GetPosition();
-                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(p), speed, total);
-                    loco->GetState()->mMoveFlags |= 3;
-                }
-            }
-            break;
-        }
-
-        if (mode == 3 && self->FUN_00c22a70() != 3 && self->AnimationFinished2(0x2c39370)) {
+    if (self->mActiveTarget == -1) {
+        if (mode == 3 && (int)((SP::cSPCreatureCitizen*)self)->GetCurrentToolEffect() != 3 && self->AnimationFinished2(0x2c39370)) {
             st->mEventAnim = ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x56d43de, -1, 0);
             return true;
         }
-        if (st->mB25 == 1 && !((CCM*)self)->e0c0(0x67378dd))
+        if (st->mB25 == true && !((CCM*)self)->e0c0(0x67378dd))
             ((CreatureBase*)self)->PlayAnimation(0x67378dd, 1, -1);
 
-        {
-            uint32_t mask[3];
-            mask[0] = 0; mask[1] = 0; mask[2] = 0;
-            uint32_t i = 0;
-            do {
-                mask[i] = ~mask[i];
-                i = i + 1;
-            } while (i < 3);
-            mask[2] &= 0xffffff;
-            int tid = st->mTarget;
-            if (((1 << (mode & 31)) & 0xa0e) != 0) {
-                mask[0] &= 0xbfffffff;
-                mask[1] &= 0xfffffffd;
+        // pick an attack
+        AttackMask mask;
+        mask.flip();
+        int tid = st->mTarget;
+        if ((1 << mode) & 0xa0e) {
+            mask.reset(30);
+            mask.reset(33);
+        }
+        if (tid == -1) {
+            if (mode == 3) {
+                AttackMask toolMask;
+                toolMask.set(43);
+                tid = ((cSPCreatureBase_s00c1_2310*)self)->GetBestAttack((AbilityBits const*)&toolMask, dist, true, false, false, true, false);
+                Obj* tool = self->GetObjectById(tid);
+                if (!tool || ((tool->mF4 + tool->mA8) - sum) * 0.25f >= dist)
+                    tid = -1;
             }
             if (tid == -1) {
-                bool found = false;
-                if (mode == 3) {
-                    uint32_t m2[3];
-                    m2[0] = 0; m2[1] = 0x800; m2[2] = 0;
-                    tid = ((cSPCreatureBase_s00c1_2310*)self)->GetBestAttack((AbilityBits const*)m2, dist, true, false, false, true, false);
-                    Obj* o = self->GetObjectById(tid);
-                    if (o && ((o->mF4 + o->mA8) - sum) * 0.25f < dist && tid != -1)
-                        found = true;
-                }
-                if (!found) {
-                    tid = ((cSPCreatureBase_s00c1_2310*)self)->GetBestAttack((AbilityBits const*)mask, dist, false, false, false, false, false);
-                    if (tid == -1)
-                        tid = ((cSPCreatureBase_s00c1_2310*)self)->GetBestAttack((AbilityBits const*)mask, dist, true, false, false, true, false);
-                }
+                tid = ((cSPCreatureBase_s00c1_2310*)self)->GetBestAttack((AbilityBits const*)&mask, dist, false, false, false, false, false);
+                if (tid == -1)
+                    tid = ((cSPCreatureBase_s00c1_2310*)self)->GetBestAttack((AbilityBits const*)&mask, dist, true, false, false, true, false);
             }
+        }
 
-            Obj* tobj = 0;
-            float scaleA = FUN_00d38a30(0, self);
-            float rngInner = 0.0f;
-            float approach = 0.0f;
-            float rngOuter = 0.0f;
-            bool canMelee = true;
-            if (tid != -1) {
-                tobj = self->GetObjectById(tid);
-                rngOuter = (tobj->mF4 + tobj->mA8) * scaleA;
-                rngInner = ((TuningObj*)tobj)->GetBound(0);
-                rngOuter = MaxRef(rngOuter, rngInner);
-                float x3 = rngOuter * 0.98f + sum;
-                float y = (dist + rngInner) + sum;
-                approach = MinRef(x3, y);
-                canMelee = ParseHelper((SP::cPropertyList*)tobj->m130, 0xffa5839d, 0);
-            }
-            if (mode == 3) {
-                Obj* t = *(Obj**)((char*)FUN_00c9cec0(3) + 0x24);
-                float A = (t->mF4 + t->mA8) * scaleA;
-                rngInner = ((TuningObj*)t)->GetBound(0);
-                approach = A * 0.98f + sum;
-                rngOuter = A;
-                canMelee = false;
-            }
+        Obj* tobj = 0;
+        const float scaleA = FUN_00d38a30(0, self);
+        float rngInner = 0.0f;
+        float approach = 0.0f;
+        float rngOuter = 0.0f;
+        bool canMelee = true;
+        if (tid != -1) {
+            tobj = self->GetObjectById(tid);
+            rngOuter = (tobj->mF4 + tobj->mA8) * scaleA;
+            rngInner = ((TuningObj*)tobj)->GetBound(0);
+            rngOuter = MaxRef(rngOuter, rngInner);
+            approach = MinRef(dist + rngInner + sum, rngOuter * 0.98f + sum);
+            canMelee = ParseHelper((SP::cPropertyList*)tobj->m130, 0xffa5839d, 0);
+        }
+        if (mode == 3) {
+            Obj* tool = *(Obj**)((char*)FUN_00c9cec0(3) + 0x24);
+            const float toolRange = (tool->mF4 + tool->mA8) * scaleA;
+            rngInner = ((TuningObj*)tool)->GetBound(0);
+            approach = toolRange * 0.98f + sum;
+            rngOuter = toolRange;
+            canMelee = false;
+        }
 
-            if (0.0f <= st->mTimer0 || tid == -1
-                || *(float*)(self->mNeighbors + tid * 16 + 4) < 1.0f) {
-                // not ready to attack: keep positioning
-                if (st->mTimer1 < 0.0f) {
-                    st->mTimer1 = RandomInRange(DAT_0158124c);
-                    if (mode == 3) {
-                        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, rngOuter);
-                        loco->GetState()->mMoveFlags |= 1;
-                    } else if (!GetFightSlots(self, &st->mSlot, big->m1a4)) {
-                        float prop = SP::GetPropertyFloat((const SP::cPropertyList *)gPropertyList, 0x5753ef17, 5.0f);
-                        if (dist <= prop) {
-                            loco->GetState()->mMoveFlags |= 1;
-                        } else {
-                            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), prop + sum, prop + sum);
-                            loco->GetState()->mMoveFlags |= 1;
-                        }
-                    } else if (1.5258789e-05f < dist) {
-                        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, approach + 0.2f);
-                        loco->GetState()->mMoveFlags |= 4;
-                        loco->GetState()->mMoveFlags |= 1;
-                    } else {
-                        float x = rngOuter * 0.98f + sum;
-                        Vec3 d;
-                        d.x = pos->x - tpos->x;
-                        d.y = pos->y - tpos->y;
-                        d.z = pos->z - tpos->z;
-                        Vec3 tmp;
-                        Vec3* n = normalized_safe(&tmp, &d);
-                        Vec3 res;
-                        res.x = tpos->x + x * n->x;
-                        res.y = tpos->y + n->y * x;
-                        res.z = tpos->z + n->z * x;
-                        ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)pos, (rw::math::fpu::Vector3Template<float, 0>*)&res);
-                        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&res), 0.2f, dt);
-                        loco->GetState()->mMoveFlags |= 1;
-                    }
-                }
-                break;
-            }
-
+        if (st->mTimer0 < 0.0f && tid != -1 && self->mpAttacks[tid].mReadiness >= 1.0f) {
             // ready: aim and attack
-            Vec3 d;
-            d.x = tpos->x - pos->x;
-            d.y = tpos->y - pos->y;
-            d.z = tpos->z - pos->z;
-            Vec3 u;
-            normalized_safe(&u, &d);
-            Vec3 p;
-            normalized_safe(&p, pos);
-            float dot = (p.x * u.x + u.y * p.y) + u.z * p.z;
-            Vec3 w;
-            w.x = u.x - p.x * dot;
-            w.y = u.y - dot * p.y;
-            w.z = u.z - dot * p.z;
-            if (Vector3Equal(&w, &kZeroVec)) {
-                w = u;
-            } else {
-                Vec3 t2;
-                Vec3* nn = normalized_safe(&t2, &w);
-                w = *nn;
-            }
-            Vec3 facingTmp;
-            Vec3* facing = loco->GetFacing(&facingTmp);
-            bool aligned = 0.9f < (facing->z * w.z + facing->y * w.y) + w.x * facing->x;
-            bool slotWait;
-            if (canMelee == true && st->mSlot == -1) slotWait = true;
-            else slotWait = false;
+            Vec3 toTarget = UnitVector_00449c20(*tpos - *pos);
+            Vec3 up = UnitVector_00449c20(*pos);
+            const float along = Along(up, toTarget);
+            Vec3 flat = toTarget - up * along;
+            if (flat == kZeroVec)
+                flat = toTarget;
+            else
+                flat = UnitVector_00449c20(flat);
 
-            if (dist <= rngOuter && rngInner <= dist && aligned && !slotWait) {
+            const bool aligned = Dot(self->mLoco.GetFacing(), flat) > 0.9f;
+            canMelee = canMelee == true && st->mSlot == -1;   // still waiting for a fight slot
+            if (rngOuter >= dist && dist >= rngInner && aligned && !canMelee) {
                 st->mAttackTimer = st->mAttackReset;
                 ((sl_s00c1_e460::SP::cSPCreatureBase*)self)->Attack(tid, 0);
                 st->mTarget = -1;
                 st->mTimer0 = RandomInRange(DAT_01581244);
                 st->mB25 = true;
-                break;
-            }
-
-            float lx = tpos->x - pos->x;
-            float lz = tpos->z - pos->z;
-            float ly = tpos->y - pos->y;
-            float rr = rngOuter + sum;
-            if (aligned && !((lx * lx + lz * lz) + ly * ly > rr * rr) && !slotWait)
-                break;
-
-            LocoState_s00d6_97a0* ls = loco->GetState();
-            if (ls->mHasPath != 0) {
-                Vec3* cp = ls->GetPos();
-                float ex = cp->x - tpos->x;
-                float ey = cp->y - tpos->y;
-                float ez = cp->z - tpos->z;
-                float rad = myObj->GetRadius();
-                if ((ex * ex + ez * ez) + ey * ey <= rad * rad)
-                    break;
-            }
-
-            if (mode == 3 || tobj->m7c == 1 || tobj->m7c == 3) {
-                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, approach + gGroupMaxSpeed);
-                loco->GetState()->mMoveFlags |= 2;
-            } else if (GetFightSlots(self, &st->mSlot, big->m1a4)) {
-                if (!tobj->FUN_00c0b000()) {
-                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, approach + 0.2f);
-                    loco->GetState()->mMoveFlags |= 4;
-                    loco->GetState()->mMoveFlags |= 1;
-                    break;
-                }
-                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), sum, sum + 0.2f);
-                loco->GetState()->mMoveFlags |= 2;
             } else {
-                float prop = SP::GetPropertyFloat((const SP::cPropertyList *)gPropertyList, 0x5753ef17, 5.0f);
-                if (prop < dist) {
-                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), prop + sum, prop + sum);
-                    loco->GetState()->mMoveFlags |= 1;
-                    break;
-                }
-                if (dist < prop * 0.25f
-                    && (tgtCreature == 0 || tgtCreature != ((int)((::Simulator_cCreatureBase*)self)->GetTargetAsCreature()))) {
-                    float x = prop + sum;
-                    Vec3 d3;
-                    d3.x = pos->x - tpos->x;
-                    d3.y = pos->y - tpos->y;
-                    d3.z = pos->z - tpos->z;
-                    Vec3 tmp;
-                    Vec3* n = normalized_safe(&tmp, &d3);
-                    Vec3 res;
-                    res.x = tpos->x + n->x * x;
-                    res.y = tpos->y + n->y * x;
-                    res.z = tpos->z + n->z * x;
-                    ProjectToSurface((rw::math::fpu::Vector3Template<float, 0> const*)pos, (rw::math::fpu::Vector3Template<float, 0>*)&res);
-                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&res), 0.2f, dt);
-                    loco->GetState()->mMoveFlags |= 1;
-                    break;
+                const bool tooFar = DistSqXZY(*tpos, *pos) > (rngOuter + sum) * (rngOuter + sum);
+                if (!aligned || tooFar || canMelee) {
+                    ContextInfo* loco = self->mLoco.GetContext();
+                    if (!loco->mHasPath || DistSqXZY(*(const Vec3*)FUN_00c423c0((cRoadTail*)loco), *tpos) > Square(myObj->GetRadius())) {
+                        if (mode == 3 || tobj->m7c == 1 || tobj->m7c == 3) {
+                            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, approach + gGroupMaxSpeed);
+                            self->mLoco.GetContext()->mMoveFlags |= 2;
+                            self->mLoco.GetContext()->KeepGoal();
+                        } else if (GetFightSlots((cSPCreatureBase_s00d6_61a0*)self, &st->mSlot, (uint32_t)big->m1a4)) {
+                            if (::FUN_00c0b000((Simulator::cCreatureBase*)tobj)) {
+                                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), sum, sum + 0.2f);
+                                self->mLoco.GetContext()->mMoveFlags |= 2;
+                                self->mLoco.GetContext()->KeepGoal();
+                            } else {
+                                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, approach + 0.2f);
+                                self->mLoco.GetContext()->mMoveFlags |= 4;
+                                self->mLoco.GetContext()->KeepGoal();
+                            }
+                        } else {
+                            const float groupDist = SP::GetPropertyFloat((const SP::cPropertyList *)gPropertyList, 0x5753ef17, 5.0f);
+                            if (dist > groupDist) {
+                                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), groupDist + sum, groupDist + sum);
+                                self->mLoco.GetContext()->KeepGoal();
+                            } else if (groupDist * 0.25f > dist
+                                       && (!tgtCreature || tgtCreature != ((int)((::Simulator_cCreatureBase*)self)->GetTargetAsCreature()))) {
+                                const float ring = groupDist + sum;
+                                Vec3 dest = *tpos + UnitVector_00449c20(*pos - *tpos) * ring;
+                                ProjectToSurface(pos, &dest);
+                                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&dest), 0.2f, sum);
+                                self->mLoco.GetContext()->KeepGoal();
+                            } else {
+                                self->mLoco.GetContext()->KeepGoal();
+                            }
+                        }
+                    }
                 }
             }
-            loco->GetState()->mMoveFlags |= 1;
+        } else if (st->mTimer1 < 0.0f) {
+            // not ready to attack: keep positioning
+            st->mTimer1 = RandomInRange(DAT_0158124c);
+            if (mode == 3) {
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, rngOuter);
+                self->mLoco.GetContext()->KeepGoal();
+            } else if (GetFightSlots((cSPCreatureBase_s00d6_61a0*)self, &st->mSlot, (uint32_t)big->m1a4)) {
+                if (dist <= 1.5258789e-05f) {
+                    const float ring = rngOuter * 0.98f + sum;
+                    Vec3 dest = *tpos + UnitVector_00449c20(*pos - *tpos) * ring;
+                    ProjectToSurface(pos, &dest);
+                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&dest), 0.2f, sum);
+                    self->mLoco.GetContext()->KeepGoal();
+                } else {
+                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), approach, approach + 0.2f);
+                    self->mLoco.GetContext()->mMoveFlags |= 4;
+                    self->mLoco.GetContext()->KeepGoal();
+                }
+            } else {
+                const float groupDist = SP::GetPropertyFloat((const SP::cPropertyList *)gPropertyList, 0x5753ef17, 5.0f);
+                if (dist > groupDist) {
+                    ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(tpos), groupDist + sum, groupDist + sum);
+                    self->mLoco.GetContext()->KeepGoal();
+                } else {
+                    self->mLoco.GetContext()->KeepGoal();
+                }
+            }
         }
-    } while (false);
-    if (!st->mB25 && loco->GetState()->mHasPath != 0) {
+    } else {
+        // an attack is running: stay within its range
+        Obj* current = self->GetObjectById(self->mActiveTarget);
+        if (self->mLoco.GetContext()->mHasPath == 0 && current && !::FUN_00c0b000((Simulator::cCreatureBase*)current)) {
+            const float scale0 = FUN_00d38a30(0, self);
+            float outer = (current->mF4 + current->mA8) * scale0;
+            float inner = ((TuningObj*)current)->GetBound(0);
+            const float total = MaxRef(outer, inner) + sum;
+            const float speed = total * 0.98f;
+            if (dist > speed) {
+                const Vec3* goal = myObj->GetPosition();
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(goal), speed, total);
+                self->mLoco.GetContext()->KeepGoalInPlace();
+            }
+        }
+    }
+
+    if (!st->mB25 && self->mLoco.GetContext()->mHasPath != 0) {
         st->mB25 = true;
         ((cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x4cffb, -1, 0);
     }

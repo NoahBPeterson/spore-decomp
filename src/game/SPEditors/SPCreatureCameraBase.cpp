@@ -1006,13 +1006,6 @@ inline cSPVector3 ScaledBy(const cSPVector3& v, const float& s) { cSPVector3 r; 
 inline cSPVector3 DifferenceOf(const cSPVector3& a, const cSPVector3& b) { cSPVector3 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
 inline cSPVector3 SumOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline cSPVector3 Stretched(cSPVector3 v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
-inline float DotOf(cSPVector3 a, cSPVector3 b)
-{
-    float d = a.z * b.z;
-    d += a.y * b.y;
-    d += a.x * b.x;
-    return d;
-}
 inline cSPVector3 NormalizedOf(const cSPVector3& v)
 {
     cSPVector3 n(v);
@@ -1038,6 +1031,24 @@ static __forceinline const cSPVector3& RotateAround(cSPVector3* out, cSPVector3 
     return *((cSPVector3* (__cdecl*)(cSPVector3*, const cSPVector3&, const cQuat&))Vector3_Rotate)(out, v, turn);
 }
 
+inline void CopyUp(cSPVector3& v, const RwVector3& w) { v.x = w.x; v.y = w.y; v.z = w.z; }
+inline void CopyYZ(cSPVector3& v, const cSPVector3& w) { v.y = w.y; v.z = w.z; }
+inline cSPVector3 FlattenArm(const cSPVector3& result, cSPVector3 up)
+{
+    cSPVector3 turned;
+    turned.x = result.x;
+    CopyYZ(turned, result);
+    const float& y = turned.y;
+    const float& z = turned.z;
+    float d = z * up.z;
+    d += y * up.y;
+    d += turned.x * up.x;
+    const cSPVector3 flat = DifferenceOf(turned, Stretched(up, d));
+    const cSPVector3 away = NormalizedOf(flat);
+
+    return away;
+}
+
 // @ 0x00625f70
 void cCreatureCameraBase::InterpolateCameraPose()
 {
@@ -1049,16 +1060,17 @@ void cCreatureCameraBase::InterpolateCameraPose()
     const float distance = mCameraData.currentPlayerDistance =
         Approach(before, mCameraData.desiredPlayerDistance, dt, mTuning188);
 
-    const cSPVector3 up((const RwVector3&)kAvatarUp);
+    cSPVector3 up;
+    CopyUp(up, (const RwVector3&)kAvatarUp);
     mCameraData.currentPlayerTheta =
         Approach(mCameraData.currentPlayerTheta, mCameraData.desiredPlayerTheta, dt, mTuning180);
 
     // Turn the arm around the up axis, then keep only its part in the ground plane.
     const cSPVector3 arm = DifferenceOf(mCameraData.desiredLookAt, mCameraData.desiredPosition);
     cSPVector3 storage;
-    const cSPVector3 turned = RotateAround(&storage, arm, up, mCameraData.currentPlayerTheta);
-    const cSPVector3 flat = DifferenceOf(turned, Stretched(up, DotOf(turned, up)));
-    const cSPVector3 away = NormalizedOf(flat);
+    const cSPVector3* __restrict input = &RotateAround(&storage, arm, up, mCameraData.currentPlayerTheta);
+    const cSPVector3& result = *input;
+    const cSPVector3 away = FlattenArm(result, up);
 
     const float pitch = mCameraData.currentPlayerPitch =
         Approach(mCameraData.currentPlayerPitch, mCameraData.desiredPlayerPitch, dt, mTuning184);

@@ -493,7 +493,7 @@ RasterReceiver* RasterReceiver::Initialize(const MemoryResource& resource, unsig
 	else
 		r->m_numMipLevels = 1;
 
-	if (!(type & 0x40) && !r->D3D9Create())
+	if (0 == (type & 0x40) && !r->D3D9Create())
 		return 0;
 	return r;
 }

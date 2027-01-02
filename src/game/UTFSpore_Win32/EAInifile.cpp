@@ -306,6 +306,7 @@ struct FileStreamRaw {
 struct VTableHeader { void* mpVTable; };
 struct ArrayCookie { uint32_t mSize; };
 typedef bool (__cdecl *SectionCallback)(const wchar_t* name, uint32_t* reserved, void* param);
+typedef bool (__cdecl *EntryCallback)(const wchar_t* key, const wchar_t* value, void* param);
 
 // Unified EA::IO::IniFile layout (no header in src/game/include/).
 class IniFileImpl {
@@ -366,6 +367,7 @@ public:
     bool LoadSectionNames(int accessFlags);                     // 0x009350f0
     bool WriteEntry(const wchar_t* pSection, const wchar_t* pKey, const wchar_t* pValue); // 0x009344b0
     int  EnumerateSections(SectionCallback callback, void* param); // 0x00934d00
+    int  EnumEntries(const wchar_t* pSection, EntryCallback callback, void* param); // 0x00935560
     IniFileImpl* ctor(int path, uint8_t flag);                  // 0x00935450
     IniFileImpl* scalar_deleting_destructor(uint8_t flag);      // 0x00935510
 };
@@ -1894,6 +1896,8 @@ struct TrueTag {};
 struct StrMap { StrInsertResult DoInsertValue(const StrPair& value, TrueTag); };   // 0x00614f20
 
 // eastl::wstring as this function uses it, with everything retail inlines here.
+static __forceinline wchar_t CharToLower(wchar_t c) { return c <= 0xff ? (wchar_t)tolower((unsigned char)c) : c; }
+struct BlankFinder { int find(const wchar_t* p, unsigned position); };           // 0x00579af0
 struct SectionString {
     enum { npos = -1 };
     wchar_t* mpBegin;
@@ -1907,11 +1911,12 @@ struct SectionString {
         mpBegin = 0;
         mpEnd = 0;
         mpCapacity = 0;
-        ((WStr_s0042_92a0*)this)->AllocateSelf(x.size() + 1);
+        AllocateSelf(x.size() + 1);
         memcpy(mpBegin, x.mpBegin, x.size() * sizeof(wchar_t));
         mpEnd = mpBegin + x.size();
         *mpEnd = 0;
     }
+    __forceinline explicit SectionString(const wchar_t* p) { mpBegin = 0; mpEnd = 0; mpCapacity = 0; RangeInitialize(p); }
     ~SectionString() { Free(); }
     __forceinline void Free()
     {
@@ -1945,6 +1950,51 @@ struct SectionString {
         }
         return p1End;
     }
+    __declspec(noinline) void AllocateSelf(unsigned n)                           // 0x00429760
+    {
+        if (n > 1) {
+            mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), "EASTL", 0, 0, g_13ebb38, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __declspec(noinline) void RangeInitialize(const wchar_t* p)                   // 0x00579a90
+    {
+        const unsigned n = Length(p);
+        AllocateSelf(n + 1);
+        memcpy(mpBegin, p, n * sizeof(wchar_t));
+        mpEnd = mpBegin + n;
+        *mpEnd = 0;
+    }
+    __declspec(noinline) void rtrim()                                            // 0x005541e0
+    {
+        while (mpEnd != mpBegin && (mpEnd[-1] == L' ' || mpEnd[-1] == L'\t'))
+            *--mpEnd = 0;
+    }
+    __forceinline void MakeLower()
+    {
+        for (wchar_t* p = mpBegin; p < mpEnd; ++p)
+            *p = (wchar_t)CharToLower(*p);
+    }
+    __forceinline unsigned find(wchar_t c, unsigned position) const
+    {
+        if (position < size()) {
+            const wchar_t* p = mpBegin + position;
+            while (p != mpEnd && *p != c)
+                ++p;
+            if (p != mpEnd)
+                return (unsigned)(p - mpBegin);
+        }
+        return (unsigned)npos;
+    }
+    __forceinline void assign(const SectionString& x, unsigned position, unsigned n)
+    {
+        assign(x.mpBegin + position, x.mpBegin + position + Min(n, x.size() - position));
+    }
     static unsigned Length(const wchar_t* p)
     {
         const wchar_t* end = p;
@@ -1969,7 +2019,7 @@ struct SectionString {
         }
         return first;
     }
-    void erase(unsigned position, unsigned n)
+    __forceinline void erase(unsigned position, unsigned n)
     {
         erase(mpBegin + position, mpBegin + position + Min(n, size() - position));
     }
@@ -1984,6 +2034,7 @@ struct SectionName {                                            // eastl::pair<w
     SectionString first;
     SectionString second;
     __declspec(noinline) SectionName(const SectionString& key, const SectionString& name) : first(key), second(name) {}        // 0x0088c0d0
+    __declspec(noinline) SectionName(const SectionName& x) : first(x.first), second(x.second) {}                               // 0x00614990
     __forceinline ~SectionName() {}
 };
 // The strings and pairs above are EASTL inlines.  This object had its own copies of them, so the compiler saw that they
@@ -2095,12 +2146,100 @@ IniFileImpl* IniFileImpl::scalar_deleting_destructor(uint8_t flag)
     return this;
 }
 
+// eastl::vector<eastl::pair<wstring, wstring>> as EnumEntries uses it.
+struct EntryList {
+    SectionName* mpBegin;
+    SectionName* mpEnd;
+    SectionName* mpCapacity;
+    uint32_t     mAllocator[2];
+
+    EntryList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~EntryList()
+    {
+        DoDestroyValues(mpBegin, mpEnd);
+        DoFree(mpBegin);
+    }
+    __declspec(noinline) void reserve(unsigned n)                                   // 0x009343c0
+    {
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            SectionName* const pNew = (SectionName*)operator new[](n * sizeof(SectionName), g_13f2150, 0, 0, g_13ebb38, 0xd1);
+            SectionName* pNewEnd = pNew;
+            for (SectionName* p = mpBegin; p != mpEnd; ++p, ++pNewEnd)
+                ::new (pNewEnd) SectionName(*p);
+            DoDestroyValues(mpBegin, mpEnd);
+            DoFree(mpBegin);
+            mpBegin = pNew;
+            mpEnd = pNewEnd;
+            mpCapacity = pNew + n;
+        }
+    }
+    __declspec(noinline) void DoDestroyValues(SectionName* first, SectionName* last)   // 0x00933df0
+    {
+        for (; first < last; ++first)
+            first->~SectionName();
+    }
+    void DoFree(SectionName* p)
+    {
+        if (p && reinterpret_cast<int*>(p)[-1])
+            operator delete[](p);
+    }
+    __forceinline void push_back(const SectionName& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SectionName(value);
+        else
+            reinterpret_cast<PairVec*>(this)->insert(reinterpret_cast<PairStr*>(mpEnd), reinterpret_cast<const PairStr&>(value));
+    }
+};
+
+// Calls `callback` with every key and value of a section, until it returns false.  Returns the number of entries, or
+// -1 when the file cannot be read.
 // @ 0x00935560
-int IniFile_EnumEntries(IniFileImpl* self, int a, void* cb, int d)
+int IniFileImpl::EnumEntries(const wchar_t* pSection, EntryCallback callback, void* param)
 {
-    (void)self;
-    (void)a;
-    (void)cb;
-    (void)d;
-    return 0;
+    int result = 0;
+    SectionString key;
+    SectionString line;
+    SectionString section(pSection);
+
+    if (mbReadEntryCacheReady || CacheSections(1)) {
+        section.MakeLower();
+        MapNode* const node = (MapNode*)((WStringTree_s00934260*)&mSectionPositionMap)->find((const WString_s00934260&)section).mpNode;
+        if (node != (MapNode*)&mSectionPositionMap.mpAnchorSelf) {
+            if (mpStream->SetPosition(node->mValue, (EA::IO::PositionType)0) && GetFileLine((WideStr*)&line)) {
+                EntryList entries;
+                entries.reserve(64);
+                while (GetFileLine((WideStr*)&line)) {
+                    const wchar_t blanks[3] = { L' ', L'\t', 0 };
+                    line.erase(0, line.find_first_not_of(blanks, 0, SectionString::Length(blanks)));
+                    if (!line.empty() && line.mpBegin[0] != L';') {
+                        if (line.mpBegin[0] == L'[')
+                            break;
+                        const unsigned equals = line.find(L'=', 0);
+                        if (equals != (unsigned)SectionString::npos) {
+                            key.assign(line, 0, equals);
+                            key.rtrim();
+                            if (!key.empty()) {
+                                ((WStr6*)&line)->Erase(0, equals + 1);
+                                const wchar_t spaces[3] = { L' ', L'\t', 0 };
+                                ((WStr6*)&line)->Erase(0, ((BlankFinder*)&line)->find(spaces, 0));
+                                line.rtrim();
+                                entries.push_back(SectionName(key, line));
+                                ++result;
+                            }
+                        }
+                    }
+                }
+                for (SectionName* p = entries.mpBegin; p != entries.mpEnd; ++p) {
+                    const SectionName entry(*p);
+                    if (!callback(entry.first.mpBegin, entry.second.mpBegin, param))
+                        break;
+                }
+            }
+        }
+    } else
+        result = -1;
+    if (!mbLeaveFileOpen)
+        Close();
+    return result;
 }

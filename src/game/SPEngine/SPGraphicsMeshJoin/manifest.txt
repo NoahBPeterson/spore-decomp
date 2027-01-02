@@ -160,3 +160,9 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?GroupRemapB@s00737b40@@YAXPAUModelOuter@1@@Z$5  012116c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?ModelUpdatePass@@YA_NPAEPAUSampledModel_s73a110@@PAUMeshBuffers_s73a110@@@Z$0  012117c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007368a0@@YAXPAH@Z  007368a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?Build@MeshBuild@@QAEXXZ$0  01210aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?FUN_007361e0@s007361e0@@YAHAAUcMeshData@SP@@@Z$0  01211590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007361e0@s007361e0@@YAHAAUcMeshData@SP@@@Z  007361e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?SetupMeshClusterer@@YIXPAUcMeshClusterer@SP@@@Z  00724100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Build@MeshBuild@@QAEXXZ  00723140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AssignCharts@cMeshClusterer@SP@@QAEXH_N0@Z  00725e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

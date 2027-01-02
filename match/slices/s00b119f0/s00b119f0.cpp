@@ -4,6 +4,7 @@
 // SP::cGameCameraController (0x00f502b0, src/game/SPEngine/_at_00f50000.cpp) has the same function.
 #include "types.h"
 #include <math.h>
+#include "SP/cTerrainMapSet.h"
 
 struct cSPVector3
 {
@@ -38,9 +39,9 @@ template <class T> T SplineInterpolation(const T& p0, const T& v0, const T& p1, 
 
 class HermiteTrack { public: float Evaluate(float t); };   // 0x0069a5f0
 
-namespace SP {
-class cTerrainMapSet { public: float GetHeightAt(const cSPVector3& pos); };   // 0x00f927c0
+extern const float kMinDirLengthSq;   // 0x0145cd14 (1.5258789e-05), defined in SPGonzago/GlobalConstants.cpp
 
+namespace SP {
 template <class T> class cHermiteSplineInterpolation
 { public:
     uint32_t mTimes[5];   // times / points / slopes vectors (size 0x3c)
@@ -233,7 +234,7 @@ void cTerrainCameraController::UpdateInterpolation(float deltaTime)
         }
         else
         {
-            const float damping = (mCameraAnchorDirection.targetMoving || Op::LenSq(mCameraAnchorDirection.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+            const float damping = (mCameraAnchorDirection.targetMoving || Op::LenSq(mCameraAnchorDirection.targetVelocity) > kMinDirLengthSq) ? 1.0f : kRestingDamping;
             const float remaining = (mCameraAnchorDirection.targetTime - mCameraAnchorDirection.currentTime) * damping;
             mCameraAnchorDirection.current = SplineInterpolation(mCameraAnchorDirection.current, mCameraAnchorDirection.velocity,
                 mCameraAnchorDirection.end, mCameraAnchorDirection.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
@@ -262,7 +263,7 @@ void cTerrainCameraController::UpdateInterpolation(float deltaTime)
         {
             if (Op::Side(mCameraAnchorOrientation.end, mCameraAnchorOrientation.current) < 0.0f)
                 Op::Negate(mCameraAnchorOrientation.end);
-            const float damping = (mCameraAnchorOrientation.targetMoving || Op::LenSq(mCameraAnchorOrientation.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+            const float damping = (mCameraAnchorOrientation.targetMoving || Op::LenSq(mCameraAnchorOrientation.targetVelocity) > kMinDirLengthSq) ? 1.0f : kRestingDamping;
             const float remaining = (mCameraAnchorOrientation.targetTime - mCameraAnchorOrientation.currentTime) * damping;
             mCameraAnchorOrientation.current = SplineInterpolation(mCameraAnchorOrientation.current, mCameraAnchorOrientation.velocity,
                 mCameraAnchorOrientation.end, mCameraAnchorOrientation.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
@@ -289,7 +290,7 @@ void cTerrainCameraController::UpdateInterpolation(float deltaTime)
         }
         else
         {
-            const float damping = (mCameraDistance.targetMoving || fabsf(mCameraDistance.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+            const float damping = (mCameraDistance.targetMoving || fabsf(mCameraDistance.targetVelocity) > kMinDirLengthSq) ? 1.0f : kRestingDamping;
             const float remaining = (mCameraDistance.targetTime - mCameraDistance.currentTime) * damping;
             mCameraDistance.current = BezierEval(&mCameraDistance.current, &mCameraDistance.velocity,
                 &mCameraDistance.end, &mCameraDistance.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
@@ -302,7 +303,7 @@ void cTerrainCameraController::UpdateInterpolation(float deltaTime)
         const float current = mCameraDistance.current;
         mCameraDistance.velocity = 0.0f;
         mCameraDistance.targetVelocity = 0.0f;
-        if (fabsf(end - current) > 1.5258789e-05f)
+        if (fabsf(end - current) > kMinDirLengthSq)
         {
             const float eased = Op::Mix(current, end, distanceFactor);
             mCameraDistance.current = eased;
@@ -323,7 +324,7 @@ void cTerrainCameraController::UpdateInterpolation(float deltaTime)
         }
         else
         {
-            const float damping = (mCameraPitch.targetMoving || fabsf(mCameraPitch.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+            const float damping = (mCameraPitch.targetMoving || fabsf(mCameraPitch.targetVelocity) > kMinDirLengthSq) ? 1.0f : kRestingDamping;
             const float remaining = (mCameraPitch.targetTime - mCameraPitch.currentTime) * damping;
             mCameraPitch.current = BezierEval(&mCameraPitch.current, &mCameraPitch.velocity,
                 &mCameraPitch.end, &mCameraPitch.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);
@@ -341,7 +342,7 @@ void cTerrainCameraController::UpdateInterpolation(float deltaTime)
     {
         mCameraYaw.currentTime += deltaTime;
         const float prev = mCameraYaw.current;
-        const float damping = (mCameraYaw.targetMoving || fabsf(mCameraYaw.targetVelocity) > 1.5258789e-05f) ? 1.0f : kRestingDamping;
+        const float damping = (mCameraYaw.targetMoving || fabsf(mCameraYaw.targetVelocity) > kMinDirLengthSq) ? 1.0f : kRestingDamping;
         const float remaining = (mCameraYaw.targetTime - mCameraYaw.currentTime) * damping;
         mCameraYaw.current = BezierEval(&mCameraYaw.current, &mCameraYaw.velocity,
             &mCameraYaw.end, &mCameraYaw.targetVelocity, eastl::max(deltaTime, remaining), deltaTime);

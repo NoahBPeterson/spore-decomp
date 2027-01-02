@@ -17,6 +17,9 @@
 #include "EA/Text/AnalysisInfo.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cShaderDataCustom.h"
+#include "SP/cIRTTManager.h"
+#include "rw/graphics/Raster.h"
+#include "SP/cRenderTargetRectID.h"
 #include "SP/cViewer.h"
 #include "SP/cTextureInstance.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -545,6 +548,15 @@ struct RehashPolicy_6f5ed0 {
     int mNextResize;
     RehashPolicy_6f5ed0(float f = g_RealOne) : mLoadFactor(f), mMaxLoad(2.0f), mNextResize(0) {}
 };
+struct BufferIter {
+    SlotNode* mpNode;
+    SlotNode** mpBucket;
+    BufferIter() {}
+    BufferIter(SlotNode* node, SlotNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    BufferIter(SlotNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    BufferIter(const BufferIter& o) : mpNode(o.mpNode), mpBucket(o.mpBucket) {}
+    bool operator!=(const BufferIter& o) const { return mpNode != o.mpNode; }
+};
 struct SlotHash {
     int mUnused00;
     SlotNode** mArray; // +0x04 (+0x10 in cScreenFilter)
@@ -589,10 +601,18 @@ struct SlotHash {
     __forceinline int32_t* FindOrInsert(uint16_t* key) { return &((cHashMap16*)this)->Subscript(*key); }
     void Clear() { ReleaseBuckets(mArray, mCount); mField18 = 0; }
     __forceinline void ReleaseBuckets(void* array, int n) { ((WideHashtable*)this)->DoFreeNodes((void**)array, n); }
-    HtIter* FindU16(HtIter* out, const unsigned* key); // 0x00892970
+    BufferIter find(const unsigned short& key);   // 0x00892970
+    BufferIter end() { return BufferIter(mArray + mCount); }
     HtIter End() const { HtIter e; e.mpBucket = (void*)(mArray + mCount); e.mpNode = *(HtNode**)e.mpBucket; return e; }
-    __forceinline HtIter* FindSlotPtr(HtIter* out, uint16_t k) { unsigned kk = k; return FindU16(out, &kk); }
 };
+
+// The lookup of eastl::hash_map<uint16_t, int>, at 0x00892970 in retail; a template, so its body is visible to the callers.
+__declspec(noinline) BufferIter SlotHash::find(const unsigned short& key)
+{
+    const unsigned bucket = key % (unsigned)mCount;
+    SlotNode* const node = DoFindNode(mArray[bucket], key);
+    return node ? BufferIter(node, mArray + bucket) : BufferIter(mArray + mCount);
+}
 
 // The hash keyed by a 64-bit render key: same header as SlotHash, but its nodes link at +0x10, so it frees them
 // through its own function (retail 0x007611f0, not SlotHash's 0x00693230).
@@ -628,11 +648,6 @@ struct KeyHash {
 struct TexRef {
     void* mpRaster;
     unsigned mFlags;
-};
-
-struct RasterDim {
-    int mHeader[3];
-    unsigned short w, h;
 };
 
 struct MatNode {
@@ -693,6 +708,17 @@ struct cScreenFilter {
     RefPtrVec mTex;             // +0x78
     int mTexTail[2];            // +0x84
 
+    // The render target of camera texture i.
+    __forceinline const SP::cRenderTargetRectID& RectID(int i) const { return ((const SP::cRenderTargetRectID*)mKeys)[i]; }
+    // The render target the filter draws from by default; an invalid ID when it has none.
+    __forceinline SP::cRenderTargetRectID GetSlotRectID() const
+    {
+        SP::cRenderTargetRectID rectID;
+        if (mSlot != 0xffff)
+            rectID = RectID(mSlot);
+        return rectID;
+    }
+
     cScreenFilter();            // 0x006f5ed0
     bool AddCameraTexture(unsigned short w, unsigned short h, int* pIndex); // 0x006f6830
     void RemoveCameraTextures();                                            // 0x006f6910
@@ -703,11 +729,9 @@ struct cScreenFilter {
 };
 
 typedef void* (__thiscall *FnRes18)(void*, int, int);
-typedef void* (__thiscall *FnRes18K)(void*, RKey);
 typedef void  (__thiscall *FnRes24)(void*, unsigned, unsigned, int*, int*, int*, int*);
 typedef void  (__thiscall *FnRes28)(void*, unsigned, unsigned, void*, void*);
 typedef bool  (__thiscall *FnQ38)(void*);
-typedef void* (__thiscall *FnQ50)(void*, int, int);
 typedef void  (__thiscall *FnQA8)(void*, int, RKey*, int);
 typedef void  (__thiscall *FnQDC)(void*, RKey*);
 typedef MatNode* (__thiscall *FnMat28)(void*, int);
@@ -744,7 +768,6 @@ static inline bool Viewer_Update(cViewer* v) {
 static inline void Viewer_EndUpdate(cViewer* v) {
     ((FnViewerVoid)0x007c3c10)(v);
 }
-static inline void* ResCall18K(void* p, RKey k) { return ((FnRes18K)vtbl(p)[0x18 / 4])(p, k); }
 static inline void* ResCall18(void* p, int lo, int hi) {
     return ((FnRes18)vtbl(p)[0x18 / 4])(p, lo, hi);
 }
@@ -753,9 +776,6 @@ static inline void ResCall24(void* p, unsigned lo, unsigned hi, int* a, int* b, 
 }
 static inline void ResCall28(void* p, unsigned lo, unsigned hi, void* a, void* b) {
     ((FnRes28)vtbl(p)[0x28 / 4])(p, lo, hi, a, b);
-}
-static inline void* QCall50(void* p, int a, int b) {
-    return ((FnQ50)vtbl(p)[0x50 / 4])(p, a, b);
 }
 static inline void SetEmbeddedRaster(EmbeddedState* st, unsigned int slot, void* r) {
     st->SetRaster(slot, (const Raster*)r);
@@ -842,11 +862,13 @@ struct cFilterChain : FilterBase0, FilterListener, FilterBase2 {
     int mArrAlloc[2];              // +0x21c
     int32_t m224;                  // +0x224
 
+    __forceinline SP::cIRTTManager* Rtt() const { return (SP::cIRTTManager*)mp164; }
+    __forceinline struct GraphicsBufferQueries* Graphics() const { return (struct GraphicsBufferQueries*)mp168; }
     void SetShConst(int idx, float a, float b, float c, float d); // 0x0077ca20 on &mCustomSD
     float GetTimeOfDayNormalized();                                // 0x006f4580
     float GetCameraMotion();                                       // 0x006f46f0
     float GetCameraHeight();                                       // 0x006f4930
-    void RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, int nKeys, int d, short e); // 0x006f54a0
+    void RenderFilter(u64 mode, u64 srcKey, unsigned char dest, const void* keys, int nKeys, int d, short e); // 0x006f54a0
     void SetupState(EmbeddedState* st, int n, Vec3 v, float a);    // 0x006f4b90
 
     bool Init();                                                   // 0x006f69c0
@@ -884,30 +906,6 @@ static __forceinline void SetSizeConst(cFilterChain* self, float w, float h) {
     float iw = 1.0f / w;
     float ih = 1.0f / h;
     self->mCustomSD.SetCustomParam(2, w, h, iw, ih);
-}
-static __forceinline void SetSizeConstFF(cFilterChain* self, float fw, float fh) {
-    float invW, invH;
-    if ((size_t)self & 0x100) {
-        invW = 1.0f / fw;
-        invH = 1.0f / fh;
-    } else {
-        invW = 1.0f / fw;
-        invH = 1.0f / fh;
-    }
-    self->mCustomSD.SetCustomParam(2, fw, fh, invW, invH);
-}
-static __forceinline void SetSizeConstII(cFilterChain* self, int w, int h) {
-    float fw = (float)w;
-    float fh = (float)h;
-    float invW, invH;
-    if ((size_t)self & 0x100) {
-        invW = 1.0f / fw;
-        invH = 1.0f / fh;
-    } else {
-        invW = 1.0f / fw;
-        invH = 1.0f / fh;
-    }
-    self->mCustomSD.SetCustomParam(2, fw, fh, invW, invH);
 }
 
 
@@ -1290,64 +1288,70 @@ __declspec(noinline) void __fastcall FUN_006f51b0(char* self)
     if (wide->mnBucketCount > 1) operator delete[]((void*)wide->mpBucketArray);
 }
 
-// @ 0x006f54a0
-#define VC(p, off, fn, ...) (((fn)(*(void***)(p))[(off) / 4])((p), __VA_ARGS__))
-#define VC0(p, off, fn) (((fn)(*(void***)(p))[(off) / 4])((p)))
-namespace { static inline uint8_t* FilterFlags(cScreenFilter* f) { return f->mFlags.mpBegin; } }
-void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, int nKeys, int d, short e) {
-    const u64& key64 = srcKey;
-    cViewer* viewer = *(cViewer**)&d;
-    const RKey* table = (const RKey*)keys;
-    cScreenFilter* filter = mFilters.mpBegin[(short)e];
-    unsigned char kind = (unsigned char)c;
+// The buffer queries of the graphics system this function makes, at retail's slots.
+struct GraphicsBufferQueries {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual bool CurrentlyCapturingCubemap() const;                                       // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void* GetBufferTexture(int index, int which);                       // +0x50
+    virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void GetBufferRectID(int index, SP::cRenderTargetRectID& rect, bool sync);   // +0xa8
+    virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc(); virtual void vc0(); virtual void vc4(); virtual void vc8();
+    virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void GetCurrentCubemapFaceRectID(SP::cRenderTargetRectID& rectID) const;      // +0xdc
+};
+// Gives the shader the size of the source texture and its inverse.
+static __forceinline void SetSourceSize(cFilterChain* self, float w, float h)
+{
+    const float invW = 1.0f / w;
+    const float invH = 1.0f / h;
+    self->mCustomSD.SetCustomParam(2, w, h, invW, invH);
+}
+static __forceinline uint8_t* FilterFlags(cScreenFilter* f) { return f->mFlags.mpBegin; }
 
-    if (kind == 1) {
-        if (VC0(mp168, 0x38, FnQ38)) {
-            RKey key;
-            key.lo = -1; key.hi = -1;
-            VC(mp168, 0xdc, FnQDC, &key);
-            viewer->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
+// @ 0x006f54a0
+// Draws one filter of the chain: picks the render target and the source textures, then a quad over the screen.
+void cFilterChain::RenderFilter(u64 mode, u64 srcKey, unsigned char dest, const void* keys, int nKeys, int d, short e) {
+    cViewer* const viewer = (cViewer*)d;
+    const u64* const textures = (const u64*)keys;
+    cScreenFilter* const filter = mFilters[e];
+
+    if (dest == 1) {
+        if (Graphics()->CurrentlyCapturingCubemap()) {
+            SP::cRenderTargetRectID rectID;
+            Graphics()->GetCurrentCubemapFaceRectID(rectID);
+            viewer->SetRenderTarget(rectID, true);
         }
-    } else if ((unsigned char)(kind - 2) <= 3) {
-        int n = kind - 2;
-        if (VC(mp168, 0x50, FnQ50, n, 0)) {
-            RKey key;
-            key.lo = -1; key.hi = -1;
-            VC(mp168, 0xa8, FnQA8, n, &key, 1);
-            viewer->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
-            if (filter->mKindSeen[n] == 0) {
+    } else if ((unsigned char)(dest - 2) <= 3) {
+        const int buffer = dest - 2;
+        if (Graphics()->GetBufferTexture(buffer, 0)) {
+            SP::cRenderTargetRectID rectID;
+            Graphics()->GetBufferRectID(buffer, rectID, true);
+            viewer->SetRenderTarget(rectID, true);
+            if (!filter->mKindSeen[buffer]) {
                 viewer->Clear(1);
-                filter->mKindSeen[n] = 1;
+                filter->mKindSeen[buffer] = 1;
             }
         }
-    } else if (kind == 0x41) {
-        if ((unsigned short)e == 0) {
-            cScreenFilter* f1 = mFilters.mpBegin[1];
-            RKey key;
-            key.lo = -1; key.hi = -1;
-            unsigned short defIdx = f1->mSlot;
-            if (defIdx != 0xffff)
-                key = f1->mKeys[defIdx];
-            if (VC(mp164, 0x18, FnRes18, key.lo, key.hi))
-                viewer->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(key), true);
+    } else if (dest == 0x41) {
+        if (e == 0) {
+            const SP::cRenderTargetRectID rectID = mFilters[1]->GetSlotRectID();
+            if (Rtt()->GetRTRaster(rectID))
+                viewer->SetRenderTarget(rectID, true);
         }
     } else {
-        uint16_t k16 = kind;
-        unsigned kk;
-        for (int _w = 1; _w; _w = 0) {
-            kk = k16;
-        }
-        HtIter it;
-        HtIter _b; it = *filter->mHash.FindU16(&_b, &kk);
-        if (it != filter->mHash.End()) {
-            HtNode* node = it.mpNode;
-            RKey* ent = &filter->mKeys[node->mIdx];
-            if (VC(mp164, 0x18, FnRes18, ent->lo, ent->hi)) {
-                _ReadWriteBarrier();
-                viewer->SetRenderTarget(reinterpret_cast<const SP::cRenderTargetRectID&>(filter->mKeys[node->mIdx]), true);
-                if (FilterFlags(filter)[node->mIdx] == 0) {
+        BufferIter it;
+        it = filter->mHash.find((uint16_t)dest);
+        if (it != filter->mHash.end()) {
+            if (Rtt()->GetRTRaster(filter->RectID(it.mpNode->mIdx))) {
+                viewer->SetRenderTarget(filter->RectID(it.mpNode->mIdx), true);
+                if (FilterFlags(filter)[it.mpNode->mIdx] == 0) {
                     viewer->Clear(1);
-                    FilterFlags(filter)[node->mIdx] = 1;
+                    ByteVec& flags = filter->mFlags;
+                    flags.mpBegin[it.mpNode->mIdx] = 1;
                 }
             }
         }
@@ -1357,131 +1361,92 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
         return;
 
     BeginThumbRenderPass();
-    void* mgr = SP::MaterialManager();
-    EmbeddedState* st = VC(mgr, 0x28, FnMat28, (int)mode)->mpState;
+    EmbeddedState* const state = MatCall28(SP::MaterialManager(), (int)mode);
 
-    if (key64 == 0) {
-        if (st->m_hardStateDirty & 1) {
-            RKey key;
-            key.hi = key.lo = -1;
-            unsigned short defIdx = filter->mSlot;
-            if (defIdx != 0xffff)
-                key = filter->mKeys[defIdx];
-            void* r = VC(mp164, 0x18, FnRes18, key.lo, key.hi);
-            if (r) {
-                int u, v, s1, s2;
-                st->SetRaster(0, (const Raster*)r);
-                VC(mp164, 0x24, FnRes24, key.lo, key.hi, &s2, &s1, &u, &v);
-                SetSizeConstII(this, u, v);
+    if (srcKey == 0) {
+        if (state->m_hardStateDirty & 1) {
+            const SP::cRenderTargetRectID rectID = filter->GetSlotRectID();
+            Raster* const raster = Rtt()->GetRTRaster(rectID);
+            if (raster) {
+                state->SetRaster(0, raster);
+                int x, y, w, h;
+                Rtt()->GetRectXYWH(rectID, x, y, w, h);
+                SetSourceSize(this, (float)w, (float)h);
             }
         }
-    } else if (key64 - 2 <= 3) {
-        if (st->m_hardStateDirty & 1) {
-            void* m = mp168;
-            _ReadWriteBarrier();
-            int qk = (unsigned short)key64;
-            RasterDim* r = (RasterDim*)VC(m, 0x50, FnQ50, qk - 2, 0);
-            RKey key2;
-            key2.lo = key2.hi = -1;
-            VC(mp168, 0xa8, FnQA8, qk - 2, &key2, 1);
-            if (r) {
-                st->SetRaster(0, (const Raster*)r);
-                uint16_t rw = r->w;
-                _ReadWriteBarrier();
-                int w = 0;
-                for (int _w = 1; _w; _w = 0) w = rw;
-                _ReadWriteBarrier();
-                uint16_t rh = r->h;
-                _ReadWriteBarrier();
-                int h = 0;
-                for (int _w = 1; _w; _w = 0) h = rh;
-                _ReadWriteBarrier();
-                SetSizeConstFF(this, (float)w, (float)h);
+    } else if (srcKey >= 2 && srcKey <= 5) {
+        if (state->m_hardStateDirty & 1) {
+            const int buffer = (uint16_t)srcKey;
+            Raster* const raster = (Raster*)Graphics()->GetBufferTexture(buffer - 2, 0);
+            SP::cRenderTargetRectID rectID;
+            Graphics()->GetBufferRectID(buffer - 2, rectID, true);
+            if (raster) {
+                state->SetRaster(0, raster);
+                const float width = raster->GetWidth();
+                const float height = raster->GetHeight();
+                SetSourceSize(this, width, height);
             }
         }
     } else {
-        HtIter it;
-        {
-            unsigned kk = (unsigned short)key64;
-            HtIter _b; it = *filter->mHash.FindU16(&_b, &kk);
-        }
-        if (it != filter->mHash.End()) {
-            HtNode* node = it.mpNode;
-            RKey* ent = &filter->mKeys[node->mIdx];
-            int _z0 = (int)(size_t)this, _z1 = (int)(size_t)this;
-            unsigned lo = ent->lo, hi = ent->hi;
-            unsigned hi2 = *(&ent->hi + ((_z0 + _z1) - 2 * (int)(size_t)this));
-            void* r = ResCall18K(mp164, *ent);
-            if (r) {
-                int u, v, s1, s2;
-                st->SetRaster(0, (const Raster*)r);
-                VC(mp164, 0x24, FnRes24, lo, hi2, &s1, &s2, &u, &v);
-                SetSizeConstII(this, u, v);
+        BufferIter it;
+        it = filter->mHash.find((uint16_t)srcKey);
+        if (it != filter->mHash.end()) {
+            const SP::cRenderTargetRectID rectID = filter->RectID(it.mpNode->mIdx);
+            Raster* const raster = Rtt()->GetRTRaster(rectID);
+            if (raster) {
+                state->SetRaster(0, raster);
+                int x, y, w, h;
+                Rtt()->GetRectXYWH(rectID, x, y, w, h);
+                SetSourceSize(this, (float)w, (float)h);
             }
         } else {
             HtIter it2;
             it2 = filter->mByKey.FindKey64Val(&srcKey);
             if (it2 != filter->mByKey.End()) {
-                HtNode* node2 = it2.mpNode;
-                TexRef* t = (TexRef*)filter->mTex.mpBegin[node2->mIdx2];
-                RasterDim* r = (RasterDim*)((SP::cTextureInstance*)t)->GetRasterForRender();
-                st->SetRaster(0, (const Raster*)r);
-                float fw = (float)(int)r->w;
-                uint16_t rh = r->h;
-                int h = 0;
-                for (int _w = 1; _w; _w = 0) h = rh;
-                SetSizeConstFF(this, fw, (float)h);
+                Raster* const raster = (Raster*)((SP::cTextureInstance*)filter->mTex.mpBegin[it2.mpNode->mIdx2])->GetRasterForRender();
+                state->SetRaster(0, raster);
+                const float width = raster->GetWidth();
+                const float height = raster->GetHeight();
+                SetSourceSize(this, width, height);
             }
         }
     }
 
-    unsigned count = (unsigned)nKeys;
+    const unsigned count = nKeys;
     if (count - 1 <= 3) {
-        for (unsigned short k = 0; k < count; ++k) {
-            int _z0 = (int)(size_t)this;
-            int _z1 = (int)(size_t)this;
-            const RKey* entKey = &table[k];
-            uint16_t slotKey = (uint16_t)entKey->lo;
-            HtIter _b;
-            HtIter* _p = filter->mHash.FindSlotPtr(&_b, slotKey);
-            HtIter it = *_p;
-            if (it != filter->mHash.End()) {
-                HtNode* node = it.mpNode;
-                RKey* ent = &filter->mKeys[node->mIdx];
-                RKey rk = *ent;
-                if ((size_t)this & 0x100) rk = *ent;
-                void* r = VC(mp164, 0x18, FnRes18K, rk);
-                int i0, i1, i2, i3, j0, j1;
-                VC(mp164, 0x24, FnRes24, rk.lo, rk.hi, &i0, &i1, &i2, &i3);
-                VC(mp164, 0x28, FnRes28, rk.lo, rk.hi, &j0, &j1);
-                st->SetRaster(k + 1, (const Raster*)r);
+        for (uint16_t i = 0; i < count; ++i) {
+            const uint16_t buffer = (uint16_t)textures[i];
+            BufferIter it;
+            it = filter->mHash.find((unsigned)buffer);
+            if (it != filter->mHash.end()) {
+                const SP::cRenderTargetRectID rectID = filter->RectID(it.mpNode->mIdx);
+                Raster* const raster = Rtt()->GetRTRaster(rectID);
+                int x, y, w, h, pageW, pageH;
+                Rtt()->GetRectXYWH(rectID, x, y, w, h);
+                Rtt()->GetRectPageWH(rectID, pageW, pageH);
+                state->SetRaster(i + 1, raster);
+            } else if (textures[i] > 1 && textures[i] < 6) {
+                const int index = buffer - 2;
+                Raster* const raster = (Raster*)Graphics()->GetBufferTexture(index, 0);
+                if (raster)
+                    state->SetRaster(i + 1, raster);
             } else {
-                if (*(const u64*)entKey > 1 && *(const u64*)entKey < 6) {
-                    void* r = VC(mp168, 0x50, FnQ50, (int)(*(const uint16_t*)((const char*)&slotKey + ((_z0 + _z1) - 2 * (int)(size_t)this))) - 2, 0);
-                    if (r)
-                        st->SetRaster(k + 1, (const Raster*)r);
-                } else {
-                    HtIter it2;
-                    it2 = filter->mByKey.FindKey64Val(entKey);
-                    if (it2 != filter->mByKey.End()) {
-                        HtNode* node2 = it2.mpNode;
-                        TexRef* t = (TexRef*)filter->mTex.mpBegin[node2->mIdx2];
-                        if (!(t->mFlags & 1)) {
-                            void* tmgr = ((void*)SP::TextureManager());
-                            VC(tmgr, 0x34, FnMgr34, t);
-                        }
-                        st->SetRaster(k + 1, (const Raster*)t->mpRaster);
-                    }
+                HtIter it2;
+                it2 = filter->mByKey.FindKey64Val(&textures[i]);
+                if (it2 != filter->mByKey.End()) {
+                    TexRef* const texture = (TexRef*)filter->mTex.mpBegin[it2.mpNode->mIdx2];
+                    if (!(texture->mFlags & 1))
+                        MgrCall34((void*)SP::TextureManager(), texture);
+                    Raster* const raster = (Raster*)texture->mpRaster;
+                    state->SetRaster(i + 1, raster);
                 }
             }
         }
     }
 
-    SetupState(st, 2, mColor, mAlpha);
+    SetupState(state, 2, mColor, mAlpha);
     viewer->EndUpdate();
 }
-#undef VC
-#undef VC0
 
 extern "C" unsigned char g_013cc480[];
 extern "C" unsigned char g_013eb8a4[];

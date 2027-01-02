@@ -1,1 +1,0 @@
-00a9d640  1061  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast ; complete and equivalent. Same branch/callee sequence and constants; /O2 stack-frame and register allocation differ (frame 0x50 vs 0x54, size 1414 vs 1464), notably the step/time temporaries, quaternion term scheduling and spin temporaries. [equiv PASS 352/400 valid inputs, 99.7% coverage]

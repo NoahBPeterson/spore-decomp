@@ -1,2 +1,1 @@
-00d5a260 1800 locomotion steering update: complete; branch layout, register allocation and x87/SSE mix differ
 00d5aae0 166  complete erase-value over an AutoRefCount vector; size 126 vs 172; our inlined operator= merges the comparison against the searched object with the compare-against-destination check, keeping newEnd in edi, while the original shrink-wraps ebx/ebp/esi after the find loop, spills newEnd/last to stack slots and reloads last after every AddRef/Release call; equiv FAIL 5/13 valid inputs (read through the replayed object pointer)

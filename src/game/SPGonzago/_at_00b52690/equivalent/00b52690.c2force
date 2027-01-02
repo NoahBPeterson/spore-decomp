@@ -1,9 +1,0 @@
-# 0x00b52690: c2's choices that make cl 15.00 build retail's bytes from _at_00b52690.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?PlaceObjectOnSurface@@YAXPAVcSpatialObject@SP@@PAVhkRigidBody@@_NHHHH@Z 259
-swap ?PlaceObjectOnSurface@@YAXPAVcSpatialObject@SP@@PAVhkRigidBody@@_NHHHH@Z 263
-swap ?PlaceObjectOnSurface@@YAXPAVcSpatialObject@SP@@PAVhkRigidBody@@_NHHHH@Z 266
-swap ?PlaceObjectOnSurface@@YAXPAVcSpatialObject@SP@@PAVhkRigidBody@@_NHHHH@Z 268
-swap ?PlaceObjectOnSurface@@YAXPAVcSpatialObject@SP@@PAVhkRigidBody@@_NHHHH@Z 281
-swap ?PlaceObjectOnSurface@@YAXPAVcSpatialObject@SP@@PAVhkRigidBody@@_NHHHH@Z 323
-swap ?PlaceObjectOnSurface@@YAXPAVcSpatialObject@SP@@PAVhkRigidBody@@_NHHHH@Z 324

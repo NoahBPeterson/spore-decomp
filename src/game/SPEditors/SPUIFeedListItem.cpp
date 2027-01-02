@@ -8,14 +8,17 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/Message.h"
+#include "EA/UTFWinControls/IWinText.h"
 #include "EA/Messaging/Server.h"
 #include "EA/COM/IUnknown32.h"
+#include "EA/IntrusivePtr.h"
 #include "cSPUILayout.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include <intrin.h>
 #include "sse_helpers.h"
 #include "cSPColorRGBA.h"
 #include "SP/cString.h"
+#include <math.h>
 #include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "SP/cTelemetry.h"
@@ -1625,149 +1628,136 @@ void FeedItem::FUN_00668070()
 }
 
 // ---- helpers for 0x00668550 (Update) ----------------------------------------
-void __declspec(noinline) FUN_00668070();   // 0x00668070 (QueryNumItems)
-struct Vec4_s0066_8550 {
-    float x, y, z, w;
-    Vec4_s0066_8550() {}
-    Vec4_s0066_8550(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {}
-    Vec4_s0066_8550(const Vec4_s0066_8550& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
-};
-inline Vec4_s0066_8550 operator-(const Vec4_s0066_8550& a, const Vec4_s0066_8550& b) { return Vec4_s0066_8550(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
-inline Vec4_s0066_8550 operator+(const Vec4_s0066_8550& a, const Vec4_s0066_8550& b) { return Vec4_s0066_8550(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
-inline Vec4_s0066_8550 operator*(const Vec4_s0066_8550& a, float k) { return Vec4_s0066_8550(a.x * k, a.y * k, a.z * k, a.w * k); }
-struct AreaWin_s0066_8550 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
-    virtual void s25(); virtual void s26();
-    virtual void SetArea(const Vec4_s0066_8550* area);   // slot 27 (+0x6c)
-};
-struct ColorIface_s0066_8550 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void SetColor(unsigned rgba);                // slot 10 (+0x28)
-};
-struct CastWin_s0066_8550 {
-    virtual void s0(); virtual void s1(); virtual void s2();
-    virtual ColorIface_s0066_8550* Cast(unsigned id);    // slot 3 (+0xc)
-};
-struct ImageWin_s0066_8550 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
-    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22();
-    virtual void SetColor(unsigned rgba);                // slot 23 (+0x5c)
-};
-struct Animator_s0066_8550;
-void  __cdecl SetWindowRotation(UIWindowInterface* win, const F4* q);  // 0x00808230 (Spui/SPUIHelpers.h)
-static __forceinline void __cdecl SetWindowRotation(void* win, const Vec4_s0066_8550* q) { SetWindowRotation((UIWindowInterface*)win, (const F4*)q); }
-static __forceinline unsigned ColorRGBAToU32(const Vec4_s0066_8550* c) { return ColorRGBAToU32((const float*)c); }        // 0x004580c0
-#pragma warning(disable: 4100)
-extern "C" double __cdecl sin(double);
-#pragma intrinsic(sin)
-extern "C" double __cdecl fabs(double);
-#pragma intrinsic(fabs)
-static inline ColorIface_s0066_8550* CastColor_8550(CastWin_s0066_8550* p) { return p ? p->Cast(0xf15f4bd) : 0; }
-static inline void Lerp4_8550(Vec4_s0066_8550& c, const Vec4_s0066_8550& t, float k)
+inline EA::UTFWinControls::IWinText* AsWinText(const EA::AutoRefCount<EA::UTFWin::IWindow>& window)
 {
-    c.x = c.x + (t.x - c.x) * k;
-    c.y = (t.y - c.y) * k + c.y;
-    c.z = (t.z - c.z) * k + c.z;
-    c.w = (t.w - c.w) * k + c.w;
+    return window ? static_cast<EA::UTFWinControls::IWinText*>(window->AsInterface((EA::COM::InterfaceId)0xf15f4bd)) : 0;
+}
+__forceinline void SetWindowTextColor(const EA::AutoRefCount<EA::UTFWin::IWindow>& window, const cSPColorRGBA& color)
+{
+    EA::UTFWinControls::IWinText& text = *AsWinText(window);
+    text.SetTextColor(ColorRGBAToU32((const float*)&color));
+}
+__forceinline void SetWindowShadeColor(const EA::AutoRefCount<EA::UTFWin::IWindow>& window, const cSPColorRGBA& color)
+{
+    window->SetShadeColor(ColorRGBAToU32((const float*)&color));
+}
+
+// a colour as four floats read by index, the way the fades do
+struct ColorFloats_s0066_8550 {
+    float v[4];
+    ColorFloats_s0066_8550(float r, float g, float b, float a) { v[0] = r; v[1] = g; v[2] = b; v[3] = a; }
+    float& operator[](int i) { return v[i]; }
+    const float& operator[](int i) const { return v[i]; }
+};
+inline ColorFloats_s0066_8550 operator-(const ColorFloats_s0066_8550& a, const ColorFloats_s0066_8550& b)
+{
+    const float* const pB = &b[0];
+    return ColorFloats_s0066_8550(a[0] - pB[0], a[1] - pB[1], a[2] - pB[2], a[3] - pB[3]);
+}
+inline ColorFloats_s0066_8550 operator*(const ColorFloats_s0066_8550& a, float f)
+{
+    return ColorFloats_s0066_8550(a[0] * f, a[1] * f, a[2] * f, a[3] * f);
+}
+// moves a colour a part of the way to its target
+inline void FadeColor(ColorFloats_s0066_8550& color, const ColorFloats_s0066_8550& target, float t)
+{
+    const ColorFloats_s0066_8550 step = (target - color) * t;
+    float* const pColor = &color[0];
+    pColor[0] += step[0];
+    pColor[1] += step[1];
+    pColor[2] += step[2];
+    pColor[3] += step[3];
+}
+inline cSPColorRGBA operator-(const cSPColorRGBA& a, const cSPColorRGBA& b) { return cSPColorRGBA(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+inline cSPColorRGBA operator+(const cSPColorRGBA& a, const cSPColorRGBA& b) { return cSPColorRGBA(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline cSPColorRGBA operator*(const cSPColorRGBA& a, float f) { return cSPColorRGBA(a.x * f, a.y * f, a.z * f, a.w * f); }
+
+// eases an area towards its target; snaps once every edge is within a pixel and a half
+static inline float EaseTo(float from, float to, float t) { return (to - from) * t + from; }
+static __forceinline void EaseArea(UIRectangleF& area, const UIRectangleF& to, float t)
+{
+    area.b = EaseTo(area.b, to.b, t);
+    area.t = EaseTo(area.t, to.t, t);
+    area.r = EaseTo(area.r, to.r, t);
+    area.l = EaseTo(area.l, to.l, t);
+    if (fabsf(area.b - to.b) < 1.5f && fabsf(area.t - to.t) < 1.5f && fabsf(area.r - to.r) < 1.5f &&
+        fabsf(area.l - to.l) < 1.5f) {
+        _ReadWriteBarrier();  // the copy reads the target again
+        area = to;
+    }
 }
 
 // @ 0x00668550
+// Once per frame: refreshes the count, slides the item to its target area, turns the spinner, fades the colours and
+// pulses the highlight.
 void FeedItem::FUN_00668550(unsigned dt)
 {
-    char* self = (char*)this;
-    if (*(bool*)(self + 0x86)) {
+    if (mNeedsRefreshing) {
         FUN_00668070();
-        *(bool*)(self + 0x86) = false;
+        mNeedsRefreshing = false;
     }
-    float f = (float)dt;
-    float rectK = SseClamp(f * 0.012f, 0.0f, 1.0f);
-    float colorK = SseClamp(f * 0.0065f, 0.0f, 1.0f);
-    float step = f * 0.001f;
+    const float elapsed = (float)dt;
+    const float areaStep = SseClamp01(elapsed * 0.012f);
+    const float colorStep = SseClamp01(elapsed * 0.0065f);
+    const float seconds = elapsed * 0.001f;
 
-    if (*(float*)(self + 0x8c) > 0.0f) {
-        float v = *(float*)(self + 0x8c) - step;
-        *(float*)(self + 0x8c) = v;
-        if (v <= 0.0f) {
-            *(float*)(self + 0x8c) = 0.0f;
-            *(bool*)(self + 0x85) = false;
+    if (mSpacing > 0.0f) {
+        mSpacing -= seconds;
+        if (mSpacing <= 0.0f) {
+            mSpacing = 0.0f;
+            mbSpacingSet = false;
         }
     }
-    if (*(float*)(self + 0x88) > 0.0f) {
-        float v = *(float*)(self + 0x88) - step;
-        *(float*)(self + 0x88) = v;
-        if (v <= 0.0f) {
-            *(float*)(self + 0x88) = 0.0f;
-            *(bool*)(self + 0x84) = false;
-        }
-    }
-
-    if (AreaWin_s0066_8550* win = *(AreaWin_s0066_8550**)(self + 0xa0)) {
-        Vec4_s0066_8550 cur;
-        ComputeWindowArea((WindowAreaVec4 *)&cur, (UIWindowInterface *)win);
-        Vec4_s0066_8550& target = *(Vec4_s0066_8550*)(self + 0x68);
-        if (cur.x != target.x || cur.y != target.y || cur.z != target.z || cur.w != target.w) {
-            cur.w = (target.w - cur.w) * rectK + cur.w;
-            cur.y = (target.y - cur.y) * rectK + cur.y;
-            cur.z = (target.z - cur.z) * rectK + cur.z;
-            cur.x = (target.x - cur.x) * rectK + cur.x;
-            if (fabs(cur.w - target.w) < 1.5f && fabs(cur.y - target.y) < 1.5f &&
-                fabs(cur.z - target.z) < 1.5f && fabs(cur.x - target.x) < 1.5f) {
-                cur.x = target.x;
-                cur.y = target.y;
-                cur.z = target.z;
-                cur.w = target.w;
-            }
-            win->SetArea(&cur);
+    float& highlightTime = *(float*)&mCtorZeroed88;
+    if (highlightTime > 0.0f) {
+        highlightTime -= seconds;
+        if (highlightTime <= 0.0f) {
+            highlightTime = 0.0f;
+            mCtorZeroed85 = false;
         }
     }
 
-    if (void* spin = *(void**)(self + 0xb0)) {
-        if (GetAlpha((UIWindowInterface *)spin) > 0.0f) {
-            float ang = SPUIHelpers::GetElapsedSeconds() * -2.0f;
-            Vec4_s0066_8550 q;
-            q.x = 0.0f;
-            q.y = 0.0f;
-            q.z = 1.0f;
-            q.w = ang;
-            SetWindowRotation(spin, &q);
+    if (mWinRoot) {
+        UIRectangleF area;
+        ComputeWindowArea((WindowAreaVec4*)&area, (UIWindowInterface*)mWinRoot.get());
+        if (area.l != mTargetArea.mLeft || area.t != mTargetArea.mTop || area.r != mTargetArea.mRight || area.b != mTargetArea.mBottom) {
+            EaseArea(area, *(const UIRectangleF*)&mTargetArea, areaStep);
+            mWinRoot->SetPhysicalArea(*(const EA::RectT<float>*)&area);
         }
     }
 
-    Lerp4_8550(*(Vec4_s0066_8550*)(self + 0xe4), *(Vec4_s0066_8550*)(self + 0xd4), colorK);
-    Lerp4_8550(*(Vec4_s0066_8550*)(self + 0x104), *(Vec4_s0066_8550*)(self + 0xf4), colorK);
+    if (mWinSpinny && GetAlpha((UIWindowInterface*)mWinSpinny.get()) > 0.0f) {
+        const float angle = SPUIHelpers::GetElapsedSeconds() * -2.0f;
+        F4 rotation;
+        rotation.x = 0.0f;
+        rotation.y = 0.0f;
+        rotation.z = 1.0f;
+        rotation.w = angle;
+        SetWindowRotation((UIWindowInterface*)mWinSpinny.get(), &rotation);
+    }
 
-    if (CastWin_s0066_8550* w = *(CastWin_s0066_8550**)(self + 0xa4)) CastColor_8550(w)->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0x104)));
-    if (CastWin_s0066_8550* w = *(CastWin_s0066_8550**)(self + 0xa8)) CastColor_8550(w)->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0x104)));
-    if (CastWin_s0066_8550* w = *(CastWin_s0066_8550**)(self + 0xb8)) CastColor_8550(w)->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0x104)));
-    if (CastWin_s0066_8550* w = *(CastWin_s0066_8550**)(self + 0xbc)) CastColor_8550(w)->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0x104)));
+    FadeColor((ColorFloats_s0066_8550&)mActualBackgroundColor, (const ColorFloats_s0066_8550&)mTargetBackgroundColor, colorStep);
+    FadeColor((ColorFloats_s0066_8550&)mActualTextColor, (const ColorFloats_s0066_8550&)mTargetTextColor, colorStep);
 
-    if (ImageWin_s0066_8550* img = *(ImageWin_s0066_8550**)(self + 0xac)) {
-        img->SetColor(ColorRGBAToU32((Vec4_s0066_8550*)(self + 0xe4)));
-        if (!*(bool*)(self + 0x84) && *(bool*)(self + 0x141) && *(bool*)(self + 0x142) &&
-            SP::AssetBrowser() && ((cAssetBrowser*)SP::AssetBrowser())->mpProps) {
-            Vec4_s0066_8550 pulse;
-            Vec4_s0066_8550 white(1.0f, 1.0f, 1.0f, 0.0f);
-            GetColorPropertyInto((cSPColorRGBA*)&pulse, ((cAssetBrowser*)SP::AssetBrowser())->mpProps, 0x94ab9c0f, *(const cSPColorRGBA*)&white);
-            float speed = SP::GetPropertyFloat((const SP::cPropertyList *)(((cAssetBrowser*)SP::AssetBrowser())->mpProps), 0x7cb53b5, 1.0f);
-            Vec4_s0066_8550 base = *(Vec4_s0066_8550*)(self + 0xe4);
-            float k = ((float)sin(SPUIHelpers::GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
-            Vec4_s0066_8550 res;
-            res.x = (pulse.x - base.x) * k + base.x;
-            res.y = (pulse.y - base.y) * k + base.y;
-            res.z = (pulse.z - base.z) * k + base.z;
-            res.w = (pulse.w - base.w) * k + base.w;
-            img->SetColor(ColorRGBAToU32(&res));
+    if (mTxtName) SetWindowTextColor(mTxtName, mActualTextColor);
+    if (mTxtCount) SetWindowTextColor(mTxtCount, mActualTextColor);
+    if (mTxtSubscribers) SetWindowTextColor(mTxtSubscribers, mActualTextColor);
+    if (mTxtAuthor) SetWindowTextColor(mTxtAuthor, mActualTextColor);
+
+    if (mWinHighlight) {
+        SetWindowShadeColor(mWinHighlight, mActualBackgroundColor);
+        if (!mCtorZeroed85 && mbProp0b5135387 && mbMouseDown && TheAssetBrowser() && BrowserProperties()) {
+            cSPColorRGBA pulse;
+            GetColorPropertyInto(&pulse, BrowserProperties(), 0x94ab9c0f, kColorDefaultA);
+            const float speed = SP::GetPropertyFloat(BrowserProperties(), 0x7cb53b5, 1.0f);
+            cSPColorRGBA base = mActualBackgroundColor;
+            const float t = (sinf(SPUIHelpers::GetElapsedSeconds() * speed) + 1.0f) * 0.5f;
+            const cSPColorRGBA change = pulse - base;
+            const EA::IntrusivePtr<EA::UTFWin::IWindow> window = { mWinHighlight };  // borrowed: takes no reference
+            window->SetShadeColor(ColorRGBAToU32((const float*)&(change * t + base)));
         }
     }
-    if (cPropLayout* tail = *(cPropLayout**)(self + 0x184)) tail->Tick();
+    if (mpFeedHelper) ((cPropLayout*)mpFeedHelper)->Tick();
 }
 
 // @ 0x00668be0

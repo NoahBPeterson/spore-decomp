@@ -220,7 +220,9 @@ struct tSlot {  // defined in SPGonzago/SPFormationUtilities.cpp
 namespace SP {
 struct cActionCircle_s00af_ab70 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void ClearSlots();  // 0x00afafd0
+    void RemoveAgent(SP::cGameData*);  // 0x00afae50
 }; }
+extern "C" int __fastcall FUN_00af9cf0(char* self, int, int center, float radius, int facing, float altitude);  // _at_00af9cf0.cpp
 namespace SP {
 struct cActionCircle_s00af_d1c0 {  // defined in SPGonzago/SPFormationUtilities.cpp
     void SetSpiralSlots(float, int);  // 0x00afd1c0
@@ -2046,11 +2048,15 @@ struct cSPVector3 {
     cSPVector3() {}
     cSPVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     cSPVector3(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
-    float LengthSquared() const { return x * x + y * y + z * z; }
+    float LengthSquared() const { float s = x * x; s += y * y; s += z * z; return s; }
     cSPVector3 Normalized() const
     {
+        cSPVector3 r(*this);
         float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
-        return cSPVector3(x * inv, y * inv, z * inv);
+        r.x *= inv;
+        r.y *= inv;
+        r.z *= inv;
+        return r;
     }
     bool operator==(const cSPVector3& v) const { return x == v.x && y == v.y && z == v.z; }
 };
@@ -2113,23 +2119,6 @@ virtual void vb4();
 };
 }
 namespace SP {
-class cTargetAt {
-public:
-virtual void v00();
-virtual void v04();
-virtual void v08();
-virtual void v0c();
-virtual void v10();
-virtual void v14();
-virtual void v18();
-virtual void v1c();
-virtual void v20();
-virtual void v24();
-virtual void v28();
-    virtual const cSPVector3& GetPositionAt(float a, float b);   // +0x2c
-};
-}
-namespace SP {
 struct cMoveRequest {
     char pad0[0x14];
     cSPVector3 mDst;                       // +0x14 (used when the waypoint list is empty)
@@ -2150,7 +2139,7 @@ virtual void vd8();
 virtual void vdc();
     virtual void MoveTo(const cSPVector3& dst, float goalStopDistance, float acceptableStopDistance, bool relative);   // +0xe0
     virtual void MoveAround(const cSPVector3& center, float radius);   // +0xe4
-    virtual void MoveTowards(const cSPVector3& dst);                    // +0xe8
+    virtual void MoveToRange(const cSPVector3& dst, float minRange, float maxRange);   // +0xe8
     char pad0[0x270 - 0x4];
     uint32_t mFlags;                       // +0x2a4 in the vehicle
     char pad1[0x4d4 - 0x274];
@@ -2202,7 +2191,6 @@ public:
     cLocomotive_s00dc_f2e0 mLoco;                     // +0x34
     cCombatant_s00dc_f2e0 mCombatant;                 // +0x508
     int mLocomotion;                       // +0xb1c
-    void SetAcceptableCenter(cSPVector3 center);   // 0x00c9fb40
     __forceinline void FUN_00cacbe0() { UpdateMovement(this); }
 
     bool CanAttack(cCombatant_s00dc_f2e0* pTarget)
@@ -2232,6 +2220,10 @@ struct SlotVec {
     tSlot_s00dc_f2e0* mpBegin;
     tSlot_s00dc_f2e0* mpEnd;
     tSlot_s00dc_f2e0* mpCapacity;
+
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    tSlot_s00dc_f2e0& operator[](int i) { return mpBegin[i]; }
 };
 }
 namespace SP {
@@ -2247,9 +2239,6 @@ public:
     char pad20[0x50 - 0x20];
     SlotVec mSlots;              // +0x50
     char pad5c[0x64 - 0x5c];
-    void Setup(const cSPVector3& center, float radius, const cSPVector3& facing, float altitude);   // 0x00af9cf0
-    void RemoveAgent(cVehicle_s00dc_f2e0* pVehicle);         // 0x00afae50
-    __forceinline void FUN_00c2e4e0() { ::NoOp(); }                          // empty
 };
 }
 namespace SP {
@@ -2268,13 +2257,21 @@ namespace SP {
 
 }
 namespace SP {
+struct EntityVec {
+    EA::AutoRefCount<cLocomotive_s00dc_f2e0>* mpBegin;
+    EA::AutoRefCount<cLocomotive_s00dc_f2e0>* mpEnd;
+
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    EA::AutoRefCount<cLocomotive_s00dc_f2e0>& operator[](int i) { return mpBegin[i]; }
+    EA::AutoRefCount<cLocomotive_s00dc_f2e0>& front() { return *mpBegin; }
+};
 struct Formation {
-    cLocomotive_s00dc_f2e0** mpEntBegin;    // +0x00
-    cLocomotive_s00dc_f2e0** mpEntEnd;      // +0x04
+    EntityVec mEntities;                    // +0x00
     char pad08[0x58 - 0x08];
-    cLocomotive_s00dc_f2e0* mpLeader;       // +0x58
+    EA::AutoRefCount<cLocomotive_s00dc_f2e0> mpLeader;       // +0x58
     char pad5c[4];
-    cSpatialObject_s00dc_f2e0* mpTarget;    // +0x60
+    EA::AutoRefCount<cSpatialObject_s00dc_f2e0> mpTarget;    // +0x60
     char pad64[0x7c - 0x64];
     float mMinDistance;          // +0x7c
     float mMaxDistance;          // +0x80
@@ -2300,7 +2297,6 @@ struct FormationVec {
     Formation* mpBegin;
     Formation* mpEnd;
     Formation* mpCapacity;
-    void DoInsertValue(Formation* pos, const Formation& value);   // 0x00dcf180
     void erase(Formation* first, Formation* last);                // 0x00dcf110
 
     __forceinline int size() const { return (int)(mpEnd - mpBegin); }
@@ -2309,11 +2305,49 @@ struct FormationVec {
         if (mpEnd < mpCapacity) {
             ::new (mpEnd++) Formation();
         } else {
-            Formation tmp;
-            DoInsertValue(mpEnd, tmp);
+            ((::TObj*)this)->FUN_00dcf180(mpEnd, &(const Formation&)Formation());
         }
     }
+    Formation& operator[](int i) { return mpBegin[i]; }
+    Formation& back() { return *(mpEnd - 1); }
 };
+}
+extern "C" char g_13f09b4[];                 // 0x013f09b4, the allocation's name
+struct PtrVec_s00cd0550 {
+    void**  mpBegin;    // +0x00
+    void**  mpEnd;      // +0x04
+    void**  mpCap;      // +0x08
+    void*   mPad0c;     // +0x0c
+    void**  mpBuf;      // +0x10  points at the inline storage
+    void insert(void** position, void** value);
+};
+// The body is visible because 0x00dcf2e0 only keeps the vector's address in its register when cl has seen it.
+// @ 0x00cd0550 ?insert@PtrVec_s00cd0550@@QAEXPAPAX0@Z  (a visible copy; its row is with SPGonzago/SPTribeModeStrategy.cpp)
+inline __declspec(noinline) void PtrVec_s00cd0550::insert(void** position, void** value)
+{
+    typedef void* VoidPtr;
+    if (mpEnd != mpCap) {
+        void* const* source = value;
+        if (source >= position && source < mpEnd)
+            ++source;
+        ::new ((void*)mpEnd) VoidPtr(*(mpEnd - 1));
+        memmove(mpEnd - (mpEnd - 1 - position), position, (const char*)(mpEnd - 1) - (const char*)position);
+        *position = *source;
+        ++mpEnd;
+    } else {
+        const unsigned oldCount = (unsigned)(mpEnd - mpBegin);
+        const unsigned newCount = oldCount > 0 ? 2 * oldCount : 1;
+        void** const newData = newCount ? (void**)operator new[](newCount * sizeof(void*), g_13f09b4, 0, 0, (const char*)kEastlAllocFile, 0xd1) : 0;
+        void** newEnd = (void**)memcpy(newData, mpBegin, (const char*)position - (const char*)mpBegin) + (position - mpBegin);
+        ::new ((void*)newEnd) VoidPtr(*value);
+        ++newEnd;
+        newEnd = (void**)memcpy(newEnd, position, (const char*)mpEnd - (const char*)position) + (mpEnd - position);
+        if (mpBegin && mpBegin != mpBuf)
+            operator delete[](mpBegin);
+        mpBegin = newData;
+        mpEnd = newEnd;
+        mpCap = newData + newCount;
+    }
 }
 namespace SP {
 template<class T, int N> struct SpFixedVec {
@@ -2325,10 +2359,16 @@ template<class T, int N> struct SpFixedVec {
     uint32_t mPadding;
     T        mBuffer[N];
 
-    __forceinline SpFixedVec() : mpBegin(mBuffer), mpFixed(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + N) {}
-    __forceinline ~SpFixedVec() { if (mpBegin && mpBegin != mpFixed) operator delete[](mpBegin); }
+    __forceinline SpFixedVec() : mpFixed(mBuffer) { mpBegin = mpEnd = mBuffer; mpCapacity = mBuffer + N; }
+    // eastl::vector's destructor: destroys the elements, then frees the buffer
+    __forceinline ~SpFixedVec()
+    {
+        for (T* p = mpBegin; p < mpEnd; ++p)
+            p->~T();
+        if (mpBegin && mpBegin != mpFixed)
+            operator delete[](mpBegin);
+    }
 
-    void DoInsertValue(T* pos, const T& value);   // 0x00cd0550
     __forceinline int size() const { return (int)(mpEnd - mpBegin); }
     __forceinline void push_back(const T& value)
     {
@@ -2336,42 +2376,28 @@ template<class T, int N> struct SpFixedVec {
             T* p = mpEnd++;
             if (p) *p = value;
         } else {
-            DoInsertValue(mpEnd, value);
+            ((::PtrVec_s00cd0550*)this)->insert((void**)mpEnd, (void**)&value);
         }
     }
     __forceinline void erase(T* position)
     {
-        if (position + 1 < mpEnd)
-            memcpy(position, position + 1, (mpEnd - (position + 1)) * sizeof(T));
+        if (position + 1 < mpEnd) {
+            T* first = position + 1;
+            memcpy(position, first, (size_t)((char*)mpEnd - (char*)first));
+        }
         --mpEnd;
     }
+    __forceinline bool empty() const { return mpBegin == mpEnd; }
 };
 }
 namespace SP {
 typedef SpFixedVec<cVehicle_s00dc_f2e0*, 60> VehicleVec;
 }
 namespace SP {
-bool __cdecl IsFormationMember(Formation* pFormation, cVehicle_s00dc_f2e0** ppVehicle);
-}
-namespace SP {
-cVehicle_s00dc_f2e0* __cdecl FindClosestVehicle(VehicleVec* pList, const cSPVector3* pPosition, bool b);
-}
-namespace SP {
 __forceinline void __cdecl AttemptRepark(cVehicle_s00dc_f2e0* pVehicle) { ReparkVehicle(pVehicle); }   // anonymous namespace, 0x00dc9430
 }
 namespace SP {
-template<class T> inline void AssignRef(T*& slot, T* p)
-{
-    T* old = slot;
-    if (p != old) {
-        if (p) p->AddRef();
-        slot = p;
-        if (old) old->Release();
-    }
-}
-}
-namespace SP {
-inline cVehicle_s00dc_f2e0* AsVehicle(cSpatialObject_s00dc_f2e0* p) { return p ? (cVehicle_s00dc_f2e0*)p->Cast(kVehicleType) : 0; }
+inline cVehicle_s00dc_f2e0* AsVehicle(const EA::AutoRefCount<cLocomotive_s00dc_f2e0>& p) { return p ? (cVehicle_s00dc_f2e0*)p->Cast(kVehicleType) : 0; }
 }
 namespace SP {
 struct InvitedVehicles {
@@ -5229,8 +5255,9 @@ extern "C" __declspec(noinline) void __cdecl PopToNearestValidSpot(SpotHolder* s
     }
 }
 
+// Makes the first entity of a formation its leader (a cMovingFormation::mpLeaderSelectFunc; name descriptive).
 // @ 0x00dc76e0
-extern "C" __declspec(noinline) void Node76e0(RefHolder76e0* self) throw(...)
+extern "C" __declspec(noinline) void SelectFirstAsLeader(RefHolder76e0* self) throw(...)
 {
     cRefObj* p = *(cRefObj**)self->mpIndirect;
     cRefObj* old = self->mp58;
@@ -9905,6 +9932,16 @@ void TObj::FUN_00dcf180(void* position, const void* value)
     return;
 }
 
+namespace SP {
+inline float InvLength(cSPVector3 v) { float s = v.z * v.z; s += v.x * v.x; s += v.y * v.y; return 1.0f / sqrtf(s + 1e-8f); }
+inline cSPVector3 operator*(cSPVector3 v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+inline cSPVector3 Normalize(const cSPVector3& v) { return v * InvLength(v); }
+inline float DistanceSquared(const cSPVector3& a, const cSPVector3& b) { cSPVector3 d = a - b; return d.LengthSquared(); }
+inline float Distance(const cSPVector3& a, const cSPVector3& b) { float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; return sqrtf(dx * dx + dy * dy + dz * dz); }
+}
+namespace SP {
+inline uint32_t GetLocomotion(cVehicle_s00dc_f2e0* p) { return p->mLocomotion; }
+}
 // @ 0x00dcf2e0
 namespace SP {
 void cVehicleGroupOrder_s00dc_f2e0::FormationMoveToTargets(int)
@@ -9913,151 +9950,136 @@ void cVehicleGroupOrder_s00dc_f2e0::FormationMoveToTargets(int)
     for (int i = 0; i < numVehicles; i++) {
         cVehicle_s00dc_f2e0* pVehicle = mpVehiclesBegin[i];
         cSpatialObject_s00dc_f2e0* pTarget = ((cSpatialObject_s00dc_f2e0*)((::CStub*)pVehicle)->GetChaseTarget());
-        if (!pTarget)
-            continue;
-
-        int current = -1;
-        int best = -1;
-        int numFormations = mFormations.size();
-        for (int j = 0; j < numFormations; j++) {
-            Formation* pFormation = &mFormations.mpBegin[j];
-            if (pFormation->mpEntBegin == pFormation->mpEntEnd)
-                continue;
-            cVehicle_s00dc_f2e0* pOther = 0;
-            if (pFormation->mpLeader)
-                pOther = AsVehicle(pFormation->mpLeader);
-            if (!pOther)
-                pOther = AsVehicle(*pFormation->mpEntBegin);
-            if (pOther && pFormation->mpTarget == pTarget && pOther->mLocomotion == pVehicle->mLocomotion) {
-                const cSPVector3& a = pTarget->GetPosition();
-                const cSPVector3& b = pOther->mLoco.GetPosition();
-                cSPVector3 d = b - a;
-                if (d.LengthSquared() < FLT_MAX)
-                    best = j;
-                if (IsFormationMember(pFormation, &pVehicle))
-                    current = j;
-            }
-        }
-        if (current != best) {
-            if (current != -1) {
-                cLocomotive_s00dc_f2e0* pLoco = pVehicle ? &pVehicle->mLoco : 0;
-                RemoveEntity(&mFormations.mpBegin[current], 0, pLoco);
-                mFormations.mpBegin[current].mCircle.RemoveAgent(pVehicle);
-            }
-            if (best != -1) {
-                cLocomotive_s00dc_f2e0* pLoco = pVehicle ? &pVehicle->mLoco : 0;
-                Formation* pBest = &mFormations.mpBegin[best];
-                pBest->AddEntity(pLoco);
-                const cSPVector3& c = ((cTargetAt*)pTarget)->GetPositionAt(pBest->mMinDistance, pBest->mMaxDistance);
-                pVehicle->SetAcceptableCenter(c);
-            }
-            current = best;
-        }
-
-        if (current == -1) {
-            mFormations.push_back();
-            Formation* pNew = mFormations.mpEnd - 1;
-            pNew->mpSlotValidationFunc = (SlotFunc)::PopToNearestValidSpot;
-            pNew->mpLeaderSelectFunc = (void*)::Node76e0;
-            pNew->mpMoveCommandFunc = (void*)::FUN_00dc6430;
-            AssignRef(pNew->mpTarget, pTarget);
-            pNew->mMinDistance = 8.0f;
-            pNew->mMaxDistance = ((SP::cCombatant*)&pVehicle->mCombatant)->GetWeaponRange() * 0.75f;
-            cLocomotive_s00dc_f2e0* pLoco = &pVehicle->mLoco;
-            pNew->mEntityRadius = pLoco->GetFootprintRadius() + 2.0f;
-            pNew->mTimerInterval = 0.1f;
-            pNew->AddEntity(pLoco);
-            AssignRef(pNew->mpLeader, pLoco);
-            pNew->mbWaitingForPath = true;
-            pLoco->MoveTowards(((cTargetAt*)pTarget)->GetPositionAt(pNew->mMinDistance, pNew->mMaxDistance * 0.5f));
-            pVehicle->SetAcceptableCenter(((cTargetAt*)pTarget)->GetPositionAt(0.0f, 1.0f));
-            ((cSlotVec*)&pNew->mCircle.mSlots)->EraseRange((tSlot*)pNew->mCircle.mSlots.mpBegin, (tSlot*)pNew->mCircle.mSlots.mpEnd);
-        }
-        else {
-            Formation* pFormation = &mFormations.mpBegin[current];
-            cActionCircle_s00dc_f2e0* pCircle = &pFormation->mCircle;
-            cLocomotive_s00dc_f2e0* pLoco = pVehicle ? &pVehicle->mLoco : 0;
-            if (pLoco == pFormation->mpLeader) {
-                cMoveRequest* pRequest = ((cMoveRequest*)((Spatial*)&pVehicle->mLoco)->GetContext());
-                if (pRequest->mField5C) {
-                    cSPVector3 dst = *pRequest->GetDestination();
-                    if (pCircle->mSlots.mpBegin == pCircle->mSlots.mpEnd) {
-                        cSPVector3 d = pTarget->GetPosition() - dst;
-                        cSPVector3 dir = d.Normalized();
-                        float radius = FUN_00af9e20(pFormation->mEntityRadius, (int)(pFormation->mpEntEnd - pFormation->mpEntBegin));
-                        pCircle->Setup(dst, radius, dir, 0.0f);
-                        ((SP::cActionCircle_s00af_d1c0*)pCircle)->SetSpiralSlots(pFormation->mEntityRadius, (int)(pFormation->mpEntEnd - pFormation->mpEntBegin));
-                        pFormation->mpSlotValidationFunc(pFormation, pCircle, 1);
-                    }
+        if (pTarget) {
+            int current = -1;
+            int best = -1;
+            float bestDistance = FLT_MAX;
+            int numFormations = mFormations.size();
+            for (int j = 0; j < numFormations; j++) {
+                Formation& formation = mFormations[j];
+                if (formation.mEntities.empty())
+                    continue;
+                cVehicle_s00dc_f2e0* pOther = AsVehicle(formation.mpLeader);
+                if (!pOther)
+                    pOther = AsVehicle(formation.mEntities.front());
+                if (pOther && formation.mpTarget == pTarget && GetLocomotion(pOther) == GetLocomotion(pVehicle)) {
+                    if (DistanceSquared(pOther->mLoco.GetPosition(), pTarget->GetPosition()) < bestDistance)
+                        best = j;
+                    if (::FUN_00dc6640((PtrVec_s00dc6640*)&formation.mEntities, (::Obj**)&pVehicle))
+                        current = j;
                 }
-            } else {
-                cLocomotive_s00dc_f2e0* pSp = &pVehicle->mLoco;
-                if (pSp->GetDesiredSpeed() == 0.0f && !(pVehicle->mLoco.mFlags & 4) &&
-                    pCircle->mSlots.mpBegin != pCircle->mSlots.mpEnd) {
-                    const cSPVector3& p = pSp->GetPosition();
-                    cSPVector3 d = p - pCircle->mCenter;
-                    float r = pCircle->mRadius;
-                    if (r + r < sqrtf(d.x * d.x + d.y * d.y + d.z * d.z))
-                        pSp->MoveAround(pCircle->mCenter, r * 1.75f);
+            }
+            if (current != best) {
+                if (current != -1) {
+                    ((void (__thiscall*)(void*, void*))&::RemoveEntity)(&mFormations[current], pVehicle ? &pVehicle->mLoco : 0);
+                    ((SP::cActionCircle_s00af_ab70*)&mFormations[current].mCircle)->RemoveAgent((SP::cGameData*)pVehicle);
+                }
+                if (best != -1) {
+                    mFormations[best].AddEntity(pVehicle ? &pVehicle->mLoco : 0);
+                    ((::Vehicle_s00c9_fb40*)pVehicle)->SetTarget(*(const RwVector3*)&pTarget->GetPosition(), mFormations[best].mMinDistance, mFormations[best].mMaxDistance);
+                }
+                current = best;
+            }
+
+            if (current == -1) {
+                mFormations.push_back();
+                Formation& formation = mFormations.back();
+                formation.mpSlotValidationFunc = (SlotFunc)::PopToNearestValidSpot;
+                formation.mpLeaderSelectFunc = (void*)::SelectFirstAsLeader;
+                formation.mpMoveCommandFunc = (void*)::FUN_00dc6430;
+                formation.mpTarget = pTarget;
+                formation.mMinDistance = 8.0f;
+                formation.mMaxDistance = ((SP::cCombatant*)&pVehicle->mCombatant)->GetWeaponRange() * 0.75f;
+                formation.mEntityRadius = pVehicle->mLoco.GetFootprintRadius() + 2.0f;
+                formation.mTimerInterval = 0.1f;
+                formation.AddEntity(&pVehicle->mLoco);
+                formation.mpLeader = &pVehicle->mLoco;
+                formation.mbWaitingForPath = true;
+                pVehicle->mLoco.MoveToRange(pTarget->GetPosition(), formation.mMinDistance, formation.mMaxDistance * 0.5f);
+                ((::Vehicle_s00c9_fb40*)pVehicle)->SetTarget(*(const RwVector3*)&pTarget->GetPosition(), 0.0f, 1.0f);
+                ((cSlotVec*)&formation.mCircle.mSlots)->EraseRange((tSlot*)formation.mCircle.mSlots.mpBegin, (tSlot*)formation.mCircle.mSlots.mpEnd);
+            }
+            else {
+                Formation& formation = mFormations[current];
+                cActionCircle_s00dc_f2e0& circle = formation.mCircle;
+                if ((pVehicle ? &pVehicle->mLoco : 0) == formation.mpLeader) {
+                    cMoveRequest* pRequest = ((cMoveRequest*)((Spatial*)&pVehicle->mLoco)->GetContext());
+                    if (pRequest->mField5C) {
+                        cSPVector3 destination = *pRequest->GetDestination();
+                        if (circle.mSlots.empty()) {
+                            cSPVector3 facing = Normalize(pTarget->GetPosition() - destination);
+                            ((int (__thiscall*)(void*, const cSPVector3&, float, const cSPVector3&, float))&::FUN_00af9cf0)(&circle, destination, FUN_00af9e20(formation.mEntityRadius, formation.mEntities.size()), facing, 0.0f);
+                            ((SP::cActionCircle_s00af_d1c0*)&circle)->SetSpiralSlots(formation.mEntityRadius, formation.mEntities.size());
+                            formation.mpSlotValidationFunc(&formation, &circle, 1);
+                        }
+                    }
+                } else {
+                    cLocomotive_s00dc_f2e0* pLoco = &pVehicle->mLoco;
+                    if (pLoco->GetDesiredSpeed() == 0.0f && !(pVehicle->mLoco.mFlags & 4) && !circle.mSlots.empty()) {
+                        const cSPVector3& center = circle.mCenter;
+                        cSPVector3 delta = pLoco->GetPosition() - center;
+                        float radius = circle.mRadius;
+                        if (sqrtf(delta.y * delta.y + delta.z * delta.z + delta.x * delta.x) > radius * 2.0f)
+                            pLoco->MoveAround(center, radius * 1.75f);
+                    }
                 }
             }
         }
     }
-
     int numFormations = mFormations.size();
     for (int j = 0; j < numFormations; j++) {
-        Formation* pFormation = &mFormations.mpBegin[j];
-        if (pFormation->mpEntBegin == pFormation->mpEntEnd || pFormation->mCircle.mSlots.mpBegin == pFormation->mCircle.mSlots.mpEnd)
+        Formation& formation = mFormations[j];
+        EA::AutoRefCount<cLocomotive_s00dc_f2e0>* pEnd = formation.mEntities.mpEnd;
+        EA::AutoRefCount<cLocomotive_s00dc_f2e0>* pBegin = formation.mEntities.mpBegin;
+        if (pBegin == pEnd || formation.mCircle.mSlots.empty())
             continue;
-        VehicleVec list;
-        cActionCircle_s00dc_f2e0* pCircle = &pFormation->mCircle;
-        int count = (int)(pFormation->mpEntEnd - pFormation->mpEntBegin);
-        for (int k = 0; k < count; k++) {
-            cVehicle_s00dc_f2e0* pV = AsVehicle(pFormation->mpEntBegin[k]);
-            const cSPVector3& p = pV->mLoco.GetPosition();
-            cSPVector3 d = p - pCircle->mCenter;
-            float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-            if (dist < pCircle->mRadius + pCircle->mRadius)
-                list.push_back(pV);
+        cActionCircle_s00dc_f2e0& circle = formation.mCircle;
+        VehicleVec vehicles;
+        int numVehiclesLeft = (int)(pEnd - pBegin);
+        for (int k = 0; k < numVehiclesLeft; k++) {
+            cVehicle_s00dc_f2e0* pVehicle = AsVehicle(formation.mEntities[k]);
+            if (Distance(pVehicle->mLoco.GetPosition(), circle.mCenter) < circle.mRadius * 2.0f)
+                vehicles.push_back(pVehicle);
         }
-        int remaining = list.size();
-        int numSlots = (int)(pCircle->mSlots.mpEnd - pCircle->mSlots.mpBegin);
-        if (numSlots > 0 && remaining > 0) {
-            pFormation->mpSlotValidationFunc(pFormation, pCircle, 1);
+        numVehiclesLeft = vehicles.size();
+        int numSlots = circle.mSlots.size();
+        if (numSlots > 0 && numVehiclesLeft > 0) {
+            formation.mpSlotValidationFunc(&formation, &circle, 1);
             for (int s = 0; s < numSlots; s++) {
-                if (remaining <= 0)
+                if (numVehiclesLeft <= 0)
                     break;
-                tSlot_s00dc_f2e0* pSlot = &pCircle->mSlots.mpBegin[s];
-                if (!pSlot->mbOccupied) {
-                    bool flag = false;
-                    cVehicle_s00dc_f2e0* pClosest = FindClosestVehicle(&list, &pSlot->mPosition, flag);
+                tSlot_s00dc_f2e0& slot = circle.mSlots[s];
+                if (!slot.mbOccupied) {
+                    ClosestVehicleFlags flags;
+                    flags.value = false;
+                    cVehicle_s00dc_f2e0* pClosest = (cVehicle_s00dc_f2e0*)::FUN_00dc6680(&vehicles, &slot.mPosition, flags);
                     if (pClosest) {
-                        ((SP::cActionCircle_s00af_9aa0::tSlot*)pSlot)->Reserve((SP::cGameData_s00af_9aa0*)pClosest);
-                        cSPVector3 tmp;
-                        const cSPVector3* pCur = ((const cSPVector3*)((CStub*)pClosest)->FUN_00c9fdc0((float*)&tmp));
-                        if (!(*pCur == pSlot->mPosition))
-                            pClosest->mLoco.MoveTo(pSlot->mPosition, 1.0f, 2.0f, false);
-                        cVehicle_s00dc_f2e0** it = list.mpBegin;
-                        for (; it != list.mpEnd; ++it) {
+                        ((SP::cActionCircle_s00af_9aa0::tSlot*)&slot)->Reserve((SP::cGameData_s00af_9aa0*)pClosest);
+                        cSPVector3 position;
+                        if (!(*(const cSPVector3*)((CStub*)pClosest)->FUN_00c9fdc0((float*)&position) == slot.mPosition))
+                            pClosest->mLoco.MoveTo(slot.mPosition, 1.0f, 2.0f, false);
+                        for (cVehicle_s00dc_f2e0** it = vehicles.mpBegin; it != vehicles.mpEnd; ++it) {
                             if (*it == pClosest) {
-                                list.erase(it);
+                                vehicles.erase(it);
                                 break;
                             }
                         }
-                        --remaining;
+                        --numVehiclesLeft;
                     }
                 }
             }
-            for (int k = 0; k < list.size(); k++) {
-                cVehicle_s00dc_f2e0* pV = list.mpBegin[k];
-                uint32_t flags = pV->mLoco.mFlags;
-                if (flags & 2)
-                    AttemptRepark(pV);
-                else if (flags & 4)
-                    pV->FUN_00cacbe0();
+            if (!vehicles.empty()) {
+                for (int k = 0; k < vehicles.size(); k++) {
+                    cVehicle_s00dc_f2e0* pVehicle = vehicles.mpBegin[k];
+                    uint32_t flags = pVehicle->mLoco.mFlags;
+                    if (flags & 2)
+                        AttemptRepark(pVehicle);
+                    else if (flags & 4)
+                        pVehicle->FUN_00cacbe0();
+                }
             }
         }
-        pCircle->FUN_00c2e4e0();
+        ((void (__thiscall*)(void*))&::NoOp)(&circle);   // the circle's debug drawing, empty in retail
     }
 }
 }  // namespace SP

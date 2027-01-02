@@ -133,3 +133,4 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?UpdateDistances@CityThing@@QAEXXZ  00bf59d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?Update@Civ_s00bf_bbf0@@QAEXXZ  00bfbbf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?ReduceCitiesOnPlanet@cCommunityEditor@@QAEXPAVcCity_s00bf_4170@@@Z  00bf4370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?Update@TribeAI@@QAEXXZ  00bf5cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -116,6 +116,11 @@ struct ResPtr {
     ~ResPtr() { if (p) p->Release(); }
     void reset() { if (p) { IRefObj* const t = p; p = 0; t->Release(); } }
 };
+struct BonesPtr {                                            // a type of its own: retail calls another destructor (0x004a9b10) than ResPtr's (0x007a9610)
+    IRefObj* p;
+    BonesPtr() : p(0) {}
+    ~BonesPtr() { if (p) p->Release(); }
+};
 struct ResKey3 { uint32_t inst, type, group; };
 struct MeshPart { char pad00[0x44]; uint32_t first, second; char pad4c[0x40]; };   // 0x8c
 struct Mesh : RCObj {
@@ -1257,7 +1262,7 @@ extern float g_1632e34;
 extern "C" int BuildRuntimeModelFromKey(Inst* inst, void** out, ResKey3 key, int arg8) throw(...)
 {
     MeshRefVec meshes;
-    ResPtr bones;
+    BonesPtr bones;
     BuilderOutPtr cells;
     if (key.inst == 0xffffffff) {
         if (inst->sub_73d160()) {
@@ -1313,10 +1318,6 @@ bool GetRuntimeMeshes(int param_1, int param_2, int param_3, int param_4, int pa
 {
     return FUN_00776320(param_1, param_2, param_3, param_4, param_5) == 0;
 }
-
-// @ 0x01213750
-void __cdecl FUN_01213750()
-{}
 
 // globals this file uses, with the values the game starts with
 unsigned int g_maskTable[5] = { 0x34000000, 0xff, 0xffff, 0xffffff, 0xffffffff };  // 0x0140e5b4

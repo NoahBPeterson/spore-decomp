@@ -1,2 +1,1 @@
 00e37840 154 FUN_00e37840: size 206 vs 207; equiv UNSUPPORTED (fake-arity 397/400, no valid input) [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 target]
-00e37be0 223 scheduling: size 389 vs 393. Left: where edi is cleared (before the virtual call here, after it in the original), ebx/edx swapped for the vector begin and the element in the search loop, and two float loads before the last call; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

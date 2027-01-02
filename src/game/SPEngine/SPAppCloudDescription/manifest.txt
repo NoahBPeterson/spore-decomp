@@ -58,3 +58,4 @@
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudAlignCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudPhysicsCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f54ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cGroupCloudCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f52dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppCloudDescription.cpp  ?Execute@cCloudSourceCommand@@UAEXPAVcArguments@ArgScript@EA@@@Z  00f53b60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

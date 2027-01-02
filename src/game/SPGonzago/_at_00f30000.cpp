@@ -34,6 +34,7 @@ namespace EA { namespace ResourceMan { class Manager; }}
 #include "SPGonzago/SPGonzagoSimulatorBase.h"
 #include "SP/cCombatant.h"
 #include "SP/cPlanetModel.h"
+#include "nSPCreatureAnim/creature_instance_data.h"
 // Reads only `m` and writes only `this` (0x0041cb40, defined in SPBlobShadow.cpp).
 template <> __declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);
 #include "EA/Random/RandomLinearCongruential.h"
@@ -563,6 +564,104 @@ void Scenario_TouchDamage(ScenarioCollisions::GameObject* object, IObj* creature
                           float speed, const float* position, const float* otherImpulse, const float* otherVelocity, const float* otherNormal, float otherSpeed);   // 0x00f30290
 void Scenario_Impact(ScenarioCollisions::GameObject* a, ScenarioCollisions::GameObject* b, const float* impulse, const float* velocity, const float* normal,
                      float speed, const float* position, const float* otherImpulse, const float* otherVelocity, const float* otherNormal, float otherSpeed);        // 0x00f305d0
+
+namespace RC { struct Owner; }
+bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* pIndex, float* pT, float* pHit, float* pNormal, int);  // 0x009b6450
+extern const float g_15b011c;      // 25, the least speed squared that counts as a blow
+extern float g_01582f3c;           // 0x01582f3c, the least push of a body
+extern float g_hitBodyScale;       // 0x01550ac4
+struct CStub_s00c9_ef20 { void FUN_00c9f2d0(int); float FUN_00c9f330(); };   // the vehicle, interface 0x0137e8e0; defined in SPVehicle.cpp
+namespace ScenarioCollisions {
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+struct Locomotion {                                  // the cLocomotiveObject base, retail's slots
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool IsPhysical();                       // +0x48
+};
+struct AnimatedBody {
+    uint8_t    mPad000[0x17c];
+    RC::Owner* mpInstance;                           // +0x17c
+};
+// SP::cSPCreatureBase with the parts a collision needs at their retail offsets.
+struct HitCreature {
+    void*          mpVtbl;
+    uint8_t        mPad004[0xc0 - 4];
+    Locomotion     mLocomotion;                      // +0x0c0
+    uint8_t        mPad0c4[0x5a8 - 0xc4];
+    SP::cCombatant mCombatant;                       // +0x5a8
+};
+struct Thrown {                                      // an interactable object, interface 0x0398420d
+    uint8_t                           mPad000[0x10c];
+    EA::AutoRefCount<SP::cCombatant>  mThrower;      // +0x10c, who gets the blame when it hits something
+};
+struct ThrowerRef { void Release(); };               // 0x00ae6670 drops the reference
+__forceinline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline float Dot(const Vector3& a, const Vector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+__forceinline const float& LargerOf(const float& a, const float& b) { return a > b ? a : b; }
+__forceinline void CopyComponents(Vector3& to, const Vector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+__forceinline void ScaleComponents(Vector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+// The damage of a collision at speed squared `speed` by a mass `mass`; none when either is small.
+__forceinline float CollisionDamage(float speed, float mass)
+{
+    if (speed > g_15b0120 && mass > g_15b00c4)
+        return (g_15b00c8 * speed) * mass;
+    return 0.0f;
+}
+}
+
+// Something hit a creature in a scenario: a thrown object or somebody else's vehicle hurts it, in the name of whoever threw it,
+// and a creature whose body is under physics control is pushed at the part that was hit.
+// @ 0x00f30290
+void Scenario_TouchDamage(ScenarioCollisions::GameObject* object, IObj* creatureObject, const float*, const float*, const float* normal,
+                          float, const float* position, const float*, const float* velocity, const float*, float mass)
+{
+    using namespace ScenarioCollisions;
+    const float speed = LengthSquared(*(const Vector3*)velocity);
+    if (!(speed > g_15b011c))
+        return;
+    if (!(Dot(*(const Vector3*)normal, *(const Vector3*)velocity) > 0.0f))
+        return;
+
+    SP::cSPCreatureBase* const creature = (SP::cSPCreatureBase*)creatureObject;
+    if (!creature->mbDead) {
+        object->GetNounID();
+        Thrown* const thrown = (Thrown*)object->Cast(0x0398420d);
+        CStub_s00c9_ef20* const vehicle = (CStub_s00c9_ef20*)object->Cast(0x0137e8e0);
+        const bool foreignVehicle = vehicle && ((SP::cGameData*)object)->GetPoliticalID() != ((SP::cGameData*)creature)->GetPoliticalID();
+        if (vehicle)
+            vehicle->FUN_00c9f330();
+        if (thrown || foreignVehicle) {
+            const float damage = CollisionDamage(speed, mass);
+            if (damage > 0.0f) {
+                SP::cCombatant* const attacker = thrown ? thrown->mThrower : 0;
+                const unsigned int attackerID = attacker ? attacker->GetOwner() : ~0u;
+                SP::cCombatant* __restrict const victim = &((HitCreature*)creature)->mCombatant;
+                Vector3 unit;
+                victim->TakeHit(damage, attackerID, SP::cCombatant::kCrushing,
+                                *(const cSPVector3*)SP::normalized_safe(&unit, (const Vector3*)normal), attacker);
+                if (thrown)
+                    ((ThrowerRef*)&thrown->mThrower)->Release();
+            }
+        }
+    }
+
+    if (((HitCreature*)creature)->mLocomotion.IsPhysical()) {
+        if (creature->mAnimCreature && ((AnimatedBody*)creature->mAnimCreature.get())->mpInstance && object->GetNounID() != 0x3a2511e) {
+            uint32_t part = 0;
+            Vector3 origin;
+            CopyComponents(origin, *(const Vector3*)position);
+            Vector3 impulse;
+            Vector3 unit;
+            CopyComponents(impulse, *SP::normalized_safe(&unit, (const Vector3*)normal));
+            RayCastParts(&origin.x, &impulse.x, ((AnimatedBody*)creature->mAnimCreature.get())->mpInstance, &part, 0, 0, 0, 0);
+            const float length = sqrtf(speed);
+            ScaleComponents(impulse, LargerOf(g_01582f3c, length));
+            ((nSPCreatureAnim::creature_instance_data*)((AnimatedBody*)creature->mAnimCreature.get())->mpInstance)
+                ->HitBody(part, *(const checkerlib::vector_3*)&impulse.x, 0, false, g_hitBodyScale);
+        }
+    }
+}
 
 // @ 0x00f31220
 // Notes a collision, and has a new one hurt the creature in it or both objects.
@@ -6116,7 +6215,6 @@ struct EditorObject;
 struct AssetRef;
 bool f00eed920(int, int);
 bool FUN_00eeea50(AssetRef*, EditorObject*);
-struct CStub_s00c9_ef20 { void FUN_00c9f2d0(int); };
 struct CVehicle_s00cac360;
 void __fastcall FUN_00cac710(CVehicle_s00cac360*);
 class cGameData_s00ca_3030 { public: void FUN_00ca31f0(); };

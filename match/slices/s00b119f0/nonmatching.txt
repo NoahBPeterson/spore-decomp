@@ -1,2 +1,1 @@
 # va  diff-bytes  reason  (complete behaviorally-equivalent source, not byte-exact)
-00b119f0 2 scheduling: cTerrainCameraController::UpdateInterpolation, proven equivalent (rename layer); written from its byte-exact twin 0x00f502b0. The only difference: after the yaw curve call retail reloads the zero (xorps xmm0) before deltaTime, this build after it. What mattered: the largest-of call takes the terrain height directly, `0.0f > time` at the distance block, and BezierEval called with plain addresses; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast

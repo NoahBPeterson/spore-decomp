@@ -66,3 +66,4 @@
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?MapPixelTransparent@@YAIIPAI0@Z  007ad400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?PremultiplyAlphaDownsample@@YA_NPAUcImageDataRaw@SP@@0@Z  007ad0c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  __unwindfunclet$_SP_RegisterImagesAsTexture$1  01214630  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureUtilities.cpp  ?findendpoints@@YAIPBI0PAI1HH@Z  007aeab0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
