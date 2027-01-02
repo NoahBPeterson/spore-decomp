@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+slices/s00907fb0/oss_xmlparse.cpp  _doContent  00907fb0  /O2 /arch:SSE /MD /Gy /TC /GS- /DXML_UNICODE_WCHAR_T /DCOMPILED_FROM_DSP
