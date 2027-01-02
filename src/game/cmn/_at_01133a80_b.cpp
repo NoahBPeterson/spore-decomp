@@ -344,18 +344,15 @@ int __cdecl FUN_011343b0(Xas1Decoder_011343b0* decoder, SampleBuffer_011343b0* b
 // @ 0x01133fc0  (source in src/game/cmn/decoderregistry.cpp) rw::audio::core::DecoderRegistry::DecoderFactory
 void* __cdecl FUN_01133fc0(int* desc, int param_2, int param_3, rw::audio::core::System* param_4);
 
-// @ 0x011341c0  
-
-static __forceinline __m128 broadcast_scale(float scale)
-{
-    return _mm_set_ps(scale, scale, scale, scale);
-}
+// @ 0x011341c0  SndMixer::SndMixer
 
 // @ 0x01134200  dst[i] = src[i] * scale
 extern "C" void __cdecl FUN_01134200(float* dst, float* src, float scale, int count)
 {
     float* end = dst + count;
-    __m128 vscale = broadcast_scale(scale);
+    __m128 vscale = _mm_set_ss(scale);
+    vscale = _mm_movelh_ps(vscale, vscale);
+    vscale = _mm_shuffle_ps(vscale, vscale, 8);
     do
     {
         __m128 a0 = _mm_load_ps(src);
