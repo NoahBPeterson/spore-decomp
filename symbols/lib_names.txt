@@ -994,7 +994,7 @@
 009037a0 lib_expat::addBinding  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
 009038f0 lib_expat::handleUnknownEncoding  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
 00903a10 lib_expat::processInternalEntity  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
-00903b40 lib_expat::errorProcessor  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
+00903b40 lib_expat::XML_GetErrorCode  # lib xmlparse.obj byte-exact from upstream expat 1.95.8; errorProcessor has the same bytes
 00903b50 lib_expat::normalizeLines  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
 00903bb0 lib_expat::reportDefault  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
 00903c60 lib_expat::defineAttribute  # lib xmlparse.obj byte-exact from upstream expat 1.95.8
