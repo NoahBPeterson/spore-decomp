@@ -347,7 +347,6 @@ inline void RcReleaseChecked(cRefCounted* p) {
 // ---- External Functions & Globals ----
 
 extern const float kOne;              // 0x01485720
-extern const float kNegOne;           // 0x013eb1bc
 extern const float kFltMax;           // 0x0140d56c
 extern const float gNegFltMax;        // 0x013f51ac
 extern const float kDefPosX;          // 0x0162e88c
@@ -1308,13 +1307,6 @@ struct cRawRefB {
     }
 };
 
-// The model instance's second base class.
-struct cModelResourceInfoRetail {
-    cBindingContainer mResourceInfo;                    // +0x08 in the instance (0x64 bytes -> +0x6c)
-    uint8_t mMapFlag;                                   // +0x6c
-    uint8_t mMapPad[3];                                 // +0x6d
-};
-
 // The instance's members as its constructor starts them.
 struct cIdentityTransform : cTransformData {
     explicit cIdentityTransform(int flags) {
@@ -1350,7 +1342,10 @@ struct cHullRef {
     ~cHullRef() { if (p) p->Release(); }
 };
 
-struct cModelInstanceRetail : cRCBase, cModelResourceInfoRetail {
+struct cModelInstanceRetail : cRCBase {
+    cBindingContainer mResourceInfo;                    // +0x08 (0x64 bytes -> +0x6c)
+    uint8_t mMapFlag;                                   // +0x6c
+    uint8_t mMapPad[3];                                 // +0x6d
     cIdentityTransform mTransform;                      // +0x70
     cUnitBBox mBoundingBox;                             // +0xa8
     float mBoundingRadius;                              // +0xc0
@@ -4151,7 +4146,7 @@ void PairVec::DoInsertRange(InsBE* pos, InsBE* first, InsBE* last, cIterTag)
 
 // @ 0x00740e90
 SP::cModelInstanceRetail::cModelInstanceRetail()
-    // The class's vtable goes in after the bases and before the first member.
+    // The class's vtable goes in after the resource info, before the members below.
     : mTransform((mVtbl = vtbl_cModelInstance, 0))
     , mBoundingRadius(1.0f)
     , mFlags(0)

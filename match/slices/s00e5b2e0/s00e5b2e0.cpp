@@ -178,16 +178,6 @@ void FUN_00e5b790(float param)
     }
 }
 
-// SSE float update for FUN_00e5ba90. Kept out of line so the reciprocal stays an x87 value while
-// the per-component multiply/add keeps SSE single-precision rounding (the float denormal grid).
-static __declspec(noinline) float* MovePointSSE(float* p, float dx, float dy, float dz, float inv, float d)
-{
-    p[0] = p[0] + (dx * inv) * d;
-    p[1] = p[1] + (dy * inv) * d;
-    p[2] = p[2] + (dz * inv) * d;
-    return p;
-}
-
 // ---------------------------------------------------------------- 0x00e5ba90
 // Move point p1 toward p2 by (speed*dt); if the remaining distance is already smaller, snap to p2.
 // Vector helpers of the function below.

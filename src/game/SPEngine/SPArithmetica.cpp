@@ -581,6 +581,7 @@ template <class T> struct StackVector {
     return *this;
   }
 };
+// Types of their own, not StackVector<T> directly: that gives retail's registers in LookupRun.
 struct FloatStack : StackVector<float> {};
 struct IntStack : StackVector<uint32_t> {};
 struct OperandStacks {

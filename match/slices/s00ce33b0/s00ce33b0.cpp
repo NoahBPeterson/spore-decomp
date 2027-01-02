@@ -323,7 +323,7 @@ struct cPlannerHost { uint32_t mPad00[13]; cPositionView mPosition; };   // +0x3
 struct cPlannerUnit { uint32_t mPad00[48]; cPositionView mPosition; };   // +0xc0
 struct cVocalUnit { unsigned PlayVocal(const char* pName, int nMode, unsigned uId); };   // 0x00c1d640
 
-struct cGameBundleContainer { uint32_t mPad[4]; };
+struct cGameBundleContainer { uint32_t mPad[9]; };
 class cTribeHead {
 public:
     virtual void v00();
@@ -374,7 +374,7 @@ public:
 };
 class cTribe : public cTribeHead, public cGameBundleContainer {
 public:
-    char     mPad21c[0x550 - 0x21c];
+    char     mPad230[0x550 - 0x230];
     uint32_t mPopulationSlot;                        // +0x550
     uint32_t GetPopulationSlot() const { return mPopulationSlot; }
     uint32_t GetAdultPopulation() const;             // 0x00c8f3a0
