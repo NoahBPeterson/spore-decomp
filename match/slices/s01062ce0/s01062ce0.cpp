@@ -13,6 +13,7 @@ extern "C" char g_149c070[];
 
 extern uint8_t* g_1440aec;      // 0x01440aec  noun table base pointer
 extern uint8_t  g_149c008[];    // 0x0149c008  badge id table (10 dwords)
+extern const float kMinTargetLength;    // 0x0149bfc0  1.5258789e-05f
 extern char     g_1654c10;      // 0x01654c10  space game mode singleton
 extern uint16_t g_1667bac[];    // 0x01667bac  eastl::gEmptyString16
 extern char g_15b8f88[];        // 0x015b8f88
@@ -258,7 +259,7 @@ void cUFOLocomotion::UpdateLocomotion(cLocomotionContext* context)
         Vector3 position = ship->mSolarPosition + ship->mSolarTangential;
         const Vector3& current = ship->GetPosition();
         const Vector3T delta(position.x - current.x, position.y - current.y, position.z - current.z);
-        if (SquaredLength(delta) > 1.5258789e-05f)
+        if (SquaredLength(delta) > kMinTargetLength)
             Set(context->mVelocity, delta * (1.0f / context->mDeltaSeconds));
     }
     ship->SetOrientation(ship->mSolarHeading);
