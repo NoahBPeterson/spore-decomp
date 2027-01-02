@@ -32,6 +32,9 @@ class vector : public VectorBase<T, A> {
   // 0x5c2170`).  Declared, not defined: every user calls them.
   ~vector();
   iterator erase(iterator first, iterator last);
+#ifdef EASTL_VECTOR_RESIZE   // only for the files that ask: one more member moves the compiler's symbol numbers in every other file
+  void resize(uint32_t n, const value_type& value);                 // out of line in retail, 0x00c34710 for AutoRefCount<SP::cStarRecord>
+#endif
   void DoInsertValue(iterator position, const value_type& value);   // out of line in retail, e.g. 0x00554c30 for string16
   iterator begin() { return this->mpBegin; }
   iterator end() { return this->mpEnd; }

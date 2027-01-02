@@ -2181,7 +2181,7 @@ virtual void v30();
 virtual void v34();
 virtual void v38();
 virtual void v3c();
-virtual void v40();
+    virtual bool CanAttack(cCombatant_s00dc_f2e0* pTarget);   // +0x40
 virtual void v44();
 virtual void v48();
 virtual void v4c();
@@ -2571,7 +2571,7 @@ namespace SP {
 class cMilitaryAttackCityOrder_s00dc_f2e0 : public cVehicleGroupOrder_s00dc_f2e0 {
 public:
     char pad88[0x94 - 0x88];
-    cCity_s00dc_f2e0* mpCity;                                 // +0x94
+    EA::AutoRefCount<cCity_s00dc_f2e0> mpCity;                           // +0x94
     uint32_t mAttackerId;                          // +0x98
     CombatantRefVec mCurrentBestTarget;            // +0x9c
     char padA8[0xb0 - 0xa8];
@@ -10071,134 +10071,196 @@ void cVehicleGroupOrder_s00dc_f2e0::Clear()
 }  // namespace SP
 
 // @ 0x00dcfc90
+void* GetBestOpportunityTarget(cVehicle*, void*, bool, bool, char);   // 0x00dc69a0
+struct FixedPtrVec { void Free(); };                                  // 0x008e2b20
 namespace SP {
-cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVehicle_s00dc_f2e0* pVehicle)
+// The objects this function reaches through their combatant base. Each head is
+// polymorphic so that the bases keep their order.
+template <class T> struct CombatantHandle {
+    T* mp;
+    CombatantHandle& operator=(T* p)
+    {
+        if (p != mp) {
+            T* const old = mp;
+            if (p)
+                p->AddRef();
+            mp = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    void reset()
+    {
+        T* const old = mp;
+        mp = 0;
+        if (old)
+            old->Release();
+    }
+};
+template <class T, int N> struct FixedTargetVector {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mOverflow;
+    void* mpPool;
+    uint32_t mPad;
+    char mBuffer[sizeof(T) * N];
+    T* GetBuffer()
+    {
+        void* pRaw = mBuffer;
+        return static_cast<T*>(pRaw);
+    }
+    FixedTargetVector() : mpPool(mBuffer)
+    {
+        mpBegin = mpEnd = GetBuffer();
+        mpCapacity = mpBegin + N;
+    }
+    ~FixedTargetVector() { ((FixedPtrVec*)this)->Free(); }   // 0x008e2b20
+};
+struct cAttackerHead {
+    virtual void v00();
+    char pad04[0x30];
+};
+struct cAttackerView : cAttackerHead, cLocomotive_s00dc_f2e0, cCombatant_s00dc_f2e0 {
+    int mLocomotion;                               // +0xb1c
+};
+struct cTargetProviderHead {
+    virtual void v00();
+    char pad04[0x584];
+};
+struct cTargetProviderObject : cTargetProviderHead, cCombatant_s00dc_f2e0 {   // combatant at +0x588
+};
+struct cCityBuildingHead {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual int HasFlag(uint32_t flag);            // +0x0c
+    char pad04[0x34 - 4];
+};
+struct cCityBuildingLoco : cLocomotiveView {          // +0x34
+    char pad[0x120 - 0x34 - sizeof(cLocomotiveView)];
+};
+struct cCityBuildingView : cCityBuildingHead, cCityBuildingLoco, cCombatant_s00dc_f2e0 {   // combatant at +0x120
+};
+
+cCombatant_s00dc_f2e0* cMilitaryAttackCityOrder_s00dc_f2e0::GetCurrentTarget(cVehicle_s00dc_f2e0* pAttacker)
 {
+    cAttackerView* const pVehicle = (cAttackerView*)pAttacker;
     if (mpCity->IsDestroyed())
         return 0;
     if (mpVehiclesBegin == mpVehiclesEnd)
         return 0;
-    if (((cCivilization_s00dc_f2e0*)((SP::cCity*)mpCity)->GetCivilization())->GetOwnerId() == mAttackerId)
+    if (((cCivilization_s00dc_f2e0*)((SP::cCity*)mpCity.get())->GetCivilization())->GetOwnerId() == mAttackerId)
         return 0;
 
-    int locomotion = pVehicle->mLocomotion;
-    CombatantRef* pCurrent = &mCurrentBestTarget.mpBegin[locomotion];
-    CombatantRef* pNext = &mNextBuildingTarget.mpBegin[locomotion];
+    CombatantHandle<cCombatant_s00dc_f2e0>& current = *(CombatantHandle<cCombatant_s00dc_f2e0>*)&mCurrentBestTarget.mpBegin[pVehicle->mLocomotion];
+    CombatantRef& next = mNextBuildingTarget.mpBegin[pVehicle->mLocomotion];
 
-    if (pCurrent->mpObject && IsValidFireTarget(&pVehicle->mCombatant, pCurrent->mpObject)) {
-        cBuilding_s00dc_f2e0* pBuilding = (cBuilding_s00dc_f2e0*)pCurrent->mpObject->Cast(kBuildingType);
-        cVehicle_s00dc_f2e0* pTargetVehicle = (cVehicle_s00dc_f2e0*)pCurrent->mpObject->Cast(kVehicleType);
+    bool abandon = true;
+    if (current.mp && IsValidFireTarget(&static_cast<cCombatant_s00dc_f2e0&>(*pVehicle), current.mp)) {
+        cCityBuildingView* pBuilding = (cCityBuildingView*)(current.mp ? current.mp->Cast(kBuildingType) : 0);
+        cAttackerView* pTargetVehicle = (cAttackerView*)(current.mp ? current.mp->Cast(kVehicleType) : 0);
         if (pBuilding) {
-            bool keep = true;
-            if (pBuilding->HasFlag(kProtectBuildingFlag) && ((cCity_s00bd_91e0*)mpCity)->CountEmptyBuildings() > 1)
-                keep = false;
-            else if (((cCity_s00bd_91e0*)mpCity)->CountEmptyTurrets() > 0)
-                keep = false;
+            if (pBuilding->HasFlag(kProtectBuildingFlag) && ((cCity_s00bd_91e0*)mpCity.get())->CountEmptyBuildings() > 1)
+                abandon = true;
+            else if (((cCity_s00bd_91e0*)mpCity.get())->CountEmptyTurrets() > 0)
+                abandon = true;
             else {
-                HostileVec* pHostiles = ((HostileVec*)((cVehicle_s00c9_e860*)pVehicle)->GetHostiles());
-                if (pHostiles->mpBegin != pHostiles->mpEnd)
-                    keep = false;
+                HostileVec* pHostiles = (HostileVec*)((cVehicle_s00c9_e860*)pVehicle)->GetHostiles();
+                abandon = pHostiles->mpBegin != pHostiles->mpEnd;
             }
-            if (keep)
-                return pCurrent->mpObject;
-        } else if (pTargetVehicle) {
-            if (pVehicle->CanAttack(&pTargetVehicle->mCombatant))
-                return pCurrent->mpObject;
+        } else {
+            if (pTargetVehicle) {
+                if (pVehicle->CanAttack(pTargetVehicle))
+                    abandon = false;
+                else
+                    abandon = true;
+            } else
+                abandon = false;
         }
     }
+    if (abandon) {
+        current.reset();
+        mFormations.erase(mFormations.mpBegin, mFormations.mpEnd);
 
-    {
-        cCombatant_s00dc_f2e0* pOld = pCurrent->mpObject;
-        pCurrent->mpObject = 0;
-        if (pOld)
-            pOld->Release();
-    }
-    mFormations.erase(mFormations.mpBegin, mFormations.mpEnd);
+        bool keepNext = false;
+        if (next.mpObject && IsValidFireTarget(&static_cast<cCombatant_s00dc_f2e0&>(*pVehicle), next.mpObject)) {
+            cCityBuildingView* pNextBuilding = (cCityBuildingView*)FUN_00cb4630(&next);
+            if (!pNextBuilding)
+                keepNext = true;
+            else if (!(pNextBuilding->HasFlag(kProtectBuildingFlag) && ((cCity_s00bd_91e0*)mpCity.get())->CountEmptyBuildings() > 1)
+                     && ((cCity_s00bd_91e0*)mpCity.get())->CountEmptyTurrets() <= 0)
+                keepNext = true;
+        }
 
-    bool useNext = false;
-    if (pNext->mpObject && IsValidFireTarget(&pVehicle->mCombatant, pNext->mpObject)) {
-        cBuilding_s00dc_f2e0* pNextBuilding = FUN_00cb4630(pNext);
-        if (!pNextBuilding)
-            useNext = true;
-        else if (pNextBuilding->HasFlag(kProtectBuildingFlag) && ((cCity_s00bd_91e0*)mpCity)->CountEmptyBuildings() > 1)
-            useNext = false;  // protected building: fall through to the member scan
-        else if (((cCity_s00bd_91e0*)mpCity)->CountEmptyTurrets() > 0)
-            useNext = false;  // city still has inhabitants: fall through to the member scan
-        else
-            useNext = true;
-    }
-
-    if (!useNext) {
-        pNext->Release();
-        {
+        if (!keepNext) {
+            next.Release();
             float bestDist = FLT_MAX;
-            MemberVec* pMembers = ((MemberVec*)((City_s00c8_e810*)mpCity)->GetMembers());
-            for (cCityMemberView** ppMember = pMembers->mpBegin; ppMember != pMembers->mpEnd; ++ppMember) {
-                cCityMemberView* pMember = *ppMember;
+            MemberVec* pMembers = (MemberVec*)((City_s00c8_e810*)mpCity.get())->GetMembers();
+            for (cCityMemberView** ppMember = pMembers->mpBegin, **ppEnd = pMembers->mpEnd; ppMember != ppEnd; ++ppMember) {
+                cCityBuildingView* pMember = (cCityBuildingView*)*ppMember;
                 if (pMember->HasFlag(kProtectBuildingFlag))
                     continue;
-                cCombatant_s00dc_f2e0* pTarget = &pMember->mCombatant;
-                if (!IsValidFireTarget(&pVehicle->mCombatant, pTarget))
+                cCombatant_s00dc_f2e0* pTarget = &static_cast<cCombatant_s00dc_f2e0&>(*pMember);
+                if (!IsValidFireTarget(&static_cast<cCombatant_s00dc_f2e0&>(*pVehicle), pTarget))
                     continue;
-                const cSPVector3& a = pVehicle->mLoco.GetPosition();
-                const cSPVector3& b = pMember->mLoco.GetPosition();
+                const cSPVector3& a = pVehicle->GetPosition();
+                const cSPVector3& b = pMember->GetPosition();
                 cSPVector3 d = b - a;
-                float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+                float dist = sqrtf((d.z * d.z + d.x * d.x) + d.y * d.y);
                 if (bestDist > dist) {
-                    ((P_00ae6690*)pNext)->assign((O_00ae6690*)pTarget);
+                    ((P_00ae6690*)&next)->assign((O_00ae6690*)pTarget);
                     bestDist = dist;
                 }
             }
-            if (!pNext->mpObject) {
-                cBuilding_s00dc_f2e0* pHall = ((cBuilding_s00dc_f2e0*)((cCity_s00bd_9b40*)mpCity)->GetCityHall());
-                ((P_00ae6690*)pNext)->assign((O_00ae6690*)(pHall ? &pHall->mCombatant : 0));
+            if (!next.mpObject) {
+                cCombatant_s00dc_f2e0* pHall = (cCityBuildingView*)((cCity_s00bd_9b40*)mpCity.get())->GetCityHall();
+                ((P_00ae6690*)&next)->assign((O_00ae6690*)pHall);
             }
         }
-    }
 
-    {
-        float bestDist = FLT_MAX;
-        cTargetProviderView* pBest = 0;
-        TargetVec targets;
-        mpCity->CollectTargets(&targets);
-        for (int i = 0; i < targets.size(); ++i) {
-            cTargetProviderView* pCandidate = targets.mpBegin[i];
-            if (!pCandidate)
-                continue;
-            cCombatant_s00dc_f2e0* pTarget = &pCandidate->mCombatant;
-            if (!IsValidFireTarget(&pVehicle->mCombatant, pTarget))
-                continue;
-            const cSPVector3& a = pVehicle->mLoco.GetPosition();
-            cSpatialObject_s00dc_f2e0* pSpatial = pTarget->GetSpatialObject();
-            const cSPVector3& b = pSpatial->GetPosition();
-            cSPVector3 d = b - a;
-            float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
-            float reach = ((SP::cCombatant*)pTarget)->GetWeaponRange() + 5.0f;
-            if (dist >= reach)
-                continue;
-            if (bestDist > dist) {
-                pBest = pCandidate;
-                bestDist = dist;
+        {
+            cTargetProviderObject* pBest = 0;
+            float bestDist = FLT_MAX;
+            FixedTargetVector<cTargetProviderObject*, 32> targets;
+            mpCity->CollectTargets((TargetVec*)&targets);
+            for (cTargetProviderObject** it = targets.mpBegin, **itEnd = targets.mpEnd; it != itEnd; ++it) {
+                cTargetProviderObject* pCandidate = *it;
+                cCombatant_s00dc_f2e0* pTarget = pCandidate;
+                if (!IsValidFireTarget(&static_cast<cCombatant_s00dc_f2e0&>(*pVehicle), pTarget))
+                    continue;
+                cSpatialObject_s00dc_f2e0* pSpatial = pCandidate->GetSpatialObject();
+                const cSPVector3& a = pVehicle->GetPosition();
+                const cSPVector3& b = pSpatial->GetPosition();
+                cSPVector3 d = b - a;
+                float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+                if (((SP::cCombatant*)static_cast<cCombatant_s00dc_f2e0*>(pCandidate))->GetWeaponRange() + 5.0f > dist) {
+                    if (bestDist > dist) {
+                        pBest = pCandidate;
+                        bestDist = dist;
+                    }
+                }
             }
+            if (pBest)
+                current = pBest;
         }
-        if (pBest)
-            ((P_00ae6690*)pCurrent)->assign((O_00ae6690*)&pBest->mCombatant);
-    }
 
-    if (!pCurrent->mpObject) {
-        if (((CStub_s00c9_ef20*)pVehicle)->GetNearestCity() == mpCity) {
-            cCombatant_s00dc_f2e0* pOpportunity =
-                mpCity->GetBestOpportunityTarget(pVehicle, ((cCivilization_s00dc_f2e0*)((SP::cCity*)mpCity)->GetCivilization()), 1, 1, 1);
-            if (pOpportunity) {
-                cVehicle_s00dc_f2e0* pOpportunityVehicle = (cVehicle_s00dc_f2e0*)pOpportunity->Cast(kVehicleType);
-                if (pOpportunityVehicle)
-                    ((P_00ae6690*)pCurrent)->assign((O_00ae6690*)&pOpportunityVehicle->mCombatant);
+        if (!current.mp) {
+            if (((CStub_s00c9_ef20*)pVehicle)->GetNearestCity() == mpCity) {
+                cCombatant_s00dc_f2e0* pOpportunity = (cCombatant_s00dc_f2e0*)GetBestOpportunityTarget(
+                    (::cVehicle*)pVehicle, ((SP::cCity*)mpCity.get())->GetCivilization(), true, true, 1);
+                if (pOpportunity) {
+                    cAttackerView* pOpportunityVehicle = (cAttackerView*)pOpportunity->Cast(kVehicleType);
+                    if (pOpportunityVehicle)
+                        ((P_00ae6690*)&current)->assign((O_00ae6690*)static_cast<cCombatant_s00dc_f2e0*>(pOpportunityVehicle));
+                }
             }
         }
+        if (!current.mp)
+            current = next.mpObject;
     }
-    if (!pCurrent->mpObject && pNext->mpObject)
-        ((P_00ae6690*)pCurrent)->assign((O_00ae6690*)pNext->mpObject);
-    return pCurrent->mpObject;
+    return current.mp;
 }
 }  // namespace SP
 

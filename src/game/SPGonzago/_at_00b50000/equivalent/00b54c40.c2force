@@ -23,5 +23,5 @@ scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t
 scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t429 eax
 scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t430 ecx
 scratch ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z t422 edx
-cjoin ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z _cube$47737 _it$67402
-cjoin ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z _cube$47737 _it$67446
+cjoin ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z _cube$47741 _it$67406
+cjoin ?GetCollisionShape@@YAPAUcCollisionShape@@PAXMPAUcCollisionRequest@@@Z _cube$47741 _it$67450
