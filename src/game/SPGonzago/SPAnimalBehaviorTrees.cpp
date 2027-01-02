@@ -60,7 +60,7 @@ using SP::cCity;
 
 // The zero vector the behaviour trees copy as their default position and direction (.x/.y/.z are read as floats too).
 cSPVector3 gVectorZero;   // 0x0169f03c
-// Tuning values and animation event ids of this module (retail starting values; 0 = set at start-up).
+// Tuning values and animation event ids of this module (retail starting values).
 float gCloseRange = 10.0f;   // 0x01582e08
 float gPosseMaxFollowDist = 50.0f;   // 0x01582e0c
 uint32_t gValue01582e24 = 1000;   // 0x01582e24
@@ -77,9 +77,10 @@ int gAnimEvent01590c38 = 0x21c287c7;   // 0x01590c38
 uint32_t gAnimEvent01590c3c = 0xa221b6e5;   // 0x01590c3c
 void* gAnimEvent01590c40 = (void*)0xf66b6808;   // 0x01590c40
 int gDropItemAnimEvent = 0x81d12704;   // 0x01590c44
-float gPosseIdleChance;   // 0x01687a14
-float gRepairRate;   // 0x01687a24
-float gAttackRoarDelay;   // 0x01687a34
+// Fields of the creature tuning object at 0x01687a00, which the game fills as a whole: to be defined with that object.
+extern float gPosseIdleChance;   // 0x01687a14
+extern float gRepairRate;   // 0x01687a24
+extern float gAttackRoarDelay;   // 0x01687a34
 unsigned char gAvatarIdleSuppressed;   // 0x0169e381
 #include "SP/cILocomotion.h"
 using SP::cILocomotion;

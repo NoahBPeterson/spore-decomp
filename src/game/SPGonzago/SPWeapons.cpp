@@ -126,10 +126,10 @@ inline void EA::Swarm::cTransform::SetRotation(const rw::math::fpu::Matrix33Temp
 #include "SPGonzago/SaveGameCallees.h"
 struct cSPSpaceToolData;
 int SP_PathPrefsForTool(cSPSpaceToolData *);
-// Globals of this module that retail fills at start-up.
+// Globals of this module. Retail's start-up code sets the direction and the angle to these values.
 cSPVector3 gWeaponZeroVector;          // 0x0169a414
-cSPVector3 gWeaponReferenceDirection;  // 0x0169a9e8
-float gWeaponTwoPi;                    // 0x0169aa28
+cSPVector3 gWeaponReferenceDirection(0.0f, 1.0f, 0.0f);  // 0x0169a9e8
+float gWeaponTwoPi = 6.2831855f;       // 0x0169aa28
 
 // Helpers defined in other files.
 struct cSPVector3;
@@ -2918,10 +2918,10 @@ struct ResourceKey {
         return instanceID == o.instanceID && typeID == o.typeID && groupID == o.groupID;
     }
 };
-ResourceKey kGravitationWaveTool;    // 0x0169a8f0
-ResourceKey kPeaceBombTool;          // 0x0169a8e4
-ResourceKey kCashInfusionTool;       // 0x0169a89c
-ResourceKey kPlanetConversionTool;   // 0x0169a908
+ResourceKey kGravitationWaveTool = { 0xa43b6f38, 0, 0 };    // 0x0169a8f0
+ResourceKey kPeaceBombTool = { 0x431f65e5, 0, 0 };          // 0x0169a8e4
+ResourceKey kCashInfusionTool = { 0xdcbe1bc9, 0, 0 };       // 0x0169a89c
+ResourceKey kPlanetConversionTool = { 0x1cc65fa3, 0, 0 };   // 0x0169a908
 bool __cdecl IsToolKey(const ResourceKey* key, const ResourceKey* ref);   // 0x004eb930
 struct cSpaceToolData_s00cc_15b0 {
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5)
