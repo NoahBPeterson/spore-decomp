@@ -385,23 +385,13 @@ struct cSteered {
     uint32_t   pad38[(0x718 - 0x38) / 4];
     cSPVector3    mPos;                        // +0x718
     cSPVector3    mVel;                        // +0x724
-    float      mQuat[4];                    // +0x730
+    RwQuaternion mOrientation;              // +0x730
     cSPVector3    mUp;                         // +0x740
-    uint8_t    pad74c[3];
     uint8_t    mbAimValid;                  // +0x74c
+    uint8_t    pad74d[3];
     float GetRadius();                      // 0x00c3be10
     void SetUp(const cSPVector3* pUp);         // 0x00c381e0
 };
-}
-namespace SP {
-struct Quaternion { float x, y, z, w; };
-}
-namespace SP {
-Quaternion* QuaternionFromFacingAndUp(Quaternion* pOut, const cSPVector3* pFacing,
-                                      const cSPVector3* pUp);                     // 0x0069b600
-}
-namespace SP {
-cSPVector3* FUN_0059aed0(const cSPVector3* pAxis, const cSPVector3* pPos, cSPVector3* pOut); // 0x0059aed0
 }
 namespace SP {
 struct cStar_s00c8_5a30 { int GetType(); };                                               // 0x00c8b550
@@ -752,79 +742,108 @@ bool cSPRallyCallToolStrategy::StartTool(cSpaceToolData* pTool, const Vector3& p
     return true;
 }
 
+// Vector helpers of the course update below (0x0105e290).
+inline cSPVector3& cSPVector3::operator=(rw::math::fpu::Vector3Template<float, 0> const& v) { x = v.x; y = v.y; z = v.z; return *this; }
+namespace SP {
+static inline const float& Min(const float& a, const float& b) { return a < b ? a : b; }
+static inline float Lerp(float a, float b, float t) { return (b - a) * t + a; }
+static inline float Dot(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline float Magnitude(const RwVector3& v) { return sqrtf(Dot(v, v)); }
+static __forceinline RwVector3 Mult(const RwVector3& v, float s)
+{
+    RwVector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline cSPVector3 Times(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 Minus(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Plus(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline RwVector3 Cross(const RwVector3& a, const RwVector3& b)
+{
+    RwVector3 r;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+    return r;
+}
+static inline void Normalize(cSPVector3& out, const cSPVector3& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f);
+    out.x = v.x * inverse;
+    out.y = v.y * inverse;
+    out.z = v.z * inverse;
+}
+static __forceinline void SetAxisAngle(RwQuaternion& q, const RwVector3& axis, float angle)
+{
+    const float half = angle * kHalf;
+    const RwVector3 v = Mult(axis, sinf(half));
+    q.x = v.x;
+    q.y = v.y;
+    q.z = v.z;
+    q.w = cosf(half);
+}
+}
+
 // @ 0x0105e290
 namespace SP {
+// Pulls the steered body to the orbit radius its star system asks for, leans its up vector towards the system axis,
+// turns it around that axis by the elapsed time and faces it along the orbit.
 void __stdcall FUN_0105e290(void* pWrapper, int nMagnitude)
 {
-    float mag = (float)(uint32_t)nMagnitude;
-    float scaled = mag * kMagnitudeScale;
+    const uint32_t elapsed = (uint32_t)nMagnitude;
+    const float step = elapsed * kMagnitudeScale;
 
-    cBodyRef* pRef = (cBodyRef*)pWrapper;
-    char* pBody = pRef->mpBody;
+    char* pBody = ((cBodyRef*)pWrapper)->mpBody;
     cSteered* p = pBody ? (cSteered*)(pBody - 0x34) : 0;
 
-    cAppFeature* pFeature = ((cApp*)SP::App())->GetFeature();
-    cSubsystem* pSub = pFeature->GetSubsystem();
+    cSubsystem* pSub = ((cApp*)SP::App())->GetFeature()->GetSubsystem();
     if (!pSub)
         return;
     cPropertyValue* pProp = (cPropertyValue*)pSub->FindProperty(0x303154cc);
     if (!pProp)
         return;
-    float cap = pProp->mfValue;
+    const float cap = pProp->mfValue;
 
     cSPVector3& pos = p->mPos;
-    float norm = sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z);
-    if (norm < kMinLength)
+    float dist = Magnitude(pos);
+    if (dist < kMinLength)
         pos = kAxis;
 
-    float invCap = 1.0f / kCapMax;
-    float blend = ((kCapMax - kCapMin) * cap + kCapMin) - norm;
-    float f1 = scaled / ((fabsf(blend) * invCap) * kFalloff);
-    float c1 = (1.0f <= f1) ? 1.0f : f1;
-    float newDist = blend * c1 + norm;
+    const float invCap = 1.0f / kCapMax;
+    const float target = Lerp(kCapMin, kCapMax, cap);
+    const float range = fabsf(target - dist) * invCap;
+    const float pull = Min(step / (range * kFalloff), 1.0f);
+    dist = Lerp(dist, target, pull);
+    cSPVector3 dir;
+    Normalize(dir, p->mPos);
+    pos = Mult(dir, dist);
+    const float lean = Min(invCap * dist, 1.0f);
 
-    float inv = 1.0f / sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z + 1e-8f);
-    pos.x = pos.x * inv * newDist;
-    pos.y = pos.y * inv * newDist;
-    pos.z = pos.z * inv * newDist;
+    cSPVector3 up(p->mUp);
+    const float t = kUpBlend * lean;
+    up = Plus(Times(Minus(Times(kUnit, t), up), pull), up);
+    p->SetUp(&up);
 
-    float f2 = invCap * newDist;
-    float c2 = (1.0f <= f2) ? 1.0f : f2;
-
-    cSPVector3 up = p->mUp;
-    float t = kUpBlend * c2;
-    cSPVector3 newUp((kUnit.x * t - up.x) * c1 + up.x,
-                  (kUnit.y * t - up.y) * c1 + up.y,
-                  (kUnit.z * t - up.z) * c1 + up.z);
-    p->SetUp(&newUp);
-
-    float sign = (((cStar_s00c8_5a30*)SP::GetActiveStarID())->GetType() == 3) ? kNegOne : 1.0f;
-    float angle = (((1.0f - c2) * (kSpinMin * kSpinMax - kSpinMax) + kSpinMax) * mag * sign) * kHalf;
-
-    float s = sinf(angle);
-    float c = cosf(angle);
-    cSPVector3 axisRot(s * kUnit.x, s * kUnit.y, s * kUnit.z);
-
-    cSPVector3 outPos;
-    pos = *FUN_0059aed0(&axisRot, &pos, &outPos);
-    (void)c;
-
-    const cSPVector3& pp = p->mPos;
-    float cx = pp.y * kUnit.z - pp.z * kUnit.y;
-    float cy = pp.z * kUnit.x - pp.x * kUnit.z;
-    float cz = pp.x * kUnit.y - pp.y * kUnit.x;
-    float invCross = 1.0f / sqrtf(cx * cx + cy * cy + cz * cz);
-    cSPVector3 facing(invCross * cx * sign, invCross * cy * sign, invCross * cz * sign);
-
-    Quaternion q;
-    QuaternionFromFacingAndUp(&q, &facing, &kUnit);
-    p->mQuat[0] = q.x;
-    p->mQuat[1] = q.y;
-    p->mQuat[2] = q.z;
-    p->mQuat[3] = q.w;
+    const float sign = (((cStar_s00c8_5a30*)SP::GetActiveStarID())->GetType() == 3) ? kNegOne : 1.0f;
+    const float angle = Lerp(kSpinMax, kSpinMin * kSpinMax, 1.0f - lean) * elapsed * sign;
+    {
+        RwVector3 turned;
+        RwQuaternion spin;
+        SetAxisAngle(spin, kUnit, angle);
+        pos = *TransformVector(&turned, &pos, &spin);
+    }
+    {
+        cSPVector3 facing;
+        facing = Cross(p->mPos, kUnit);
+        facing = Mult(Mult(facing, 1.0f / sqrtf(Dot(facing, facing))), sign);
+        RwQuaternion aim;
+        p->mOrientation = *::QuaternionFromFacingAndUp(&aim, &facing, &kUnit);
+    }
     p->mbAimValid = 1;
 }
-}  // namespace SP
+}
 
 // The caller (SPUFOLocomotion.cpp) invokes 0x0105e290 as this __thiscall member.
 class cUFOState;

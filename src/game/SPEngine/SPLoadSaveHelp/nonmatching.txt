@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00694440 1333 EA::Variant::Read(stream, variant, endian): complete scalar (switch over 19 type ids) and counted-array paths, EH frame for the Variant temporary; the 1956-byte span also holds the tiny 0x694bd0 "**unsupported type**" assign (FUN_00694bd0 here). Mine 1920 B + tail vs 1956; 39/39 calls (38 + tail) in identical order; differs in tail-duplicated epilogues (original keeps the result in bl: mov bl,1 / mov al,bl, mine folds mov al,1) and the case block layout

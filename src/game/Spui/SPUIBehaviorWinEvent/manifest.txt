@@ -12,3 +12,4 @@
 ../src/game/Spui/SPUIBehaviorWinEvent.cpp  ?Pred@WinEvent@@QAE_N_N0@Z  007fe7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinEvent.cpp  ?HandleMessage@WinEventListener@@QAE_NIPAUBehaviorMsgData@@@Z  007ff0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinEvent.cpp  ?BoolHandleMessage@WinEventListener@@QAE_NIPAUBehaviorMsgData@@@Z  007ff290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehaviorWinEvent.cpp  ?CreateBehaviorMessage@WinEvent@@QAE_NPAPAXIPAUBehaviorEventArgs@@@Z  007fed20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
