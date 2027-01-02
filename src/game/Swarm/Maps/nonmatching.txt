@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00a756a0  0  other: moved from match/slices/s00a75000/s00a75000.cpp
-00a75a30 155 SampleBicubic: stub (returns zeros); original is a full 4x4 bicubic sampler. [equiv FAIL 5/5 (memory pool)]
 00a75d00 97 NormalizeVec: instruction set identical but the 0x1c frame vs 0x18 shifts every stack offset; register allocation differs. [equiv UNSUPPORTED 0/400 (fault(write))]

@@ -112,7 +112,7 @@ struct cMapInfo {
     void   InitA(const float* rect, uint8_t a, void* b, int c, uint8_t d); // 0x00a75810
     void   InitB(const float* rect, uint8_t a, void* b, int c, uint8_t d, int e); // 0x00a758b0
     float  SampleBilinear(const float* p);                   // 0x00a75960
-    void   SampleBicubic(float* out, const float* p);        // 0x00a75a30
+    cSPVector3 SampleNormal(const float* p);                 // 0x00a75a30
     void   NormalizeVec(float* out, uint32_t a);             // 0x00a75d00
 };
 }
