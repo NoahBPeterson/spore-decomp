@@ -3,8 +3,6 @@
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?findStr@StringMap@@QAE?AUStrIter@1@ABQBD@Z  00842790  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetCanvas@IMEServerWin32Ctor_s0084_a340@@QAEXH@Z  0084a340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?SetSomething@IMEServerWin32Ctor_s0084_a350@@QAEXH@Z  0084a350  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00850370  00850370  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_0086aec0  0086aec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_0087cef0  0087cef0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  _FUN_00883870  00883870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/SmallFunctions.cpp  ?m_885c90@Obj_s0088_5c90@@QAEHXZ  00885c90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

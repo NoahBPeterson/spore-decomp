@@ -8,18 +8,20 @@
 #include <intrin.h>
 #include <string.h>
 #include <emmintrin.h>
-extern "C" void jpeg_finish_compress2(int*, int) throw(...);  // 0x00850570
-void finish_pass_huff(int*);  // 0x008503f0
-void jinit_huff_encoder(int*, int, int);  // 0x008502a0
 using EA::Allocator::ICoreAllocator;
 
 // Callees and globals owned by other translation units (address in the comment).
-extern "C" int  jpeg_std_error(void*);                            // 0x85f190
 struct jpeg_compress_struct;
-void jpeg_set_defaults(jpeg_compress_struct*);                    // 0x855a30
-extern "C" void jpeg_set_quality(void*, int, int);                // 0x8550e0
-extern "C" void output_pass_setup(void*, void*, int) throw(...);          // 0x8505f0
-extern "C" void FUN_00850370(void*) throw(...);                              // 0x850370
+extern "C" {  // libjpeg 6a, built from its published source (THIRD_PARTY.md)
+    void jpeg_start_compress(int*, int) throw(...);  // 0x00850570
+    void jpeg_finish_compress(int*) throw(...);  // 0x008503f0
+    void jpeg_CreateCompress(int*, int, int) throw(...);  // 0x008502a0
+    int  jpeg_std_error(void*);  // 0x85f190
+    void jpeg_set_defaults(jpeg_compress_struct*) throw(...);  // 0x855a30
+    void jpeg_set_quality(void*, int, int);  // 0x8550e0
+    void jpeg_write_scanlines(void*, void*, int) throw(...);  // 0x8505f0
+    void jpeg_destroy_compress(void*) throw(...);  // 0x850370
+}
 
 typedef unsigned char u8;
 
@@ -259,7 +261,7 @@ void VideoEncoder_Jpeg::Encode(void* frame)
     if (input->width == static_cast<int>(mWidth) && input->height == static_cast<int>(mHeight)) {
         JpegCompressState state;
         state.errorManager = jpeg_std_error(state.errors);
-        jinit_huff_encoder((int*)&state, 0x3d, 0x170);
+        jpeg_CreateCompress((int*)&state, 0x3d, 0x170);
         FUN_00fcda10(reinterpret_cast<int>(&state), reinterpret_cast<int>(&FUN_00fcdc10), reinterpret_cast<int>(this));
         state.width = input->width;
         state.height = input->height;
@@ -270,7 +272,7 @@ void VideoEncoder_Jpeg::Encode(void* frame)
         jpeg_set_quality(&state, mQuality / 100, 1);
         state.destinationState = 0;
         mEncodeBufferPos = 0;
-        jpeg_finish_compress2((int*)&state, 1);
+        jpeg_start_compress((int*)&state, 1);
         u8* line = reinterpret_cast<JpegBufferAllocator*>(mAllocator)->Allocate(state.width * components, "JPEG Line Buffer", 0);
         if (line) {
             int bytesPerPixel = 1;
@@ -285,12 +287,12 @@ void VideoEncoder_Jpeg::Encode(void* frame)
             for (int row = 0; row < state.height; ++row) {
                 FUN_00fcdb20(input->format, input->pixels + input->width * row * bytesPerPixel, line, state.width);
                 u8* scanline = line;
-                output_pass_setup(&state, &scanline, 1);
+                jpeg_write_scanlines(&state, &scanline, 1);
             }
             reinterpret_cast<JpegBufferAllocator*>(mAllocator)->Release(line, 0);
         }
-        finish_pass_huff((int*)&state);
-        FUN_00850370(&state);
+        jpeg_finish_compress((int*)&state);
+        jpeg_destroy_compress(&state);
         if (mEncodedDataCallback)
             mEncodedDataCallback(mEncodeBuffer, mEncodeBufferPos, mFrameNumber, mEncodedDataCallbackData);
         ++mFrameNumber;

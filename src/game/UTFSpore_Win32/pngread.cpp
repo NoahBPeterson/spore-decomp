@@ -17,7 +17,7 @@ extern "C" char*        __cdecl strcpy(char* dst, const char* src);             
 void NoOp();  // 0x00c2e4e0
 struct png_info_def;
 struct png_struct_def;
-void png_read_info(png_struct_def*, png_info_def*);  // 0x0086b750
+extern "C" void png_read_info(png_struct_def*, png_info_def*) throw(...);  // 0x0086b750
 
 // ---- items of slice s0084dcd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned char png_byte;
@@ -138,9 +138,9 @@ typedef void  (__cdecl *png_error_ptr)(png_structp, const char*);
 typedef void* (__cdecl *png_malloc_ptr)(png_structp, png_uint_32);
 typedef void  (__cdecl *png_free_ptr)(png_structp, void*);
 typedef void  (__cdecl *png_rw_ptr)(png_structp, png_bytep, png_size_t);
-png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, png_error_ptr,
+extern "C" png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, png_error_ptr,
                                                         png_error_ptr, png_voidp, png_malloc_ptr,
-                                                        png_free_ptr);                 // 0x0086b500
+                                                        png_free_ptr) throw(...);                 // 0x0086b500
 extern "C" png_infop   __cdecl png_create_info_struct(png_structp);                    // 0x0086af20
 extern "C" void        __cdecl png_set_read_fn(png_structp, png_voidp, png_rw_ptr);    // 0x0086d910
 extern "C" void        __cdecl png_read_image(png_structp, png_bytep*);                // 0x0086c240
@@ -160,9 +160,9 @@ void  __cdecl PNGREAD_free(png_structp, void*);                                 
 // ---- items of slice s0084dcd0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, png_error_ptr,
+extern "C" png_structp __cdecl png_create_read_struct_2(const char*, png_voidp, png_error_ptr,
                                                         png_error_ptr, png_voidp, png_malloc_ptr,
-                                                        png_free_ptr);                 // 0x0086b500
+                                                        png_free_ptr) throw(...);                 // 0x0086b500
 extern "C" png_infop   __cdecl png_create_info_struct(png_structp);                    // 0x0086af20
 extern "C" void        __cdecl png_set_read_fn(png_structp, png_voidp, png_rw_ptr);    // 0x0086d910
 extern "C" void        __cdecl png_read_image(png_structp, png_bytep*);                // 0x0086c240
@@ -262,7 +262,6 @@ void* PNG_about(void)
 int __stdcall gread(void *, void *, int);
 void __stdcall gseek(void *, int, int);
 
-extern "C" int __cdecl FUN_0086a9b0(...);
 // @ 0x0084df40
 int __stdcall PNG_check_sig(void* h)
 {
@@ -270,8 +269,8 @@ int __stdcall PNG_check_sig(void* h)
     int t1016;
     gseek((void *)h, 0, 0);
     gread((void *)h, (void *)((unsigned int)&v_l8), 8);
-    if ((int)FUN_0086a9b0((unsigned int)&v_l8, 8) == 0) {
-        t1016 = (int)FUN_0086a9b0((unsigned int)&v_l8, 4);
+    if ((int)png_check_sig((png_bytep)&v_l8, 8) == 0) {
+        t1016 = (int)png_check_sig((png_bytep)&v_l8, 4);
         if (t1016 != 0) {
             return 50;
         }

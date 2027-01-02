@@ -13,7 +13,6 @@
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  ?FUN_006bef60@O_006bef60@@QAEXXZ  006bef60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  ?ParseBool@cParser_s0084_13e0@@QAEXXZ  008413e0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  ?ParseFloat@cParser_s0084_13f0@@QAEXXZ  008413f0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
-../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  _FUN_0086aa20  0086aa20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  ?f@PackText_0068d480@@QAEXG@Z  0087fab0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  ?moveForward@MessageDequeIter_s0088_4ed0@@QAEPAXPAXPBUMessageDequeIter@@1H@Z  00884ed0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/MoreSmallFunctions.cpp  ?M@T_00884f40@@QAEXPBUY@@0H@Z  00884f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
