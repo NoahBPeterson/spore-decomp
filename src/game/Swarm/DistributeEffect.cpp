@@ -156,25 +156,6 @@ static inline void FastSinCos(float a, float& s, float& c)
     s = (c0 - s0 * r * 0.5f) * r + s0;
 }
 
-struct SinCosWrap_r {
-    float s, c;
-    __forceinline SinCosWrap_r(float s_, float c_) : s(s_), c(c_) {}
-};
-
-static inline void FastSinCosR(float a, float& s, float& c)
-{
-    float t = a * gSinCosInvStep + 12582912.0f;
-    union { float f; int i; } bits;
-    bits.f = t;
-    int i = (bits.i & 0xf) * 2;
-    float r = a - static_cast<float>(bits.i - 0x4b400000) * gSinCosStep;
-    float s0 = gSinCosTable[i];
-    float c0 = gSinCosTable[i + 1];
-    SinCosWrap_r sc(s0 * r * 0.5f, (c0 * r * 0.5f + s0) * r);
-    c = c0 - sc.c;
-    s = (c0 - sc.s) * r + s0;
-}
-
 static __forceinline Vec3f RotateByMatrix(const Vec3f& v, const Mat33f& m)
 {
     return MakeVec3(v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x,
@@ -404,11 +385,6 @@ static inline float SampleCurveRange(const float* begin, const float* end, float
 __declspec(noalias) void MulVec3_00705290(Vec3f* a, const Vec3f* b);                                     // 0x00705290
 struct MatX { void Rotate(float angle); };                                                             // 0x006b9050
 struct GroundCoverTransform { void TransformVectorByMatrix(float* v); };                               // 0x007cdee0
-struct Vec3fPass {
-    float x, y, z;
-    Vec3fPass(const Vec3f& o) : x(o.x), y(o.y), z(o.z) {}
-};
-typedef Vec3f (*CubeToSphereFn)(Vec3fPass v);
 cSPVector3 CubeToSphere(cSPVector3 v);                                                               // 0x00a7c860, in SampleUtilities.cpp
 
 namespace EA {
@@ -3159,14 +3135,9 @@ void cDistributeEffect::CreateClusteredSamples2D(int count, int first, int last)
         } \
     }
 
-// @ 0x00a8e7c0
 struct Vec3Wrap_r {
     float x, y, z;
     __forceinline Vec3Wrap_r(float c, float b, float a) : z(c), y(b), x(a) {}
-};
-struct Vec2WrapVal_r {
-    float zterm;
-    float xyterm;
 };
 struct Wrap8_r {
     float x;
@@ -3174,165 +3145,143 @@ struct Wrap8_r {
     __forceinline Wrap8_r(const float& f) : x(f), pad(0) {}
 };
 
+static inline void FastSinCos2D(float a, float& s, float& c);
+
+// Vector helpers of CreateRandomSamples, all inlined; their names are ours.
+static __forceinline Vec2f MultiplyVec(const Vec2f& a, const Vec2f& b)
+{
+    float x = a.x * b.x;
+    float y = a.y * b.y;
+    return MakeVec2(x, y);
+}
+static __forceinline Vec3f MultiplyVec(const Vec3f& a, const Vec3f& b)
+{
+    Vec3f v;
+    v.x = a.x * b.x;
+    v.y = a.y * b.y;
+    v.z = a.z * b.z;
+    return v;
+}
+static __forceinline Vec2f ScaledVec(const Vec2f& a, const float& s)
+{
+    Vec2f v;
+    v.x = a.x * s;
+    v.y = a.y * s;
+    return v;
+}
+static __forceinline Vec3f ScaledVec(const Vec3f& a, const float& s)
+{
+    Vec3f v;
+    v.x = a.x * s;
+    v.y = a.y * s;
+    v.z = a.z * s;
+    return v;
+}
+static __forceinline void AddTo(Vec2f& v, const Vec2f& b) { v.x += b.x; v.y += b.y; }
+static __forceinline void AddTo(Vec3f& v, const Vec3f& b) { v.x += b.x; v.y += b.y; v.z += b.z; }
+static __forceinline void ScaleBy(Vec3f& v, const float& s) { v.x *= s; v.y *= s; v.z *= s; }
+static __forceinline const Vec2f& XY(const Vec3f& v) { return reinterpret_cast<const Vec2f&>(v); }
+
+static __forceinline Vec3f RotateVec(const Vec3f& v, const Mat33f& m)
+{
+    Vec3f r;
+    r.x = v.z * m.zAxis.x + v.x * m.xAxis.x + v.y * m.yAxis.x;
+    r.y = v.z * m.zAxis.y + v.x * m.xAxis.y + v.y * m.yAxis.y;
+    r.z = v.z * m.zAxis.z + v.x * m.xAxis.z + v.y * m.yAxis.z;
+    return r;
+}
+
+// Inline form of cTransform::TransformPoint.
+static __forceinline void TransformPointInline(const EA::Swarm::cTransform& t, Vec3f& v)
+{
+    if (t.mFlags & EA::Swarm::cTransform::kHasRotation) {
+        Vec3f rotated = RotateVec(v, t.mRotation);
+        v = rotated;
+    }
+    ScaleBy(v, t.mScale);
+    AddTo(v, t.mTranslation);
+}
+
+// A point of the square [-1, 1] x [-1, 1] on the unit sphere: x is the height, y the angle around the axis.
+static __forceinline Vec3f SquareToSphere(const Vec2f& p)
+{
+    float z = p.x;
+    float angle = p.y * 3.14159265f;
+    float radius = sqrtf(1.0f - z * z);
+    float s, c;
+    FastSinCos2D(angle, s, c);
+    return MakeVec3(c * radius, s * radius, z);
+}
+
 #pragma warning(push)
 #pragma warning(disable : 4701)
 // @ 0x00a8e7c0
 void cDistributeEffect::CreateRandomSamples(int count, int first, int last)
 {
-    cTransform tf(mSourceTransform);
+    cTransformBuf tfStorage;
+    CopyTransformInit(tfStorage.Ref(), mSourceTransform);
     if (mSubdivOwner)
-        tf = *mSubdivOwner->mpTransform;
+        static_cast<cTransformNoAlias&>(tfStorage.Ref()).Assign_00537dc0(*mSubdivOwner->mpTransform);
+    cTransform& tf = tfStorage.Ref();
     Vec3f pos;
-    if (0) {
-        float t0 = tf.mRotation.xAxis.x;
-        t0 = tf.mRotation.xAxis.y;
-        t0 = tf.mRotation.xAxis.z;
-        t0 = pos.x;
-        (void)t0;
-    }
     tf.mScale = mDesc->mScale * tf.mScale;
     tf.mFlags |= cTransform::kHasScale;
 
     cTransform sampleTransform;
     sampleTransform.SetRotation(tf.mRotation);
     sampleTransform.SetScale(mSizeScale);
-    const cDistributeDescription* __restrict dFlags = mDesc;
 
-    bool bReseed = ((dFlags->mFlags >> 13) & 1) != 0;
-    uint8_t sourceType = dFlags->mSourceType;
+    const cDistributeDescription* __restrict desc0 = mDesc;
+    bool bReseed = ((desc0->mFlags >> 13) & 1) != 0;
+    uint8_t sourceType = desc0->mSourceType;
     if (sourceType == 3) {
         cHalton2D gen(0);
         gen.Seed(mDesc->mSeed + first);
-        int i = first;
-        if (i < last) {
-            unsigned short rot = tf.mFlags & cTransform::kHasRotation;
-            do {
-                gen.Next();
-                if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
-                    gen.Seed(mDesc->mSeed + i + 1);
-                Vec2f q = gen.mValue * 2.0f - kVector2One;
-                Vec2f p = MakeVec2(((mSubdivScale.x * q.x)), ((q.y * mSubdivScale.y)));
-                Vec2f* pp = &p;
-                pp->x = (((mSubdivOffset.x + pp->x)));
-                float z = pp->x;
-                float angle = (pp->y + mSubdivOffset.y) * 3.14159265f;
-                float radius = sqrtf(1.0f - z * z);
-                float s, c;
-                FastSinCosR(angle, s, c);
-                pos = MakeVec3(c * radius, s * radius, z);
-                if (rot) {
-                    Vec3f tmp;
-                    Vec2WrapVal_r zvx;
-                    zvx.zterm = z;
-                    float rx_sum = (c * radius) * tf.mRotation.xAxis.x + (s * radius) * tf.mRotation.yAxis.x;
-                    zvx.xyterm = rx_sum;
-                    zvx.zterm = zvx.zterm * tf.mRotation.zAxis.x;
-                    tmp.x = zvx.xyterm + zvx.zterm;
-                    Vec2WrapVal_r zvy, zvz;
-                    zvy.zterm = z;
-                    zvz.zterm = z;
-                    float ry_sum = (c * radius) * tf.mRotation.xAxis.y + (s * radius) * tf.mRotation.yAxis.y;
-                    float rz_sum = (c * radius) * tf.mRotation.xAxis.z + (s * radius) * tf.mRotation.yAxis.z;
-                    zvy.xyterm = ry_sum;
-                    zvz.xyterm = rz_sum;
-                    zvy.zterm = zvy.zterm * tf.mRotation.zAxis.y;
-                    zvz.zterm = zvz.zterm * tf.mRotation.zAxis.z;
-                    tmp.y = zvy.xyterm + zvy.zterm;
-                    tmp.z = zvz.xyterm + zvz.zterm;
-                    pos = tmp;
-                }
-                Vec3Wrap_r sv(pos.z * tf.mScale + tf.mTranslation.z, pos.y * tf.mScale + tf.mTranslation.y, tf.mScale * pos.x);
-                Wrap8_r tx(tf.mTranslation.x);
-                pos.x = tx.x + sv.x;
-                pos.y = sv.y;
-                pos.z = sv.z;
-                ADD_SAMPLE_R(sampleTransform, pos, i, count);
-            } while (++i < last);
+        for (int i = first; i < last; ++i) {
+            gen.Next();
+            if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
+                gen.Seed(mDesc->mSeed + i + 1);
+            Vec2f p = ScaledVec(gen.mValue, 2.0f) - kVector2One;
+            p = MultiplyVec(XY(mSubdivScale), p);
+            AddTo(p, XY(mSubdivOffset));
+            pos = SquareToSphere(p);
+            TransformPointInline(tf, pos);
+            ADD_SAMPLE_R(sampleTransform, pos, i, count);
         }
     } else if (sourceType == 6) {
         cHalton2D gen(0);
         gen.Seed(mDesc->mSeed + first);
-        int i = first;
-        if (i < last) {
-            unsigned short rot = tf.mFlags & cTransform::kHasRotation;
-            do {
-                gen.Next();
-                if (bReseed && (gen.mIndex & 0xff) == 0)
-                    gen.Seed(mDesc->mSeed + i + 1);
-                Vec2f q = gen.mValue * 2.0f - kVector2One;
-                Vec2f p = MakeVec2(mSubdivScale.x * q.x, q.y * mSubdivScale.y);
-                Vec2f* pp = &p;
-                pp->x = mSubdivOffset.x + pp->x;
-                float z = pp->x;
-                float angle = (pp->y + mSubdivOffset.y) * 3.14159265f;
-                float radius = sqrtf(1.0f - z * z);
-                float s, c;
-                FastSinCosR(angle, s, c);
-                pos = MakeVec3(c * radius, s * radius, z);
-                if (rot) {
-                    Vec3f tmp;
-                    Vec2WrapVal_r zvx;
-                    zvx.zterm = z;
-                    float rx_sum = (c * radius) * tf.mRotation.xAxis.x + (s * radius) * tf.mRotation.yAxis.x;
-                    zvx.xyterm = rx_sum;
-                    zvx.zterm = zvx.zterm * tf.mRotation.zAxis.x;
-                    tmp.x = zvx.xyterm + zvx.zterm;
-                    Vec2WrapVal_r zvy, zvz;
-                    zvy.zterm = z;
-                    zvz.zterm = z;
-                    float ry_sum = (c * radius) * tf.mRotation.xAxis.y + (s * radius) * tf.mRotation.yAxis.y;
-                    float rz_sum = (c * radius) * tf.mRotation.xAxis.z + (s * radius) * tf.mRotation.yAxis.z;
-                    zvy.xyterm = ry_sum;
-                    zvz.xyterm = rz_sum;
-                    zvy.zterm = zvy.zterm * tf.mRotation.zAxis.y;
-                    zvz.zterm = zvz.zterm * tf.mRotation.zAxis.z;
-                    tmp.y = zvy.xyterm + zvy.zterm;
-                    tmp.z = zvz.xyterm + zvz.zterm;
-                    pos = tmp;
-                }
-                Vec3Wrap_r sv(pos.z * tf.mScale + tf.mTranslation.z, pos.y * tf.mScale + tf.mTranslation.y, tf.mScale * pos.x);
-                Wrap8_r tx(tf.mTranslation.x);
-                pos.x = tx.x + sv.x;
-                pos.y = sv.y;
-                pos.z = sv.z;
-                ADD_SAMPLE_R(sampleTransform, pos, i, count);
-            } while (++i < last);
+        for (int i = first; i < last; ++i) {
+            gen.Next();
+            if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
+                gen.Seed(mDesc->mSeed + i + 1);
+            Vec2f p = ScaledVec(gen.mValue, 2.0f) - kVector2One;
+            p = MultiplyVec(XY(mSubdivScale), p);
+            AddTo(p, XY(mSubdivOffset));
+            pos = SquareToSphere(p);
+            TransformPointInline(tf, pos);
+            ADD_SAMPLE_R(sampleTransform, pos, i, count);
         }
     } else {
         cHalton3D gen(0);
         gen.Seed(mDesc->mSeed + first);
-        int i = first;
-        if (i < last) {
-            unsigned short rot = tf.mFlags & cTransform::kHasRotation;
-            do {
-                gen.Next();
-                if (bReseed && (gen.mIndex & 0xff) == 0)
-                    gen.Seed(mDesc->mSeed + i + 1);
-                switch (mDesc->mSourceType) {
-                case 4:
-                    pos = gen.mValue * 2.0f - kVector3One;
-                    break;
-                case 5:
-                    pos = ((CubeToSphereFn)CubeToSphere)(gen.mValue);
-                    break;
-                }
-                pos = MakeVec3(mSubdivScale.x * pos.x, (pos.y * mSubdivScale.y), ((pos.z * mSubdivScale.z)));
-                pos.x += mSubdivOffset.x;
-                pos.y += mSubdivOffset.y;
-                pos.z += mSubdivOffset.z;
-                if (rot) {
-                    pos = MakeVec3(
-                        pos.x * tf.mRotation.xAxis.x + pos.y * tf.mRotation.yAxis.x + pos.z * tf.mRotation.zAxis.x,
-                        pos.x * tf.mRotation.xAxis.y + pos.y * tf.mRotation.yAxis.y + pos.z * tf.mRotation.zAxis.y,
-                        pos.x * tf.mRotation.xAxis.z + pos.y * tf.mRotation.yAxis.z + pos.z * tf.mRotation.zAxis.z);
-                }
-                Vec3Wrap_r sv(pos.z * tf.mScale + tf.mTranslation.z, pos.y * tf.mScale + tf.mTranslation.y, tf.mScale * pos.x);
-                Wrap8_r tx(tf.mTranslation.x);
-                pos.x = tx.x + sv.x;
-                pos.y = sv.y;
-                pos.z = sv.z;
-                ADD_SAMPLE_R3(sampleTransform, pos, i, count);
-            } while (++i < last);
+        for (int i = first; i < last; ++i) {
+            gen.Next();
+            if (bReseed && static_cast<uint8_t>(gen.mIndex) == 0)
+                gen.Seed(mDesc->mSeed + i + 1);
+            switch (mDesc->mSourceType) {
+            case 4:
+                pos = ScaledVec(gen.mValue, 2.0f) - kVector3One;
+                break;
+            case 5:
+                pos = CubeToSphere(gen.mValue);
+                break;
+            }
+            Vec3f& p = pos;
+            p = MultiplyVec(p, mSubdivScale);
+            AddTo(p, mSubdivOffset);
+            TransformPointInline(tf, pos);
+            ADD_SAMPLE_R3(sampleTransform, pos, i, count);
         }
     }
 }

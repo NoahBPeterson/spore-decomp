@@ -98,8 +98,8 @@ extern "C" Vector3* ParseRangedVector3(Vector3* out, void* parser, const char* t
 
 // The source's bounding box (min corner, max corner) and the three retail members that grow it. They are
 // thiscall members of the box (this = the box in ecx), defined as members of three differently named classes.
-struct S5 { void m9910(float d); };                                  // 0x006e9910 grow by d on every axis
-struct cSampleRange { void Erase(const Vector3& v); };               // 0x00a93c60 grow by v per axis
+struct S5 { __declspec(noalias) void m9910(float d); };              // 0x006e9910 grow by d on every axis
+struct cSampleRange { __declspec(noalias) void Erase(const Vector3& v); };     // 0x00a93c60 grow by v per axis
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 struct Float6 {
@@ -109,7 +109,7 @@ struct Float6 {
   Float6(const Float6& src) { mMin.x = src.mMin.x; mMin.y = src.mMin.y; mMin.z = src.mMin.z; mMax.x = src.mMax.x; mMax.y = src.mMax.y; mMax.z = src.mMax.z; }
   Float6& operator=(const Float6& src) { mMax = src.mMax; mMin = src.mMin; return *this; }
   Float6(float x, float y, float z) { mMin.x = x; mMin.y = y; mMin.z = z; mMax.x = x; mMax.y = y; mMax.z = z; }
-  void Shift(float x, float y, float z);                             // 0x00a9a1c0
+  __declspec(noalias) void Shift(float x, float y, float z);         // 0x00a9a1c0
   void SetToPoint(const Vector3& point) { mMin = point; mMax = point; }
   void Inflate(const Vector3& extent, float unset) {                 // unset: the +-value of an empty box
     if (mMin.x != unset && mMin.x != -unset) {
@@ -121,70 +121,25 @@ struct Float6 {
       mMax[2] += extent[2];
     }
   }
-  // Grow by half in x and y and by depth in z; unset is the +-value of an empty box.
-  void InflateSquare(float half, float depth, float unset) {
-    if (mMin.x != unset && mMin.x != -unset) {
-      float minX = mMin.x;
-      float* source = &half;
-      float*& sourceRef = source;
-      float amount = *sourceRef;
-      _ReadWriteBarrier();
-      mMin.x = minX - amount;
-      _ReadWriteBarrier();
-      mMin.y -= amount;
-      float minZ = mMin.z;
-      _ReadWriteBarrier();
-      mMin.z = minZ - depth;
-      float maxX = mMax.x;
-      _ReadWriteBarrier();
-      mMax.x = maxX + amount;
-      float maxY = mMax.y;
-      _ReadWriteBarrier();
-      mMax.y = maxY + amount;
-      float maxZ = mMax.z;
-      _ReadWriteBarrier();
-      mMax.z = maxZ + depth;
-    }
-  }
-  // Grow by half.x in x and by half.y in y, which halfY returns.
-  void InflateQuad(const rw::math::fpu::Vector2Template<float, 0>& half, float unset, float& halfY) {
-    if (mMin.x != unset && mMin.x != -unset) {
-      const float minY = mMin.y;
-      const float minX = mMin.x;
-      const float halfX = half.x;
-      _ReadWriteBarrier();
-      mMin.x = minX - halfX;
-      halfY = half.y;
-      _ReadWriteBarrier();
-      mMin.y = minY - halfY;
-      const float minZ = mMin.z;
-      _ReadWriteBarrier();
-      mMin.z = minZ;
-      const float maxX = mMax.x;
-      _ReadWriteBarrier();
-      mMax.x = maxX + halfX;
-      const float maxY = mMax.y;
-      mMax.y = maxY + halfY;
-      const float maxZ = mMax.z;
-      _ReadWriteBarrier();
-      mMax.z = maxZ;
+  // Grow by extent on both sides; nothing happens to an empty box.
+  void Grow(const Vector3& extent) {
+    if (mMin.x != g_fUnset && mMin.x != -g_fUnset) {
+      mMin.x -= extent.x;
+      mMin.y -= extent.y;
+      mMin.z -= extent.z;
+      mMax.x += extent.x;
+      mMax.y += extent.y;
+      mMax.z += extent.z;
     }
   }
   void Translate(const Vector3& offset) {
-    const float unset = g_fUnset;
-    if (mMin.x != unset && mMin.x != -unset) {
-      const float x = offset.x;
-      mMin[0] += x;
-      const float maxX = x + mMax[0];
-      const float y = offset.y;
-      mMin[1] += y;
-      const float maxY = y + mMax[1];
-      const float z = offset.z;
-      mMin[2] += z;
-      const float maxZ = z + mMax[2];
-      mMax[0] = maxX;
-      mMax[1] = maxY;
-      mMax[2] = maxZ;
+    if (mMin.x != g_fUnset && mMin.x != -g_fUnset) {
+      mMin.x += offset.x;
+      mMin.y += offset.y;
+      mMin.z += offset.z;
+      mMax.x += offset.x;
+      mMax.y += offset.y;
+      mMax.z += offset.z;
     }
   }
 };
@@ -1616,6 +1571,7 @@ cCloudDescription::cCloudDescription()
     mRotationCurve.push_back(0.0f);
 }
 
+static inline Vector3 MakeExtent(float x, float y, float z) { Vector3 v; v.x = x; v.y = y; v.z = z; return v; }
 static inline cEffectRange RangeAround(float middle, float vary) { return cEffectRange(middle - vary, middle + vary); }
 
 // @ 0x00f53b60
@@ -1623,27 +1579,17 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
 {
     args->MainArguments(0);
 
-    float topHalf = 0.0f;
-    Float6 bounds;
-    const float x = g_cloudDir.x;
-    const float y = g_cloudDir.y;
-    const float z = g_cloudDir.z;
+    Float6 bounds(g_cloudDir.x, g_cloudDir.y, g_cloudDir.z);
     mState->mDesc.mFlags &= ~0x10u;
-    bounds.mMin.x = x;
-    bounds.mMin.y = y;
-    bounds.mMin.z = z;
-    bounds.mMax.x = x;
-    bounds.mMax.y = y;
-    bounds.mMax.z = z;
 
     if (!args->HasFlag("point")) {
         const char* const* a;
         if ((a = args->OptionArguments("square", 1)) != 0) {
             const float half = mParser->ParseFloat(a[0]);
-            bounds.InflateSquare(half, 0.0f, g_fUnset);
+            bounds.Grow(MakeExtent(half, half, 0.0f));
         } else if ((a = args->OptionArguments("quad", 1)) != 0) {
             const rw::math::fpu::Vector2Template<float, 0> half = mParser->ParseVector2(a[0]);
-            bounds.InflateQuad(half, g_fUnset, topHalf);
+            bounds.Grow(MakeExtent(half.x, half.y, 0.0f));
         } else if ((a = args->OptionArguments("cube", 1)) != 0) {
             ((S5*)&bounds)->m9910(mParser->ParseFloat(a[0]));
         } else if ((a = args->OptionArguments("box", 1)) != 0) {
@@ -1672,15 +1618,12 @@ void cCloudSourceCommand::Execute(EA::ArgScript::cArguments* args)
     }
 
     const char* const* offset = args->OptionArguments("offset", 1);
-    if (offset != 0) {
-        const Vector3* __restrict shift = &static_cast<const Vector3&>(mParser->ParseVector3(offset[0]));
-        bounds.Translate(*shift);
-    }
+    if (offset != 0)
+        bounds.Translate(mParser->ParseVector3(offset[0]));
 
-    Float6* __restrict volume = &mState->mDesc.mVolume;
-    const Float6* __restrict source = &bounds;
-    volume->mMax = source->mMax;
-    volume->mMin = source->mMin;
+    Float6& volume = mState->mDesc.mVolume;
+    volume.mMax = bounds.mMax;
+    volume.mMin = bounds.mMin;
 
     if (args->HasFlag("scaleCloud"))
         mState->mDesc.mFlags |= 0x800u;

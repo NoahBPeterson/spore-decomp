@@ -71,3 +71,4 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?Assign@cDistributeSampleVector@Swarm@EA@@QAEAAU123@ABU123@@Z  00a8cd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8d450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8dea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?CreateRandomSamples@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8e7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

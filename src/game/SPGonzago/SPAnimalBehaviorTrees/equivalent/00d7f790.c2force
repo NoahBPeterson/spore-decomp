@@ -1,5 +1,0 @@
-# 0x00d7f790: c2's choices that make cl 15.00 build retail's bytes from SPAnimalBehaviorTrees.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-scratch ?THROW_OBJECT_Tick@SP@@YA_NPAVcSPCreatureBase_s00d7_f790@1@HHHHPAUThrowState@1@@Z t484 eax
-scratch ?THROW_OBJECT_Tick@SP@@YA_NPAVcSPCreatureBase_s00d7_f790@1@HHHHPAUThrowState@1@@Z t672 eax
-scratch ?THROW_OBJECT_Tick@SP@@YA_NPAVcSPCreatureBase_s00d7_f790@1@HHHHPAUThrowState@1@@Z t1027 ecx
