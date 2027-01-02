@@ -5674,7 +5674,7 @@ cSPColorRGB FUN_00b677e0(Obj* o)
 		break;
 
 	// One more type returns the default colour here: retail's compare tree has sixteen keys, with one above
-	// cBuildingEntertainment and below cTurret whose compare is gone. Its value is not in the code; this is cPlanet's.
+	// cBuildingEntertainment and below cTurret whose compare is gone. Which one is not known: cPlanet's key is a guess.
 	case 0x3275872:
 		return cSPColorRGB(*(const cSPColorRGB*)DAT_0156b008);
 
