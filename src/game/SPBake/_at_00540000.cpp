@@ -64,7 +64,7 @@ namespace SP { namespace Feed { struct LinkRange; }}
 struct BasicString;
 struct ParticleSelectEntry;
 unsigned int HashWord(unsigned int);
-void XmlGetParsingStatus(char *, int *);
+extern "C" void XML_GetParsingStatus(char *, int *);
 
 typedef unsigned int size_t;
 
@@ -1053,7 +1053,7 @@ bool AtomParserStream::ResetParser() {
     bool result = false;
     if (mpXMLParser) {
         XML_ParsingStatus_s005419c0 status;
-        XmlGetParsingStatus((char *)mpXMLParser, (int *)&status);
+        XML_GetParsingStatus((char *)mpXMLParser, (int *)&status);
         if (status.parsing) {
             XML_ParserReset(mpXMLParser, 0);
             XML_SetUserData(mpXMLParser, this);

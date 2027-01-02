@@ -28,11 +28,11 @@
 struct Der4f;
 void NoOp();  // 0x00c2e4e0
 void operator delete[](void*);  // 0x00f47380
-int FUN_009033d0(char*, int);  // 0x009033d0
-void XmlGetParsingStatus(char*, int*);  // 0x009035d0
-int XmlFlushTailA(char*);  // 0x00903610
-int XmlFlushTailB(char*);  // 0x00903660
-int XmlGetByteIndex(char*);  // 0x009035f0
+extern "C" int XML_SetParamEntityParsing(char*, int);  // 0x009033d0
+extern "C" void XML_GetParsingStatus(char*, int*);  // 0x009035d0
+extern "C" int XML_GetCurrentLineNumber(char*);  // 0x00903610
+extern "C" int XML_GetCurrentColumnNumber(char*);  // 0x00903660
+extern "C" int XML_GetCurrentByteIndex(char*);  // 0x009035f0
 
 namespace EA {
 namespace XHTML {
@@ -108,13 +108,13 @@ extern "C" int   XML_Parse(void* parser, const char* s, int len, int isFinal);
 extern "C" void* XML_GetBuffer(void* parser, int len);                          // 0x00903400
 extern "C" int   XML_ParseBuffer(void* parser, int len, int isFinal);           // 0x00904580
 extern "C" void  XML_DefaultCurrent(void* parser);
-extern "C" int   FUN_00903b40(void* parser) throw(...);                                // 0x00903b40
+extern "C" int   XML_GetErrorCode(void* parser) throw(...);                                // 0x00903b40
 extern "C" void  XML_SetUserData(void* parser, void* userData);                 // 0x009032e0
 extern "C" void  XML_SetElementHandler(void* parser, XML_StartElementHandler start, XML_EndElementHandler end); // 0x00903300
 extern "C" void  XML_SetCharacterDataHandler(void* parser, XML_CharacterDataHandler handler); // 0x00903320
-extern "C" void  FUN_00903340(void* parser, XML_CommentHandler handler) throw(...); // 0x00903340
-extern "C" void  FUN_00903350(void* parser, XML_DefaultHandler handler) throw(...); // 0x00903350
-extern "C" void  FUN_00903370(void* parser, XML_CdataSectionHandler start, XML_CdataSectionHandler end) throw(...); // 0x00903370
+extern "C" void  XML_SetCommentHandler(void* parser, XML_CommentHandler handler) throw(...); // 0x00903340
+extern "C" void  XML_SetDefaultHandlerExpand(void* parser, XML_DefaultHandler handler) throw(...); // 0x00903350
+extern "C" void  XML_SetDoctypeDeclHandler(void* parser, XML_CdataSectionHandler start, XML_CdataSectionHandler end) throw(...); // 0x00903370
 extern "C" void  XML_SetExternalEntityRefHandler(void* parser, XML_ExternalEntityRefHandler handler); // 0x009033b0
 extern "C" void  XML_SetSkippedEntityHandler(void* parser, XML_SkippedEntityHandler handler); // 0x009033c0
 
@@ -138,7 +138,6 @@ void CommentHandler(void* user, const wchar_t* s);                              
 extern "C" void Fn8e5980(void* self, short* p, int n) throw(...);                               // 0x008e5980
 
 }}} // EA::XHTML::DOM
-extern "C" int __cdecl FUN_00904680(...);
 
 // @ 0x008e5930
 void EA::XHTML::DOM::CommentHandler(void* user, const wchar_t* s)
@@ -154,7 +153,7 @@ void EA::XHTML::DOM::CommentHandler(void* user, const wchar_t* s)
     t1010 = (int)wcslen((const wchar_t*)(t1006));
     t1011 = (int)((DocumentExt*)(t1003))->CreateDer4f((const wchar_t *)((unsigned int)((int)(a8))), (unsigned int)(t1010), (unsigned int)((int)1));
     ((::Element*)(((int)(*(int*)((char*)((int)(a4)) + 540)))))->AppendChild((::Element*)((unsigned int)(t1011)));
-    FUN_00904680((unsigned int)(((int)(*(int*)((char*)((int)(a4)) + 544)))));
+    XML_DefaultCurrent(*(void**)((char*)a4 + 544));
     _ReadWriteBarrier();
     return;
 }
@@ -243,7 +242,7 @@ __declspec(noinline) wchar_t* XmlParser::GetErrorContext()
 int XmlParser::ReportError(void* parser, const wchar_t* uri)
 {
     int tag;
-    switch (FUN_00903b40(parser)) {
+    switch (XML_GetErrorCode(parser)) {
     case 1:  tag = 0x2320000; break;
     case 3:  tag = 0x2320002; break;
     case 4:  tag = 0x2320003; break;
@@ -275,10 +274,10 @@ int XmlParser::ReportError(void* parser, const wchar_t* uri)
     }
     ErrorListener* sink = mpDocument->mpErrorListener;
     if (sink != 0) {
-        int byteIdx = XmlGetByteIndex((char*)mpExpatParser);
+        int byteIdx = XML_GetCurrentByteIndex((char*)mpExpatParser);
         if (byteIdx > 0) {
-            int line = XmlFlushTailA((char*)parser);
-            int col = XmlFlushTailB((char*)parser);
+            int line = XML_GetCurrentLineNumber((char*)parser);
+            int col = XML_GetCurrentColumnNumber((char*)parser);
             sink->OnError(tag, uri, line, col, GetErrorContext());
             return tag;
         }
@@ -368,12 +367,12 @@ int XmlParser::ExternalEntityRefHandler(void* top, void* entity, const char* bas
             if (parser != 0) {
                 XML_SetElementHandler(parser, 0, 0);
                 XML_SetCharacterDataHandler(parser, 0);
-                FUN_00903340(parser, 0);
-                FUN_00903370(parser, 0, 0);
+                XML_SetCommentHandler(parser, 0);
+                XML_SetDoctypeDeclHandler(parser, 0, 0);
                 XML_SetUserData(parser, self);
-                FUN_009033d0((char*)parser, 2);
+                XML_SetParamEntityParsing((char*)parser, 2);
                 if (XML_Parse(parser, static_cast<const char*>(stream), ctx, 1) == 0)
-                    rc = FUN_00903b40(parser);
+                    rc = XML_GetErrorCode(parser);
                 XML_ParserFree(parser);
             }
             return rc == 0;
@@ -514,13 +513,13 @@ XmlParser::XmlParser(Document* doc)
     mpExpatParser = XML_ParserCreate(0);
     XML_SetElementHandler(mpExpatParser, &StartElementHandler, &EndElementHandler);
     XML_SetCharacterDataHandler(mpExpatParser, &CharacterDataHandler);
-    FUN_00903340(mpExpatParser, &CommentHandler);
-    FUN_00903370(mpExpatParser, (void (__cdecl*)(void))&NoOp, (void (__cdecl*)(void))&NoOp);
+    XML_SetCommentHandler(mpExpatParser, &CommentHandler);
+    XML_SetDoctypeDeclHandler(mpExpatParser, (void (__cdecl*)(void))&NoOp, (void (__cdecl*)(void))&NoOp);
     XML_SetExternalEntityRefHandler(mpExpatParser, &ExternalEntityRefHandler);
-    FUN_00903350(mpExpatParser, &Fn8e5980);
+    XML_SetDefaultHandlerExpand(mpExpatParser, &Fn8e5980);
     XML_SetSkippedEntityHandler(mpExpatParser, &SkippedEntityHandler);
     XML_SetUserData(mpExpatParser, this);
-    FUN_009033d0((char*)mpExpatParser, 1);
+    XML_SetParamEntityParsing((char*)mpExpatParser, 1);
     mbInWhitespace = 1;
 }
 
@@ -530,19 +529,19 @@ void XmlParser::ReInitParser()
     if (mpExpatParser == 0)
         return;
     XML_ParsingStatus status;
-    XmlGetParsingStatus((char*)mpExpatParser, (int*)&status);
+    XML_GetParsingStatus((char*)mpExpatParser, (int*)&status);
     if (status.parsing == 0)
         return;
     XML_ParserReset(mpExpatParser, 0);
     XML_SetElementHandler(mpExpatParser, &StartElementHandler, &EndElementHandler);
     XML_SetCharacterDataHandler(mpExpatParser, &CharacterDataHandler);
-    FUN_00903340(mpExpatParser, &CommentHandler);
-    FUN_00903370(mpExpatParser, (void (__cdecl*)(void))&NoOp, (void (__cdecl*)(void))&NoOp);
+    XML_SetCommentHandler(mpExpatParser, &CommentHandler);
+    XML_SetDoctypeDeclHandler(mpExpatParser, (void (__cdecl*)(void))&NoOp, (void (__cdecl*)(void))&NoOp);
     XML_SetExternalEntityRefHandler(mpExpatParser, &ExternalEntityRefHandler);
-    FUN_00903350(mpExpatParser, &Fn8e5980);
+    XML_SetDefaultHandlerExpand(mpExpatParser, &Fn8e5980);
     XML_SetSkippedEntityHandler(mpExpatParser, &SkippedEntityHandler);
     XML_SetUserData(mpExpatParser, this);
-    FUN_009033d0((char*)mpExpatParser, 1);
+    XML_SetParamEntityParsing((char*)mpExpatParser, 1);
 }
 
 // @ 0x008e60a0

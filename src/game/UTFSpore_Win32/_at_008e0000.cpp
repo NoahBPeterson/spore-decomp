@@ -1523,7 +1523,7 @@ struct StackingContext {
 // ---- items of slice s008e5930 begin (lift source stand-ins by address) ----
 struct C_008e2770 { int FUN_008e2770(unsigned int, unsigned int, unsigned int); };   // 0x008e2770
 struct C_008e4350 { void FUN_008e4350(unsigned int); };                             // 0x008e4350
-extern "C" int __cdecl FUN_00904680(...);                                          // 0x00904680
+extern "C" int __cdecl XML_DefaultCurrent(...);                                          // 0x00904680
 // ---- items of slice s008e5930 end
 
 // ---- items of slice s008e8080 begin (stand-ins suffixed _s008e_8080, mirroring the slice's exact layouts) ----
