@@ -15948,3 +15948,15 @@ template void** HashTable<30000, 20>::DoAllocateBuckets(unsigned);
 template void** HashTable<100, 40>::DoAllocateBuckets(unsigned);
 template void** HashTable<100, 488>::DoAllocateBuckets(unsigned);
 }
+
+// ============================================================================
+// Members the code above declares on its local classes, forwarded to the definitions. The forwarders are inline, so the
+// callers keep calling the definition directly.
+// ============================================================================
+__forceinline void FHT1Base::Rehash(unsigned n) { ((HTable28*)this)->Rehash(n); }
+__forceinline void FHT2Base::Rehash(unsigned n) { ((HTable28*)this)->Rehash(n); }
+__forceinline void FHT3Base::Rehash(unsigned n) { ((HTable28*)this)->Rehash(n); }
+namespace FixedHash {
+template<> __forceinline void HashTable<10, 12, 4>::Rehash(unsigned int n) { ((HTable28*)this)->Rehash(n); }
+}
+__forceinline void cSystem::PreloadConfigurations() { ((EA::Audio::System*)this)->PreloadConfigurations(); }
