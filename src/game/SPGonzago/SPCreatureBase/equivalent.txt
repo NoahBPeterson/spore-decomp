@@ -1,1 +1,2 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
+../src/game/SPGonzago/SPCreatureBase.cpp  ?StartRangedAttack@cCreatureBase_s00c1_2640@@QAEXIHPAUcCombatant_s00c1_2640@@_N@Z  00c15470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
