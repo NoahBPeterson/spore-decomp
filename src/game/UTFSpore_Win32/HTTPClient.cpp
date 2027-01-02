@@ -3148,6 +3148,7 @@ bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
     if (!ParseResponseStatus(wti))
         return false;
 
+    bool lineEnded = false;         // this read ended a line
     int extra = 0;                  // bytes already read of the next line
     HeaderText name;
     HeaderText value;
@@ -3173,7 +3174,7 @@ bool HTTPClientImpl::ReadResponseHeaders(RetailWorkerThreadInfo* wti)
             }
         }
 
-        bool lineEnded = false;
+        lineEnded = false;
         for (int i = length + extra - 1; i >= length - 1; --i) {
             if (mpReadBuffer[i] == '\n') {
                 extra = extra + (length - i) - 1;
