@@ -4424,9 +4424,10 @@ __declspec(noinline) ModelDst* GeomBuilder::Build(ModelSrc* src)
     ((StreamIdVec*)&dst->streams)->Resize((int)(src->streamEnd - src->streamBegin));
     const int nLists = (int)(mListsE - mListsB);
     for (int i = 0; i < nLists; ++i) {
-        const SplitStreamDesc& srcStream = src->streamBegin[i];
-        SplitStreamDesc& dstStream = mDst->streams[i];
         const ElemList& el = mListsB[i];
+        const SplitStreamDesc& srcStream = src->streamBegin[i];
+        ModelDst* const model = mDst;
+        SplitStreamDesc& dstStream = model->streams[i];
         dstStream.mCount = (int)(mpE - mpB);
         ((::FixedIdVector6*)dstStream.mIdVec)->Assign(*(FixedIdVector6 const*)srcStream.mIdVec);
         RangeInfo ri((int)((unsigned short*)el.e - (unsigned short*)el.b), (unsigned short*)el.b);
