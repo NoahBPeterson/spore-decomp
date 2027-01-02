@@ -27,7 +27,6 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitThumbnailBoundsTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a5a20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  @UpdateDebugDraw@4  007a4e40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?GetRectID@cGraphicsSystemView@@QAE?AURectID_007a4b10@@I@Z  007a4b10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsSystem.cpp  ??0cGraphicsSystemBakeView@SP@@QAE@XZ  007a6010  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ??1cGraphicsSystemView@@QAE@XZ  007a62c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitBufferTexture@cGraphicsSystemView@@QAEXH@Z  007a66c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?InitSnapshotTexture@cGraphicsSystemBakeView@SP@@QAE_NXZ  007a5900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -65,3 +64,6 @@
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?Init@cGraphicsSystemStartupView@@QAE_NXZ  007a7d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?DrawGlyphs@Render_RenderWare@DrawGlyphsImpl@@QAEHPBUGlyphDisplayEntry@2@IPBI_N@Z  007a8a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSystem.cpp  ?Shutdown@cGraphicsSystemView@@QAE_NXZ  007a6b40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  __unwindfunclet$??1cGraphicsSystemView@@QAE@XZ$0  01213e30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  __unwindfunclet$?CreateBuiltinModels@cGraphicsSystemModelBuilder@SP@@QAEXXZ$0  01213f50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSystem.cpp  __unwindfunclet$?Init@cGraphicsSystemStartupView@@QAE_NXZ$0  01214160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -44,6 +44,7 @@ namespace EA { struct Variant_s0093_d740 { bool Construct(unsigned short type, u
 #include "SP/cSpeciesProfile.h"
 #include <math.h>
 #include "cSPUIPropertyLayout.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/SPIdentityColors.h"
 #include "SP/cPropertyManager.h"
@@ -262,9 +263,6 @@ namespace SP {
 class cGameNounManager { public:  // defined in SPGonzago/_at_00b20fb0.cpp
     void FUN_00b20fb0();  // 0x00b20fb0
 }; }
-struct cModelObj_s00b8_d8e0 {  // defined in SPGonzago/SmallFunctions.cpp
-    cVec3* GetPos();  // 0x00b8d8e0
-};
 struct cStarManager_s00ba_6300 {  // defined in SPGonzago/SmallFunctions.cpp
     cStarManagerList* QueryList();  // 0x00ba6300
 };
@@ -3942,7 +3940,7 @@ struct Banner2 {                      // banner-list holder (panel manager entry
     uint8_t   bAC;                    // +0xac
     Banner2*  GetStarRecord();         // 0x00de4610
     Banner2*  FUN_00bbaa60(int idx);  // 0x00bbaa60
-    __forceinline Vector3* FUN_00b8d8e0() { return (Vector3*)((cModelObj_s00b8_d8e0*)this)->GetPos(); }         // 0x00b8d8e0
+    __forceinline Vector3* FUN_00b8d8e0() { return (Vector3*)&((SP::cPlanetRecord*)this)->GetGeneratedTerrainKey(); }         // 0x00b8d8e0
 };
 struct GfxPoint {                     // 0x14-byte display point handed to a window
     uint16_t m00;                     // +0x00
@@ -6454,10 +6452,6 @@ public:
   bool Query(const cVec3* v);                          // 0xb7d4f0
   __forceinline void Fill(cVec3 v, int a, int b, int c, int d, cZero3* o1, cZero3* o2);   // 0xb7d440
 };
-class cModelObj {
-public:
-  cVec3* GetPos();                                     // 0xb8d8e0
-};
 class cPlanetModel_s00df_6db0 {
 public:
   u32 pad[3];
@@ -6480,7 +6474,6 @@ public:
   char padAD[0xb];
   u32 mB8;                     // 0xb8
   __forceinline cInfo* Resolve();            // 0xde4610
-  __forceinline cModelObj* Get(int i) { return (cModelObj*)((::SP::cStarRecord*)this)->GetPlanetRecord(i); }       // 0xbbaa60
 };
 class cMgr8c {
 public:
@@ -15342,7 +15335,7 @@ void cGalaxyGameEntryUIStateMachine::StartGame()
         ((cGameMode*)::SP::GamePersistenceManager())->AddStar(mpGameInfo);
         if (((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->mbAC) {
             cStarName* const planet = ((cStarRecord*)((cGalaxyGameEntryImpl*)mpGameInfo)->GetStarRecord())->GetName(0);
-            Vector3 position = *(Vector3*)((cModelObj_s00b8_d8e0*)planet)->GetPos();
+            Vector3 position = *(Vector3*)&((SP::cPlanetRecord*)planet)->GetGeneratedTerrainKey();
             planet->mName = mpGameInfo->mPath;
             ((cPlanetModel_s00b8_d190*)GetPlanetModel())->FUN_00b8d8a0((unsigned int)&position, false, 1);
             ((cSystemX*)GetSystemX())->PostMessage(0x7b023a50);
@@ -16156,7 +16149,7 @@ struct cPlanetImpostorManager_ded7d0 {
 };
 static __forceinline cPlanetImpostorManager_ded7d0* PlanetImpostorManager_ded7d0() { return (cPlanetImpostorManager_ded7d0*)::SP::PlanetImpostorManager(); }                // 0x00b3d360
 struct Planet_ded7d0 {
-    __forceinline const PlanetSeed_ded7d0* GetPosition() { return (const PlanetSeed_ded7d0*)((cModelObj_s00b8_d8e0*)this)->GetPos(); }                                     // 0x00b8d8e0 (this + 0x1a4)
+    __forceinline const PlanetSeed_ded7d0* GetPosition() { return (const PlanetSeed_ded7d0*)&((SP::cPlanetRecord*)this)->GetGeneratedTerrainKey(); }                                     // 0x00b8d8e0 (this + 0x1a4)
 };
 struct StarRecord_ded7d0 {
     uint8_t mPad00[0xac];
@@ -21339,7 +21332,7 @@ bool cGameUIData::SetUIState(int newState)
     ((cSPUILayeredObject*)mpMgr)->SetWindow((EA::UTFWin::IWindow*)w5, 1);
     w5->SetThing(FindWindowByID(id, 1)->GetThing());
     if (mpInfo->Resolve()->mFlagAC) {
-      cVec3 v = *((cModelObj*)((::SP::cStarRecord*)((cGalaxyGameEntryImpl*)mpInfo)->GetStarRecord())->GetPlanetRecord(0))->GetPos();
+      cVec3 v = (const cVec3&)((::SP::cStarRecord*)((cGalaxyGameEntryImpl*)mpInfo)->GetStarRecord())->GetPlanetRecord(0)->GetGeneratedTerrainKey();
       cZero3 a = {0, 0, 0};
       cZero3 b = {0, 0, 0};
       if (((cAudioMgr*)::SP::PlanetImpostorManager())->Query(&v)) {
@@ -21735,7 +21728,6 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadGameRange(cGameInfo_s00df_8730* first
     return found;
 }
 
-extern "C" void* __fastcall FUN_00bba790(void* star, int);                                             // 0x00bba790
 struct cStarRecord_s00bb_9af0 { bool TestFlag(unsigned int flag); };                                   // 0x00bb9af0
 struct MC_s00bb_9b80 { void* f_00bb9b80(); };                                                          // 0x00bb9b80
 struct StarState_00df7f60 {                                                                            // SP::cStarRecord's state
@@ -21747,8 +21739,6 @@ extern const wchar_t* g_saveExtension_015689a8;                                 
 extern const int g_saveVersionMajor_0145f8d4;                                                          // 0x0145f8d4  37
 extern const int g_saveVersionMinor_0145f8d8;                                                          // 0x0145f8d8  3
 __declspec(noalias) GameString_00df7ce0 operator+(const GameString_00df7ce0& a, const wchar_t* b);                         // 0x0057cba0
-struct SavedGameName_00df7f60 { char mPad[0x18]; GameString_00df7ce0 mPath; };                         // +0x18
-struct SavedGameNames_00df7f60 { SavedGameName_00df7f60** mpBegin; SavedGameName_00df7f60** mpEnd; };
 struct SavedGame_00df7f60 : NewGame_00df7ce0 {
     GameKey_00df7ce0& Captain() { return *(GameKey_00df7ce0*)&mWords3c[0]; }                           // +0x3c
     int& Profile() { return mWords3c[3]; }                                                             // +0x48
@@ -21772,9 +21762,9 @@ int cGalaxyGameEntryScreen_s00df_8730::LoadSavedGames(cGameInfo_s00df_8730* firs
     int i;
     for (i = 0; i < found; ++i) {
         GameStar_00df7ce0* const star = ((SavedStars_00df7f60*)::SP::StarManager())->mStars.mpBegin[i];
-        const SavedGameNames_00df7f60& names = *((SavedGameNames_00df7f60* (__thiscall*)(void*))&FUN_00bba790)(star);
-        if (names.mpBegin != names.mpEnd)
-            game.mPath = names.mpBegin[0]->mPath;
+        const ::SP::PlanetRecords& planets = ((::SP::cStarRecord*)star)->GetPlanetRecords();
+        if (!planets.empty())
+            game.mPath = (const GameString_00df7ce0&)planets[0]->name;
         game.mIndex = i;
         game.mStarLocation = *star->GetPosition();
         game.mStarID = ((GetStarID_00df7ce0)&ba5650::FUN_00ba6230)(::SP::StarManager(), star);

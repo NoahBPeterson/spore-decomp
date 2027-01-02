@@ -47,9 +47,6 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommand@StringCmdGenExec@@QAEHII@Z  00689750  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ??1Dispatcher@DispatcherReconstruction@@UAE@XZ  00689880  /O2 /MD /Gy /EHsc /TP /GS- /GR- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?SetStatusParameterValue@ParamSetStatus_s689c80@@QAEXH@Z  00689c80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGameCommand.cpp  ??0Dispatcher@DispatcherReconstruction@@QAE@XZ  00689d40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGameCommand.cpp  ?InitGenerators@GenOwner@@QAE_NXZ  0068b5b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
-../src/game/SPEngine/SPGameCommand.cpp  ?InitDispatchers@CommandServerImpl@@QAE_NXZ  0068b760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?GetPos@VarMap@@QAEPAUVariantView@@PAI@Z  0068bf20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?RegisterGenerator@CommandServer@port_0068abb0@@QAE_NPAUObject@2@@Z  0068aae0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommand@CMessageCommandDispatcher_s6899d0@@UAEHIPAUParamSetObj_s6899d0@@0@Z  006899d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -59,3 +56,6 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ?DoNukeSubtree@VMap@@QAEXPAUVMapNode@@@Z  0068a0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ExecuteCommandFormatted@CommandServerView@@QAAHPB_WZZ  0068ac60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  ?ConvertCommandOutputToString@StringCmdGeneratorData@@QAE_NPAUIParamSet@@PAUWString_s00849f70@@@Z  0068b370  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ??0Dispatcher@DispatcherReconstruction@@QAE@XZ  00689d40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?InitDispatchers@CommandServerImpl@@QAE_NXZ  0068b760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?InitGenerators@GenOwner@@QAE_NXZ  0068b5b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -13,15 +13,10 @@ extern int   g_attackRequestPlanetCount;
 extern int   g_targetPlanetIndex;
 #include <wchar.h>
 #include <math.h>
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
+#include "SP/cPlanetRecord.h"
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
 struct cKey3;
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    cKey3* FUN_00b8e090();  // 0x00b8e090
-};
 namespace SP { class cPropertyList; }
 namespace SP { class cString; }
 namespace SP { extern "C" bool GetPropertyAsText(SP::cPropertyList const*, unsigned int, SP::cString*) throw(...); }  // 0x006a1360
@@ -297,9 +292,9 @@ void cSpaceTokenTranslator::FUN_01049f90(WString* out)
 	((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(kEmptyString16, kEmptyString16);
 	if (mpPlanet)
 	{
-		if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() > 1)
+		if (((SP::cPlanetRecord*)mpPlanet)->GetTechLevel() > 1)
 		{
-			if (((SimCivObject_c7_s00b8_dab0*)mpPlanet)->GetRecordType() == 5)
+			if (((SP::cPlanetRecord*)mpPlanet)->GetTechLevel() == 5)
 			{
 				cCivData_s0104_9040* civ = (cCivData_s0104_9040*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(
 				                    (unsigned int)((SP::cGameNounManager*)((cPlanetRecord_s0104_9040*)mpPlanet)->GetNounManager())->GetAvatar());
@@ -309,7 +304,7 @@ void cSpaceTokenTranslator::FUN_01049f90(WString* out)
 			else
 			{
 				cSpeciesProfile_s0104_9040* profile =
-				    ((cSPEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile(((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8e090());
+				    ((cSPEditorSpeciesManager*)SP::GetSpeciesManagerInstance())->GetProfile((cKey3*)&((SP::cPlanetRecord*)mpPlanet)->GetDominantSpeciesKey());
 				if (profile)
 					((SP::cSpeciesProfile*)profile)->GetUiName(*(eastl::string16*)out);
 			}

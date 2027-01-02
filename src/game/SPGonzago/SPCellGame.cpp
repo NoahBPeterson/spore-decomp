@@ -425,7 +425,7 @@ struct CellGame {
     char pad51c0[0x51cc - 0x51c0];
     float mMissionTimer51cc;             // 0x51cc
     float mMissionTimer51d0;             // 0x51d0
-    char pad51d4[0x51d8 - 0x51d4];
+    int mField51d4;                      // 0x51d4  a cell with its own behavior (0x00e71c00)
     bool mbReloadLevel;                  // 0x51d8
     bool mbHatchOnReload;                // 0x51d9
     char pad51da[0x51db - 0x51da];
@@ -5292,121 +5292,6 @@ bool cCellMode::Activate()
         ((cUIMissionCardPanel_s00e1_7c10*)SP::Timeline())->Refresh();
     return true;
 }
-}
-
-// A copy converted from a Vector3 reads z first.
-struct FacingVector_s00e5_5770 {
-    float x, y, z;
-    FacingVector_s00e5_5770(const Vector3& v) { z = v.z; y = v.y; x = v.x; }
-    FacingVector_s00e5_5770(const FacingVector_s00e5_5770& v) : x(v.x), y(v.y), z(v.z) {}
-    float operator[](int i) const { return (&x)[i]; }
-};
-static inline float LengthSquared_s00e5_5770(const FacingVector_s00e5_5770& v) { return v[0] * v[0] + v[1] * v[1] + v[2] * v[2]; }
-static inline FacingVector_s00e5_5770 Normalized_s00e5_5770(FacingVector_s00e5_5770 v)
-{
-    const float scale = 1.0f / (float)sqrt(LengthSquared_s00e5_5770(v) + 1e-08f);
-    v.x *= scale;
-    v.y *= scale;
-    v.z *= scale;
-    return v;
-}
-static inline float Dot_s00e5_5770(FacingVector_s00e5_5770 a, FacingVector_s00e5_5770 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-
-// How well a direction agrees with the offset to the target: all or nothing when the target must be faced, else a ramp.
-// @ 0x00e55770
-static __declspec(noinline) float FUN_00e55770(const Vector3& offset, const Vector3& direction, bool mustFace)
-{
-    const FacingVector_s00e5_5770 a = Normalized_s00e5_5770(direction);
-    const FacingVector_s00e5_5770 b = Normalized_s00e5_5770(offset);
-    const float dot = Dot_s00e5_5770(a, b);
-    if (mustFace) {
-        if (dot > 0.9f)
-            return 1.0f;
-        return 0.0f;
-    }
-    return SseClamp01(FUN_00e513d0(-1.0f, 1.0f, dot, -3.0f, 1.0f));
-}
-
-// @ 0x00e558c0
-bool FUN_00e558c0(float* p1, float* p2, float* p3, float* p4, float p5, float p6, float p7, int p8, float p9, float* out)
-{
-    if (p5 == 0.0f) {
-        out[0] = gCellWorldCenter.x; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
-        return false;
-    }
-    float dx = p4[0] - p2[0], dy = p4[1] - p2[1], dz = p4[2] - p2[2];
-    float d2 = dy * dy + dx * dx + dz * dz;
-    float dist = sqrtf(d2);
-    float vx, vy, vz;
-    if (1.0f <= dist) { vx = p1[0]; vy = p1[1]; vz = p1[2]; }
-    else {
-        float inv = 1.0f / sqrtf(d2 + 1e-08f);
-        vx = (p1[0] - inv * dx) * dist + inv * dx;
-        vy = (p1[1] - inv * dy) * dist + inv * dy;
-        vz = (p1[2] - inv * dz) * dist + inv * dz;
-    }
-    bool ok = true;
-    if (1.5258789e-05f < p7) {
-        const cSPVector3 offset(dx, dy, dz), direction(vx, vy, vz);
-        float s = FUN_00e55770(offset, direction, (char)p8 != 0);
-        vx *= s; vy *= s; vz *= s;
-        if (s < 1.5258789e-05f) ok = false;
-    }
-    float* vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(gCellGame + 0x4108)), p2);
-    float ex = p3[0] - vp[0], ey = p3[1] - vp[1], ez = p3[2] - vp[2];
-    if (sqrtf(ey * ey + (ez * ez + ex * ex)) <= dist || (char)p8 == 0) {
-        float t = FUN_00e513d0(0x3f000000, 0x40400000, dist, 0, 0x3f800000);
-        dist = t;
-        vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(gCellGame + 0x4108)), p2);
-        ex = ((vx * p5) * dist) * p6 + vp[0];
-        ez = vp[2] + ((vz * p5) * dist) * p6;
-        ey = vp[1] + ((vy * p5) * dist) * p6;
-    } else { ex = -ex; ey = -ey; ez = -ez; }
-    float c1 = p3[1], c2 = p3[2], m = 1.0f;
-    if (!ok && (char)p8 != 0) m = 10.0f;
-    out[0] = ((ex - p3[0]) * p9) * m;
-    out[1] = ((ey - c1) * p9) * m;
-    out[2] = ((ez - c2) * p9) * m;
-    return ok;
-}
-
-// @ 0x00e55c40
-void FUN_00e55c40(float* p1, float* p2, float* p3, float* p4, float p5, float p6, float p7, int p8, float p9, float* out)
-{
-    if (p5 == 0.0f) {
-        out[0] = gCellWorldCenter.x; out[1] = gCellWorldCenter.y; out[2] = gCellWorldCenter.z;
-        return;
-    }
-    float dy = p4[1] - p2[1], dz = p4[2] - p2[2], dx = p4[0] - p2[0];
-    float d2 = (dz * dz + dy * dy) + dx * dx;
-    float dist = sqrtf(d2);
-    float vx, vy, vz;
-    if (1.0f <= dist) { vx = p1[0]; vy = p1[1]; vz = p1[2]; }
-    else {
-        float inv = 1.0f / sqrtf(d2 + 1e-08f);
-        vx = (p1[0] - inv * dx) * dist + inv * dx;
-        vy = (p1[1] - dy * inv) * dist + dy * inv;
-        vz = (p1[2] - dz * inv) * dist + dz * inv;
-    }
-    if (1.5258789e-05f < p7) {
-        const cSPVector3 offset(dx, dy, dz), direction(vx, vy, vz);
-        float s = FUN_00e55770(offset, direction, (char)p8 != 0);
-        vx *= s; vy *= s; vz *= s;
-    }
-    float* vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(gCellGame + 0x4108)), p2);
-    float ex = p3[0] - vp[0], ey = p3[1] - vp[1], ez = p3[2] - vp[2];
-    if (sqrtf(ey * ey + (ez * ez + ex * ex)) <= dist) {
-        float t = FUN_00e513d0(0x3f000000, 0x40400000, dist, 0x3f000000, 0x3f800000);
-        dist = t;
-        vp = SP_FluidParticlesSampleVelocity(&dx, (void*)(*(int*)(gCellGame + 0x4108)), p2);
-        ex = vp[0] + ((vx * dist) * p5) * p6;
-        ey = vp[1] + ((vy * dist) * p5) * p6;
-        ez = vp[2] + ((vz * dist) * p5) * p6;
-    } else { ex = -ex; ey = -ey; ez = -ez; }
-    float c1 = p3[1], c2 = p3[2];
-    out[0] = (ex - p3[0]) * p9;
-    out[1] = (ey - c1) * p9;
-    out[2] = (ez - c2) * p9;
 }
 
 typedef rw::math::fpu::Vector3Template<float, 0> ParticleVector;
@@ -16322,71 +16207,86 @@ static void sUpdatePartsBasedAI(cCell* cell, int definition, float dt)
     }
 }
 
-// @ 0x00e7a190
-void FUN_00e7a190(int* self, int* other, float dt)
+// The AI record of a cell definition for the current game mode; the one at +0xe0 when the mode has none of its own.
+static __forceinline const SP::cAIData* AIDataForMode_00e7a190(int definition)
 {
-    int  mode = *(int*)(*(int*)(gCellGame + 0x5190) + 0x7c);
-    int* rec;
-    if (mode == 0) {
-        rec = (int*)((char*)other + 0x248);
-    } else if (mode == 2) {
-        rec = (int*)((char*)other + 0x194);
-    } else {
-        rec = (int*)((char*)other + 0xe0);
+    const SP::cAIData* data;
+    switch (gspCellGame->mpSerializableData->mMode) {
+    case 2:
+        data = (const SP::cAIData*)(definition + 0x194);
+        break;
+    case 0:
+        data = (const SP::cAIData*)(definition + 0x248);
+        break;
+    case 1:
+        return (const SP::cAIData*)(definition + 0xe0);
+    default:
+        return (const SP::cAIData*)(definition + 0xe0);
     }
-    if ((mode == 0 || mode == 2) && *rec == -1) rec = (int*)((char*)other + 0xe0);
+    if (data->type == -1)
+        return (const SP::cAIData*)(definition + 0xe0);
+    return data;
+}
 
-    if (*rec != 0 || *self == *(int*)(gCellGame + 0x411c)) {
-        FUN_00e76a80((int)self, (int)other, dt);
+// @ 0x00e7a190
+// Runs a cell's timers, then the behavior that its mission role or its AI type gives it.
+static __declspec(noinline) void UpdateCellAI(cCell* cell, int definition, float dt)
+{
+    if (AIDataForMode_00e7a190(definition)->type == 0 && cell->mHandle != gspCellGame->mAvatarCellIndex)
+        return;
+    FUN_00e76a80((int)cell, definition, dt);
 
-        if (*(char*)((char*)self + 0x112) != 0 && self[99] != 8) {
-            self[99] = 10;
+    if (cell->mFlag112 && cell->mState0 != 8) {
+        cell->mState0 = 10;
+        return;
+    }
+    if (cell->mFlag16c)
+        return;
+    if (gspCellGame->mbField_51db == true && gspCellGame->mAvatarCellIndex == cell->mHandle)
+        return;
+
+    if (cell->mHandle == gspCellGame->mPendingCell) {
+        const SP::cAIData* const data = AIData_s00e6f850(definition);
+        // Retail keeps five words here and uses only the second; the other names are guesses.
+        struct ChaseParams { float mTime; float mSpeed; float mTurn; int mStyle; int mMode; } chase;
+        chase.mSpeed = data->chaseSpeed == g_1485378 ? data->speed : data->chaseSpeed;
+        if (gspCellGame->mPendingSlot == 3) {
+            FUN_00e6f800((int)cell, gspCellGame->mAvatarCellIndex, dt, chase.mSpeed, AIData_s00e6f850(definition)->turnFactor,
+                         FUN_00e67c40((int)cell, definition), 1, AIData_s00e6f850(definition)->axialMovement);
             return;
-        }
-        if (*(char*)((char*)self + 0x16c) != 0) return;
-        if (*(char*)(gCellGame + 0x51db) == 1 &&
-            *(int*)(gCellGame + 0x411c) == *self) return;
-
-        int id = *self;
-        if (id == *(int*)(gCellGame + 0x51b0)) {
-            char* s1 = (char*)FUN_00e52910_00e52910((int)other);
-            float f = *(float*)(s1 + 0x1c);
-            if (f == 0.0f) f = *(float*)(s1 + 0x18);
-            if (*(int*)(gCellGame + 0x51b4) == 3) {
-                char* s2 = (char*)FUN_00e52910_00e52910((int)other);
-                unsigned char b = *(unsigned char*)(s2 + 0x44);
-                int r  = FUN_00e67c40((int)self, (int)other);
-                char* s3 = (char*)FUN_00e52910_00e52910((int)other);
-                ((void (*)(int, int, float, float, int, int, int, int))&FUN_00e6f800)((int)self, *(int*)(gCellGame + 0x411c), dt, f,
-                             *(int*)(s3 + 0x40), r, 1, (int)b);
-                return;
-            }
-        }
-        if (id == *(int*)(gCellGame + 0x51d4)) {
-            FUN_00e71c00((int)self, (int)other, dt);
-            return;
-        }
-        if (id == *(int*)(gCellGame + 0x411c)) {
-            CritterSync((Cell_s00e6f5b0*)self, dt);
-            return;
-        }
-
-        void* ent = FUN_00e52910_00e52910((int)other);
-        switch (*(int*)ent) {
-        case 0x1001: sUpdatePartsBasedAI((cCell*)self, (int)other, dt); break;
-        case 0x1003: OrientToAvatar((cCell*)self, dt); return;
-        case 0x1004: FUN_00e704b0((int)self, (int)other, dt); return;
-        case 0x1005: SP::sUpdateCellAIChomp((int)self, (int)other, dt); return;
-        case 0x1006: FUN_00e7a0a0((int)self, (int)other, dt); return;
-        case 0x1007: FUN_00e6f990((int)self, dt); return;
-        case 0x1008: SP::sUpdateAICaterpillar((int)self, dt); return;
-        case 0x1009: FUN_00e707d0((int)self, dt); return;
-        case 0x100b: FUN_00e6fbb0((int)self, dt); return;
-        case 0x100c: FUN_00e6fd70((int)self, dt); return;
-        case 0x100d: FUN_00e6fce0((int)self, dt); return;
-        case 0x100e: FUN_00e7a0d0((int)self, dt); return;
         }
     }
+    if (cell->mHandle == gspCellGame->mField51d4) {
+        FUN_00e71c00((int)cell, definition, dt);
+        return;
+    }
+    if (cell->mHandle == gspCellGame->mAvatarCellIndex) {
+        CritterSync((Cell_s00e6f5b0*)cell, dt);
+        return;
+    }
+
+    switch (AIData_s00e6f850(definition)->type) {
+    case 0x1003: OrientToAvatar(cell, dt); break;
+    case 0x1004: FUN_00e704b0((int)cell, definition, dt); break;
+    case 0x1005: SP::sUpdateCellAIChomp((int)cell, definition, dt); break;
+    case 0x1006: FUN_00e7a0a0((int)cell, definition, dt); break;
+    case 0x1007: FUN_00e6f990((int)cell, dt); break;
+    case 0x1008: SP::sUpdateAICaterpillar((int)cell, dt); break;
+    case 0x1009: FUN_00e707d0((int)cell, dt); break;
+    case 0x100b: FUN_00e6fbb0((int)cell, dt); break;
+    case 0x100c: FUN_00e6fd70((int)cell, dt); break;
+    case 0x100d: FUN_00e6fce0((int)cell, dt); break;
+    case 0x100e: FUN_00e7a0d0((int)cell, dt); break;
+    case 0x1001: sUpdatePartsBasedAI(cell, definition, dt); break;
+    }
+}
+
+// Stand-in caller: the cell update (0x00e7c8c0) that calls the function above is in another file. A caller here keeps
+// the file-local function and its register arguments.
+void KeepUpdateCellAI(cCell** cells, const int* definitions, int count, float dt)
+{
+    for (int i = 0; i < count; i++)
+        UpdateCellAI(cells[i], definitions[i], dt);
 }
 
 // @ 0x00e7a4a0

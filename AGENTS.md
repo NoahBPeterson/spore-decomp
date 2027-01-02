@@ -20,6 +20,10 @@ also fails a plain number where retail has an address (the fingerprint lists ret
 It also compares the strings, floats and tables a function uses with hashes of retail's (`tools/ci/literals.py`), and
 fails one that differs: the bytes match with any text or number there. `check.py` shows what retail has. The wrong ones
 that were on `main` when this landed are in `tools/ci/known_literals.txt`; fixing them is welcome.
+A function that has objects to destroy when an exception passes through it also has a **cleanup fragment**: a small
+piece of code that the compiler puts elsewhere in the game. It must match retail too (`tools/ci/eh_fragments.py`): when
+it differs, an object's type, destructor or order of construction is not the original's, even though the function's own
+bytes match. 53 functions that counted before this check have a `nonmatching.txt` note that says so; fixing them is welcome.
 
 `symbols/` maps retail addresses to names. The addresses come from functions that matched retail's bytes, but the
 names, and the types and signatures inside them, are our reconstruction: our tools wrote them from our own source at
@@ -170,8 +174,9 @@ can run the same check locally (below) before you open the pull request.
    request (`unmatched_check.py --base origin/main` prints every changed function's figure, before and after) and a
    maintainer re-runs it and adds `closer-verified`. Without that, a closer attempt that still differs stays on your
    machine. What you learned is welcome as a **notes-only** pull request:
-   update the function's `nonmatching.txt` line with what you tried, what worked and what still differs, and change
-   nothing else. Close your draft for the function (that releases the claim); its source stays readable in the closed
+   update the function's `nonmatching.txt` line with the C++ you tried, what worked and what still differs, and change
+   nothing else. It has to help the next person write the C++: a note that an assembly copy has the same bytes, or
+   that a function was verified, says nothing new and is not merged. Close your draft for the function (that releases the claim); its source stays readable in the closed
    pull request, and `task.py <address>` points the next person to it.
    **Start the note with one word for why it still differs**, then a colon, so that functions stuck on the same
    cause can be counted and solved together (a cause that many share becomes a lever in `docs/codegen.md`):
@@ -179,8 +184,10 @@ can run the same check locally (below) before you open the pull request.
    `frame:` stack slots or frame size differ; `inline:` something is inlined (or not) differently;
    `layout:` a class, member offset or type in the headers looks wrong; `data:` the size, flags or fingerprint
    the check uses look wrong (open an issue too); `other:` none of these. `task.py --list --category regalloc`
-   lists one group. `task.py --list` hides functions that are already proven equivalent (`--show-equivalent` shows
-   them), so the list starts with the ones that are neither.
+   lists one group. `task.py --list` shows functions
+   that are already equivalent as a group of their own (`--category equivalent` lists them all): an exact match still counts.
+   Functions whose original is hand-written assembly are a group too (`--category assembly`). An assembly copy never
+   counts, so leave them for last, also with `--by size`.
 
 Keep experiments (test files, notes, listings) in `work/scratch/`: `work/` is ignored by git, so nothing there ends
 up in your pull request by accident.

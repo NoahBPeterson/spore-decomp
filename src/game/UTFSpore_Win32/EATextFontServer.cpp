@@ -13,6 +13,7 @@
 #include "types.h"
 #include "EA/Text/FontServer.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/MemoryStream.h"
 #include "eastl/string.h"
 #include "fixed_hash_map.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
@@ -188,16 +189,6 @@ extern "C" unsigned char g_0142e9fc[];
 extern "C" __declspec(dllimport) void __stdcall EnterCriticalSection(void*);
 extern "C" __declspec(dllimport) void __stdcall LeaveCriticalSection(void*);
 
-namespace EA { namespace IO {
-// The retail constructor has an additional allocation-name argument.
-class MemoryStream_s0093_b9e0 : public IStream {
-public:
-    // Retail constructs it without an unwind frame: the ctor is declared nothrow.
-    MemoryStream_s0093_b9e0(void*, unsigned int, unsigned char, int, void*, int) throw();
-    unsigned char mStreamState[0x20];
-};
-} }
-
 // @ 0x0088bbb0
 bool EA::Text::FontServer::Init()
 {
@@ -217,9 +208,8 @@ bool EA::Text::FontServer::Init()
         state->mbInitialized = true;
         const char* name = reinterpret_cast<const char*>(g_0142e9fc);
         void* memory = operator new[](0x24, name, 0, 0, 0, 0);
-        EA::IO::MemoryStream_s0093_b9e0* stream = memory ? new (memory) EA::IO::MemoryStream_s0093_b9e0(
-            reinterpret_cast<void*>(g_014281b8), 0x67c0, 1, 0,
-            state->mpCoreAllocator, reinterpret_cast<int>(name)) : 0;
+        EA::IO::MemoryStream* stream = memory ? new (memory) EA::IO::MemoryStream(
+            g_014281b8, 0x67c0, true, false, state->mpCoreAllocator, name) : 0;
         AddFace(stream, kFontTypeOutline);
     }
     LeaveCriticalSection(mutex);

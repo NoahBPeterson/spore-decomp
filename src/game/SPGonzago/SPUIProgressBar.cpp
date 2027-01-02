@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Point2DT.h"
 #include "EA/Variant.h"
 #include "SP/cSPUINewProgressBar.h"
 #include "SP/cGameNounManager.h"
@@ -42,7 +43,6 @@ struct AnimationStorage {     // cSPUIAnimator::cAnimation, 0x80 bytes
     AnimationStorage& operator=(const AnimationStorage& o) { Assign(&o); return *this; }
     AnimationStorage* Assign(const AnimationStorage* src);      // 0x007f6ff0
 };
-struct __declspec(align(64)) AlignedAnimationStorage : AnimationStorage {};   // the level windows keep it 64-byte aligned
 class SPUIAnimatorImpl { public:
     void AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj, uint32_t type);   // 0x007f8d10
 };
@@ -72,10 +72,6 @@ extern float gProgressBarMaterialColorReturnTimeEnd;                            
 extern float gProgressBarCursorMoveTime;                                 // 0x016ac354
 
 // ---- items of slice s00e28f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct cSPUIAnimationSequence_s00e2_8f40 {
-    void AppendAnimation(AnimationStorage& anim, SP::cPropertyList* obj, unsigned int type)
-    { ((AnimationSequence*)this)->AddAnimation(&anim, (EA::COM::IRefCount*)obj, type); }
-};
 class cSPUIAnimator_s00e2_8f40 { public:
     void AddAnimation(AnimationStorage& anim, SP::cPropertyList* obj, unsigned int type)
     { ((SPUIAnimatorImpl*)this)->AddAnimation(&anim, (EA::COM::IRefCount*)obj, type); }
@@ -106,16 +102,17 @@ AnimationInstance<ObjectAnimData>* SPUICreateObjectAnimation(
     ObjectAnimEventFn eventFunc);                                                                        // 0x007f7740
 typedef AnimationStorage (*ObjectAnimFn)(SP::cPropertyList* obj, const Variant& a, AnimSetterFn setter, AnimGetterFn getter,
                                    const cAnimationTimer& timer, const Variant& b, const Variant& c, AnimEventFn event);
-struct Factory_007f9340;
-struct Seq_007f9340;
-void* SPUICreateAnimationSequence(Factory_007f9340* out, Seq_007f9340** ppSequence);                     // 0x007f9340
-typedef AlignedAnimationStorage (*SequenceFn)(cSPUIAnimationSequence_s00e2_8f40** ppSequence);
+AnimationStorage SPUICreateAnimationSequence(AnimationSequence** sequence);   // 0x007f9340
 void ProgressBar_SetColorParam(SP::cPropertyList*, Variant&, const Variant&, const Variant&, float);   // 0x00e28c40
 void ProgressBar_GetColorParam(SP::cPropertyList*, Variant&, Variant&);                               // 0x00e28d60
 void ProgressBar_SetFloatParam(SP::cPropertyList*, Variant&, const Variant&, const Variant&, float);   // 0x00e28b20
 void ProgressBar_GetFloatParam(SP::cPropertyList*, Variant&, Variant&);                               // 0x00e28be0
-struct Rectangle { float x1, y1, x2, y2; };
-struct ColorRGB { float r, g, b; };
+struct Rectangle { float x1, y1, x2, y2; Rectangle() {} };
+struct ColorRGB {
+    float r, g, b;
+    ColorRGB() {}
+    ColorRGB(const ColorRGB& o) : r(o.r), g(o.g), b(o.b) {}
+};
 class cSPUIMaterialWinProc : public SP::cPropertyList { public:
     bool FindParameter(uint32_t id, unsigned int* pIndex, unsigned int* pType, unsigned int* pCount)
     { return ((cSPUIShaderProxy*)this)->GetMaterialParameterInfo(id, pIndex, pType, pCount); }
@@ -124,11 +121,13 @@ class cSPUIMaterialWinProc : public SP::cPropertyList { public:
     void SetParameter(float value, unsigned int index) { ((LayerWinProc*)this)->SetFloat(value, index); }
 };
 struct ScreenInfo {                                                 // 32 bytes, copied by value
-    int mField0;
-    int mField4;
-    int mField8;
-    int mWidth;                                                     // +0x0c
-    int mField10[4];
+    int mWidth;
+    int mHeight;
+    int mCursorX;
+    int mCursorY;
+    bool mFullScreen;
+    int mDisplay;
+    int mField18[2];
 };
 struct IRenderInfo {
 virtual void S0();
@@ -146,7 +145,7 @@ extern "C" void SPUIHelpers_SetWindowSPMaterial(IWindow* window, const wchar_t* 
 namespace SPUIHelpers {
     float GetElapsedSeconds();                                                            // 0x00805080
 }
-uint32_t ColorRGBToU32(const float* rgb);                                                 // 0x00458a40
+__declspec(noalias) uint32_t ColorRGBToU32(const float* rgb);        // 0x00458a40
 
 struct WString {
     wchar_t* mpBegin;
@@ -168,11 +167,7 @@ extern float gProgressBarMaterialColorReturnTimeEnd;                            
 extern float gProgressBarCursorMoveTime;                                 // 0x016ac354
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 inline float ClampUnit(float v) {
-    float lo = -1.0f;
-    float hi = 1.0f;
-    v = (v > lo) ? v : lo;        // maxss
-    v = (v < hi) ? v : hi;        // minss
-    return v;
+    return SseClamp(v, -1.0f, 1.0f);
 }
 namespace SP {
 class cSPUINewProgressBar_s00e2_8f40 {
@@ -216,10 +211,6 @@ struct IRefCount_s00e2_9c80 {
     virtual int AddRef();
     virtual int Release();
 };
-struct cSPUIAnimationSequence_s00e2_9c80 {
-    void AppendAnimation(AnimationStorage& anim, IRefCount_s00e2_9c80* obj, unsigned int type)
-    { ((AnimationSequence*)this)->AddAnimation(&anim, (EA::COM::IRefCount*)obj, type); }
-};
 struct IWindow_s00e2_9c80;
 class cSPUIAnimator_s00e2_9c80 { public:
     void Update() { ((cSPUIAnimator*)this)->Update(); }
@@ -229,7 +220,6 @@ class cSPUIAnimator_s00e2_9c80 { public:
     { ((cSPUIAnimator*)this)->RemoveAnimation((EA::COM::IRefCount*)obj, type); }
     uint8_t mData[0x20];                                                       // sizeof == 0x20
 };
-typedef AnimationStorage (*SequenceFn9c80)(cSPUIAnimationSequence_s00e2_9c80** ppSequence);
 AnimationInstance<WindowScaleAnimData>* SPUICreateWindowAnimationTargetScale(
     AnimationInstance<WindowScaleAnimData>* out, IWindowMethods* win, float scale, float duration, float base, int type);   // 0x007f81d0
 AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetShade(
@@ -240,7 +230,7 @@ AnimationInstance<WindowShadeAnimData>* SPUICreateWindowAnimationTargetOscillati
     AnimationInstance<WindowShadeAnimData>* out, IWindowMethods* win, uint32_t target, float freq, float duration, float from);   // 0x007f7670
 typedef AnimationStorage (*ScaleAnimFn)(IWindow_s00e2_9c80* w, float to, float start, float duration, int flags);
 typedef AnimationStorage (*ShadeAnimFn)(IWindow_s00e2_9c80* w, uint32_t color, float start, float duration, int flags);
-typedef AnimationStorage (*PositionAnimFn)(IWindow_s00e2_9c80* w, float x, float y, float start, float duration, int flags);
+typedef AnimationStorage (*PositionAnimFn)(IWindow_s00e2_9c80* w, EA::Point2DT<float> position, float start, float duration, int flags);
 typedef AnimationStorage (*FillAnimFn)(IWindow_s00e2_9c80* w, int color, float amplitude, float start, float duration);
 struct IWindow_s00e2_9c80 : IRefCount_s00e2_9c80 {            // 2 base vtable slots, as in retail
     virtual void  P02();
@@ -591,8 +581,8 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
     float leftBoundary =
         ClampUnit((((barRect.x2 - barRect.x1) * progress + barRect.x1) * invWidth - 0.5f) * 2.0f);
 
-    Rectangle markerRect =
-        SPUIHelpers_GetBoundingScreenRect_00808d20(mGlobalUILayout->FindWindowByID(0x51b5478, true), false);
+    IWindow* markerWindow = mGlobalUILayout->FindWindowByID(0x51b5478, true);
+    Rectangle markerRect = SPUIHelpers_GetBoundingScreenRect_00808d20(markerWindow, false);
     float middleBoundary = ClampUnit((((markerRect.x1 + offset) + width) * invWidth - 0.5f) * 2.0f);
 
     ColorRGB leftShade   = gProgressBarGameLevelMaterials[0].mValue;
@@ -610,8 +600,8 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
             continue;
 
         EA::UTFWin::IShader* procs = levelWindow->GetShader();
-        cSPUIMaterialWinProc* material;
-        if (procs == 0 || (material = (cSPUIMaterialWinProc*)procs->AsInterface((EA::COM::InterfaceId)0x5234b49)) == 0) {
+        cSPUIMaterialWinProc* material = procs ? (cSPUIMaterialWinProc*)procs->AsInterface((EA::COM::InterfaceId)0x5234b49) : 0;
+        if (material == 0) {
             WString cmd;
             ((EString*)&cmd)->sprintf(
                 L"ui_material_split -leftShade (%f,%f,%f) -deltaShade (%f, %f, %f) -middleShade (%f,%f,%f) "
@@ -622,113 +612,101 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
                 (double)rightShade.r, (double)rightShade.g, (double)rightShade.b,
                 (double)leftBoundary, (double)leftBoundary, (double)middleBoundary);
             SPUIHelpers_SetWindowSPMaterial(levelWindow, cmd.c_str(), gMaterialFlag);
-            continue;
-        }
+        } else {
+            mpAnimator->RemoveAnimation(material, (unsigned int)-1);
 
-        mpAnimator->RemoveAnimation(material, (unsigned int)-1);
+            unsigned int index;
+            unsigned int type;
+            unsigned int count;
 
-        unsigned int index;
-        unsigned int type;
-        unsigned int count;
-
-        // shade parameter 0x13ee73cd
-        if (material->FindParameter(0x13ee73cd, &index, &type, &count)) {
-            if (instant) {
-                float values[4] = { leftShade.r, leftShade.g, leftShade.b, 0.0f };
-                unsigned int maxCount = 3;
-                material->SetParameters(values, index, Min(count, maxCount));
-            } else {
-                float startTime = SPUIHelpers::GetElapsedSeconds();
-                cSPUIAnimationSequence_s00e2_8f40* sequence;
-                AlignedAnimationStorage sequenceAnim = ((SequenceFn)SPUICreateAnimationSequence)(&sequence);
-                {
-                    Variant vIndex;
-                    vIndex = index;
-                    unsigned int color = ColorRGBToU32(&fadeShade.r);
-                    Variant vColor;
-                    vColor = color;
-                    Variant vNone;
-                    sequence->AppendAnimation(
-                        ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vColor, ProgressBar_SetColorParam, ProgressBar_GetColorParam,
-                            SPUICreateAnimationTimerInterpolation(startTime, gProgressBarMaterialColorTimeEnd, kInterpolationLinear),
-                            vIndex, vNone, 0),
-                        material, 10);
+            // shade parameter 0x13ee73cd
+            if (material->FindParameter(0x13ee73cd, &index, &type, &count)) {
+                if (instant) {
+                    float values[4] = { leftShade.r, leftShade.g, leftShade.b };
+                    unsigned int maxCount = 3;
+                    material->SetParameters(values, index, Min(count, maxCount));
+                } else {
+                    float startTime = SPUIHelpers::GetElapsedSeconds();
+                    AnimationSequence* sequence;
+                    AnimationStorage sequenceAnim = SPUICreateAnimationSequence(&sequence);
+                    {
+                        Variant vIndex(index);
+                        unsigned int color = ColorRGBToU32(&fadeShade.r);
+                        Variant vColor(color);
+                        Variant vNone;
+                        sequence->AddAnimation(
+                            &((ObjectAnimFn)SPUICreateObjectAnimation)(material, vColor, ProgressBar_SetColorParam, ProgressBar_GetColorParam,
+                                SPUICreateAnimationTimerInterpolation(startTime, gProgressBarMaterialColorTimeEnd, kInterpolationLinear),
+                                vIndex, vNone, 0),
+                            (EA::COM::IRefCount*)material, 10);
+                    }
+                    {
+                        Variant vIndex(index);
+                        unsigned int color = ColorRGBToU32(&leftShade.r);
+                        Variant vColor(color);
+                        Variant vNone;
+                        sequence->AddAnimation(
+                            &((ObjectAnimFn)SPUICreateObjectAnimation)(material, vColor, ProgressBar_SetColorParam, ProgressBar_GetColorParam,
+                                SPUICreateAnimationTimerInterpolation(startTime + gProgressBarMaterialColorReturnTimeStart, gProgressBarMaterialColorReturnTimeEnd,
+                                                                      kInterpolationLinear),
+                                vIndex, vNone, 0),
+                            (EA::COM::IRefCount*)material, 10);
+                    }
+                    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&sequenceAnim, (EA::COM::IRefCount*)material, 11);
                 }
-                {
-                    Variant vIndex;
-                    vIndex = index;
-                    unsigned int color = ColorRGBToU32(&leftShade.r);
-                    Variant vColor;
-                    vColor = color;
-                    Variant vNone;
-                    sequence->AppendAnimation(
-                        ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vColor, ProgressBar_SetColorParam, ProgressBar_GetColorParam,
-                            SPUICreateAnimationTimerInterpolation(startTime + gProgressBarMaterialColorReturnTimeStart, gProgressBarMaterialColorReturnTimeEnd,
-                                                                  kInterpolationLinear),
-                            vIndex, vNone, 0),
-                        material, 10);
+            }
+
+            // shade parameter 0xf8cd941c
+            if (material->FindParameter(0xf8cd941c, &index, &type, &count)) {
+                if (instant) {
+                    ColorRGB c = deltaShade;
+                    material->SetParameters(&c.r, index, Min(count, 3u));
+                } else {
+                    ColorRGB c = deltaShade2;
+                    material->SetParameters(&c.r, index, Min(count, 3u));
                 }
-                mpAnimator->AddAnimation(sequenceAnim, material, 11);
             }
-        }
 
-        // shade parameter 0xf8cd941c
-        if (material->FindParameter(0xf8cd941c, &index, &type, &count)) {
-            unsigned int maxCount = 3;
-            if (instant) {
-                ColorRGB c = deltaShade;
-                material->SetParameters(&c.r, index, Min(count, maxCount));
-            } else {
-                ColorRGB c = deltaShade2;
-                material->SetParameters(&c.r, index, Min(count, maxCount));
+            // boundary parameter 0xbaf389b4
+            if (material->FindParameter(0xbaf389b4, &index, &type, &count)) {
+                if (instant) {
+                    Variant vIndex(index);
+                    Variant vValue(leftBoundary);
+                    Variant vNone;
+                    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                        &((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
+                            ((TimerRampFn)SPUICreateAnimationTimerRamp)(gProgressBarCursorMoveTime, 0.0f, 0.0f), vIndex, vNone, 0),
+                        (EA::COM::IRefCount*)material, 8);
+                } else {
+                    material->SetParameter(leftBoundary, index);
+                }
             }
-        }
 
-        // boundary parameter 0xbaf389b4
-        if (material->FindParameter(0xbaf389b4, &index, &type, &count)) {
-            if (instant) {
-                Variant vIndex;
-                vIndex = index;
-                Variant vValue;
-                vValue = leftBoundary;
+            // boundary parameter 0x937d4063
+            if (material->FindParameter(0x937d4063, &index, &type, &count)) {
+                if (instant) {
+                    material->SetParameter(leftBoundary, index);
+                } else {
+                    Variant vIndex(index);
+                    Variant vValue(leftBoundary);
+                    Variant vNone;
+                    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                        &((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
+                            ((TimerRampFn)SPUICreateAnimationTimerRamp)(gProgressBarCursorMoveTime, 0.0f, 0.0f), vIndex, vNone, 0),
+                        (EA::COM::IRefCount*)material, 8);
+                }
+            }
+
+            // boundary parameter 0x14757808
+            if (material->FindParameter(0x14757808, &index, &type, &count)) {
+                Variant vIndex(index);
+                Variant vValue(middleBoundary);
                 Variant vNone;
-                mpAnimator->AddAnimation(
-                    ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
+                    &((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
                         ((TimerRampFn)SPUICreateAnimationTimerRamp)(gProgressBarCursorMoveTime, 0.0f, 0.0f), vIndex, vNone, 0),
-                    material, 8);
-            } else {
-                material->SetParameter(leftBoundary, index);
+                    (EA::COM::IRefCount*)material, 9);
             }
-        }
-
-        // boundary parameter 0x937d4063
-        if (material->FindParameter(0x937d4063, &index, &type, &count)) {
-            if (instant) {
-                material->SetParameter(leftBoundary, index);
-            } else {
-                Variant vIndex;
-                vIndex = index;
-                Variant vValue;
-                vValue = leftBoundary;
-                Variant vNone;
-                mpAnimator->AddAnimation(
-                    ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
-                        ((TimerRampFn)SPUICreateAnimationTimerRamp)(gProgressBarCursorMoveTime, 0.0f, 0.0f), vIndex, vNone, 0),
-                    material, 8);
-            }
-        }
-
-        // boundary parameter 0x14757808
-        if (material->FindParameter(0x14757808, &index, &type, &count)) {
-            Variant vIndex;
-            vIndex = index;
-            Variant vValue;
-            vValue = middleBoundary;
-            Variant vNone;
-            mpAnimator->AddAnimation(
-                ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
-                    ((TimerRampFn)SPUICreateAnimationTimerRamp)(gProgressBarCursorMoveTime, 0.0f, 0.0f), vIndex, vNone, 0),
-                material, 9);
         }
     }
 }
@@ -767,6 +745,12 @@ void SP::cSPUINewProgressBar_s00e2_9c80::Init()
     }
 }
 
+static inline void PlayProgressSound(SoundSet sound)
+{
+    IAudioSystem* audio = GetSystemAT();
+    RecordEvent2(sound.mId, audio ? audio->Slot20() : 0);
+}
+
 // @ 0x00e29da0
 namespace SP {
 void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
@@ -777,7 +761,7 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
     if (amount != mCachedIntProgress) {
         IWindow_s00e2_9c80* window = mGlobalUILayout->FindWindowByID(0xabcd1001, true);
         if (window) {
-            cSPUIAnimationSequence_s00e2_9c80* seq;
+            AnimationSequence* seq;
             WString_s00e2_9c80 text;
             wchar_t buffer[40];
             buffer[0] = 0;
@@ -806,7 +790,8 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
             const wchar_t* end = buffer;
             while (*end)
                 ++end;
-            text.assign(buffer, buffer + (end - buffer));
+            const int length = end - buffer;
+            text.assign(buffer, buffer + length);
             window->SetCaption(text.c_str());
 
             IWindow_s00e2_9c80* child = window->FindChildByID(0xf15f4bd);
@@ -817,17 +802,17 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
                 window->SetSize(rect[2] - rect[0], height);
             }
 
-            AnimationStorage anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-            seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, gProgressBarTextScale, elapsed, gProgressBarTextInflateTimeEnd, 0), window, 2);
-            seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, 1.0f, gProgressBarTextDeflateTimeStart + elapsed, gProgressBarTextDeflateTimeEnd, 0), window, 3);
-            mpAnimator->AddAnimation(anim, window, 6);
+            AnimationStorage anim = SPUICreateAnimationSequence(&seq);
+            seq->AddAnimation(&((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, gProgressBarTextScale, elapsed, gProgressBarTextInflateTimeEnd, 0), (EA::COM::IRefCount*)window, 2);
+            seq->AddAnimation(&((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, 1.0f, gProgressBarTextDeflateTimeStart + elapsed, gProgressBarTextDeflateTimeEnd, 0), (EA::COM::IRefCount*)window, 3);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&anim, (EA::COM::IRefCount*)window, 6);
 
             const TunedShade& shade = (amount < mCachedIntProgress) ? gShadeDecrease : gShadeIncrease;
             uint32_t color = shade.mValue;
-            anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-            seq->AppendAnimation(((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, color, elapsed, gProgressBarTextColorTimeEnd, 0), window, 4);
-            seq->AppendAnimation(((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, 0xffffffff, gProgressBarTextColorReturnTimeStart + elapsed, gProgressBarTextColorReturnTimeEnd, 0), window, 5);
-            mpAnimator->AddAnimation(anim, window, 7);
+            anim = SPUICreateAnimationSequence(&seq);
+            seq->AddAnimation(&((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, color, elapsed, gProgressBarTextColorTimeEnd, 0), (EA::COM::IRefCount*)window, 4);
+            seq->AddAnimation(&((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, 0xffffffff, gProgressBarTextColorReturnTimeStart + elapsed, gProgressBarTextColorReturnTimeEnd, 0), (EA::COM::IRefCount*)window, 5);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&anim, (EA::COM::IRefCount*)window, 7);
         }
         mCachedIntProgress = amount;
     }
@@ -838,22 +823,24 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
         float fraction;
         GetLevelAndFrame(progress, mNumFramesPerLevel, &level, &frame, &fraction);
 
-        IWindow_s00e2_9c80* levelWindow = mGlobalUILayout->FindWindowByID(level + 0x51b54c0, true);
+        cSPUILayout_s00e2_9c80* layout = mGlobalUILayout;
+        IWindow_s00e2_9c80* levelWindow = layout->FindWindowByID(level + 0x51b54c0, true);
         if (levelWindow) {
             const float* levelRect = levelWindow->GetArea();
             IWindow_s00e2_9c80* marker = mGlobalUILayout->FindWindowByID(0x51b5168, true);
             if (marker) {
                 const float* markerRect = marker->GetArea();
-                float markerX = (levelRect[2] - levelRect[0]) * fraction + levelRect[0];
-                float markerY = markerRect[1];
+                EA::Point2DT<float> position;
+                position.x = (levelRect[2] - levelRect[0]) * fraction + levelRect[0];
+                position.y = markerRect[1];
                 mpAnimator->RemoveAnimation(marker, (unsigned int)-1);
-                mpAnimator->AddAnimation(((PositionAnimFn)SPUICreateWindowAnimationTargetPosition)(marker, markerX, markerY, elapsed, gProgressBarCursorMoveTime, 0), marker, 1);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&((PositionAnimFn)SPUICreateWindowAnimationTargetPosition)(marker, position, elapsed, gProgressBarCursorMoveTime, 0), (EA::COM::IRefCount*)marker, 1);
 
-                cSPUIAnimationSequence_s00e2_9c80* seq;
-                AnimationStorage anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-                seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, gProgressBarCursorScale, elapsed, gProgressBarCursorInflateTimeEnd, 0), marker, 2);
-                seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, 1.0f, gProgressBarCursorDeflateTimeStart + elapsed, gProgressBarCursorDeflateTimeEnd, 0), marker, 3);
-                mpAnimator->AddAnimation(anim, marker, 6);
+                AnimationSequence* seq;
+                AnimationStorage anim = SPUICreateAnimationSequence(&seq);
+                seq->AddAnimation(&((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, gProgressBarCursorScale, elapsed, gProgressBarCursorInflateTimeEnd, 0), (EA::COM::IRefCount*)marker, 2);
+                seq->AddAnimation(&((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, 1.0f, gProgressBarCursorDeflateTimeStart + elapsed, gProgressBarCursorDeflateTimeEnd, 0), (EA::COM::IRefCount*)marker, 3);
+                ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&anim, (EA::COM::IRefCount*)marker, 6);
             }
             IWindow_s00e2_9c80* fillWindow = mGlobalUILayout->FindWindowByID(0x51b7e48, true);
             if (fillWindow) {
@@ -861,25 +848,17 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
                 float offset = (levelRect[2] - levelRect[0]) * ((float)frame / (float)mNumFramesPerLevel[level]) + levelRect[0];
                 if (frame != mCachedFrame) {
                     levelWindow->SetShadeColor(gProgressBarGameLevelWindowColorBlack);
-                    mpAnimator->AddAnimation(((FillAnimFn)SPUICreateWindowAnimationTargetOscillatingFill)(levelWindow, -1, gProgressBarGameLevelWindowColorFlashFrequency, elapsed, gProgressBarGameLevelWindowColorTime), levelWindow, 4);
+                    ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(&((FillAnimFn)SPUICreateWindowAnimationTargetOscillatingFill)(levelWindow, -1, gProgressBarGameLevelWindowColorFlashFrequency, elapsed, gProgressBarGameLevelWindowColorTime), (EA::COM::IRefCount*)levelWindow, 4);
                     mCachedFrame = frame;
                 }
                 ((cSPUINewProgressBar_s00e2_8f40*)this)->UpdateLevelWindows((IWindow*)levelWindow, fraction, offset, fillRect[2] - fillRect[0], progress > mfCachedProgress);
             }
         }
 
-        SoundSet sound;
-        if (mfCachedProgress > progress) {
-            sound.mId = gSoundBackward.mId;
-            sound.mB = gSoundBackward.mB;
-            sound.mC = gSoundBackward.mC;
-        } else {
-            sound.mId = gSoundForward.mId;
-            sound.mB = gSoundForward.mB;
-            sound.mC = gSoundForward.mC;
-        }
-        IAudioSystem* audio = GetSystemAT();
-        RecordEvent2(sound.mId, audio ? audio->Slot20() : 0);
+        if (mfCachedProgress > progress)
+            PlayProgressSound(gSoundBackward);
+        else
+            PlayProgressSound(gSoundForward);
         mfCachedProgress = progress;
         mCachedLevel = level;
     }

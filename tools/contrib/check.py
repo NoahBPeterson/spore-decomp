@@ -179,7 +179,7 @@ def main():
             print("  Fix the name or the source so it refers to what retail uses there (or the symbols/ line, if that")
             print("  is what is wrong). Nothing recorded.")
             return 1
-        if not _data_matches(fp, obj, sym, va):
+        if not _data_matches(fp, obj, sym, va) or not _cleanup_matches(secs, syms, sym, va):
             return 1
     if any(r[2] == va for r in S.manifest_rows(ident)):
         print("(already a manifest row: nothing to add)")
@@ -235,6 +235,23 @@ def main():
 
 
 C2SCOPE_URL = "https://github.com/NoahBPeterson/c2scope"
+
+
+def _cleanup_matches(secs, syms, sym, va):
+    """whether the function's exception cleanup fragment is retail's too (tools/ci/eh_fragments.py)"""
+    import eh_fragments as EH
+    fps = T.fingerprints()
+    pair = EH.pairs(fps).get(va)
+    if pair is None:
+        return True
+    result, _name = EH.compare(fps, *pair, secs, syms, sym)
+    if result == "SAME":
+        return True
+    print("  but its exception cleanup does not match retail's at 0x%08x (%s)." % (pair[0], result))
+    print("  cl writes that code for the objects the function destroys when an exception passes through it, so an")
+    print("  object's type, destructor or order of construction is not the original's yet. The pull request check")
+    print("  fails this. Nothing recorded.")
+    return False
 
 
 def _data_matches(fp, obj, sym, va):

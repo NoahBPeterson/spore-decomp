@@ -1,6 +1,7 @@
 // Functions near 0x00a50000 whose own source file is not known yet.
 // Moved from match/slices/s00a52080, s00a52840, s00a52ff0, s00a53f90 and s00a550e0.
 #include "types.h"
+#include "EA/Audio/Eapd/atom.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -1936,11 +1937,6 @@ extern t_class* gCollClass;          // 0x16755f4
 
 extern "C" void outlet_list(void* x, uint32_t s1, uint32_t s2, int argc, void* argv) throw(...);   // 0x00a49e40
 void   outlet_symbol(t_outlet* x, t_symbol s);                                 // 0x00a49df0
-}}}
-struct Atom;
-int atom_getint(Atom* a);                                                      // 0x00a46770
-namespace EA { namespace Audio { namespace Eapd {
-
 }}}  // namespace EA::Audio::Eapd
 
 namespace EA { namespace Audio { namespace Eapd {
@@ -2118,7 +2114,8 @@ void DoInt(void* x, t_symbol s, int argc, void* atoms)
     if (argc != 2)
         return;
     uint32_t buf[3];
-    if (((CollRecv*)((char*)x + 0x30))->LookupIndex(*(CollKey*)atoms, ::atom_getint((::Atom*)((char*)atoms + 0xc)), buf))
+    CollKey* const keys = (CollKey*)atoms;
+    if (((CollRecv*)((char*)x + 0x30))->LookupIndex(keys[0], atom_getint((t_atom*)&keys[1]), buf))
         outlet_list(((CollRecv*)((char*)x + 0x30))->mOutlets2, gListSymbol.mHash, (uint32_t)gListSymbol.mpName, 1, buf);
 }
 
@@ -2214,7 +2211,8 @@ void PdNth(void* x, t_symbol s, int argc, void* atoms)
         return;
     CollRecv* r = (CollRecv*)((char*)o + 0x30);
     uint32_t buf[3];
-    if (r->LookupIndex(*(CollKey*)atoms, ::atom_getint((::Atom*)((char*)atoms + 0xc)), buf))
+    CollKey* const keys = (CollKey*)atoms;
+    if (r->LookupIndex(keys[0], atom_getint((t_atom*)&keys[1]), buf))
         outlet_list(*(void**)((char*)x + 0xc), gListSymbol.mHash, (uint32_t)gListSymbol.mpName, 1, buf);
 }
 

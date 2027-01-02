@@ -2,7 +2,6 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sPoke_Start@SP@@YAXPAUcCell@@0HPBUcSPVector3@@1M@Z  00e777a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e760f0@@YAXXZ  00e760f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e4ee30@@YAHH@Z  00e4ee30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e55770@@YAMABV?$Vector3Template@M$0A@@fpu@math@rw@@0_N@Z  00e55770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7f9b0@@YAXXZ  00e7f9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e71980@@YAXHPAUcCell@@M@Z  00e71980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sDamage_Start@SP@@YA_NPAUcCell@@0PAXHHM@Z  00e7a7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -552,4 +551,5 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e6cbd0@@YAHHHIPAD0@Z  00e6cbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sAverageNodes@@YAXAAV?$Vector3Template@M$0A@@fpu@math@rw@@0HPBW4FluidIndex@SP@@@Z  00e553a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7d370@@YAXHPAHD@Z  00e7d370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?UpdateCellAI@@YAXPAUcCell@@HM@Z  00e7a190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?SP_sUpdateCellPosition@@YAXPAUcCell@@PAUcSPCellData@SP@@M@Z  00e7c080  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

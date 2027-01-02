@@ -5,8 +5,18 @@
         "decl": "MemoryStream(char const *)",
         "va": "0093bd50",
         "evidence": "retail 0x0093bd50 is the single-arg MemoryStream(const char* pName) constructor called in SPAppTelemetry.cpp (0x007ebce0, byte-exact), SPResourceCache.cpp, DatabasePackedFileRecord.cpp, httppostbodystream.cpp, and defined in EAStreamMemory.cpp"
+      },
+      {
+        "decl": "MemoryStream(void *, unsigned int, bool, bool, EA::Allocator::ICoreAllocator *, char const *)",
+        "va": "0093c2c0",
+        "evidence": "retail 0x0093c2c0 (byte-exact in src/game/UTFSpore_Win32/EAStreamMemory.cpp) returns with ret 0x18, one argument more than the dev build: the name callers pass last, as in XmlTokenReader.cpp 0x00902d40"
+      },
+      {
+        "decl": "MemoryStream(EA::IO::SharedPointer *, unsigned int, char const *)",
+        "va": "0093c270",
+        "evidence": "retail 0x0093c270 (byte-exact in src/game/UTFSpore_Win32/EAStreamMemory.cpp) returns with ret 0xc: the shared pointer, the size and the name \"UTF/MemoryStream\" its callers pass"
       }
     ],
-    "evidence": "extra_methods only; layout is the PDB layout (sizeof == 0x24)"
+    "evidence": "layout is the PDB layout (sizeof == 0x24). The entry format has no keys for the following, which are set by hand. Vtable 0x0143eb78 is the one the constructors 0x0093bd50, 0x0093c270 and 0x0093c2c0 store; its 15 slots give the addresses in the header. Options: GetOption 0x0093bab0 and SetOption 0x0093bb40 switch on 1, 2, 3 and 4 (enabled +0x18, factor +0x1c, increment +0x20, locked +0x19), so the factor is 2 and the increment 3, not the dev build's 4 and 8, and 4 is new. mbLocked at +0x19 is in what the dev build leaves as padding: option 4 sets it, and Write 0x0093c150 and SetSize 0x0093c370 return false while it is set. The dev build's forms of the two longer constructors, without the name, are gone. The other methods with addresses (SetData 0x0093bf70, Realloc 0x0093c000, SetCapacity 0x0093c130) are byte-exact in src/game/UTFSpore_Win32/EAStreamMemory.cpp"
   }
 }

@@ -331,10 +331,10 @@ def model_field(body):
 _ROWS = {}   # manifest / equivalent.txt blob sha -> its addresses, shared by every present_in call
 
 
-def present_in(rev, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game")):
+def present_in(rev, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game"), listed=False):
     """The addresses of `vas` that have byte-exact source in commit `rev`: a manifest row of a slice or a src/game module.  Rows of the generated manifests (match/synth/*, match/clones.txt) do not count: replacing a
     template or clone match with written C++ is new work.  Reads only the manifests, each blob once (a `git grep` of
-    the whole tree per merged pull request took minutes on every core)."""
+    the whole tree per merged pull request took minutes on every core).  `listed`: also rows on known_failures.txt."""
     if not vas:
         return set()
     blobs = []
@@ -355,7 +355,7 @@ def present_in(rev, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game")
     found = set()
     for s in blobs:
         found |= _ROWS[s] & vas
-    if pattern is not MANIFEST_RE:
+    if pattern is not MANIFEST_RE or listed:
         return found
     try:   # rows listed but failing the fingerprint check (tools/ci/known_failures.txt) were not byte-exact yet
         found -= known_vas(git("show", "%s:tools/ci/known_failures.txt" % rev))
@@ -381,7 +381,7 @@ def shape_in(rev, vas):
     return {int(l.split()[0], 16) for l in text.splitlines() if l.strip() and not l.startswith("#")} & vas
 
 
-CREDIT_VERSION = "5"   # bump when pr_facts changes what it records
+CREDIT_VERSION = "6"   # bump when pr_facts changes what it records
 MAINTAINER = "NoahBPeterson"
 
 
@@ -389,7 +389,8 @@ def pr_facts(sha, base=None):
     """What one merge changed since `base` (its first parent by default), from git alone (so it never changes once merged and is cached by merge sha): the manifest
     and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in
     `base` (and which removed equivalent rows were byte-exact there), which were shape-only rows there, which
-    a tool had already generated there, and which removed rows were a move: the function is still byte-exact after it. None when the merge is not in the history."""
+    a tool had already generated there, and which removed rows were a move: another
+    row still lists the function after it (#2660 removed generated rows of functions with written C++). None when the merge is not in the history."""
     base = base or "%s^" % sha
     try:
         diff = git("diff", base, sha, "--unified=0", "--", "match", "src/game")
@@ -408,7 +409,7 @@ def pr_facts(sha, base=None):
     return {"added": added, "removed": removed, "pb": present_in(base, net), "shaped": shape_in(base, net),
             "eadded": eadded, "eremoved": eremoved, "ebx": present_in(base, eremoved - eadded),
             "epb": present_in(base, enet) | present_in(base, enet, EQUIV_RE),
-            "gen": generated_in(base, net), "moved": present_in(sha, removed - added)}
+            "gen": generated_in(base, net), "moved": present_in(sha, removed - added, listed=True)}
 
 
 def load_facts(path):
@@ -460,6 +461,11 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
     # when the function was already byte-exact or equivalent before the merge. That credit stays when a later merge
     # makes the function byte-exact (which also earns that merge its byte-exact credit, and deletes the now stale
     # equivalent row); only removing the row while the function is not byte-exact, a revert, takes it back.
+    # A merge on credit_fixes.json's "suspended" took functions off the lists because a new check found something in them
+    # (#2653: the exception cleanup). Their authors followed the rules of the time and keep the credit; whoever lists
+    # such a function again gets full credit too (decision 2027-01-01). Repairing one's own counts once.
+    suspended = {int(n) for n in fixes_file().get("suspended", ())}
+    kept, kept_named = {}, {}
     owner, named, eowner, gen, rows = {}, {}, {}, {}, []
     for p in merged_prs(prs_path):
         sha = p["mergeCommit"]["oid"]
@@ -474,8 +480,10 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
             continue
         added, removed = f["added"], f["removed"]
         for v in removed - added - f["moved"]:
-            owner.pop(v, None)
-            named.pop(v, None)
+            for now, keep in ((owner, kept), (named, kept_named)):
+                was = now.pop(v, None)
+                if was is not None and p["number"] in suspended:
+                    keep[v] = was
         for v in f["eremoved"] - f["eadded"] - f["added"] - f["ebx"]:
             eowner.pop(v, None)
         # a function that was already byte-exact somewhere before the merge (a migration moving it from its slice's
@@ -492,28 +500,34 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, cre
             gen[p["number"]] = f["gen"]
         rows.append(p)
     save_facts(cache, key, facts)
-    closed = credit_fixes(owner, named)
+    closed = credit_fixes(owner, named, kept, kept_named)
     # The maintainer's own pull requests earn nothing for a function a tool had already generated on main: scripts moved
     # thousands of those into src/game (decision 2026-12-25). A contributor who writes one by hand is credited.
-    owner = {v: n for v, n in owner.items() if v not in gen.get(n, ())}
+    owner, kept = ({v: n for v, n in d.items() if v not in gen.get(n, ())} for d in (owner, kept))
+    logins = {**{p["number"]: author(p) for p in rows}, **{n: p["who"] for n, p in closed.items()}}
+
+    def both(now, keep):
+        """[(address, pull request)]: each credit, and those kept from before by somebody else"""
+        return list(now.items()) + [(v, n) for v, n in keep.items() if v not in now or logins.get(now[v]) != logins.get(n)]
+
+    owners, renamers = both(owner, kept), both(named, kept_named)
     if credited is not None:             # {address: every login with a credit for it}, for credit_audit.py
-        logins = {**{p["number"]: author(p) for p in rows}, **{n: p["who"] for n, p in closed.items()}}
-        for source in (named, eowner, owner):
-            for v, n in source.items():
+        for source in (renamers, eowner.items(), owners):
+            for v, n in source:
                 if n in logins:
                     credited.setdefault(v, set()).add(logins[n])
     out = []
     for p in rows:
-        mine = [v for v, n in owner.items() if n == p["number"]]
+        mine = [v for v, n in owners if n == p["number"]]
         new = [v for v in mine if v not in oss]
         eq = [v for v, n in eowner.items() if n == p["number"]]
         out.append({"n": p["number"], "who": author(p), "when": (p.get("mergedAt") or "")[:10],
-                    "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": sum(n == p["number"] for n in named.values()),
+                    "f": len(new), "b": sum(fps[v] for v in new), "o": len(mine) - len(new), "r": sum(n == p["number"] for _v, n in renamers),
                     "ef": len(eq), "eb": sum(fps[v] for v in eq), "model": model_field(p.get("body"))[:48]})
     for n, p in closed.items():
-        mine = [v for v, k in owner.items() if k == n and v in fps]
+        mine = [v for v, k in owners if k == n and v in fps]
         out.append({"n": n, "who": p["who"], "when": p["when"], "f": len(mine), "b": sum(fps[v] for v in mine), "o": 0,
-                    "r": sum(k == n for k in named.values()), "ef": 0, "eb": 0, "model": p.get("model", "")})
+                    "r": sum(k == n for _v, k in renamers), "ef": 0, "eb": 0, "model": p.get("model", "")})
     return sorted(out, key=lambda r: -r["n"])
 
 

@@ -11805,7 +11805,7 @@ int SP::LaunchModeOps::FlushFactory(cSPEditorResourceFactory_s0057_44b0* factory
 // @ 0x00574a50
 SP::cILayer* SP::cAppModeEditorBase::AsLayer()
 {
-    return (SP::cILayer*)mEditorSaveModel.mpObject;
+    return (SP::cILayer*)mEditorModel.mpObject;
 }
 
 struct EditorBaseLifetime {
@@ -17060,7 +17060,7 @@ void SP::cAppModeEditorBase::SetDefaultModelName()
 {
     string16 name;
     ((cAppModeEditorBase_s0058_02f0*)this)->GetDefaultModelName((string16_s0058_02f0*)&name);
-    mEditorSaveModel->SetName(name.c_str());
+    mEditorModel->SetName(name.c_str());
     ((TokenTranslator_s005d_6090*)gEditorTokenTranslator)->SetOldModelName(name.c_str());
 }
 
@@ -18323,8 +18323,8 @@ bool cAppModeEditorBase_s0058_4300::Init(cIApp_s0058_4300* app)
 struct cEditorModeKeys_5855b0 {
     uint32_t pad00[0x3c / 4];
     uint32_t mModeFlags;                    // +0x3c
-    int mEyeDropperMode;                    // +0x40
-    int mPaintMode;                         // +0x44
+    int mControlModifierMode;               // +0x40
+    int mEyeDropperMode;                    // +0x44
     uint32_t pad48[(0xcc - 0x48) / 4];
     void* mpManipulatedBlock;               // +0xcc
     uint32_t padd0[(0xf8 - 0xd0) / 4];
@@ -18405,14 +18405,14 @@ void cEditorModeKeys_5855b0::SetModeModifiers()
         if (mpPaintCategoriesUI != 0 && mpPaintCategoriesUI->FUN_005ca920()) {
             if (k18 != 0) {
                 mModeFlags += 0x10;
-                switch (mPaintMode) {
+                switch (mEyeDropperMode) {
                 case 0: mModeFlags += 0x60; break;
                 case 1: mModeFlags += 0x20; break;
                 case 2: mModeFlags += 0x40; break;
                 }
             } else {
                 if (k17 != 0) {
-                    switch (mEyeDropperMode) {
+                    switch (mControlModifierMode) {
                     case 0: mModeFlags += 8; break;
                     case 1: mModeFlags += 4; break;
                     }
@@ -18432,15 +18432,15 @@ struct cPaintCategoriesView_s005857c0 {
 };
 
 // @ 0x005857c0
-__declspec(noinline) void SP::cAppModeEditorBase::SetEyeDropperMode(SP::cAppModeEditorBase::eEditorEyeDropperMode mode)
+__declspec(noinline) void SP::cAppModeEditorBase::SetControlModifierMode(SP::cAppModeEditorBase::eEditorControlModifierMode mode)
 {
     cPaintCategoriesView_s005857c0* view = (cPaintCategoriesView_s005857c0*)this;
     if (view->mpPaintCategoriesUI != 0 && view->mpPaintCategoriesUI->IsPaintByNumber()) {
-        if (mode != mEyeDropperModiferMode) {
-            mEyeDropperModiferMode = mode;
+        if (mode != mControlModifierMode) {
+            mControlModifierMode = mode;
             ((cAppModeEditorBase_5820a0*)this)->FUN_005820a0();
         }
-        if (mDevUI) {
+        if (mUI) {
             switch ((int)mode) {
             case 0:
                 ((::cUIHints*)::SP::HintManager())->TriggerHint(0x52ae2253);
@@ -20346,7 +20346,7 @@ struct cEditor {
 
     __forceinline void SetModeModifiers() { ((::cEditorModeKeys_5855b0*)this)->SetModeModifiers(); }
     __forceinline void OnMouseWheel(int delta) { ((::cSPEditorMouseListener_s005dbd20*)this)->OnMouseWheel(delta, mMouseX, mMouseY, mModifiers, true); }
-    __forceinline void SetEyeDropperMode(int mode) { ((::SP::cAppModeEditorBase*)this)->SetEyeDropperMode((::SP::cAppModeEditorBase::eEditorEyeDropperMode)mode); }
+    __forceinline void SetControlModifierMode(int mode) { ((::SP::cAppModeEditorBase*)this)->SetControlModifierMode((::SP::cAppModeEditorBase::eEditorControlModifierMode)mode); }
     __forceinline void SetTrayState(int index, bool value) { ((::SP::cAppModeEditorBase_s0057_bfb0*)this)->SetTrayState(index, value); }
     __forceinline void SetSymmetryMode(int mode) { ((::cEditor*)this)->SetSymmetryMode(mode); }
     __forceinline void SetSelectedBlock(cBlock* block, bool sound) { ((::cEditorBase*)this)->SetSelectedBlock((::EditorBlock*)block, sound); }
@@ -20411,7 +20411,7 @@ bool SP::cAppModeEditorBase::OnKeyDown(unsigned int key, unsigned int modifiers)
 
     case '1':
         if (self->mPaintFlags & 1) {
-            self->SetEyeDropperMode(0);
+            self->SetControlModifierMode(0);
             self->SetTrayState(0x13, true);
             return true;
         }
@@ -20419,7 +20419,7 @@ bool SP::cAppModeEditorBase::OnKeyDown(unsigned int key, unsigned int modifiers)
 
     case '2':
         if (self->mPaintFlags & 1) {
-            self->SetEyeDropperMode(1);
+            self->SetControlModifierMode(1);
             self->SetTrayState(0x14, true);
             return true;
         }
@@ -25054,7 +25054,7 @@ struct il2c_vc8_0058b650 {
 // @ 0x0058b650
 bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, unsigned int nFlags)
 {
-    SP::cSPEditorBlock*& selectedBlock = this->mSelectedBlock.mpObject;
+    SP::cSPEditorBlock*& manipulatedBlock = this->mManipulatedBlock.mpObject;
     int t1004;
     bool t1006;
     int t1008;
@@ -25106,7 +25106,7 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                         t1229 = false;
                         return (t1229);
                     }
-                    t1008 = (int)selectedBlock;
+                    t1008 = (int)manipulatedBlock;
                     if (t1008 != t1010) {
                         if ((int)*(int*)((char*)(t1008) + 1004) != t1010) {
                             SP::EditorUtils::GetLimbRoot((SP::cSPEditorBlock_s004a_5970*)t1008);
@@ -25121,7 +25121,7 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                             t1010 = (int)(t1010 + (int)1);
                         } while (t1010 < t1011);
                     }
-                    t1008 = (int)selectedBlock;
+                    t1008 = (int)manipulatedBlock;
                     if (t1008 != (int)0) {
                         SetSymmetricBlocksUIState((cSPEditorBlock_s004a_7c30*)t1008, 0, 0);
                     }
@@ -25132,7 +25132,7 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                     *(unsigned char*)&(nFlags) = (unsigned char)((unsigned char)(t1062));
                     t1008 = (int)((il2c_vc3_0058b650*)(t1011))->s13();
                     if ((unsigned char)(t1008) != (unsigned char)0) {
-                        if (selectedBlock != 0) {
+                        if (manipulatedBlock != 0) {
                             KillSeti(1002294474);
                         }
                     }
@@ -25143,7 +25143,7 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                         ((cAppModeEditorBase_s0057_d710*)(t1011))->SetTorsoIsSelected(true);
                     } else {
                         t1008 = (int)(*(int*)((char*)(t1004) + 220));
-                        t1062 = (int)selectedBlock;
+                        t1062 = (int)manipulatedBlock;
                         if (t1062 == t1008) {
                             do {
                                 if (t1062 != (int)0) {
@@ -25172,7 +25172,7 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                             ((cEditorBase*)(t1008))->SetSelectedBlock((::EditorBlock*)t1011, 1);
                         }
                     }
-                    t1062 = (int)selectedBlock;
+                    t1062 = (int)manipulatedBlock;
                     t1093 = (unsigned char)((int)0);
                     if (t1062 != (int)0) {
                         t1011 = (int)(*(int*)((char*)(t1062) + 3528));
@@ -25184,14 +25184,14 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                                 ((SP::IMessageManager*)(t1084))->RefreshLinked((SP::IMessageManager*)t1062);
                             }
                             t1093 = (unsigned char)((int)1);
-                        } else if (selectedBlock != 0) {
+                        } else if (manipulatedBlock != 0) {
                             t1086 = (int)(*(volatile int*)((char*)(t1062) + 3528));
                             t1008 = (int)((unsigned int)(t1086) >> (int)1);
                             t63 = (unsigned char)((unsigned char)(t1008) & (unsigned char)1);
                             if (t63 == (unsigned char)0) {
                                 t1011 = (int)(t1062);
                                 ((::cSPEditorBlock*)(t1011))->RecursiveFlagC();
-                                t1062 = (int)selectedBlock;
+                                t1062 = (int)manipulatedBlock;
                                 do {
                                     if (t1062 != (int)0) {
                                         t1085 = (int)SP::EditorUtils::IsLimbConnected((SP::cSPEditorBlock_s004a_5970*)t1062);
@@ -25204,7 +25204,7 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                                     }
                                     SP::EditorUtils::GetSymmetryRoot((SP::cSPEditorBlock_s004a_5970*)t1062);
                                 } while (0);
-                                t1084 = (int)selectedBlock;
+                                t1084 = (int)manipulatedBlock;
                                 if ((int)*(int*)((char*)(t1084) + 1004) != (int)0) {
                                     t1084 = (int)SP::EditorUtils::GetLimbRoot((SP::cSPEditorBlock_s004a_5970*)t1084);
                                 }
@@ -25266,7 +25266,7 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                     if ((unsigned char)*(unsigned char*)((char*)(t1085) + 81) != (unsigned char)0) {
                         do {
                             if ((unsigned char)*(unsigned char*)((char*)(t1004) + 689) != (unsigned char)0) {
-                                t1086 = (int)selectedBlock;
+                                t1086 = (int)manipulatedBlock;
                                 t1008 = (int)(*(int*)((char*)(t1086) + 3528));
                                 t1011 = (int)((unsigned int)(t1008) >> (int)1);
                                 t109 = (unsigned char)((unsigned char)(t1011) & (unsigned char)1);
@@ -25278,9 +25278,9 @@ bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, u
                             ((SP::cAppModeEditorBase_s0058_5d40*)(t1062))->AddModelToUndoList(true, (SP::cStateRef_s0058_5d40*)0);
                         } while (0);
                     }
-                    t1085 = (int)selectedBlock;
+                    t1085 = (int)manipulatedBlock;
                     if (t1085 != (int)0) {
-                        selectedBlock = 0;
+                        manipulatedBlock = 0;
                         ((il2c_vc8_0058b650*)(t1085))->s2();
                     }
                     if (t1093 != (unsigned char)0) {

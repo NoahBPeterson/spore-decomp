@@ -168,3 +168,9 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0cTextureParticleSet006e9b@@QAE@XZ  006e9b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8480@CCreature@@QAEXPAX@Z  006e8480  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m8810@CCreature@@QAEXPAIPAPAX0@Z  006e8810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??0C9230@@QAE@ABU0@@Z$0  0120f0e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??1C9990@@UAE@XZ$0  0120f100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??0cTextureParticleSet006e9b@@QAE@XZ$0  0120f140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??1Host3@@QAE@XZ$0  0120f160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?AddParticleSet@Effects0FB0@@QAE_NHPBUSetDesc@@PAH@Z$0  0120f380  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?AddActive@cEffectsRendererMain@@QAEXI@Z$0  0120f3b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

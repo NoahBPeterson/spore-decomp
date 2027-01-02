@@ -36,7 +36,8 @@ struct cSPQuaternion {
     cSPQuaternion(float _x, float _y, float _z, float _w) : x(_x), y(_y), z(_z), w(_w) {}
     cSPQuaternion& operator*=(float s) { x *= s; y *= s; z *= s; w *= s; return *this; }
 };
-cSPQuaternion operator*(const cSPQuaternion& a, const cSPQuaternion& b);   // 0x007dcb00
+// Writes the product a * b to out and returns out.
+extern "C" cSPQuaternion& FUN_007dcb00(cSPQuaternion& out, const cSPQuaternion& a, const cSPQuaternion& b);
 cSPVector3 operator*(const cSPVector3& v, const cSPQuaternion& q);        // 0x0059aed0 (rotate)
 
 static inline cSPQuaternion AxisAngle(const cSPVector3& axis, float angle)
@@ -425,9 +426,9 @@ void cGameCameraController::MoveCamera(float yaw, float pitch, float zoom, float
             cSPVector3 offset;
             {
                 cSPVector3 move(-dx, -dy, 0.0f);
-                cSPQuaternion yawRotation;
-                yawRotation = AxisAngle(gYawAxis, mCameraYaw.current);
-                offset.Set(move * (mCameraAnchorOrientation.current * yawRotation));
+                cSPQuaternion rotation = AxisAngle(gYawAxis, mCameraYaw.current);
+                const cSPQuaternion yawRotation = rotation;
+                offset.Set(move * FUN_007dcb00(rotation, mCameraAnchorOrientation.current, yawRotation));
             }
             const cSPVector3 anchor = GetAnchorPosition();
             cSPVector3 direction = SP::normalized_safe(anchor - offset);

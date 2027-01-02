@@ -9846,7 +9846,7 @@ float g_15ad5e8 = 0.85f;   // 0x015ad5e8
 #include "SP/cCombatant.h"
 #include "SP/cCivData.h"
 #include "SP/cString.h"
-#include "SP/cAppModeEditorBase.h"
+#include "SPGonzago/PlayerInventory.h"
 #include "cSPUIAnimator.h"
 
 struct TerrainMgr { int Fn2(); };
@@ -9944,7 +9944,7 @@ extern "C" __forceinline int __fastcall FUN_008e7f80(Wnd_s00f07c90* o) { return 
 __forceinline void mrc_s00f0ea20::RBTreeInsert(void* a, void* b, void* c, int side) { RBTreeInsert_009216a0(static_cast<eastl::rbtree_node_base*>(a), static_cast<eastl::rbtree_node_base*>(b), static_cast<eastl::rbtree_node_base*>(c), side); }
 extern "C" __forceinline char f_WriteUint32(void* stream, const unsigned* p, unsigned n, int a) { return ::EA::IO::WriteUint32(static_cast<::EA::IO::IStream*>(stream), p, n, a); }
 __forceinline EA::Audio::SystemAT* EA::Audio::GetSystemAT() { return reinterpret_cast<::EA::Audio::SystemAT*>(::GetSystemAT()); }
-__forceinline void* __fastcall FUN_00ff3f00(void* mgr) { return static_cast<::SP::cAppModeEditorBase*>(mgr)->GetPhysicsWorld(); }
+__forceinline void* __fastcall FUN_00ff3f00(void* mgr) { return static_cast<::cSPPlayerInventory*>(mgr)->GetActiveTool(); }
 
 // simulator
 extern "C" __forceinline void* __cdecl interface_cast_CreatureAnimal_s08c20(int a) { return FUN_00ac8960(reinterpret_cast<VObj*>(a)); }

@@ -1,0 +1,3 @@
+# Functions that count as byte-exact although their exception cleanup fragment (tools/ci/eh_fragments.py) differs from
+# retail's.  The 53 that did when gate.py started to compare the fragments went to nonmatching.txt on 2027-01-01, so
+# this list is empty.  Nothing may be added: a match needs both.   function  fragment  how it differs

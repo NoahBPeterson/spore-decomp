@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <string.h>
+#include "SP/cResourceBase.h"
 struct IntVec {  // defined in SPEngine/SPGraphicsMorphModel.cpp
     void Insert(int*, unsigned int, int*);  // 0x00758680
 };
@@ -204,8 +205,7 @@ extern "C" bool FUN_006a0c30(S* p, void* a, int* o1, S** o2) throw(...) {
 }
 
 // @ 0x006abe20
-struct cResourceBase_s006a_be20 { void* AsInterface(unsigned int type) const; };
-void* cResourceBase_s006a_be20::AsInterface(unsigned int type) const {
+void* SP::cResourceBase::AsInterface(EA::COM::InterfaceId type) {
     if (type == 0x0355d6f5u) return (void*)this;
     else if (type == 0x02269ed1u) return (void*)this;
     else if (type == 0xee3f516eu) return (void*)this;

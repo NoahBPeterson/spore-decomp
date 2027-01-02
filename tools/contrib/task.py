@@ -35,7 +35,11 @@ For a function that is not byte-exact yet, task.py <va> also prints every earlie
 and the closed, unmerged pull requests titled with its address (one public GitHub search, cached a day in work/).
 
 --category WORD (with --list): only functions whose note starts with that word and a colon (regalloc, schedule, frame,
-inline, layout, data, other: why the function still differs, see AGENTS.md step 6).
+inline, layout, data, other: why the function still differs, see AGENTS.md step 6). "cleanup" is the functions whose own
+bytes match already and only their exception cleanup differs, "equivalent" the ones proven equivalent or c2force-equivalent
+(an exact match still counts as a new one), "assembly" the ones whose note says that the original is, or looks like,
+hand-written assembly.
+--list shows each of these as a group of its own, apart from the other functions.
 
 Levels (--level): easy = source exists, at most 128 bytes, at most 8 differing bytes (or none recorded), at most 1 try;
 moderate = at most 512 bytes and 32 differing bytes, at most 3 tries (a function with no source yet: at most 128 bytes);
@@ -81,18 +85,22 @@ def sources():
     return out
 
 
+def ident_of(f):
+    """the object a source file belongs to: its slice's directory, or the module's name in src/game"""
+    rel = os.path.relpath(f, ROOT).split(os.sep)
+    if rel[0] == "src":
+        stem = os.path.splitext(rel[-1])[0]
+        return stem if S.module_dir(stem) else "%s/%s" % (rel[-2], stem)
+    return rel[2]
+
+
 def locate(va):
     """(source file, ident) carrying the line-start marker `// @ 0x<va>`; src/game first. A pointer comment
     `// @ 0x<va>  (source in <file>)` names where the definition is, so it is skipped (#518)."""
     pat = re.compile(r"(?mi)^//\s*@\s*0x0*%x\b(?![^\n]*\(source in )" % va)
     for f in sources():
         if pat.search(open(f, errors="replace").read()):
-            rel = os.path.relpath(f, ROOT)
-            if rel.startswith("src" + os.sep):
-                stem = os.path.splitext(os.path.basename(f))[0]
-                d = os.path.basename(os.path.dirname(f))
-                return f, (stem if S.module_dir(stem) else "%s/%s" % (d, stem))
-            return f, rel.split(os.sep)[2]
+            return f, ident_of(f)
     # no marker: a manifest row still names the function's source (0x00475c60 has a row but no marker)
     import run_all as R
     for m in R.manifests() + sorted(glob.glob(os.path.join(ROOT, "src", "game", "**", "manifest.txt"), recursive=True)):
@@ -147,6 +155,22 @@ def equivalent():
     return out
 
 
+def equivalent_kind(e):
+    return "c2force: a few compiler choices are forced" if e[1] == "c2force" else "proven"
+
+
+def equivalent_dirs():
+    """{va: directory of the equivalent.txt that lists it}"""
+    out = {}
+    for f in glob.glob(os.path.join(ROOT, "match", "slices", "*", "equivalent.txt")) + \
+            glob.glob(os.path.join(ROOT, "src", "game", "**", "equivalent.txt"), recursive=True):
+        for line in open(f):
+            p = line.split("#", 1)[0].split()
+            if len(p) >= 3:
+                out[int(p[2], 16)] = os.path.relpath(os.path.dirname(f), ROOT)
+    return out
+
+
 def status(ident, va):
     d = S.slice_dir(ident)
     if any(r[2] == va for r in S.manifest_rows(ident)):
@@ -192,11 +216,18 @@ def library_functions():
     return out
 
 
+def cleanup_fragments():
+    """Exception cleanup fragments (tools/ci/eh_fragments.py): cl writes them for the function they belong to, so there
+    is no source to write for one; the function's own row checks it."""
+    import eh_fragments as EH
+    return {va for va in fingerprints() if EH.LO <= va < EH.HI}
+
+
 def open_work(max_size):
     import run_all as R
     done = {r[2] for r in R.read_rows(R.manifests() + sorted(glob.glob(os.path.join(ROOT, "src", "game", "**", "manifest.txt"),
                                                                   recursive=True)), "")}
-    lib = library_functions()
+    lib = library_functions() | cleanup_fragments()
     rows = []
     # partial.txt rows too (an incomplete or placeholder body: it needs real source first), marked as such; they
     # used to be in neither queue, so incomplete functions were invisible to --list
@@ -229,7 +260,7 @@ def never_tried(max_size):
             glob.glob(os.path.join(ROOT, "src", "game", "**", "*.txt"), recursive=True):
         if f.endswith(("nonmatching.txt", "partial.txt")):
             noted |= {r[0] for r in S.read_rows(f)}
-    lib = library_functions()
+    lib = library_functions() | cleanup_fragments()
     return [(fp["size"], va, "", "", "") for va, fp in fingerprints().items()
             if fp["size"] <= max_size and va not in done and va not in noted and va not in lib]
 
@@ -303,7 +334,8 @@ def tries():
 NOTE_PATHS = ("match/slices/*/nonmatching.txt", "match/slices/*/partial.txt",
               "src/game/**/nonmatching.txt", "src/game/**/partial.txt")
 # The first word of a note, when it is one of these followed by a colon, says why the function still differs (AGENTS.md).
-CATEGORIES = ("regalloc", "schedule", "frame", "inline", "layout", "data", "other")
+CATEGORIES = ("regalloc", "schedule", "frame", "inline", "layout", "data", "other", "cleanup", "equivalent", "assembly")
+CLEANUP_NOTE = "the function's own bytes match, but not its exception cleanup"   # the notes of #2653
 
 
 def history(va):
@@ -355,7 +387,19 @@ def closed_attempts(va):
     return out
 
 
+# What a note says when the original is hand-written assembly, or looks like it. Not "custom register ABI": that is
+# mostly cl's own convention for a function that only its own file calls.
+ASM_NOTE = re.compile(r"hand-?\s?(?:written|coded)? ?(?:asm|assembl|mmx)|(?<!without )(?<!no )inline (?:mmx )?_*(?:asm\b|assembl)|"
+                      r"separate \.asm file|asm transcription|EFLAGS probe", re.I)
+
+
+def is_assembly(reason):
+    return bool(ASM_NOTE.search(reason or ""))
+
+
 def category(reason):
+    if CLEANUP_NOTE in (reason or ""):
+        return "cleanup"
     m = re.match(r"\s*([a-z]+):", reason or "")
     return m.group(1) if m and m.group(1) in CATEGORIES else None
 
@@ -565,8 +609,7 @@ def main():
     ap.add_argument("--seed", help="your own shuffle (default: your git name and email)")
     ap.add_argument("--show-claimed", action="store_true", help="also list functions in open pull requests")
     ap.add_argument("--category", choices=CATEGORIES, help="with --list: only notes that start with this word")
-    ap.add_argument("--show-equivalent", action="store_true",
-                    help="with --list: also list functions already proven equivalent (tools/contrib/prove.py)")
+    ap.add_argument("--show-equivalent", action="store_true", help=argparse.SUPPRESS)   # they are always shown now
     ap.add_argument("--slice-only", action="store_true",
                     help="functions byte-exact in match/slices but with no source in src/game yet (migration)")
     ap.add_argument("--phase2", nargs="?", const="", metavar="FILE",
@@ -574,8 +617,10 @@ def main():
                          "placeholder names (tools/contrib/phase2.py); with FILE, that file's details")
     ap.add_argument("--focus", help="with --phase2: only files with this count (copies, address, partial, vcasts, "
                                     "offsets, names, locals, at)")
-    ap.add_argument("--limit", type=int, default=40, help="with --list/--phase2/--slice-only: rows shown (default 40)")
+    ap.add_argument("--limit", type=int, help="rows shown (default 40, with --phase2 15)")
     a = ap.parse_args()
+    if a.limit is None:
+        a.limit = 15 if a.phase2 is not None else 40
     if a.slice_only:
         slice_only_listing(a.limit, a.seed if a.seed is not None else my_seed(), a.show_claimed, a.max_size)
         return 0
@@ -598,12 +643,12 @@ def main():
         work = open_work(lim)
         seen = {r[1] for r in work}
         rows = [r for r in work + [r for r in never_tried(lim) if r[1] not in seen] if r[1] not in skip]
+        eqv, eqd = equivalent(), equivalent_dirs()
+        rows = [(s, v, d, eqd.get(v, w) if not w else w, n) for s, v, d, w, n in rows]
         if a.category:
-            rows = [r for r in rows if category(r[4]) == a.category]
-        eqv = equivalent()
-        neq = sum(1 for r in rows if r[1] in eqv)
-        if not a.show_equivalent:
-            rows = [r for r in rows if r[1] not in eqv]
+            rows = [r for r in rows if (r[1] in eqv if a.category == "equivalent" else
+                                        is_assembly(r[4]) if a.category == "assembly" else
+                                        category(r[4]) == a.category)]
         big = 1 << 30
         nd = lambda r: ndiff(r[2]) if ndiff(r[2]) is not None else big
         tr = tries()
@@ -616,7 +661,9 @@ def main():
                "size": lambda r: (r[0], r[1])}[a.by]
         rows.sort(key=key)
         # a partial.txt row (a placeholder body) needs real source first: it counts like one with no source
-        lv = {r[1]: level(r[0], r[2], t(r), r[1] in have and not str(r[4] or "").startswith("PARTIAL"))
+        # only the cleanup is left: size and tries say little about that
+        lv = {r[1]: "moderate" if category(r[4]) == "cleanup" else
+              level(r[0], r[2], t(r), r[1] in have and not str(r[4] or "").startswith("PARTIAL"))
               for r in rows}
         if a.level in LEVELS:
             rows = [r for r in rows if lv[r[1]] == a.level]
@@ -629,14 +676,43 @@ def main():
                  "tries": "fewest tries first, then by size band, in your own order within a band",
                  "diff": "fewest differing bytes first", "size": "smallest first"}[a.by]
         what = "every level" if a.level == "any" else a.level
-        print("%d functions to work on, %s, %s, %s (source not byte-exact yet, or no source yet):"
+        print("%d functions to work on, %s, %s, %s (not byte-exact yet):"
               % (len(rows), what, "any size" if lim >= 1 << 30 else "up to %d bytes" % lim, order))
         if cl is None:
             print("(claims.txt could not be read: functions in open pull requests are not hidden)")
         elif hidden and not a.show_claimed:
             print("(%d more are in open pull requests and hidden; --show-claimed lists them)" % hidden)
-        if neq and not a.show_equivalent:
-            print("(%d more are proven equivalent already and hidden; --show-equivalent lists them)" % neq)
+        grouped = a.category is None
+        near = [r for r in rows if category(r[4]) == "cleanup"] if grouped else []
+        asm = [r for r in rows if is_assembly(r[4]) and category(r[4]) != "cleanup"] if grouped else []
+        hand = {r[1] for r in asm}
+        same = [r for r in rows if r[1] in eqv and r[1] not in hand and category(r[4]) != "cleanup"] if grouped else []
+        rows = [r for r in rows if r[1] not in hand]
+        if near:
+            rows = [r for r in rows if category(r[4]) != "cleanup"]
+            print("\nNearly done: %d of them already have the original's code. Only their exception cleanup differs (what cl"
+                  "\nwrites to destroy objects when an exception passes through): the type, destructor or order of an object is"
+                  "\nnot the original's yet. %s" % (len(near), "All of them:" if len(near) <= 5 else
+                                                  "Five of them (--category cleanup lists all):"))
+            for size, va, _d, where, reason in near[:5]:
+                m = re.search(r"\(([^)]*)\)", reason)
+                c = cl.get(va) if cl else None
+                print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, m.group(1) if m else "", "  in #%d (%s)" % c[0][:2] if c else ""))
+        def show(group, title, category_word, kind):
+            print("\n%s %s" % (title, "All of them:" if len(group) <= 5 else "%s (--category %s lists all):" % (
+                "Five of yours" if a.by == "own" else "The first five", category_word)))
+            for size, va, _d, where, _r in group[:5]:
+                c = cl.get(va) if cl else None
+                print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, kind(va), "  in #%d (%s)" % c[0][:2] if c else ""))
+
+        rows = [r for r in rows if r[1] not in {x[1] for x in same}]
+        show_same = lambda: show(same, "Equivalent: %d of them do exactly what the original does, but not in the same bytes. An exact"
+                                 " match still\ncounts as a new one." % len(same), "equivalent",
+                                 lambda va: equivalent_kind(eqv[va]))
+        if same and a.by == "own":
+            show_same()
+        if near or (same and a.by == "own"):
+            print("\nThe other %d:" % len(rows))
         print("  %-10s  %-8s  %5s  %6s  %6s  %s" % ("function", "level", "tries", "differ", "size", "where / last note"))
         shp = shape_only()
         for size, va, diff, where, reason in rows[:a.limit]:
@@ -645,13 +721,24 @@ def main():
                 where, reason = shape_hint(va, shp[va])
             elif va not in have:
                 where, reason = "no source yet", "write it in " + new_source_path(va) + (" (" + reason + ")" if reason else "")
-            c = cl.get(va)
+            c = cl.get(va) if cl else None
             if c:
                 where = "%s %s  %s" % ("stale claim" if stale(c) else "in", ", ".join("#%d (%s)" % (x[0], x[1]) for x in c), where)
+            if va in eqv:
+                reason = "[%s] %s" % (equivalent_kind(eqv[va]), reason or "")
             print("  0x%08x  %-8s  %5s  %6s  %6d  %s  %s" % (va, lv[va], tr.get(va, 0) if tr else "?", n if n is not None else "-", size, where,
                                                       (reason or "")[:70]))
         if len(rows) > a.limit:
             print("  ... and %d more (--limit %d shows all)" % (len(rows) - a.limit, len(rows)))
+        if same and a.by != "own":      # a sorted list starts with ordinary functions: smallest is not easiest here
+            show_same()
+        if asm:
+            show(asm, "Hand-written assembly: for %d more, the original is assembly, or looks like it. An assembly copy does not count:"\
+                 " only C++\n(compiler intrinsics are fine) does, and nobody has found it yet. Leave these for last." % len(asm),
+                 "assembly", lambda va: "equivalent already" if va in eqv else "")
+        if grouped:
+            print("\nAlso open: source that matches already but still reads like machine code. Many of those files are small:"
+                  "\n  .venv/bin/python tools/contrib/task.py --phase2")
         return 0
     if not a.va:
         ap.error("give a function address, or --list")
@@ -706,6 +793,9 @@ def main():
     st, note = status(ident, va)
     if gen and st != "byte-exact":
         st += "; but it already counts as byte-exact through a generated file, %s, so matching it here is not a new match" % gen[0]
+    if st != "byte-exact" and is_assembly(note):
+        print("assembly   the original is hand-written assembly, or looks like it. An assembly copy does not count, and a note that says\n"
+              "           one matches helps nobody: only C++ (intrinsics are fine) does. Unless you have an idea for that, pick another")
     if va in blocked():
         print("blocked    its source does not compile on a clean clone yet (%s); this needs a maintainer, pick another"
               % blocked()[va])

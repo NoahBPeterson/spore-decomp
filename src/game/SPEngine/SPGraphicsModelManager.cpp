@@ -2675,9 +2675,13 @@ struct MWGroupFixedVecStorage {
   void* mpInline;                        // +0x10
   ~MWGroupFixedVecStorage();
 };
+struct MWGroupTransforms {
+  char pad_0[0x44];
+  MWGroupFixedVecStorage mVec;           // +0x44
+};
 struct cMWGroupInternal_00753580 {
-  char pad_0[0x4c];
-  MWGroupFixedVecStorage mVec;           // +0x4c
+  char pad_0[8];
+  MWGroupTransforms mTransforms; // +0x08
   __declspec(noinline) ~cMWGroupInternal_00753580();
 };
 struct Matrix3_41cb40 { float m[9]; __forceinline void Assign(const void* src) { ((rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)src); } };   // 0x0041cb40
@@ -3743,10 +3747,11 @@ static inline void* operator new(unsigned n, const char* name, int a, int b, con
 static inline void operator delete(void* p, const char*, int, int, const char*, int) {
     EA_Free(p);
 }
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47410
 // @ 0x007453d0
 extern "C" void __cdecl FactoryNew(void** out, void* arg2, unsigned flags) throw(...)
 {
-    ModelInstRef_7453d0 inst((cModelInstance_s0074_4ad0*)new("Graphics/ModelManager/Animations", 0, 0, 0, 0) SP::cModelAnimData());
+    ModelInstRef_7453d0 inst((cModelInstance_s0074_4ad0*)new("Graphics/ModelManager/Animations", 0, 0u, (const char*)0, 0) SP::cModelAnimData());
     inst.mp->SetFlags((flags & 1) != 0, ((flags >> 1) & 1) != 0);
     void* h = GetThing(arg2);
     void* r1 = h ? (void*)((int (__thiscall*)(void*, int))((*(void***)h)[3]))(h, 0x2f4e681b) : 0;
@@ -5089,10 +5094,13 @@ struct InstanceRef_00747270 {
     void* mpObject;
     __forceinline ~InstanceRef_00747270() { ((RefPtr*)this)->Release(); }   // 0x0073a820
 };
-struct LoadingModel_00747270 {
+struct LoadingRequest {
     int mnState;                  // +0x00
     ObjectRef_00747270 mpRequest;        // +0x04
     char mPad08[0x18];
+};
+struct LoadingModel_00747270 {
+    LoadingRequest mRequest;    // +0x00
     JobRef_00747270 mpLoadJob;           // +0x20
     JobRef_00747270 mpBuildJob;          // +0x24
     SharedModelRef_00747270 mpModel;     // +0x28
@@ -6258,7 +6266,7 @@ void SP::cModelWorld_s0074_a290_s0074_a290::SubA490(void* model, void* outp)
     char* base = model ? (char*)model - 8 : 0;
     Hull* hull = *(Hull**)outp;
     if (hull == 0) {
-        hull = new ("Graphics", 0, 0, 0, 0) Hull;
+        hull = new ("Graphics", 0, 0u, (const char*)0, 0) Hull;
         void* arg = base ? base + 8 : 0;
         ((void(__thiscall*)(void*, void*, void*))VT(this)[0xd8 / 4])(this, arg, hull);
         hull->mSourceStride = hull->mStride;
@@ -8535,17 +8543,25 @@ inline Vector3_s00752620 operator*(const Vector3_s00752620& v, const Matrix3_s00
 
 // The visibility pass of the model world: the records below hold the fields it reads, at their retail offsets.
 namespace SP {
-inline Vector3_s00752620 operator-(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline Vector3_s00752620 operator*(float s, const Vector3_s00752620& v) { return Vector3_s00752620(s * v.x, s * v.y, s * v.z); }
-inline float LengthSquared(const Vector3_s00752620& v) { return v.x * v.x + v.z * v.z + v.y * v.y; }
+inline const float& GetX(const Vector3_s00752620& v) { return v.x; }
+inline const float& GetY(const Vector3_s00752620& v) { return v.y; }
+inline const float& GetZ(const Vector3_s00752620& v) { return v.z; }
+inline Vector3_s00752620 operator-(const Vector3_s00752620& a, const Vector3_s00752620& b) { return Vector3_s00752620(GetX(a) - GetX(b), GetY(a) - GetY(b), GetZ(a) - GetZ(b)); }
+inline Vector3_s00752620 operator*(float s, const Vector3_s00752620& v) { return Vector3_s00752620(s * GetX(v), s * GetY(v), s * GetZ(v)); }
+inline float Multiply(float a, float b) { return a * b; }
+inline float Square(float x) { return Multiply(x, x); }
+inline float LengthSquared(const Vector3_s00752620& v) { return Square(GetX(v)) + (Square(GetY(v)) + Square(GetZ(v))); }
 inline float Length(const Vector3_s00752620& v) { return sqrtf(LengthSquared(v)); }
-inline float Distance(const Vector3_s00752620& a, const Vector3_s00752620& b) { const float dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z; return sqrtf((dx * dx + dz * dz) + dy * dy); }
-inline float Dot(const Vector3_s00752620& a, const Vector3_s00752620& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
-inline void Assign(Vector3_s00752620& to, const Vector3_s00752620& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
+inline float Distance(const Vector3_s00752620& a, const Vector3_s00752620& b) { const float dx = GetX(a) - GetX(b), dy = GetY(a) - GetY(b), dz = GetZ(a) - GetZ(b); return sqrtf((Square(dx) + Square(dz)) + Square(dy)); }
+inline float Dot(const Vector3_s00752620& a, const Vector3_s00752620& b) { return GetX(a) * GetX(b) + (GetY(a) * GetY(b) + GetZ(a) * GetZ(b)); }
+inline void Assign(Vector3_s00752620& to, const Vector3_s00752620& v) { to.x = GetX(v); to.y = GetY(v); to.z = GetZ(v); }
 inline bool IsIdentity(const cSPTransform_s00752620& t) { return !(t.mScale != 1.0f || (t.mFlags & 6)); }
 
 // Tests of the engine's bit sets that read whole words.
-inline bool TestBit(const eastl::bitset<32>& flags, uint32_t n) { return (flags.mWord[0] >> n) & 1; }
+inline uint32_t WordIndex(uint32_t n) { return n >> 5; }
+inline uint32_t BitIndex(uint32_t n) { return n & 31; }
+inline const uint32_t& GetWord(const eastl::bitset<32>& flags, uint32_t n) { return flags.mWord[WordIndex(n)]; }
+inline bool TestBit(const eastl::bitset<32>& flags, uint32_t n) { if (n < 32) return ((GetWord(flags, n) >> BitIndex(n)) & 1) != 0; return false; }
 inline bool IsSet(const eastl::bitset<64>& mask) { return (mask.mWord[1] | mask.mWord[0]) != 0; }
 inline bool Overlaps(const eastl::bitset<64>& a, const eastl::bitset<64>& b) { return (*(const uint64_t*)a.mWord & *(const uint64_t*)b.mWord) != 0; }
 inline eastl::bitset<64>& operator&=(eastl::bitset<64>& a, const eastl::bitset<64>& b) { a.mWord[0] &= b.mWord[0]; a.mWord[1] &= b.mWord[1]; return a; }
@@ -8826,30 +8842,30 @@ public:
 
 inline Vector3_s00752620 Divide(const Vector3_s00752620& v, float length) { const float scale = 1.0f / length; return scale * v; }
 // The cone that a sphere covers, seen from the eye.
-__forceinline void SetOccluderCone(const Vector3_s00752620& toCenter, float length, float radius, cOccluder_s0075_07e0& occluder)
+__forceinline void SetOccluderCone(const Vector3_s00752620& toCenter, float length, float radius, cOccluder_s0075_07e0& occluder, float epsilon)
 {
     if (length > radius) {
         const float scale = 1.0f / length;
         const float sine = scale * radius;
         occluder.mSinAngle = sine;
-        occluder.mCosAngle = sqrtf(1.0f - sine * sine);
+        occluder.mCosAngle = sqrtf(1.0f - Square(sine));
         Assign(occluder.mDir, Divide(toCenter, length));
         return;
     }
     occluder.mCosAngle = 0.0f;
     occluder.mSinAngle = 1.0f;
-    const float scale = 1.0f / (length + 1e-06f);
+    const float scale = 1.0f / (length + epsilon);
     Assign(occluder.mDir, toCenter * scale);
 }
 // False if the sphere looks too small to be worth testing against.
 __forceinline bool MakeOccluder(const Vector3_s00752620& center, float radius, const Vector3_s00752620& eye, cOccluder_s0075_07e0& occluder)
 {
     Vector3_s00752620 toCenter;
-    toCenter.x = center.x - eye.x;
-    toCenter.y = center.y - eye.y;
-    toCenter.z = center.z - eye.z;
-    const float length = sqrtf((toCenter.x * toCenter.x + toCenter.z * toCenter.z) + toCenter.y * toCenter.y);
-    SetOccluderCone(toCenter, length, radius, occluder);
+    toCenter.x = GetX(center) - GetX(eye);
+    toCenter.y = GetY(center) - GetY(eye);
+    toCenter.z = GetZ(center) - GetZ(eye);
+    const float length = sqrtf((Square(GetX(toCenter)) + Square(GetZ(toCenter))) + Square(GetY(toCenter)));
+    SetOccluderCone(toCenter, length, radius, occluder, 1e-06f);
     if (!(occluder.mSinAngle > 0.1f))
         return false;
     occluder.mDistance = Distance(eye, center) * occluder.mCosAngle;
@@ -8858,11 +8874,11 @@ __forceinline bool MakeOccluder(const Vector3_s00752620& center, float radius, c
 __forceinline bool IsInCone(const Vector3_s00752620& pos, float radius, const Vector3_s00752620& eye, const Vector3_s00752620& dir, const float& sine, float cosine)
 {
     const Vector3_s00752620& away = pos - eye;
-    const float along = dir.x * away.x + (dir.z * away.z + dir.y * away.y);
+    const float along = GetX(dir) * GetX(away) + (GetZ(dir) * GetZ(away) + GetY(dir) * GetY(away));
     const float inside = along * sine - radius;
     if (inside < 0.0f)
         return false;
-    if (((away.y * away.y + (away.x * away.x + away.z * away.z)) - along * along) * cosine * cosine <= inside * inside)
+    if (((Square(GetY(away)) + (Square(GetX(away)) + Square(GetZ(away)))) - Square(along)) * cosine * cosine <= Square(inside))
         return true;
     return false;
 }
@@ -8883,7 +8899,7 @@ __forceinline bool IsOccluded(const OccluderFixedVector_s0075_07e0& occluders, c
 }
 __forceinline bool IsAboveHorizon(float height, float reach, float size, float horizon)
 {
-    const float limit = reach * size / sqrtf(size * size + horizon * horizon);
+    const float limit = reach * size / sqrtf(Square(size) + Square(horizon));
     return height >= -limit;
 }
 }
@@ -8948,7 +8964,8 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
         cMWModelInternal_s0075_07e0* const model = mDrawList[i];
         bool visible = IsInDrawSet(*model, drawSet);
         const Vector3_s00752620 pos(model->mTransform.mOffset);
-        const float radius = model->GetRadius();
+        float radius = model->mTransform.mScale;
+        radius *= model->mBoundingRadius;
         if (cullLevel > 0)
             visible = visible && !cull->IsOutside(pos, radius);
 
@@ -9017,7 +9034,7 @@ void cModelWorld_s0075_07e0::UpdateVisibility(uint32_t flags, cCamera* camera, i
 
         if (forceOpaque) {
             mOpaqueDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
-        } else if ((model->mFlags.mWord[0] & g_AlphaFadeFlags) && 1.0f > model->mAlpha) {
+        } else if ((GetWord(model->mFlags, 0) & g_AlphaFadeFlags) && 1.0f > model->mAlpha) {
             if (model->mAlpha > props->GetTuning().mAlphaThreshold)
                 mAlphaDrawList.push_back(cDrawModelInfo_s0075_07e0(model, distance));
         } else if (!(mesh->mDrawFlags & 1) && !TestBit(model->mFlags, 12)) {

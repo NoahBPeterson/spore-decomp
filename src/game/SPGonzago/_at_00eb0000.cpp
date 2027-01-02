@@ -44,7 +44,7 @@ extern "C" char g_1488828[];
 #include "SP/cPlanetModel.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 
-#include "SP/cAppModeEditorBase.h"
+#include "SPGonzago/PlayerInventory.h"
 #include "SPGonzago/BadgeImageCallees.h"
 #include "SP/cObjectPool.h"
 #include "SP/SPUILayoutHelpers.h"
@@ -5007,6 +5007,7 @@ inline float GetPushSpeed(PropertyList_s00ebc2f0* list)
 struct Box_s00ebc2f0 {
     cSPVector3 min; cSPVector3 max;
     cSPVector3 GetCenter() const { return Product(Sum(min, max), 0.5f); }
+    float HalfHeight() const { return (max.z - min.z) * 0.5f; }
 };
 struct IEffectSource_s00ebc2f0 {
     PVC2F0(0) PVC2F0(1) PVC2F0(2) PVC2F0(3) PVC2F0(4) PVC2F0(5) PVC2F0(6)
@@ -5080,8 +5081,7 @@ void Effects_s00ebc2f0::CreateToolEffect(ICombatant_s00ebc2f0* target, float sca
 
     cSPVector3 center;
     center = source->GetBox().GetCenter();
-    const Box_s00ebc2f0& capsule = source->GetCapsule();
-    float radius = (capsule.max.z - capsule.min.z) * 0.5f;
+    float radius = source->GetCapsule().HalfHeight();
     bool isIdle = false;
     bool isParked = false;
     if (ufo) {
@@ -5144,8 +5144,9 @@ void Effects_s00ebc2f0::CreateToolEffect(ICombatant_s00ebc2f0* target, float sca
                     ufo->ApplyVelocity((const Vec3_s00b82470&)cSPVector3(ScaledBy(direction, -push)), scale);
             }
             if (creature) {
+                ICandidate_s00ebc2f0* const& candidate = object;
                 unsigned behavior = 0;
-                SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)object->mpProperties, 0x7a13cca, &behavior);
+                SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)candidate->mpProperties, 0x7a13cca, &behavior);
                 if (behavior)
                     creature->SpawnEffects(0, 0x20000, 0x1000, 0, 1.0f, 0, 0x4000000, (void*)behavior, 0, 0, 0);
             }
@@ -6385,7 +6386,7 @@ struct SceneData_ebf5b0 { char mPad00[0x2c10]; SceneNodes_ebf5b0 mNodes; };
 struct Scene_ebf5b0 {                                                  // cScenarioData; the callees keep the names they are defined under
     char mPad00[0x10];
     SceneData_ebf5b0* mpData;
-    int* GetAvatar() { return (int*)((SP::cAppModeEditorBase*)this)->GetPhysicsWorld(); }   // 0x00ff3f00, the folded getter of +0x8c
+    int* GetAvatar() { return (int*)((::cSPPlayerInventory*)this)->GetActiveTool(); }   // 0x00ff3f00, the folded getter of +0x8c
     const Vec3i* GetAvatarKey() { return (const Vec3i*)((cScenarioData_s00f3_bcb0*)this)->GetKey(); }   // 0x00f3bcb0
 };
 struct GlobalUI_ebf5b0 { char mPad00[0x74]; Scene_ebf5b0* mpScene; };

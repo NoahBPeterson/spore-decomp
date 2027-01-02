@@ -1989,13 +1989,14 @@ struct Obj10 : Obj10Primary, Obj10RefCounted {
     int nc;
     Obj10(int v) { nc = v; }
     virtual ~Obj10();
-    static void* operator new(size_t s) { return operator new[](s, "Graphics", 0, 0, 0, 0); }
 };
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47410
 
 // @ 0x00782660
 void cSWsub::FUN_00782660(void* obj, unsigned flag)
 {
-    Obj10* p = new Obj10(((int(__thiscall*)(void*))((void**)(*(void**)obj))[0xa0 / 4])(obj));
+    Obj10* p = new ("Graphics", 0, 0, 0, 0) Obj10(((int(__thiscall*)(void*))((void**)(*(void**)obj))[0xa0 / 4])(obj));
     E12 tmp((IRefObj*)p, (int)flag, (int)(flag | 0x40000));
     mVec.push_back(tmp);
 }

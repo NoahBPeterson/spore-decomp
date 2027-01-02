@@ -1,2 +1,0 @@
-# va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00e53e30  478  closest-point on boxed 3D volume: complete (equivalence PASS, not byte-exact); x87 division/min + SSE midpoint/clamp, constant/schedule differs

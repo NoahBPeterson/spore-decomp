@@ -373,7 +373,7 @@ struct cSPPlayerInventory : cSpaceInvBase {
     cFillVec  mFillStack;           // +0x74
     u8        pad80[0x88 - 0x80];
     cAutoRef  mTool88;              // +0x88
-    cAutoRef  mTool8c;              // +0x8c
+    cAutoRef  mActiveTool;          // +0x8c
     cAutoRef  mTool90;              // +0x90
     u8        m94;                  // +0x94
 
@@ -389,6 +389,7 @@ struct cSPPlayerInventory : cSpaceInvBase {
     void FUN_00ff4b10(cInvItem* item);                 // 0x00ff4b10
     void UseToolSet(u32 set);                          // 0x00ff4b90
     // callees living elsewhere in the class
+    cInvItem* GetActiveTool();                         // 0x00ff3f00
     __forceinline void SetActiveTool() { ::FUN_00ff3e80((cSpaceInventory*)this); }  // 0x00ff3e80
     __forceinline void* GetToolFromToolID(u32* key) { return ::GetToolFromToolID((cSpaceInventory*)this, 0, (const Key_s00ff3d40*)key); }  // 0x00ff3d40
 };
@@ -614,6 +615,12 @@ void __fastcall FUN_00ff3e80(cSpaceInventory* ecx_this)
         ((ToolMgr*)SP::ToolManager())->Remove(q);
         q->mb28 = 0;
     }
+}
+
+// @ 0x00ff3f00
+cInvItem* cSPPlayerInventory::GetActiveTool()
+{
+    return mActiveTool.mp;
 }
 
 // @ 0x00ff3f20
@@ -883,7 +890,7 @@ void cSPPlayerInventory::FUN_00ff4470(cInvItem* item)
     u8 one = 1;
     if (target->FUN_0104feb0() == 0 && target->FUN_0104ccd0() == 0) {
         SetActiveTool();
-        ((LayoutStreamRefOps*)&mTool8c)->assign((CSpuiLayout*)target);
+        ((LayoutStreamRefOps*)&mActiveTool)->assign((CSpuiLayout*)target);
         if (tool->v20() != 0) {
             ((LayoutStreamRefOps*)&mTool90)->assign((CSpuiLayout*)tool);
             tool->m28 = one;
@@ -904,7 +911,7 @@ void cSPPlayerInventory::FUN_00ff4540(cInvItem* item)
     if (tool->v20() != 0) target = mTool88.mp;
     else target = (cInvItem*)tool->m0c.s0c(0x707459f0);
     if (target == 0) return;
-    if (target == mTool8c.mp) {
+    if (target == mActiveTool.mp) {
         SetActiveTool();
         return;
     }
@@ -1141,7 +1148,7 @@ u8 cSPPlayerInventory::AddToInventory(void* item_, u32 a, bool flag)
             }
         }
         if (flag && found != 0) {
-            if (mTool8c.mp == found) FUN_00ff4470(tool);
+            if (mActiveTool.mp == found) FUN_00ff4470(tool);
             item->m24 = found->m24;
             ((::TripleVector_004e19a0*)&mFillStack)->push_back((*(Triple_004e19a0 const*)&(*(cFillEntry*)found->v18())));
             ((cSpaceInvBase*)this)->w78(found);

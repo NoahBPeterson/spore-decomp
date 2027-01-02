@@ -10,6 +10,7 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/UTFWin/Message.h"
 #include "EA/Variant.h"
+#include "SP/cCivData.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cAppModeEditorBase.h"
 #include "EA/Audio/FactoryBinarySampleData.h"

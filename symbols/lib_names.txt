@@ -1877,6 +1877,7 @@
 011e15de lib_cblock::FUN_011e15de  # C library block (link order)
 011e16e4 lib_cblock::FUN_011e16e4  # C library block (link order)
 011e16ea lib_cblock::FUN_011e16ea  # C library block (link order)
+011e16f0 lib_cblock::FUN_011e16f0  # C library block (link order)
 011e16fc lib_cblock::FUN_011e16fc  # C library block (link order)
 011e1702 lib_cblock::FUN_011e1702  # C library block (link order)
 011e1708 lib_cblock::FUN_011e1708  # C library block (link order)

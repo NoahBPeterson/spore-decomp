@@ -1941,8 +1941,8 @@ struct cPlanetModel_s00c6a100 {
 // @ 0x00c6a100
 void __cdecl SnapToPlanet(char* obj)
 {
-    *(u32*)(obj + 0x84) |= 0x4000;
     cSnapSub_s00c6a100* sub = (cSnapSub_s00c6a100*)(obj + 0x34);
+    *(u32*)((char*)sub + 0x50) |= 0x4000;
     obj[0xa5] = 1;
     cPlanetModel_s00c6a100* pm = (cPlanetModel_s00c6a100*)SP::PlanetModel();
     SP::Vec3 v;

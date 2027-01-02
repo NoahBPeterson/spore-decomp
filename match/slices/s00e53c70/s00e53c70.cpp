@@ -79,25 +79,6 @@ extern unsigned char g_winUsed[0x40];           // 0x16b4278 slot-used flags
 
 struct Vec3f { float x, y, z; };
 
-// @ 0x00e53e30  closest-point on 3D box -- x87 division, SSE midpoint/clamp
-void FUN_00e53e30(float* out, float* box, float* ext) {
-  float ax = (box[3] - box[0]) / ext[0];
-  float ay = (box[4] - box[1]) / ext[1];
-  float ta = fabsf(ax) * 0.5f;
-  float tb = fabsf(ay) * 0.5f;
-  float t = _mm_cvtss_f32(_mm_min_ss(_mm_set_ss(tb), _mm_set_ss(ta)));
-  __m128 tv = _mm_set_ss(t);
-  float r0 = _mm_cvtss_f32(_mm_add_ss(_mm_mul_ss(tv, _mm_set_ss(ext[0])),
-      _mm_mul_ss(_mm_add_ss(_mm_set_ss(box[0]), _mm_set_ss(box[3])), _mm_set_ss(0.5f))));
-  float r1 = _mm_cvtss_f32(_mm_add_ss(_mm_mul_ss(tv, _mm_set_ss(ext[1])),
-      _mm_mul_ss(_mm_add_ss(_mm_set_ss(box[1]), _mm_set_ss(box[4])), _mm_set_ss(0.5f))));
-  float r2 = _mm_cvtss_f32(_mm_add_ss(_mm_mul_ss(tv, _mm_set_ss(ext[2])),
-      _mm_mul_ss(_mm_add_ss(_mm_set_ss(box[2]), _mm_set_ss(box[5])), _mm_set_ss(0.5f))));
-  volatile float* o = out;
-  o[0] = r0;
-  o[1] = r1;
-  o[2] = r2;
-}
 
 // ---- remaining slice-18 functions: reconstructed below the type definitions --
 // ---- HUD initialisation (0x00e54270) ---------------------------------------------------------

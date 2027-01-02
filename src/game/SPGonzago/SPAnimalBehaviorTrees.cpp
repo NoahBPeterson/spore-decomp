@@ -163,7 +163,6 @@ extern "C" void* __fastcall cEmpireGetHomePlanet(void* self) throw(...);
 extern "C" int __fastcall cEmpireGetWeaponryLevel(void* self) throw(...);
 extern "C" void* GetOrderManager() throw(...);
 struct FindStuffState_s00a7_5010 { bool IsFinished(); };
-struct cPlanetModel_s00b8_d190 { unsigned int FUN_00b8d8f0(); };
 namespace SP { class cSpaceTradeRouteManager; }
 struct cStarManager_s00ba_6490 { SP::cSpaceTradeRouteManager* GetTradeInfo(); };
 extern "C" void** __fastcall FUN_00b3d850(void** self) throw(...);
@@ -182,6 +181,7 @@ class cPlanetModel_s00b8_15a0__match { public: ::cSPVector3* DirectionToSurfaceP
 }
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 #include "SP/GonzagoSystems.h"
+#include "SP/cPlanetRecord.h"
 // Definitions the stand-ins below forward to.
 struct SimCivObject_c7;
 int SimCivObject_Func705c0(SimCivObject_c7* self, int amount);                  // 0x00c705c0
@@ -2097,9 +2097,15 @@ __forceinline float Normalize_s00d7f790(Vec3& v)          // -> the old length
     v.z *= f;
     return length;
 }
-__forceinline bool Attackable_s00d7f790(AnimTarget* attack, SpatialObj* object)
+__forceinline bool Attackable_s00d7f790(AnimTarget* attack, const AutoRefCount<SpatialObj>& object)
 {
-    return attack && attack->mWeight > 0.0f && object != attack->GetTarget();
+    SpatialObj* held = 0;
+    SpatialObj* victim = 0;
+    if (attack && attack->mWeight > 0.0f) {
+        held = object.mpObject;
+        victim = attack->GetTarget();
+    }
+    return held != victim;
 }
 inline uint32_t ThrowAnimID(const ThrowState* st)
 {
@@ -5054,7 +5060,7 @@ struct cPlanetRef {
     char pad[0x184];
     int  mCommContext;               // +0x184
     int  GetCommContext();           // 0x00ce6950
-    __forceinline int GetStarRecord() { return (int)((::cPlanetModel_s00b8_d190*)this)->FUN_00b8d8f0(); }            // 0x00b8d8f0
+    __forceinline int GetStarRecord() { return (int)((SP::cPlanetRecord*)this)->GetStarKey(); }            // 0x00b8d8f0
 };
 struct cSPMissionManager {
     __forceinline bool  IsPlanetARaidTarget(cPlanetRef* planet, int* pOut) { return ((::cSPMissionManager_s00fe_e3d0*)this)->IsPlanetARaidTarget(planet, (unsigned int*)pOut) != 0; }                  // 0x00fee590
@@ -7162,10 +7168,10 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                         out[1] &= ~0x10u;
                 }
                 StarRef* st1 = a->mpStar;
-                if (((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->SystemHasTradeRouteWithPlayer((int)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d8f0(), st1))
+                if (((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->SystemHasTradeRouteWithPlayer((int)((SP::cPlanetRecord*)planet)->GetStarKey(), st1))
                     out[3] |= 0x40000;
                 StarRef* st2 = a->mpStar;
-                float fTrade = ((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->GetPlayerProgressOnTradeRoute((int)((::cPlanetModel_s00b8_d190*)planet)->FUN_00b8d8f0(), st2);
+                float fTrade = ((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->GetPlayerProgressOnTradeRoute((int)((SP::cPlanetRecord*)planet)->GetStarKey(), st2);
                 if (100.0f <= fTrade)
                     out[3] |= 0x80000;
             }
@@ -11298,7 +11304,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
     }
     else if (c->IsCreature()
              && (context = (AnimTarget*)((::Stimuli*)&c->mpAnimOwner->mgr)->Find(0x400, 0)) != 0
-             && Attackable_s00d7f790(attack = (AnimTarget*)::GetStimulusCreature((::cStimulusContext*)context), target.mpObject)) {
+             && Attackable_s00d7f790(attack = (AnimTarget*)::GetStimulusCreature((::cStimulusContext*)context), target)) {
         pos = *attack->GetTarget()->GetPosition();
     }
     else {
@@ -11323,8 +11329,10 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
             const Vec3 d(difference);
             Vec3 facing;
             normalized_safe(&facing, &d);
-            Vec3 destination(facing.x + point.x, facing.y + point.y, facing.z + point.z);
-            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&destination, (::Vec3f*)&facing, 1.0f, 2.0f);
+            point.x = facing.x + point.x;
+            point.y = facing.y + point.y;
+            point.z = facing.z + point.z;
+            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&point, (::Vec3f*)&facing, 1.0f, 2.0f);
             st->mState = 1;
         }
         break;
@@ -11365,8 +11373,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
 
             Box box2;
             const Vec3 center(BoxCenter_s00d7f790(*target.mpObject->GetBoundingBox(&box2)));
-            Vec3 normal;
-            const Vec3 impulse(Sum_s00d7f790(Scaled_s00d7f790(direction, forward), Scaled_s00d7f790(*normalized_safe(&normal, &center), up)));
+            const Vec3 impulse(Sum_s00d7f790(Scaled_s00d7f790(direction, forward), Scaled_s00d7f790(*normalized_safe(&Vec3(), &center), up)));
             ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->ApplyImpulse((::SP::cSpatialObject*)target.mpObject, *(const ::cSPVector3*)&impulse, true);
             SpatialObj* thrown = target.mpObject;
             ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->IgnoreCollisions((::SP::cSpatialObject*)&c->mLoco, (::SP::cSpatialObject*)thrown, 0.5f);

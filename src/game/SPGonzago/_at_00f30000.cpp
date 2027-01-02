@@ -37,6 +37,7 @@ namespace EA { namespace ResourceMan { class Manager; }}
 // Reads only `m` and writes only `this` (0x0041cb40, defined in SPBlobShadow.cpp).
 template <> __declspec(noalias) rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const rw::math::fpu::Matrix33Template<float, 0>& m);
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 namespace eastl { extern void* gpEmptyBucketArray[]; }
 extern "C" char g_13ec458[];                  // 0x013ec458
@@ -2834,7 +2835,7 @@ struct C_00b8da60 { int* Get(); };                                  // 0x00b8da6
 struct cVec3;
 struct cModelObj { cVec3* GetPos(); };                              // 0x00b8d8e0: a planet's model key (+0x1a4)
 struct cKey3;
-struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int, bool, unsigned int); void FUN_00b8dde0(cKey3*, int); };
+struct cPlanetModel_s00b8_d190 { bool FUN_00b8d8a0(unsigned int, bool, unsigned int); };
 struct TerraformingManager { int PlanetTerraformDist(void*); };     // 0x00bbc670
 struct AutoRefVector { void Resize4F(unsigned int n); };            // 0x004afc80, SPBake/_at_004a0000.cpp
 struct V_00473810 { __declspec(noalias) void FUN_00473810(unsigned int n); };           // 0x00473810, SPGonzago/SmallFunctions.cpp
@@ -4416,7 +4417,7 @@ struct cPlanetModel_s00b8_d190 {
     __forceinline void FUN_00f343a0(int b) { ((::s00f338c0::cTerrainSphere*)this)->UpdateTerrainState((char)b); }
     __forceinline void FUN_00f344e0(void* a, void* b) { ((::s00f338c0::cTerrainSphere*)this)->SetTerrainVectors((::s00f338c0::FloatVector*)a, (::s00f338c0::Vector3Vector*)b); }
     void FUN_00fb7a90();
-    __forceinline void FUN_00b8dde0(void* a, int b) { ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8dde0((::cKey3*)a, b); }
+    __forceinline void FUN_00b8dde0(void* a, int b) { ((SP::cPlanetRecord*)this)->SetGeneratedTerrainKey(*(const EA::ResourceMan::Key*)a, b != 0); }
     __forceinline bool FUN_00b8d8a0(void* slot, bool flag, int value) { return ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8d8a0((unsigned int)slot, flag, (unsigned int)value); }
     void FUN_00b87bb0();
     void FUN_00b84270();
@@ -11788,11 +11789,10 @@ float __fastcall FUN_00f31ff0(cPaintLimitRef_s00f31ff0* ref)
 struct cRefCounted_s00f32030 { virtual void AddRef(); virtual void Release(); };
 struct cCustomRefCounted_s00f32030 { virtual void Destroy(int release); int mRefCount; };
 struct cPlanetModel { void Shutdown(); };                       // 0x00b8c0f0
-namespace port_00b8f030 { struct PropertyList { void AssignCopy(const PropertyList& x); }; }  // 0x00b8f030
 void NoOp();                                                    // 0x00c2e4e0
 extern "C" void* gpGlobalUI;                                    // 0x016c7aa4
 extern cRefCounted_s00f32030* g_16c8750;                        // 0x016c8750
-extern port_00b8f030::PropertyList g_16c85a0;                   // 0x016c85a0
+extern ::SP::cPlanetRecord g_16c85a0;                           // 0x016c85a0
 
 // The members of cTerrainSphere these functions touch.
 struct cTerrainSphereView_s00f32030 {
@@ -11840,7 +11840,7 @@ void cTerrainSphereView_s00f32030::Shutdown()
     ((::cPlanetModel*)::SP::PlanetModel())->Shutdown();
     ::SP::GetActivePlanetRecord();
     if (*(int*)((char*)::gpGlobalUI + 0xd0) == 2 && g_16c8750) {
-        ((port_00b8f030::PropertyList*)g_16c8750)->AssignCopy(g_16c85a0);
+        ((::SP::cPlanetRecord*)g_16c8750)->CopyFrom(g_16c85a0);
         cRefCounted_s00f32030* record = g_16c8750;
         if (record) {
             g_16c8750 = 0;
@@ -12135,8 +12135,8 @@ void SelectPlanetRecord()
         g_16c8750 = p;
         if (old) old->Release();
     }
-    ::port_00b8f030::PropertyList* q = (::port_00b8f030::PropertyList*)g_16c8750;
-    if (q) g_16c85a0.AssignCopy(*q);
+    ::SP::cPlanetRecord* q = (::SP::cPlanetRecord*)g_16c8750;
+    if (q) g_16c85a0.CopyFrom(*q);
 }
 
 // @ 0x00f31b70

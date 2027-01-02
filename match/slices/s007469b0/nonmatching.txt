@@ -1,2 +1,1 @@
 # va  diff-bytes  reason  (complete behaviour, not byte-exact)
-00747270 178 cLoadingModel dtor complete; SEH frame absent; equiv: PASS 80.3% cov

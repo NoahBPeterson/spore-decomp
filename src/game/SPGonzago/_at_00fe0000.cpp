@@ -26,6 +26,7 @@ char gBrushVarListTable[0xec];
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cGonzagoSimulator.h"
 #include "SP/cStarManager.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cSPEditorVerbIcon.h"
 #include "SP/cViewer.h"
@@ -81,7 +82,6 @@ struct Owner { void Reset(); };                                            // 0x
 struct PartHolder { void Cleanup(); };                                     // 0x00f16260
 class cScenarioPaletteOwner { public: void Shutdown(); };                  // 0x00f16fd0
 struct cSPUISpace_s0106_78e0 { void FUN_01067f60(unsigned int a); };       // 0x01067f60
-struct cPlanetModel_s00b8_d190 { int FUN_00b8d9b0(); };                    // 0x00b8d9b0
 namespace SP { namespace Editor { class cEditorLaunchData_s005a_8d20 { public: cEditorLaunchData_s005a_8d20(); }; } }   // 0x005a9080
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode* n);                                        // 0x00921580
@@ -554,13 +554,11 @@ struct PlanetData_s00c709d0;
 float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pPlanet, int nMode);   // 0x00c70e20: the planet's orbit radius
 struct C_00801920 { int Get(); };                                    // 0x00801920
 struct cStarRecordView;
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);    // 0x00bba790: the star's planet records
 namespace n00bb57b0 {
 struct Manager;
 struct Group_s00bb57b0;
 void __fastcall UpdateGroupMembers(Manager* mgr, int, Group_s00bb57b0* group, int arg);   // 0x00bb57b0: brings the star's planet records up to date
 }
-typedef const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& (__thiscall* GetPlanetRecordsFn)(cStarRecordView*);
 extern "C" bool  __cdecl FUN_00fefcd0(cStarRecordView*, SP::cPlanetRecord**, bool*, bool*);
 struct spVecF {
     float* mpBegin;                                      // +0x00
@@ -1308,7 +1306,7 @@ char CBr::f7e60(unsigned p2, void** msg)
             void* planet = SP::GetActivePlanetRecord();
             if (planet == 0)
                 break;
-            void* x = (void*)((cPlanetModel_s00b8_d190*)planet)->FUN_00b8d9b0();
+            void* x = (void*)((SP::cPlanetRecord*)planet)->GetAdventureAsset();
             if (x == 0)
                 break;
             SP::GameTimeManager()->IncPauseGate(0x7e9e4b7);
@@ -1582,8 +1580,8 @@ __declspec(noinline) bool FUN_00fefcd0(cStarRecordView* pStar, SP::cPlanetRecord
     bool bHasHabitable = false;
     bool bHasHot = false;
     bool bHasCold = false;
-    const eastl::vector<SP::cPlanetRecord*, eastl::sp_vector_allocator>& planets = ((GetPlanetRecordsFn)FUN_00bba790)(pStar);
-    for (SP::cPlanetRecord* const* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)pStar)->GetPlanetRecords();
+    for (const EA::AutoRefCount<SP::cPlanetRecord>* it = planets.mpBegin; it != planets.mpEnd; ++it) {
         if ((*it)->type > SP::kSPBarren)
             return false;
     }
@@ -1593,7 +1591,7 @@ __declspec(noinline) bool FUN_00fefcd0(cStarRecordView* pStar, SP::cPlanetRecord
     const int nType = pStar->GetType();
     const float fInnerRadius = FUN_00c84c60(nType, 1);
     const float fOuterRadius = FUN_00c84c60(nType, 2);
-    for (SP::cPlanetRecord* const* it = planets.mpBegin; it != planets.mpEnd; ++it) {
+    for (const EA::AutoRefCount<SP::cPlanetRecord>* it = planets.mpBegin; it != planets.mpEnd; ++it) {
         SP::cPlanetRecord* pPlanet = *it;
         if (pPlanet->flags & kPlanetForcedHot) {
             bHasHot = true;

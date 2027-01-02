@@ -18,7 +18,7 @@
 ../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0a70  006a0a70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0b50  006a0b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  _FUN_006a0c30  006a0c30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/SPEngine/SmallFunctions.cpp  ?AsInterface@cResourceBase_s006a_be20@@QBEPAXI@Z  006abe20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  ?AsInterface@cResourceBase@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  006abe20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  _FUN_006abf00  006abf00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?SetKey@BGInterface6@@UAEXPAX@Z  006b42c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?Cast@C_006b4310@@QBEPAXI@Z  006b4310  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -51,3 +51,4 @@
 ../src/game/SPEngine/SmallFunctions.cpp  ?InitCheatManager@@YAXXZ  007c79e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?Assign@FxPtr@@QAEAAU1@PAUO_007d4590@@@Z  007d4590  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SmallFunctions.cpp  ?Configure@cTelemetry_s007e_af20@@QAEX_N@Z  007eaf20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SmallFunctions.cpp  __unwindfunclet$@FUN_006eea10@4$0  01212ad0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

@@ -6,12 +6,8 @@
 #include "game/types.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/IStream.h"
+#include "EA/IO/MemoryStream.h"
 #include <intrin.h>
-namespace EA {
-namespace IO {
-struct MemoryStream_s0093_b9e0 {  // defined in UTFSpore_Win32/EAStreamMemory.cpp
-    bool SetData(void*, unsigned int, unsigned char, unsigned char, void*);  // 0x0093be30
-}; } }
 void operator delete[](void*);  // 0x00f47380
 using EA::IO::FileStream;
 namespace EA { namespace Trace {
@@ -365,7 +361,7 @@ bool MemStreamBase30::InitA(DWARF2File* doc)
     IStream* s = (IStream*)((char*)doc + 4);
     if (s->SetPosition(pos, 0)) {
         if (s->Read(mBuf, (int)mSize) == (int)mSize) {
-            ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
+            ((EA::IO::MemoryStream*)this)->SetData(mBuf, mSize, true, true, 0);
             return true;
         }
     }
@@ -484,7 +480,7 @@ bool MemStreamBase30::InitB(void* holder)
     IStream* s = (IStream*)((char*)holder + 4);
     if (s->SetPosition(pos, 0)) {
         if (s->Read(mBuf, (int)mSize) == (int)mSize) {
-            ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
+            ((EA::IO::MemoryStream*)this)->SetData(mBuf, mSize, true, true, 0);
             return true;
         }
     }
@@ -712,7 +708,7 @@ bool Parser::LoadFrom(DWARF2File* holder, Parser* stream)
     IStream* st = (IStream*)((char*)holder + 4);
     if (st->SetPosition(off, 0)) {
         if (st->Read(mBuf, mSize) == (int)mSize) {
-            ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
+            ((EA::IO::MemoryStream*)this)->SetData(mBuf, mSize, true, true, 0);
             return true;
         }
     }
@@ -828,7 +824,7 @@ bool Parser::LoadSection(DWARF2File* holder, Info* info)
     mSize = size;
     mBuf  = FUN_006abeb0(size);
     if (st->Read(mBuf, mSize) == (int)mSize) {
-        ((EA::IO::MemoryStream_s0093_b9e0*)this)->SetData(mBuf, mSize, 1, 1, 0);
+        ((EA::IO::MemoryStream*)this)->SetData(mBuf, mSize, true, true, 0);
         return true;
     }
     return false;

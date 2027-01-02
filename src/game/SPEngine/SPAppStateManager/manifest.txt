@@ -46,7 +46,6 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?OnEndBlock@cStateCommand@@QAEXD@Z  007e5ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?find@HT_007e2ea0@@QAE?AUiterator@1@ABQBD@Z  007e2ea0  /O2 /MD /Gy /EHsc /TP /GR- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ??_GcOptionCommand_s007e51c0@@UAEPAXI@Z  007e51c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPAppStateManager.cpp  ??0cAppStateManager@SP@@QAE@XZ  007e5220  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?assign@AVec@@QAEPAUAutoRef@@PBU1@@Z  007e3160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?push_back@AMMsgVec@@QAEXPBUcActionMessage@@@Z  007e3d90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?rehash@HashTable@@QAEXH@Z  007e1950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -72,3 +71,4 @@
 ../src/game/SPEngine/SPAppStateManager.cpp  ?Execute@cAppStateCheat@SP@@UAEXPAVcArguments@ArgScript@EA@@@Z  007e4f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?HandleMessage@cAppStateManager@SP@@UAE_NIPAX@Z  007e3610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppStateManager.cpp  ?PerformActionsView@cAppStateManagerOps@@QAEXH@Z  007e2ce0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppStateManager.cpp  __unwindfunclet$?HandleMessage@cAppStateManager@SP@@UAE_NIPAX@Z$1  01216650  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

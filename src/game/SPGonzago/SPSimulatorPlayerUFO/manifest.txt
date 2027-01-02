@@ -53,4 +53,5 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?FUN_00ffdde0@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXHUcSPVector3@@@Z  00ffdde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?GetStarRecordUnderMouse@cSPSimulatorPlayerUFO_s00ff_c230@SP@@QAEXXZ  00ffd000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?SetPlanetDestinationFromOffset@cSPSimulatorPlayerUFO_s00ff_e130@SP@@QAEXMM_N0000@Z  00ffe570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?Run@Cls@@QAEXPAUCiv@@@Z  010021a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?Update@cSPSimulatorPlayerUFO_s00ff_c230@SP@@QAEXH@Z  00ffcab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

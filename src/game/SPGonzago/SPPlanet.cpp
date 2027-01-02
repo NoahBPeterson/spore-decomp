@@ -220,6 +220,7 @@ GlyphElem* FUN_00b06550(GlyphElem*, GlyphElem*, GlyphElem*);               // 0x
 template<> void RefCountVector<CountedRef, 4>::resize(uint32_t);
 // Definitions the forwarders below call.
 #include "SP/cGonzagoPhysics.h"
+#include "SP/cPlanetRecord.h"
 namespace SP {
 class cGameViewManager; class cStarManager; class cGameNounManager; class cGameModeManager; class cPlanetModel;
 class cGamePlantManager; class cObstacleManager; class cSPSpaceTrading; class cTerraformingManager;
@@ -237,20 +238,7 @@ class cPlanetModel_s00b8_7dc0 { public: void Refresh(); };                 // 0x
 }
 struct SgEntry;
 struct SgEntryList { SgEntry* FUN_00b2a690(unsigned int, unsigned int, unsigned int); };   // 0x00b2a690
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };                // 0x00b8dab0
 struct cKey3;
-struct cPlanetModel_s00b8_d190 {
-    void FUN_00b8dfe0(int);                                                // 0x00b8dfe0
-    void FUN_00b8dde0(cKey3*, int);                                        // 0x00b8dde0
-    void UpdateTerrain();                                                  // 0x00b8de60
-    int getItems(int);                                                     // 0x00b8dec0
-    void FUN_00b8df20();                                                   // 0x00b8df20
-    void FUN_00b8df80(int);                                                // 0x00b8df80
-    void FUN_00b8d910();                                                   // 0x00b8d910
-    void SetGenerated(bool);                                               // 0x00b8d920
-    int FUN_00b8da70();                                                    // 0x00b8da70
-    bool FUN_00b8e040(unsigned int);                                       // 0x00b8e040
-};
 struct S { int FUN_00b8f860(); };                                          // 0x00b8f860
 struct cPlanetModel_s00b7e840 { unsigned int GetAverageRadius(float*); };  // 0x00b7e840
 struct WKey;
@@ -979,7 +967,7 @@ struct Op {
     void  M0520();                     // 0x00ac0520
     __forceinline void  M184c0() { ((SP::cGameData_s00b1_81d0*)this)->DtorBody(); }                    // 0x00b184c0
     __forceinline void* Mecdba0() { return ((AvatarNameObj_s00ec_dba0*)this)->GetName(); }  // 0x00ecdba0
-    __forceinline int   Mb8dab0() { return ((SimCivObject_c7_s00b8_dab0*)this)->GetRecordType(); }                   // 0x00b8dab0
+    __forceinline int   Mb8dab0() { return ((SP::cPlanetRecord*)this)->GetTechLevel(); }                   // 0x00b8dab0
     __forceinline void* Mba9370(void* arg) { return (void*)((cStarManager_s00ba_8830*)this)->GetEmpireByID((unsigned int)arg); }          // 0x00ba9370
     __forceinline void* Mc30eb0() { return (void*)cEmpireDebugArchetype((cEmpire*)this); }                   // 0x00c30eb0
     void* Mc92af0();                   // 0x00e92af0 cSpatialObjectView ctor
@@ -1896,8 +1884,8 @@ struct NounMgrOps {
 };
 struct PlanetDataOps {
     void* GetWorldObj();                                                   // 0x00b8de30
-    __forceinline void  RebuildCivs() { ((cPlanetModel_s00b8_d190*)this)->UpdateTerrain(); }                                                   // 0x00b8de60
-    __forceinline void  RebuildCivs2() { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8df20(); }                                                  // 0x00b8df20
+    __forceinline void  RebuildCivs() { ((SP::cPlanetRecord*)this)->DeleteCivs(); }                                                   // 0x00b8de60
+    __forceinline void  RebuildCivs2() { ((SP::cPlanetRecord*)this)->DeleteTribes(); }                                                  // 0x00b8df20
 };
 struct FieldSetOps {
     void Set(int nValue);  // 0x00a16a90 (ret 4)
@@ -11582,7 +11570,6 @@ struct PropertyUser_s00c709d0 {
 struct ArtifactEntry_s00c709d0 {
     uint32_t mKey; uint32_t mData04[3]; short mId; uint16_t mData12; uint32_t mData14[6];
 };
-struct Slot_s00b8_dac0 { bool FUN_b8dac0(); };
 struct PlanetData_s00c709d0 {
     __forceinline void* GetCommContext_00ce6950() { return ((cStarRecordRef_s00ce_6950*)this)->GetCommContext(); }
     __forceinline IntVec_s00c709d0& GetCivs() { return *(IntVec_s00c709d0*)&mp15C; }     // +0x15c, the planet's cCivData
@@ -11607,11 +11594,11 @@ struct PlanetData_s00c709d0 {
     uint32_t mp15C, mp160;
     char pad_164[0x170 - 0x164];
     uint32_t mp170, mp174;
-    __forceinline void* fn_00b8dec0(int i) { return (void*)((cPlanetModel_s00b8_d190*)this)->getItems(i); } void* fn_00b8de30();
-    __forceinline void fn_00b8df80(int i) { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8df80(i); } void fn_00b8dfe0(int i);
-    __forceinline int fn_00b8dab0() { return ((SimCivObject_c7_s00b8_dab0*)this)->GetRecordType(); } void* fn_00b8dad0();
-    __forceinline bool fn_00b8dac0() { return ((Slot_s00b8_dac0*)this)->FUN_b8dac0(); } __forceinline int fn_00b8da70() { return ((cPlanetModel_s00b8_d190*)this)->FUN_00b8da70(); }
-    __forceinline void fn_00b8d920(int b) { ((cPlanetModel_s00b8_d190*)this)->SetGenerated(b != 0); } __forceinline void fn_00b8d910() { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8d910(); }
+    __forceinline void* fn_00b8dec0(int i) { return (void*)((SP::cPlanetRecord*)this)->GetCiv(i); } void* fn_00b8de30();
+    __forceinline void fn_00b8df80(int i) { ((SP::cPlanetRecord*)this)->DeleteCiv(i); } void fn_00b8dfe0(int i);
+    __forceinline int fn_00b8dab0() { return ((SP::cPlanetRecord*)this)->GetTechLevel(); } void* fn_00b8dad0();
+    __forceinline bool fn_00b8dac0() { return ((SP::cPlanetRecord*)this)->IsMoon(); } __forceinline int fn_00b8da70() { return ((SP::cPlanetRecord*)this)->GetParentKey(); }
+    __forceinline void fn_00b8d920(int b) { ((SP::cPlanetRecord*)this)->SetScenarioDirty(b != 0); } __forceinline void fn_00b8d910() { ((SP::cPlanetRecord*)this)->SetPlanetInstantiated(); }
     void fn_00b8dde0(int a, int b);
 };
 struct cCivData_s00c709d0 {
@@ -11839,7 +11826,7 @@ struct PlanetData {
     uint32_t mp170;               // +0x170
     uint32_t mp174;               // +0x174
 
-    __forceinline void* fn_00b8dec0(int i) { return (void*)((cPlanetModel_s00b8_d190*)this)->getItems(i); }
+    __forceinline void* fn_00b8dec0(int i) { return (void*)((SP::cPlanetRecord*)this)->GetCiv(i); }
     void* fn_00b8de30();
     void  fn_00b8df80(int i);
     void* fn_00b8dad0();
@@ -12062,7 +12049,7 @@ int VPlanet::FUN_00c70d70(uint32_t* key)
 int cPlanet_s00c8_30f0::GetTechLevel()
 {
     PlanetData* pd = mpPlanet;
-    if (pd != 0) return ((::SimCivObject_c7_s00b8_dab0*)pd)->GetRecordType();
+    if (pd != 0) return ((SP::cPlanetRecord*)pd)->GetTechLevel();
     return 1;
 }
 
@@ -12096,9 +12083,9 @@ struct StarPtr_00c70e20 {
 // The distance of a planet or moon: from what it orbits, or from its star (0: least, 1: of the parent, 2: greatest).
 float __cdecl FUN_00c70e20(PlanetData_s00c709d0* pd, int mode)
 {
-    if (((Slot_s00b8_dac0*)pd)->FUN_b8dac0()) {
+    if (((SP::cPlanetRecord*)pd)->IsMoon()) {
         StarPtr_00c70e20 parent;
-        parent = (StarRef_s00c709d0*)((BannerList*)::SP::StarManager())->FUN_00ba6dc0(((cPlanetModel_s00b8_d190*)pd)->FUN_00b8da70());
+        parent = (StarRef_s00c709d0*)((BannerList*)::SP::StarManager())->FUN_00ba6dc0(((SP::cPlanetRecord*)pd)->GetParentKey());
         switch (mode) {
         case 0: return Length_00c70e20(parent.Position()) - Length_00c70e20(*(const Position_00c70e20*)&pd->mPosX);
         case 1: return Length_00c70e20(parent.Position());
@@ -12210,21 +12197,20 @@ void cPlanet_s00c8_30f0::FUN_00c71370(int id)
     if (n > 0) {
         uint32_t* e = (uint32_t*)pd->mp170;
         do {
-            if (*e == (uint32_t)id) { ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dfe0(i); return; }
+            if (*e == (uint32_t)id) { ((SP::cPlanetRecord*)mpPlanet)->DeleteTribe(i); return; }
             ++i; ++e;
         } while (i < n);
     }
 }
 
 // @ 0x00c713c0
-void cPlanet_s00c8_30f0::FUN_00c713c0(int a) { if (mpPlanet != 0) ((::cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8dde0((cKey3*)a, 0); }
+void cPlanet_s00c8_30f0::FUN_00c713c0(int a) { if (mpPlanet != 0) ((SP::cPlanetRecord*)mpPlanet)->SetGeneratedTerrainKey(*(const EA::ResourceMan::Key*)a, false); }
 
-struct cBioElemSort { unsigned int SortBanners(); };              // 0x00b8de30, a planet record's star
 
 // @ 0x00c713f0
 void cPlanet_s00c8_30f0::FUN_00c713f0()
 {
-    ((SP::cGameNounManager*)((cBioElemSort*)mp68)->SortBanners())->GetAvatar();
+    ((SP::cGameNounManager*)((SP::cPlanetRecord*)mp68)->GetStarRecord())->GetAvatar();
 }
 
 // @ 0x00c71400
@@ -12349,9 +12335,9 @@ void VPlanet::FUN_00c71750(PlanetData_s00c709d0* p)
     *(il2c_rp0_s00c71750*)&mpPlanet = t1004;
     mField140 = ((int)((cStarRecordRef_s00ce_6950*)t1004)->GetCommContext());
     unsigned char t1025 = (unsigned char)((int)(unsigned char)((unsigned char)*(unsigned char*)((char*)t1004 + 44) & (unsigned char)33) != (int)((unsigned char)0));
-    if (((int)((SimCivObject_c7_s00b8_dab0*)t1004)->GetRecordType()) == 5) {
+    if (((int)((SP::cPlanetRecord*)t1004)->GetTechLevel()) == 5) {
         if (t1025 != 0) {
-            ((cPlanetModel_s00b8_d190*)mpPlanet)->SetGenerated(false);
+            ((SP::cPlanetRecord*)mpPlanet)->SetScenarioDirty(false);
         }
     }
     switch ((unsigned int)(*(int*)((char*)t1004 + 40))) {
@@ -12374,18 +12360,18 @@ void VPlanet::FUN_00c71750(PlanetData_s00c709d0* p)
         mField184 = (float)(float)(5.0f);
         ((SP::cSPSpaceTrading_s0103_c3a0*)SP::SpaceTrading())->ChooseNPCSpices((cPlanetRef_s00b8_dae0*)t1004, false);
     }
-    if (((int)((SimCivObject_c7_s00b8_dab0*)t1004)->GetRecordType()) >= 2) {
-        if (((int)((SimCivObject_c7_s00b8_dab0*)t1004)->GetRecordType()) <= 5) {
+    if (((int)((SP::cPlanetRecord*)t1004)->GetTechLevel()) >= 2) {
+        if (((int)((SP::cPlanetRecord*)t1004)->GetTechLevel()) <= 5) {
             if (((int)(*(int*)((char*)t1004 + 348))) == *(int*)((char*)t1004 + 352)) {
                 if (((int)(*(int*)((char*)t1004 + 368))) == *(int*)((char*)t1004 + 372)) {
                     if (t1025 == 0) {
-                        ((void(__cdecl*)(...))&FUN_00b96f40)(t1004, (unsigned int)((int)((SimCivObject_c7_s00b8_dab0*)t1004)->GetRecordType()));
+                        ((void(__cdecl*)(...))&FUN_00b96f40)(t1004, (unsigned int)((int)((SP::cPlanetRecord*)t1004)->GetTechLevel()));
                     }
                 }
             }
         }
     }
-    ((cPlanetModel_s00b8_d190*)mpPlanet)->FUN_00b8d910();
+    ((SP::cPlanetRecord*)mpPlanet)->SetPlanetInstantiated();
     if ((int)mpPlanet != 0) {
         int x4;
         *(int*)&(x4) = 0;
@@ -12618,14 +12604,14 @@ struct PlanetData_s00c71bf0 {
     char pad_128[0x15c - 0x128];
     eastl::vector<SP::cCivData*, eastl::sp_vector_allocator> civs;   // +0x15c
     uint32_t mp170, mp174;
-    void* fn_00b8de30(); __forceinline SP::cCivData* GetCiv(int i) { return (SP::cCivData*)((cPlanetModel_s00b8_d190*)this)->getItems(i); }
-    __forceinline void fn_00b8df80(int i) { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8df80(i); } void fn_00b8dfe0(int i);
-    __forceinline int fn_00b8dab0() { return ((SimCivObject_c7_s00b8_dab0*)this)->GetRecordType(); } void* fn_00b8dad0();
-    __forceinline bool fn_00b8dac0() { return ((Slot_s00b8_dac0*)this)->FUN_b8dac0(); } void* fn_00b8da70();
-    __forceinline void fn_00b8d910() { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8d910(); } __forceinline void fn_00b8d920(int b) { ((cPlanetModel_s00b8_d190*)this)->SetGenerated(b != 0); }
+    void* fn_00b8de30(); __forceinline SP::cCivData* GetCiv(int i) { return (SP::cCivData*)((SP::cPlanetRecord*)this)->GetCiv(i); }
+    __forceinline void fn_00b8df80(int i) { ((SP::cPlanetRecord*)this)->DeleteCiv(i); } void fn_00b8dfe0(int i);
+    __forceinline int fn_00b8dab0() { return ((SP::cPlanetRecord*)this)->GetTechLevel(); } void* fn_00b8dad0();
+    __forceinline bool fn_00b8dac0() { return ((SP::cPlanetRecord*)this)->IsMoon(); } void* fn_00b8da70();
+    __forceinline void fn_00b8d910() { ((SP::cPlanetRecord*)this)->SetPlanetInstantiated(); } __forceinline void fn_00b8d920(int b) { ((SP::cPlanetRecord*)this)->SetScenarioDirty(b != 0); }
     void fn_00b8dde0(int a, int b);
     void* fn_00b8d8e0(void* out);
-    __forceinline bool fn_00b8e040(uint32_t key) { return ((cPlanetModel_s00b8_d190*)this)->FUN_00b8e040(key); }
+    __forceinline bool fn_00b8e040(uint32_t key) { return ((SP::cPlanetRecord*)this)->HasToolObject(key); }
 };
 struct PlanetSimObject_s00c71bf0;
 struct HasSlots_s00c71bf0 {
@@ -13256,7 +13242,7 @@ void SP::cPlanet::AddDebugInfo(eastl::basic_string<char, eastl::allocator> * str
     int t1010 = (int)((eastl::basic_string_s005f_8fe0<char>*)str)->append_sprintf((const char*)g_014726c0, *(int*)t1005);
     int t1013 = *(int*)((char*)this + 316);
     if (t1013 != 0) {
-        t1010 = (int)((SimCivObject_c7_s00b8_dab0*)((C_00b8dab0_s00c72c60*)t1013))->GetRecordType();
+        t1010 = (int)((SP::cPlanetRecord*)((C_00b8dab0_s00c72c60*)t1013))->GetTechLevel();
         if (t1010 == 5) {
             t1010 = (int)((C_00ba9370_s00c72c60*)(((int)SP::StarManager())))->FUN_00ba9370((unsigned int)(((il2c_vc0_s00c72c60*)(((int)this + 212)))->s19()));
             if (t1010 != 0) {
@@ -13931,12 +13917,12 @@ void __cdecl SP::SetPoliticalIDForPlanetRecord(void* planet, uint32_t id)
 {
     using namespace NewOwner;
     RecordData* const record = (RecordData*)planet;
-    ((PAggC_s00a1_6a90*)((cBioElemSort*)record)->SortBanners())->SetMethod(id);
+    ((PAggC_s00a1_6a90*)((SP::cPlanetRecord*)record)->GetStarRecord())->SetMethod(id);
     EmpireData* const empire = (EmpireData*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id);
     uint32_t i = 0;
     const uint32_t count = record->mpCitiesEnd - record->mpCitiesBegin;
     for (; i != count; ++i) {
-        void* const data = (void*)((::cPlanetModel_s00b8_d190*)record)->getItems(i);
+        void* const data = (void*)((SP::cPlanetRecord*)record)->GetCiv(i);
         const int old = ((EA::ResourceMan::DatabasePackedFile*)data)->EA::ResourceMan::DatabasePackedFile::GetAccessFlags();
         if (old == (int)id)
             continue;
@@ -14011,8 +13997,8 @@ extern "C" int __cdecl FUN_00f473a0(...);
 void PlanetCls::FUN_00c73b60()
 {
     int t1014, t1018, t1019, t1025, t1026, t1027, t1029, t1031, t1035, t1040, t1041, t1047, t1048, t1049, t1050, t1054, t1056, t1059;
-    ((cPlanetModel_s00b8_d190*)(*(int*)&mPData))->UpdateTerrain();
-    ((cPlanetModel_s00b8_d190*)(*(int*)&mPData))->FUN_00b8df20();
+    ((SP::cPlanetRecord*)(*(int*)&mPData))->DeleteCivs();
+    ((SP::cPlanetRecord*)(*(int*)&mPData))->DeleteTribes();
     t1014 = (int)SP::NounManager();
     t1018 = t1014;
     t1019 = (int)((C_00b21340_s00c73b60*)t1018)->FUN_00b21340((unsigned int)((int)&FUN_00b21080), (unsigned int)((int)&Fn_00d3d420), (unsigned int)((int)&FUN_00b236c0), (unsigned int)((int)&FUN_00b1e500), (unsigned int)g_018c816a);
@@ -14500,12 +14486,12 @@ struct SimCivObject_c7 {
     uchar        pad_164[0x30];
     int          mTechLevel_194;        // 0x194
 
-    __forceinline int GetRecordType() { return ((SimCivObject_c7_s00b8_dab0*)this)->GetRecordType(); }   // 0xb8dab0
+    __forceinline int GetRecordType() { return ((SP::cPlanetRecord*)this)->GetTechLevel(); }   // 0xb8dab0
     void*      GetKeyMaybe();                                // 0xb8dad0 (int[3] key)
-    __forceinline void*      GetSubObject(int index) { return (void*)((cPlanetModel_s00b8_d190*)this)->getItems(index); }                      // 0xb8dec0
+    __forceinline void*      GetSubObject(int index) { return (void*)((SP::cPlanetRecord*)this)->GetCiv(index); }                      // 0xb8dec0
     WorldObject_c7* GetWorldObj();                              // 0xb8de30
-    __forceinline void       RebuildCivs() { ((cPlanetModel_s00b8_d190*)this)->UpdateTerrain(); }                                // 0xb8de60
-    __forceinline void       RebuildCivs2() { ((cPlanetModel_s00b8_d190*)this)->FUN_00b8df20(); }                               // 0xb8df20
+    __forceinline void       RebuildCivs() { ((SP::cPlanetRecord*)this)->DeleteCivs(); }                                // 0xb8de60
+    __forceinline void       RebuildCivs2() { ((SP::cPlanetRecord*)this)->DeleteTribes(); }                               // 0xb8df20
 
     bool  IsHomePlanetOfPlayer(WorldObject_c7* pObj);           // 0x00c70150
     bool  AnyCityHasBuildings();                             // 0x00c70260
@@ -14732,8 +14718,8 @@ __declspec(noinline) void SimCivObject_SetPlanetTechLevel(SimCivObject_c7* self,
     }
     self->mTechLevel_194 = level;
     if (level == 1 || level == 0) {
-        ((cPlanetModel_s00b8_d190*)self)->UpdateTerrain();
-        ((cPlanetModel_s00b8_d190*)self)->FUN_00b8df20();
+        ((SP::cPlanetRecord*)self)->DeleteCivs();
+        ((SP::cPlanetRecord*)self)->DeleteTribes();
     }
     if (pActive != 0) {
         if (SP::GetCurrentGameMode() == SP::kSpaceMode) {

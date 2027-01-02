@@ -821,7 +821,9 @@ struct HitVec {
     HitVec() { mCookie = 0; mpBegin = mBuf; mpEnd = mBuf; mpCap = mBuf + 256; }
     ~HitVec() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator_delete__(mpBegin); }
 };
+#pragma pack(push, 1)
 struct RayFilter { int a, b, c, d, e; char kind; char flag; };
+#pragma pack(pop)
 namespace SP {
 class cCreatureCamera_s00d2_7a70 {
 public:
@@ -3387,30 +3389,43 @@ void cCamView::AimTowardsTarget(bool smooth)
     }
 }
 
+// r = a - b, leaving the copy of b that was subtracted in kept.
+static __forceinline Vector3 MinusKeepingCopy(const Vector3& a, const Vector3& b, Vector3& kept)
+{
+    Vector3 r;
+    kept.x = b.x;
+    r.x = a.x - kept.x;
+    kept.y = b.y;
+    kept.z = b.z;
+    r.y = a.y - kept.y;
+    r.z = a.z - kept.z;
+    return r;
+}
+
+static __forceinline cSPVector3 CameraCross(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+
+// The same value as kEpsilon; const, so that cl may read it ahead of stores through this.
+static const float kMinPlayerDelta = 1.5258789e-05f;
+
 // @ 0x00d27a70
 namespace SP {
 void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
 {
     if (mb2b0) {
-        cSPVector3 d = mP1 - mA0;
-        float dxz = d.x * d.x + d.z * d.z;
-        float lenSq = dxz + d.y * d.y;
+        cSPVector3 dir = mP1 - mA0;
+        const float len = LengthOf(dir);
+        dir = UnitVector(dir);
         HitVec hits;
-        float len = (float)sqrt((double)lenSq);
-        float inv = (float)(1.0 / sqrt((double)lenSq + 1e-8f));
-        cSPVector3 dir;
-        dir.x = d.x * inv;
-        dir.y = d.y * inv;
-        dir.z = d.z * inv;
         if (gRayCastCollision) {
             IRayWorld* world = ((IModelManager*)SP::ModelManager())->GetWorld(0x3fbae24);
             RayFilter filter = { 0, 0, 0, 0, 0, 4, 0 };
             float t;
-            if (world->RayCast(&mA0, &mP1, &t, &filter) && t > kEpsilon) {
+            if (world->RayCast(&mA0, &mP1, &t, &filter) && t > kMinPlayerDelta) {
                 float k = t * len - 1.0f;
-                mP1.x = mA0.x + dir.x * k;
-                mP1.y = mA0.y + dir.y * k;
-                mP1.z = mA0.z + dir.z * k;
+                SetVector(mP1, Plus(mA0, Times(dir, k)));
             } else {
                 cSPVector3 tmp;
                 ((cPlanetModel_s00d2_7a70*)SP::PlanetModel())->DirectionToSurfacePosition(&tmp, &mP1);
@@ -3420,104 +3435,111 @@ void cCreatureCamera_s00d2_7a70::ApplyPlayerDeltas(bool flag)
             SpatialQuery()->QueryNear(&mP1, 1.0f, 0x18, &hits);
         }
         int n = (int)(hits.mpEnd - hits.mpBegin);
-        if (n <= 0) {
+        if (n > 0) {
+            if (gRayCastCollision) {
+                float minT = len;
+                for (int i = 0; i < n; ++i) {
+                    HitObject* o = hits.mpBegin[i];
+                    // The constant on the left keeps the 32-bit test (on the right cl narrows it to a byte).
+                    if (0 != ((1 << o->mType) & 8)) {
+                        cSPVector3 cu = UnitVector(o->mCenter);
+                        float t, out2;
+                        if (RayHitsObject(&mA0, &dir, &o->mCenter, &cu, o->m44, o->m4c, &t, &out2) &&
+                            t > 0.0f && minT > t)
+                            minT = t;
+                    }
+                }
+                cAvatar_s00d2_7a70* avatar = (cAvatar_s00d2_7a70*)SP::NounManager()->GetAvatar();
+                if (avatar) {
+                    float v = minT;
+                    v = SseClamp(v, avatar->mBody.GetMinDistance(), m17c);
+                    SetVector(mP1, Plus(mA0, Scaled(dir, v)));
+                }
+            } else {
+                mP1 = mCamPos;
+                m174 = gLastClearCameraParams.x; mF8 = gLastClearCameraParams.x;
+                m178 = gLastClearCameraParams.z; mFC = gLastClearCameraParams.z;
+                m17c = gLastClearCameraParams.y; m100 = gLastClearCameraParams.y;
+            }
+        } else {
             gLastClearCameraParams.x = mF8;
             gLastClearCameraParams.z = mFC;
             gLastClearCameraParams.y = m100;
-        } else if (!gRayCastCollision) {
-            mP1 = mCamPos;
-            m174 = gLastClearCameraParams.x; mF8 = gLastClearCameraParams.x;
-            m178 = gLastClearCameraParams.z; mFC = gLastClearCameraParams.z;
-            m17c = gLastClearCameraParams.y; m100 = gLastClearCameraParams.y;
-        } else {
-            float minT = len;
-            for (int i = 0; i < n; ++i) {
-                HitObject* o = hits.mpBegin[i];
-                if ((1 << (o->mType & 31)) & 8) {
-                    const cSPVector3& c = o->mCenter;
-                    float cinv = 1.0f / (float)sqrt((double)(c.x * c.x + c.y * c.y + c.z * c.z + 1e-8f));
-                    cSPVector3 cu;
-                    cu.x = c.x * cinv; cu.y = c.y * cinv; cu.z = c.z * cinv;
-                    float t, out2;
-                    if (RayHitsObject(&mA0, &dir, &o->mCenter, &cu, o->m44, o->m4c, &t, &out2) &&
-                        t > 0.0f && minT > t)
-                        minT = t;
-                }
-            }
-            cAvatar_s00d2_7a70* avatar = (cAvatar_s00d2_7a70*)SP::NounManager()->GetAvatar();
-            if (avatar) {
-                float v = minT;
-                float lo = avatar->mBody.GetMinDistance();
-                float hi = m17c;
-                v = SseClamp(v, lo, hi);
-                mP1.x = mA0.x + dir.x * v;
-                mP1.y = mA0.y + dir.y * v;
-                mP1.z = mA0.z + dir.z * v;
-            }
         }
         m48 = mP1;
         mCamPos = mP1;
         return;
     }
 
-    if (fabs(mEC) > kEpsilon) {
-        float inv = 1.0f / (float)sqrt((double)(mAnchor.x * mAnchor.x + mAnchor.y * mAnchor.y + mAnchor.z * mAnchor.z + 1e-8f));
+    if (fabs(mEC) > kMinPlayerDelta) {
+        const float inv = 1.0f / (float)sqrt((double)(mAnchor.x * mAnchor.x + mAnchor.y * mAnchor.y + mAnchor.z * mAnchor.z + 1e-8f));
         cSPVector3 n;
         n.x = mAnchor.x * inv; n.y = mAnchor.y * inv; n.z = mAnchor.z * inv;
-        cSPVector3 d;
-        d.x = mAnchor.x - mCamPos.x;
-        d.y = mAnchor.y - mCamPos.y;
-        d.z = mAnchor.z - mCamPos.z;
+        cSPVector3 d = Minus(mAnchor, mCamPos);
         cSPVector3 r;
-        RotateAroundAxis((Vector3*)&r, (const Vector3*)&d, (const Vector3*)&n, mEC);
-        mCamPos.x = mAnchor.x - r.x;
-        mCamPos.y = mAnchor.y - r.y;
-        mCamPos.z = mAnchor.z - r.z;
+        RotateAroundAxis(&r, &d, &n, mEC);
+        SetVector(mCamPos, CameraDifference(mAnchor, r));
     }
-    if (fabs(mF0) > kEpsilon) {
-        float p = mF0 + mFC;
-        // The original keeps the anchor-minus-campos differences and their squares on the
-        // x87 stack (fsub/fmul/faddp, no float rounding), squared in the order
-        // (dx*dx + dz*dz) + dy*dy before fsqrt.
-        float len = VecDistance(mAnchor, mCamPos);
-        cSPVector3 d;
-        d.x = mAnchor.x - mCamPos.x;
-        d.y = mAnchor.y - mCamPos.y;
-        d.z = mAnchor.z - mCamPos.z;
-        if (fabs(p - GetPitch(p, len)) < kEpsilon) {
-            cSPVector3 c;
-            c.x = d.y * mCamPos.z - d.z * mCamPos.y;
-            c.y = d.z * mCamPos.x - mCamPos.z * d.x;
-            c.z = mCamPos.y * d.x - d.y * mCamPos.x;
+    if (fabs(mF0) > kMinPlayerDelta) {
+        const float p = mF0 + mFC;
+        const float len = DistanceBetween(mAnchor, mCamPos);
+        if (fabs(p - GetPitch(p, len)) < kMinPlayerDelta) {
+            cSPVector3 at;
+            const cSPVector3 d = MinusKeepingCopy(mAnchor, mCamPos, at);
             cSPVector3 nrm;
-            SP::normalized_safe(&nrm, &c);
+            SP::normalized_safe(&nrm, &(const cSPVector3&)CameraCross(d, at));
             cSPVector3 r;
-            RotateAroundAxis((Vector3*)&r, (const Vector3*)&d, (const Vector3*)&nrm, -mF0);
-            mCamPos.x = mAnchor.x - r.x;
-            mCamPos.y = mAnchor.y - r.y;
-            mCamPos.z = mAnchor.z - r.z;
+            RotateAroundAxis(&r, &d, &nrm, -mF0);
+            SetVector(mCamPos, CameraDifference(mAnchor, r));
         }
     }
     if (flag) {
-        float zoom = mF4;
-        if (fabs(zoom) > kEpsilon) {
-            cSPVector3 d;
-            d.x = mAnchor.x - mCamPos.x;
-            d.y = mAnchor.y - mCamPos.y;
-            d.z = mAnchor.z - mCamPos.z;
-            float len = (float)sqrt((double)(d.z * d.z + (d.y * d.y + d.x * d.x)));
-            if (len > kEpsilon) {
+        const float& zoom = mF4;
+        if (fabs(zoom) > kMinPlayerDelta) {
+            cSPVector3 d = CameraDifference(mAnchor, mCamPos);
+            const float len = sqrtf(DotProduct(d, d));
+            if (len > kMinPlayerDelta) {
                 float scale = (zoom + len) / len;
-                mCamPos.x = mAnchor.x - d.x * scale;
-                mCamPos.y = mAnchor.y - d.y * scale;
-                mCamPos.z = mAnchor.z - d.z * scale;
+                SetVector(mCamPos, CameraDifference(mAnchor, CameraScaled(d, scale)));
             }
         }
     }
 }
 }  // namespace SP
 
+static __forceinline Vector3 ScaledBy(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = v.x * s; r.y = v.y * s; r.z = v.z * s;
+    return r;
+}
+
+static __forceinline void AddTo(Vector3& a, const Vector3& b)
+{
+    a.x = a.x + b.x; a.y = a.y + b.y; a.z = a.z + b.z;
+}
+
+static __forceinline float LengthSquared(const Vector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+// The same sum, added up from y.
+static __forceinline float LengthSquaredFromY(const Vector3& v)
+{
+    float sum = v.y * v.y;
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    return sum;
+}
+
+static __forceinline void SetAxisRotation(Quaternion& q, const Vector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const Vector3 v = ScaledBy(axis, sinf(half));
+    q.x = v.x; q.y = v.y; q.z = v.z;
+    q.w = cosf(half);
+}
+
 // @ 0x00d28300
+// The blocks without a condition end the life of the vectors whose address is passed on, so that they share slots.
 void cFreeCamera::Update(float dt)
 {
     mDeltaTime = dt;
@@ -3528,27 +3550,30 @@ void cFreeCamera::Update(float dt)
     if (((cGameInputManager_s00d2_7a70*)SP::GameInputManager())->IsKeyDown(0x16)) {
         cSPVector3 pos;
         GetTerrain()->ProjectPosition(pos, 1, (cSPVector3&)gCameraZeroVec);
-        if (pos.y * pos.y + pos.z * pos.z + pos.x * pos.x > 0.0f) {
-            cSPVector3 d = pos - mAnchor;
-            float s = mSpeed * mDistance2;
-            cSPVector3 d2 = d;
-            Quaternion buf;
-            Vector3* n = SP::normalized_safe((cSPVector3*)&buf, &d);
+        if (LengthSquaredFromY(pos) > 0.0f) {
+            const cSPVector3 whole = Minus(pos, mAnchor);
             cSPVector3 step;
-            step.x = n->x * s; step.y = n->y * s; step.z = n->z * s;
-            if (d2.x * d2.x + d2.z * d2.z + d2.y * d2.y > step.x * step.x + step.z * step.z + step.y * step.y) {
-                d.x = mAnchor.x + step.x;
-                d.y = mAnchor.y + step.y;
-                d.z = mAnchor.z + step.z;
-            } else {
-                d.x = mAnchor.x + d2.x;
-                d.y = mAnchor.y + d2.y;
-                d.z = mAnchor.z + d2.z;
+            {
+                cSPVector3 direction(whole);
+                const float s = mSpeed * mDistance2;
+                cSPVector3 storage;
+                step = ScaledBy(*SP::normalized_safe(&storage, &direction), s);
             }
-            cSPVector3* p = pm->SnapToSurface((cSPVector3*)&buf, &d, 0);
-            mPos = *p;
-            Quaternion* q = pm->SurfaceOrientation(&buf, &d, &mOrient);
-            mOrient = *q;
+            {
+                cSPVector3 target(mAnchor);
+                if (LengthSquared(whole) > LengthSquared(step))
+                    AddTo(target, step);
+                else
+                    AddTo(target, whole);
+                {
+                    cSPVector3 snapped;
+                    mPos = *pm->SnapToSurface(&snapped, &target, 0);
+                }
+                {
+                    Quaternion orientation;
+                    mOrient = *pm->SurfaceOrientation(&orientation, &target, &mOrient);
+                }
+            }
         }
     }
 
@@ -3565,37 +3590,35 @@ void cFreeCamera::Update(float dt)
     float nd;
     if (gim->IsKeyDown(0x13)) nd = dt * 3.0f + d;
     else nd = d;
-    float v = nd + mDistance;
-    const float& r = Max(v, mMinDistance);
-    mDistance = r;
-    mDistance2 = r;
+    float distance = nd;
+    distance += mDistance;
+    mDistance2 = mDistance = Max(distance, mMinDistance);
     mYaw = a * kDeg2Rad + mYaw;
     mPitch = SseClamp(mPitch, mMinPitch, mMaxPitch);
     if (c != 0.0f || b != 0.0f) {
-        float half = mRollAngle * 0.5f;
-        float sn = (float)sin((double)half);
-        Quaternion q;
-        q.x = sn * gRotAxisX;
-        q.y = sn * gRotAxisY;
-        q.z = sn * gRotAxisZ;
-        q.w = (float)cos((double)half);
-        Quaternion qm;
-        cSPVector3 dir;
-        dir.x = c; dir.y = b; dir.z = 0.0f;
-        cSPVector3 rot;
-        cSPVector3* rp = (cSPVector3*)RotateByQuat((Vector3*)&rot, (const Vector3*)&dir, QuatMultiply(&qm, &mRot, &q));
-        cSPVector3 rv = *rp;
-        float s2 = mSpeed * mDistance2;
-        Quaternion tmpq;
-        Vector3* n = SP::normalized_safe((cSPVector3*)&tmpq, &rv);
-        float nx = n->x * s2, ny = n->y * s2, nz = n->z * s2;
-        mPos.x = mAnchor.x - nx;
-        mPos.y = mAnchor.y - ny;
-        mPos.z = mAnchor.z - nz;
-        cSPVector3* p = pm->SnapToSurface((cSPVector3*)&tmpq, &mPos, 0);
-        mPos = *p;
-        Quaternion* qo = pm->SurfaceOrientation(&tmpq, &mPos, &mOrient);
-        mOrient = *qo;
+        cSPVector3 direction(c, b, 0.0f);
+        {
+            Quaternion turn;
+            SetAxisRotation(turn, (const Vector3&)gRotAxisX, mRollAngle);
+            Quaternion roll;
+            roll = turn;
+            cSPVector3 rotated;
+            SetVector(direction, *(const cSPVector3*)RotateByQuat(&rotated, &direction, QuatMultiply(&turn, &mRot, &roll)));
+        }
+        const float s = mSpeed * mDistance2;
+        {
+            Quaternion storage;
+            const Vector3* n = SP::normalized_safe((cSPVector3*)&storage, &direction);
+            SetVector(mPos, Minus(mAnchor, ScaledBy(*n, s)));
+        }
+        {
+            cSPVector3 snapped;
+            mPos = *pm->SnapToSurface(&snapped, &mPos, 0);
+        }
+        {
+            Quaternion orientation;
+            mOrient = *pm->SurfaceOrientation(&orientation, &mPos, &mOrient);
+        }
     }
 }
 

@@ -21,3 +21,5 @@
 ../src/game/SPEngine/SPStringManager.cpp  ?ScalarDeletingDtor@StringTableDtor_s006b68a0@@QAEPAXI@Z  006b68a0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
 ../src/game/SPEngine/SPStringManager.cpp  ?erase@StringSet@SP@@QAEHPAPAVcString_s006b_6920@2@@Z  006b6740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPStringManager.cpp  ?insert@StringSet@SP@@QAEPADPADPAPAVcString_s006b_6920@2@UInsertTag@2@@Z  006b67b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPStringManager.cpp  __unwindfunclet$??1cStringManager@SP@@UAE@XZ$0  0120e7a0  /O2 /MD /Gy /EHsc /GS- /TP /Isrc/game/include
+../src/game/SPEngine/SPStringManager.cpp  __unwindfunclet$??0cStringManager@SP@@QAE@XZ$0  0120e7c0  /O2 /MD /Gy /TP /arch:SSE /EHsc /GS- /Isrc/game/include

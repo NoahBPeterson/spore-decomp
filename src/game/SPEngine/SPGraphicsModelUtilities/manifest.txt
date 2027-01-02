@@ -15,7 +15,6 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0SpriteGrid_s004328d0@@QAE@HH@Z  00432960  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0PropertyList_s004328d0@@QAE@XZ  004329e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?OnKDTreeReady@ModelPreloadState@@QAE_NPAVcJob@SP@@@Z  007545b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0JobObj@@QAE@XZ  00755070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?LoadAsArenaJob@CreateModelInstanceJob@@QAEXPAVcJob@SP@@@Z  00755240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?ApplyModelFlags@@YAXHE@Z  00753dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?PrepareFallback@ModelSlotHelper@@QAE_NH@Z  00754110  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
@@ -34,7 +33,6 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?InitBoundingBox@Variant3D@@QAEPAU1@H@Z  00754250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?RegisterModelResource@@YA_NPAXII@Z  00754310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildAbility@@YAXPAXIIIIIII@Z  00430900  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTreeResource@@YAXPAPAXPAX@Z  00753fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTree@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z  00756c70  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildGameModel@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z  00756d80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildAndRegisterGameModel@@YADHIIPAXHH@Z  00755810  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
@@ -87,7 +85,7 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?UninitializedMove48@mig_s0042dee0@@YAPAUElem48_s0042dee0@1@PAU21@00@Z  0042dff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?MergeSortBuffer@mig_s0042dee0@@YAXPAUElem3_s0042b9e0@mig_s0042b9e0@@00UEmpty_s0042b9e0@@@Z  0042e090  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FillN32@mig_s0042dee0@@YAPAIPAIIPBI@Z  0042e240  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_007564b0@X_7565a0@@QAE_NPAUcJobRef@@@Z  007564b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?StartJob@ModelBakeTask@@QAE_NPAUJobRef@@@Z  007564b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_00756650@CB24@@QAE_NPAUcJobRef@@PAXH1@Z  00756650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_00756b50@CModelRegion@@QAE_NPAVcJob@SP@@@Z  00756b50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_00757d10@@YIXPAH@Z  00757d10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -116,3 +114,9 @@
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?BuildKDTree@ModelRegionBuilder@@QAE_NPAVcJob@SP@@@Z$0  012139c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?WriteGameModel@@YA_NPAVcGameModelResource@SP@@PAVDatabase@ResourceMan@EA@@_N@Z  007559a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BakeImpostorSprites@@YAXPAUPropertyOwner@impostor@@PAUModelWorld@2@PAX@Z  00430e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?FUN_00756a20@CModelRegion@@QAE_NPAVcJob@SP@@@Z  00756a20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?UpdateProps@ModelPropUpdateJob@@QAE_NH@Z$0  012123c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?SaveModelResources@@YA_NIIPAVDatabase@ResourceMan@EA@@D@Z$0  01212600  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  __unwindfunclet$?FUN_00756a20@CModelRegion@@QAE_NPAVcJob@SP@@@Z$0  01212680  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0JobObj@@QAE@XZ  00755070  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildKDTreeResource@@YAXPAPAXPAX@Z  00753fe0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include

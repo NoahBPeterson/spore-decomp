@@ -7,7 +7,8 @@ For each manifest, every distinct (source, flags) is compiled once with tools/ma
   - have a fingerprint,
   - not be an assembly transcription (tools/matching/asm_audit.py),
   - match its fingerprint (size, relocations on masked offsets, hash of the masked bytes),
-  - use the strings, floats and tables retail uses (literals.py; tools/ci/known_literals.txt lists old exceptions).
+  - use the strings, floats and tables retail uses (literals.py; tools/ci/known_literals.txt lists old exceptions),
+  - build the same exception cleanup fragment as retail (eh_fragments.py; known_fragments.txt lists old exceptions).
 
 A row listed in --known (VA per line, default tools/ci/known_failures.txt: rows run_all.py counted byte-exact before the
 fingerprint check existed but that fail it) is reported without failing the check.  --keep FILE (VAs) requires each of
@@ -33,6 +34,7 @@ import fingerprint as F         # noqa: E402
 import ltcg                     # noqa: E402
 import targets as T             # noqa: E402
 import literals as L            # noqa: E402
+import eh_fragments as EH      # noqa: E402
 sys.path.insert(0, os.path.join(ROOT, "tools", "c2force"))
 import c2force as C2F           # noqa: E402
 
@@ -128,6 +130,7 @@ def main():
     t1 = time.time()
     coffs, out, ok = {}, [], 0
     lits, lit_known, lit_coff = L.load(), L.known(), (None, None)
+    frags, frag_known = EH.pairs(fps), EH.known()
     for src, sym, va, flags in rows:
         tb = []                     # names that claim another address than retail uses here (targets.py, #458)
         obj = objs.get((src, flags))
@@ -164,6 +167,11 @@ def main():
                     if bad:
                         st = "the bytes match, but not the data they use: " + "; ".join(
                             "%s is not what retail has at 0x%08x" % (ours, at) for at, ours in bad[:4])
+                if st == "PASS" and va in frags and va not in frag_known:
+                    eh, _fs = EH.compare(fps, *frags[va], secs, syms, name)
+                    if eh != "SAME":
+                        st = ("the function matches, but not its exception cleanup at 0x%08x (%s): an object's "
+                              "destructor, type or order of construction differs" % (frags[va][0], eh))
             asm = asm_audit.transcribed(os.path.join(ROOT, "match", src)).get("%08x" % va)
             if asm and st == "PASS":
                 st = "assembly transcription, not decompiled (%s)" % asm
@@ -235,7 +243,11 @@ def main():
         ok_drop = {int(l.split()[0], 16) for l in open(a.may_drop) if l.strip()} if a.may_drop else set()
         for v in [v for v in lost if v in ok_drop]:
             print("dropped %08x: allowed, its only matching source on the base branch has a goto" % v)
-        lost = [v for v in lost if v not in ok_drop]
+        for v in [v for v in lost if v in frag_known and v not in ok_drop]:
+            print("dropped %08x: allowed, its exception cleanup never matched (known_fragments.txt)" % v)
+        for v in [v for v in lost if v in known and v not in ok_drop and v not in frag_known]:
+            print("dropped %08x: allowed, its row never passed this check (known_failures.txt)" % v)
+        lost = [v for v in lost if v not in ok_drop and v not in frag_known and v not in known]
         for v in lost:
             print("DROPPED %08x: byte-exact on the base branch, no manifest lists it now" % v)
     if a.json:
@@ -278,7 +290,7 @@ def equivalent_row(path, src, va, flags, fps):
     if why:
         return "refused: " + why
     try:
-        ours = FN.our_func(va, " ".join(flags))
+        ours = FN.our_func(va, " ".join(flags), src)   # the row's own source: another file may have the function too
     except SystemExit as e:
         return "build failed: %s" % str(e)[-300:]
     h = FN.build_hash(ours)

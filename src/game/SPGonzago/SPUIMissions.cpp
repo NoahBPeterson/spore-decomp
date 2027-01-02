@@ -59,9 +59,6 @@ void FUN_00c485d0();  // 0x00c485d0
 struct Q0fd_s0098_92e0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void* GetArg();  // 0x009892e0
 };
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
 struct S_00f19bc0 {  // defined in SPGonzago/SmallFunctions.cpp
     int Count() const;  // 0x00f19bc0
 };
@@ -111,9 +108,6 @@ struct cSPUIFeedListCategory {  // defined in SPEditors/SPUIFeedListCategory.cpp
 };
 struct CW { void SetImg(void* img, int b, int c); };   // 0x006668e0 (defined in SPEditors/SPUIFeedListItem.cpp)
 struct C_00666a40 { void m(int a0); };   // 0x00666a40
-struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-    int FUN_00b8d9b0();  // 0x00b8d9b0
-};
 struct MissionPropertyReader {  // defined in SPGonzago/SPCreatureMissions.cpp
     unsigned int FUN_00c2ec80();  // 0x00c2ec80
 };
@@ -5192,10 +5186,14 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
                     adjust = newHeight - oldHeight;
                 }
                 const Rect_s00e1_6a70* rowArea = &rowWin->GetRealArea();
+                const float bottom = ((rowArea->y2 - rowArea->y1) + adjust) + total;
                 Rect_s00e1_6a70 moved;
+                moved.x1 = rowArea->x1;
                 moved.y1 = total;
-                moved.y2 = ((rowArea->y2 - rowArea->y1) + adjust) + total;
-                rowWin->SetLayoutArea(Rect_s00e1_6a70(rowArea->x1, moved.y1, rowArea->x2, moved.y2));
+                moved.x2 = rowArea->x2;
+                moved.y2 = bottom;
+                IWindow_s00e1_6a70* __restrict window = rowWin;
+                window->SetLayoutArea(moved);
 
                 IWindow_s00e1_6a70* iconWin = mpRoot->FindWindowByID(i + 0x792dd06, true);
                 if (iconWin) {
@@ -7783,10 +7781,10 @@ void __cdecl FUN_00e2eab0(tIWindowEx* pWindow, uint32_t nA, uint32_t nB, uint32_
 // @ 0x00e2eba0
 char* __cdecl FUN_00e2eba0(cSimNoun* pNoun)
 {
-    switch (((SimCivObject_c7_s00b8_dab0*)pNoun)->GetRecordType())
+    switch (((SP::cPlanetRecord*)pNoun)->GetTechLevel())
     {
     case 1:
-        if (((cPlanetModel_s00b8_d190*)pNoun)->FUN_00b8d9b0() != 0)
+        if (((SP::cPlanetRecord*)pNoun)->GetAdventureAsset() != 0)
             return g_szStatusBusy;
         if (((class TerraformingManager*)SP::TerraformingManager())->PlanetTerraformDist(pNoun) != 0)
         {

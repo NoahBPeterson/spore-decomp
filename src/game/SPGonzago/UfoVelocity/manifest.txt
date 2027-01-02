@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/UfoVelocity.cpp  ?ApplyVelocity@cUFOMotion@@QAEXABUcSPVector3@@M@Z  00c37f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

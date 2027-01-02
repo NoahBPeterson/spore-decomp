@@ -360,46 +360,6 @@ void cSPGameDataUFO::PopToDestination()
         mMovementTimer.Restart();
 }
 
-// @ 0x00c37f70
-void cSPGameDataUFO::ApplyVelocity(const Vector3& dir, float scale)
-{
-    if (mbWarping)
-        mb624 = 0;
-
-    float fLenX = mNextPosition.x;
-    float fLenY = mNextPosition.y;
-    float fLenZ = mNextPosition.z;
-    float fInv = (float)(1.0 / sqrt(_LenSqD(fLenX, fLenY, fLenZ)));
-    Vector3 n;
-    n.x = fLenX * fInv;
-    n.y = fLenY * fInv;
-    n.z = fLenZ * fInv;
-
-    Vector3 v = dir * scale;
-
-    float fDot = v.z * n.z + v.y * n.y + v.x * n.x;
-    Vector3 tangential = v - n * fDot;
-    Vector3 radial = v - tangential;
-
-    float fMag = (float)sqrt(_LenSqD(radial.x, radial.y, radial.z));
-    if (fDot <= 0.0f)
-        fMag = -fMag;
-
-    mbWarping = 0;
-    mMovementTimer.Stop();
-
-    mDestination.x += tangential.x;
-    mDestination.y += tangential.y;
-    mDestination.z += tangential.z;
-    mf768 += fMag;
-    mf618 += tangential.x * 0.001f;
-    mf61c += tangential.y * 0.001f;
-    mf620 += tangential.z * 0.001f;
-    mf60c += tangential.x * scale;
-    mf610 += tangential.y * scale;
-    mf614 += tangential.z * scale;
-}
-
 // @ 0x00c381e0
 void cSPGameDataUFO::SetOffset(const Vector3& offset)
 {

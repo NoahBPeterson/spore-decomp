@@ -52,7 +52,6 @@
 ../src/game/SPEngine/SPJobManager.cpp  ?Shutdown@cJobManager@SP@@UAEXXZ  006903c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?TryLockJobs@JobLockTable@@QAE_NPAPAVcJob@SP@@0@Z  0068f350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FailNonRunnableJobs@cJobManager@SP@@QAEXXZ  006910a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
-../src/game/SPEngine/SPJobManager.cpp  ?FailJobDependents@cJobManager@SP@@QAEXAAVcJobData@2@_N@Z  00690630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  __unwindfunclet$?TryLockJobs@JobLockTable@@QAE_NPAPAVcJob@SP@@0@Z$0  0120cd20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?Broadcast@JobCondition@SP@@QAEXXZ  0068f5d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?FlushWaitingLists@cJobManagerExt@@QAEXXZ  006915c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
@@ -63,3 +62,5 @@
 ../src/game/SPEngine/SPJobManager.cpp  __unwindfunclet$?CreateJobThread@cJobManager@SP@@UAEPAVcJobThread@2@I_NH@Z$0  0120cea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?CircularRef@cJobManager@SP@@UAE_NPAVcJob@2@0@Z  00691680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPJobManager.cpp  ?WaitForJobUnderLock@cJobManagerExt@@QAEXPAUMutexScopedLock@@PAVcJobData@SP@@@Z  00692150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  __unwindfunclet$?CircularRef@cJobManager@SP@@UAE_NPAVcJob@2@0@Z$0  0120cf00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPJobManager.cpp  ?FailJobDependents@cJobManager@SP@@QAEXAAVcJobData@2@_N@Z  00690630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

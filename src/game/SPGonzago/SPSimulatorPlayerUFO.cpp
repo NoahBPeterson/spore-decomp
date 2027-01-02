@@ -3,10 +3,10 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
-#include "SP/cAppModeEditorBase.h"
 #include "SP/cEmpire.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPTimer.h"
@@ -857,7 +857,9 @@ public:
     uint8_t  pad_724[0x76c - 0x724];// 0x724..0x76b
     int32_t  mState_76c;            // 0x76c
 };
+struct cInvItem;
 struct cSPPlayerInventory {
+    cInvItem* GetActiveTool();  // 0x00ff3f00, defined in SPGonzago/SPPlayerInventory.cpp
     __forceinline void* GetToolFromToolID(const void* key) { return ((void*(__thiscall*)(void*, const void*))::GetToolFromToolID)(this, key); }  // 0xff3d40
 };
 struct CToolObject;
@@ -1148,21 +1150,10 @@ struct XformMsg {
     XformMsg();   // 0x00434040
     void SetPos(cSPVector3* p);           // 0x00571d40
 };
-struct Star {
-    char pad[0x28];
-    int kind;
-    bool FUN_00b8d970();               // 0x00b8d970
-};
-struct StarVec {
-    Star** begin;
-    Star** end;
-    int size() const { return end - begin; }
-};
 struct Civ {
     cSPVector3* GetPos();                 // 0x005c65e0
     int GetAvatar() { return (int)((SP::cGameNounManager*)this)->GetAvatar(); }   // 0x00b1fdb0
     int FUN_00bb9ae0() { return (int)((SP::cSPEditorVerbIcon*)this)->GetState(); }   // 0x00bb9ae0
-    StarVec* FUN_00bba790();           // 0x00bba790
 };
 struct Empire {
     __forceinline int FUN_00c30cb0() { return ((cEmpire_s00c3_0cb0*)this)->FUN_00c30cb0(); }                // 0x00c30cb0
@@ -1231,7 +1222,6 @@ struct PlanetRef {
 struct StarMgr {
     __forceinline StarEmpire* GetEmpireByID(int id) { return (StarEmpire*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(id); }          // 0x00ba9370
     void FUN_00bb57b0(Civ* c, int z);           // 0x00bb57b0
-    __forceinline void GetOrActivatePlanet(Star* s, IRel** out) { ((n00bb59b0::cStarManager*)this)->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)s, (n00bb59b0::cPlanet**)out); }   // 0x00bb59b0
     __forceinline int FUN_00885c90() { return ((Obj_s0088_5c90*)this)->m_885c90(); }                         // 0x00885c90
 };
 static StarMgr* StarMgrGet() { return (StarMgr*)SP::StarManager(); }
@@ -3629,7 +3619,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
         return;
 
     SpiceCargo::Inventory* const inventory = (SpiceCargo::Inventory*)((SP::cSPSimulatorSpaceGame*)SP_SpaceGameGet())->GetPlayerInventory();
-    const CommodityKey spice = *(const CommodityKey*)((cPlanetEco*)record)->GetCommodityKey();
+    const CommodityKey spice = (const CommodityKey&)((SP::cPlanetRecord*)record)->GetSpiceGenerated();
     int amount = ((cPlanet_s00c8_30f0*)planet)->SpiceToPickup(0);
     const int index = inventory->FindItem(4, &spice);
     if (index != -1) {
@@ -3674,7 +3664,7 @@ void cSPSimulatorPlayerUFO_s00fffdd0::AutoAddSpiceToCargo(void* where)
             inventory->AddItem(item.mpObject, 0, 1);
     }
 
-    const uint32_t own = ((const CommodityKey*)((cPlanetEco*)record)->GetCommodityKey())->mInstance;
+    const uint32_t own = ((const CommodityKey&)((SP::cPlanetRecord*)record)->GetSpiceGenerated()).mInstance;
     for (int i = record->mArtifacts.size() - 1; i >= 0; --i) {
         const Artifact& artifact = record->mArtifacts.mpBegin[i];
         if ((artifact.mFlags & 8) && artifact.mKind == 4 && artifact.mInstance != own) {
@@ -4390,7 +4380,6 @@ struct StarManager_s01001360 {
     uint8_t              mPad00[0xf0];
     StarVector_s01001360 mStars;                          // +0xf0
 };
-struct cBioElemSort { uint32_t SortBanners(); };          // 0x00b8de30, the star record of a planet
 namespace n00bb0ca0 {
     struct EAVec;
     struct StarGrid { void FUN_00bb1080(float* pos, void* crit, EAVec* out); };   // 0x00bb1080, cStarManager::GetStarRecords
@@ -4431,7 +4420,7 @@ extern "C" void __fastcall FUN_01001360_s01001360(cSPSimulatorPlayerUFO_s0100136
     const int starCount = stars.size();
     for (int i = 0; i < starCount; ++i) {
         StarRecord_s01001360* const star = stars[i];
-        if (star != (StarRecord_s01001360*)((cBioElemSort*)GetPlayerHomePlanet())->SortBanners())
+        if (star != (StarRecord_s01001360*)((SP::cPlanetRecord*)GetPlayerHomePlanet())->GetStarRecord())
             self->PlaceHitSphere(used, star);
     }
 
@@ -4924,7 +4913,7 @@ void cPlayerUFOTick::OnTick(uint64_t deltaTime)
 {
     int context = GetUniverseContext();
     SP::GetActivePlanet();
-    int tool = (int)((SP::cAppModeEditorBase*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory())->GetPhysicsWorld();
+    int tool = (int)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory()->GetActiveTool();
 
     if (tool && !((S_0104cce0*)tool)->get()) {
         cSPVector3 origin, direction, point;
@@ -5063,22 +5052,23 @@ void Cls::Run(Civ* target)
     ((::cSPGameDataUFO*)owner)->SetDestinationFromCities((int)(target));
     ((StarMgr*)SP::StarManager())->FUN_00bb57b0(target, 0);
     ((Gm_s00b7daf0*)SP::PlanetImpostorManager())->FUN_00b7dec0();
-    StarVec* stars = target->FUN_00bba790();
-    for (int i = 0; i < stars->size(); i++) {
-        Star* s = stars->begin[i];
-        if (s->kind != 0 && s->kind != 1 && !s->FUN_00b8d970()) {
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)target)->GetPlanetRecords();
+    for (int i = 0; i < (int)planets.size(); i++) {
+        SP::cPlanetRecord* planet = planets[i];
+        if (planet->type != SP::kSPAsteroidBelt && planet->type != SP::kSPGasGiant && !planet->IsBlownUp()) {
             PlanetRef ref;
             ref.p = 0;
-            ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)s, (n00bb59b0::cPlanet**)ref.AsPPTypeParam());
+            ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)planet, (n00bb59b0::cPlanet**)ref.AsPPTypeParam());
             ((cPlanetRegistry_s00b7daf0*)SP::PlanetImpostorManager())->FUN_00b7daf0((IPlanet_s00b7daf0*)ref.p);
             if (ref.p)
                 ref.p->Free();
         }
     }
+    SimUniverse* univ = 0;
     int myAvatar = target->GetAvatar();
     int pid = SP::GetPlayerEmpireID();
     int stmp = ((Obj_s0088_5c90*)SP::StarManager())->m_885c90();
-    SimUniverse* univ = gSimUniverse;
+    univ = gSimUniverse;
     float grobCap = univ->grobCap;
     float empireCap = univ->empireCap;
     UIntSet set;
@@ -5091,7 +5081,14 @@ void Cls::Run(Civ* target)
             uint32_t key = av;
             if (av != myAvatar && av != pid) {
                 if (set.find(key).node == set.end()) {
-                    float d = FUN_010434e0(c->GetPos(), target->GetPos());
+                    // Both arms are the same on purpose: this keeps the call in a block of its own, which decides
+                    // whether the iterator or av gets the first register (docs/codegen.md 20.8). No code is left of it.
+                    double distance;
+                    if (it == v.Begin())
+                        distance = FUN_010434e0(c->GetPos(), target->GetPos());
+                    else
+                        distance = FUN_010434e0(c->GetPos(), target->GetPos());
+                    float d = (float)distance;
                     float cap = (av == stmp) ? grobCap : empireCap;
                     if (cap >= d)
                         set.DoInsertValue(key, Tag());

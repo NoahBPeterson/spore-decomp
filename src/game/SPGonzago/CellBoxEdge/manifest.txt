@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/CellBoxEdge.cpp  ?PointOnBoxEdge@@YA?AV?$Vector3Template@M$0A@@fpu@math@rw@@ABUcSPBoundingBox@@ABUcSPVector3@@@Z  00e53e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

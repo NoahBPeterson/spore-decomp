@@ -43,6 +43,7 @@ extern "C" const char kEastlAllocFile[];  // 0x013ebb38, Swarm/GlobalConstants.c
 #include "SP/cEditorModelParser.h"
 #include "SP/GameNounManagerHelpers.h"
 #include "SP/HierGridHelpers.h"
+#include "SP/cPlanetRecord.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -526,7 +527,6 @@ namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }
 struct CamInfo { CamInfo* initDefault(void*); };                              // 0x00ad7a30, _at_00ad79d0.cpp
 struct CActTarget_s00ad_7ad0 { void Dtor(); };                                // 0x00ad7ad0, SmallFunctions.cpp
 struct cTriggerMgr { int PostTrigger(int, int, int, unsigned int*, int, int); }; // 0x00ae0930, SPSimulatorSerialization.cpp
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };                   // 0x00b8dab0, SmallFunctions.cpp
 struct cCity_s00bd_9b40 { cCityHall* GetCityHall(); };                        // 0x00bd9b40, SmallFunctions.cpp
 // SP::cGameTimeManager::GetTimeAtStartOfFrame (0x00b316c0), cHashTableD::Contains (0x00c772c0),
 // SP::cPlayer_s00c7_7380::HasFlagOrInsert (0x00c77bf0) and SP::cTerrainEditor::GetCurrentTerrainSphere
@@ -1100,7 +1100,7 @@ void SP::cCommunity_s00c0_0b00::NotifyAttack(eAttackTrackingType type, unsigned 
 
     if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
         void* record = SP::GetActivePlanetRecord();
-        if (((SimCivObject_c7_s00b8_dab0*)record)->GetRecordType() == 5) {
+        if (((SP::cPlanetRecord*)record)->GetTechLevel() == 5) {
             float now = (float)SP::GameTimeManager()->GetTimeAtStartOfFrame() * g_Milli;
             float* field = (float*)((unsigned char*)record + 0x12c);
 

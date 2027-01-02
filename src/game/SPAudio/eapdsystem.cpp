@@ -2,6 +2,7 @@
 // Object file: SPAudio/eapdsystem.obj.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/atom.h"
 #include <intrin.h>
 #include <math.h>
 #include <string.h>
@@ -871,9 +872,6 @@ void __thiscall PairVec::Resize(unsigned n)
     reinterpret_cast<EraseFn>(&Fd018d0)(this, begin + n, cur);
 }
 
-struct Sym2;
-struct Atom;
-Sym2* __cdecl atom_gensym(Sym2* out, Atom* atom);    // 0x00a467c0, SPAudio
 extern EA::Audio::Eapd::PgSymbol gGrpSymbol;         // 0x01675884, the asset type "grp"
 
 namespace EA { namespace Audio { namespace Eapd {

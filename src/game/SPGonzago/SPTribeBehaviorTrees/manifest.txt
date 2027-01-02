@@ -260,5 +260,6 @@
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?Rehash@HTable2_s00dae980@@QAEXI@Z  00daee00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?RemoveEntity@cGroupMovement_s00db_6e60@@QAEXPAVcLocomotiveObject_s00db_6e60@@@Z  00db6fa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_GATHER_FOOD_Tick@@YA_NPAUcGatherer@nTribeGather@@HHHHPAUcGatherState@2@HM@Z  00dbd4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?TRIBE_DOMESTICATE_Tick@SP@@YA_NPAVcSPCreatureCitizen_s00da_cd40@1@HHHHPAUDomesticateState@1@@Z  00dad390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?MOVE_Tick@SP@@YA_NPAVcSPCreatureCitizen@1@HHHIPAUcMoveMemory_s00db_7190@@HM@Z  00db7190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeBehaviorTrees.cpp  ?ApplyFormation@cGroupFollower@@QAEXPAUMatrix3@@@Z  00db80c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

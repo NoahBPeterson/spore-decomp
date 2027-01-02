@@ -1145,8 +1145,8 @@ public:
 
 // ---- items of slice s00b8aea0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 int g_PoliticalZoneUpdateCount = 0;      // 0x016881e4
-int g_PoliticalZoneUpdateBusy = 0;      // 0x016881e8
-int g_PoliticalZoneUpdatePending = 0;      // 0x016881ec
+static int g_PoliticalZoneUpdateBusy = 0;      // 0x016881e8
+static int g_PoliticalZoneUpdatePending = 0;      // 0x016881ec
 void* operator new[](size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line);   // 0x00f473a0
 static const char kAllocatorFile[] =
     "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h";
@@ -1228,8 +1228,8 @@ struct FixedIDVector {
     {
         mpPoolBegin = mBuffer;
         mpBegin = mBuffer;
-        mpEnd = mpBegin;
-        mpCapacity = mpBegin + 64;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + 64;
     }
     ~FixedIDVector()
     {
@@ -1276,26 +1276,36 @@ struct FixedVector3Vector {
         }
     }
 };
-template <uint32_t n>
+__forceinline void FillN(uint32_t* first, uint32_t count, uint32_t value)
+{
+    for (; count != 0; --count)
+        *first++ = value;
+}
 struct MaskVector {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
     uint32_t* mpCapacity;
     uint32_t mAllocator[2];
-    MaskVector()
+    uint32_t* Allocate(uint32_t count, const char* name, int flags)
     {
-        mpBegin = (uint32_t*)new ("Simulator", 0, 0, kAllocatorFile, 0xd1) char[n * sizeof(uint32_t)];
-        uint32_t* q = mpBegin;
-        for (uint32_t i = n; i != 0; --i)
-            *q++ = 0;
-        mpEnd = mpBegin + n;
-        mpCapacity = mpBegin + n;
+        return (uint32_t*)new (name, flags, 0, kAllocatorFile, 0xd1) char[count * sizeof(uint32_t)];
     }
+    uint32_t* DoAllocate(uint32_t count) { return Allocate(count, "Simulator", 0); }
+    __forceinline void Init(uint32_t n)
+    {
+        mpBegin = DoAllocate(n);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+        FillN(mpBegin, n, 0);
+        mpEnd = mpBegin + n;
+    }
+    explicit MaskVector(uint32_t n) { Init(n); }
     ~MaskVector() { EASTLFree(mpBegin); }
 };
 namespace SP {
 int WrapCubeFace(int size, int* face, int* x, int* y, int* rot, int* flip);   // 0x00684ca0
 }
+inline float TexelCoord(int i) { return ((float)i + 0.5f) * 0.03125f - 1.0f; }
 __forceinline void CubeTexelDirection(int face, float fx, float fy, float* v)
 {
     const unsigned char* axes = &g_cubeFaceAxes[(face >> 1) * 4];
@@ -1305,8 +1315,18 @@ __forceinline void CubeTexelDirection(int face, float fx, float fy, float* v)
     v[axes[1]] = inv * fy;
     v[axes[2]] = s;
 }
-inline float TexelCoord(int i) { return ((float)i + 0.5f) * 0.03125f - 1.0f; }
-__forceinline float DotTexel(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// size: cells along one edge of a face (always 64 here, which TexelCoord has folded in).
+__forceinline void CubeCellDirection(int face, int x, int y, int size, float* v)
+{
+    const float fx = TexelCoord(x);
+    const float fy = TexelCoord(y);
+    float inv = 1.0f / sqrtf(fx * fx + fy * fy + 1.0f);
+    const unsigned char* axes = &g_cubeFaceAxes[(face >> 1) * 4];
+    float s = (face & 1) ? -inv : inv;
+    v[axes[0]] = s * fx;
+    v[axes[1]] = inv * fy;
+    v[axes[2]] = s;
+}
 extern float g_0156b5e8;      // 0x0156b5e8  pi
 namespace SP {
 struct cPoliticalZone_s00b8_aea0 {
@@ -5179,14 +5199,14 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
     }
 
     // Entry 0 stands for "no zone".
+    g_PoliticalZoneUpdatePending = 0;
+    g_PoliticalZoneUpdateBusy = 1;
     FixedIDVector continents;
     FixedVector3Vector directions;
     continents.push_back(0);
     directions.push_back(cSPVector3(0.0f, 0.0f, 0.0f));
     uint8_t* zoneMap = mPoliticalZoneIdxMap;
     int numZones = mPoliticalZonesEnd - mPoliticalZonesBegin;
-    g_PoliticalZoneUpdatePending = 0;
-    g_PoliticalZoneUpdateBusy = 1;
 
     for (int i = 1; i < numZones; i++) {
         cPoliticalZone_s00b8_aea0& zone = mPoliticalZonesBegin[i];
@@ -5206,12 +5226,12 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
     }
 
     // 1 = texel on a land continent big enough to hold a zone; zone bits are or'ed in later.
-    MaskVector<6 * 64 * 64> mask;
+    MaskVector mask(6 * 64 * 64);
     for (int face = 0; face < 6; face++) {
         for (int y = 0; y < 64; y++) {
             for (int x = 0; x < 64; x++) {
                 float v[3];
-                CubeTexelDirection(face, TexelCoord(x), TexelCoord(y), v);
+                CubeCellDirection(face, x, y, 64, v);
                 int continent = GetContinent((const cSPVector3*)v);
                 bool land = mContinentFlags[continent] == 0;
                 const uint32_t area = GetContinentArea(continent);
@@ -5347,7 +5367,7 @@ void cPlanetModel_s00b8_aea0::BuildPoliticalZoneMap()
                 for (int k = 1; k < numZones; k++, bit <<= 1) {
                     if (zoneBits & bit) {
                         const cSPVector3& d = directions.mpBegin[k];
-                        float dot = DotTexel(d, *(const cSPVector3*)v);
+                        float dot = d.x * v[0] + d.z * v[2] + d.y * v[1];
                         if (dot > bestDot) {
                             bestDot = dot;
                             best = k;
@@ -7610,22 +7630,47 @@ void __stdcall BuildPathRibbonOnShell(RB::PathVector* path, unsigned color)
 
 // ===================== migrated from match/slices/s00b872c0/s00b872c0.cpp =====================
 namespace Ribbon_s00b86500 {
-// Same product as Cross, with each component in its own local as retail keeps them here.
-static __forceinline RwVector3 CrossByParts(const RwVector3& a, const RwVector3& b)
+static __forceinline cSPVector3 DirectionTo(const RwVector3& a, const RwVector3& b)
 {
-    const float x = a.y * b.z - a.z * b.y;
+    cSPVector3 r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline float DotProduct(RwVector3 a, const cSPVector3& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+static __forceinline float Magnitude(RwVector3 a)
+{
+    return sqrtf(DistanceDot(a, a));
+}
+static __forceinline RwVector3 UnitNormal(cSPVector3 a)
+{
+    const float t = a.x * a.x + a.z * a.z;
+    const float r = 1.0f / sqrtf(t + a.y * a.y + 1e-08f);
+    return cSPVector3(a.x * r, a.y * r, a.z * r);
+}
+static __forceinline float DistanceYZX(const cSPVector3& a, const cSPVector3& b)
+{
+    return LengthYZX(Offset(a, b));
+}
+static __forceinline cSPVector3 CrossByParts(const RwVector3& a, const RwVector3& b)
+{
     const float y = a.z * b.x - a.x * b.z;
+    const float x = a.y * b.z - a.z * b.y;
     const float z = a.x * b.y - a.y * b.x;
-    RwVector3 r;
+    cSPVector3 r;
     r.x = x;
     r.y = y;
     r.z = z;
     return r;
 }
-static __forceinline RwVector3 NormalizedYZX(const RwVector3& a)
+static __forceinline cSPVector3 NormalizedPoint(const RwVector3& a)
 {
-    const float t = a.y * a.y + a.z * a.z;
-    return Scaled(a, 1.0f / (float)sqrt(t + a.x * a.x));
+    const float inverse = 1.0f / sqrtf(a.x * a.x + a.y * a.y + a.z * a.z);
+    return Scaled(a, inverse);
 }
 }
 
@@ -7635,8 +7680,8 @@ void __stdcall BuildPathRibbon(RB::PathVector* path, unsigned color)
     if ((unsigned)path->size() < 2u)
         return;
 
-    RB::cStaticBufferDraw_s00b86500* draw = (RB::cStaticBufferDraw_s00b86500*)::gStaticBufferDraw;
     color |= 0xff000000;
+    RB::cStaticBufferDraw_s00b86500* draw = (RB::cStaticBufferDraw_s00b86500*)::gStaticBufferDraw;
 
     // The terrain's slot 3 returns its map set, which GetParams shows as a plain struct.
     SP::cTerrainMapSet* maps = (SP::cTerrainMapSet*)RB::PlanetModel()->mpTerrain->GetParams();
@@ -7648,28 +7693,29 @@ void __stdcall BuildPathRibbon(RB::PathVector* path, unsigned color)
     RB::RibbonVertex* out = verts.mpBegin;
     float length = 0.0f;
     cSPVector3 prevPos, prevMiter;
-    const int count = path->size();
 
-    for (int i = 0; i < count; ++i) {
+    for (int i = 0, count = path->size(); i < count; ++i) {
         const cSPVector3* point = path->mpBegin + i;
-        const cSPVector3* prev = i == 0 ? point : point - 1;
-        const cSPVector3* next = i == count - 1 ? point : point + 1;
+        const cSPVector3& prev = i == 0 ? *point : point[-1];
+        const cSPVector3& next = i == count - 1 ? *point : point[1];
 
-        const RwVector3 sideIn = RB::UnitNormalXZY(RB::CrossByParts(*prev, *point));
-        const RwVector3 sideOut = RB::UnitNormalXZY(RB::CrossByParts(*point, *next));
+        const cSPVector3 normalIn = RB::CrossByParts(prev, *point);
+        const RwVector3 sideIn = RB::UnitNormal(normalIn);
+        const cSPVector3 normalOut = RB::CrossByParts(*point, next);
+        const RwVector3 sideOut = RB::UnitNormal(normalOut);
 
         float cosine;
         if (i != 0 && i != count - 1) {
-            const cSPVector3 toNext = RB::Offset(*next, *point);
-            const cSPVector3 toPrev = RB::Offset(*prev, *point);
-            const float ratio = RB::DotYZX(toNext, toPrev) /
-                (RB::LengthYZX(RB::Offset(*prev, *point)) * RB::LengthYZX(RB::Offset(*next, *point)));
-            cosine = Clamp(ratio, -1.0f, 0.999f);
+            const RwVector3 toNext = RB::DirectionTo(next, *point);
+            const cSPVector3 toPrev = RB::DirectionTo(prev, *point);
+            const float ratio = RB::DotProduct(toNext, toPrev) /
+                (RB::DistanceYZX(prev, *point) * RB::DistanceYZX(next, *point));
+            cosine = SseClamp(ratio, -1.0f, 0.999f);
         } else {
             cosine = -1.0f;
         }
 
-        const cSPVector3 dir = RB::NormalizedYZX(*point);
+        const cSPVector3 dir = RB::NormalizedPoint(*point);
         const float height = maps->GetHeightAt(dir) + 4.0f;
         const cSPVector3 pos = RB::Multiply(dir, height);
         const cSPVector3 side = RB::Add(sideIn, sideOut);
@@ -7688,7 +7734,7 @@ void __stdcall BuildPathRibbon(RB::PathVector* path, unsigned color)
             out->uv = RibbonUV(1.0f, length);
             ++out;
 
-            length += RB::Distance(RB::Subtract(pos, prevPos));
+            length += RB::Magnitude(RB::Subtract(pos, prevPos));
 
             RB::Store(out->pos, RB::Add(pos, miter));
             out->miter = miter;

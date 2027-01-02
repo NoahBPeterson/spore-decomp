@@ -34,10 +34,6 @@ struct List {  // defined in SPEditors/SmallFunctions.cpp
     void clear_0060c4a0();  // 0x0060c4a0
 };
 void operator delete[](void*);  // 0x00f47380
-namespace EA { namespace IO {
-struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetResize(int, float);  // 0x0093bb40
-}; } }
 using eastl::ListNodeBase;
 
 // ---- items of slice s0060b730 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -684,9 +680,9 @@ HTTPMultipartRelatedPostBodyStream_s0060_b730::HTTPMultipartRelatedPostBodyStrea
       mnTextStart(0) {
   mReadItr = (IStreamNode*)&mFormDataList;
   mpMemStream = new ("Pollinator", 0, 0, 0, 0) IO::MemoryStream_s0060_b730(0, 0, "UTF/MemoryStream");
-  ((EA::IO::MemoryStreamOps*)mpMemStream.mpObject)->SetResize(1, 1.0f);
-  ((EA::IO::MemoryStreamOps*)mpMemStream.mpObject)->SetResize(2, 0.0f);
-  ((EA::IO::MemoryStreamOps*)mpMemStream.mpObject)->SetResize(3, 1024.0f);
+  ((EA::IO::MemoryStream*)mpMemStream.mpObject)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+  ((EA::IO::MemoryStream*)mpMemStream.mpObject)->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 0.0f);
+  ((EA::IO::MemoryStream*)mpMemStream.mpObject)->SetOption(EA::IO::MemoryStream::kOptionResizeIncrement, 1024.0f);
 }
 }}  // namespace EA::Internet
 

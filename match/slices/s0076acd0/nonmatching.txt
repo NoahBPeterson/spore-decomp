@@ -1,2 +1,1 @@
 0076b350   67  D350 ctor: flattened to two named vptr members with explicit base/derived vtable stores (13ec458/140e254/140e244); EH frame not reproduced
-0076b660   62  D660 ctor: flattened to two named vptr members with explicit base/derived vtable stores (13ec458/140e278/140e268); EH frame not reproduced

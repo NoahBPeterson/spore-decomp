@@ -42,14 +42,6 @@ bool CreateDirectoryPath(wchar_t const *);
 struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
-void* __fastcall FUN_0093bd50(void*, int, int);  // 0x0093bd50
-namespace EA {
-namespace IO {
-class MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-public:
-    void SetResize(int, float);  // 0x0093bb40
-}; } }
-#include "EA/IO/MemoryStreamStandIns.h"
 using rw::graphics::DeviceInfo;
 using EA::ResourceMan::Key;
 
@@ -862,7 +854,6 @@ virtual void w06();
     virtual void SetPosition(int delta, int mode);   // +0x28
     virtual void Flush();                            // +0x2c
     virtual int  Read(void* buf, int len);           // +0x30
-    void  Construct(const char* name);              // 0x0093bd50
     void  Destroy();
     int   Attach(void* a, unsigned b);
 };
@@ -2132,16 +2123,17 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
     *(void**)raw = vtbl_PFRecordWrite;
     *(void**)(raw + 0x20) = vtbl_PFRecordWrite_IStream;
     MemStreamW* ms = (MemStreamW*)(raw + 0x24);
-    ms->Construct("ResourceMan/PFRecordWrite");
+    EA::IO::MemoryStream* const stream = (EA::IO::MemoryStream*)ms;
+    stream->EA::IO::MemoryStream::MemoryStream("ResourceMan/PFRecordWrite");
     FileStream* fs = (FileStream*)(raw + 0x48);
     ((EA::IO::FileStream*)fs)->EA::IO::FileStream::FileStream((const char*)0);
     *(unsigned char*)(raw + 0x274) = 0;
     _InterlockedExchange((volatile long*)(raw + 0x278), 1);
     ms->w01();
     fs->f01();
-    ((EA::IO::MemoryStreamOps*)ms)->SetResize(1, 1.0f);
-    ((EA::IO::MemoryStreamOps*)ms)->SetResize(2, g_1485548);
-    ((EA::IO::MemoryStreamOps*)ms)->SetResize(3, g_13ef574);
+    stream->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    stream->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, g_1485548);
+    stream->SetOption(EA::IO::MemoryStream::kOptionResizeIncrement, g_13ef574);
     if (size == 0)
         return;
     if (size > 0x1e8480 && *(unsigned char*)(raw + 0x274) == 0) {
@@ -2174,8 +2166,8 @@ PFRecordWrite::PFRecordWrite(unsigned offset, unsigned size, const Key& key, Dat
         }
     }
     IAllocator* alloc2 = Parent()->GetAllocator();
-    if (((EA::IO::MemoryStream_s0093_b9e0*)ms)->SetData(0, size, 0, 1, alloc2))
-        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(((void*)((::EA::IO::MemoryStream*)ms)->GetData()), offset, (int)size);
+    if (stream->SetData(0, size, false, true, (EA::Allocator::ICoreAllocator*)alloc2))
+        ((EA::ResourceMan::DatabasePackedFile*)parent)->ReadFileSpan(stream->GetData(), offset, (int)size);
 }
 
 // @ 0x008dd0d0
@@ -2197,18 +2189,17 @@ void* PFRecordWrite_s008d_d0d0::ctor(int a2, int a3, int a4, void* a5, int a6)
     vtbl20 = (void**)vtbl_PFRecordWrite_IStream;
     vtbl = (void**)vtbl_PFRecordWrite;
     vtbl20 = (void**)vtbl_PFRecordWrite_IStream;
-    ((void* (__thiscall*)(void*, void*))(void* (__cdecl*)(const char*))&FUN_0093bd50)(mMemStream, (void*)"ResourceMan/PFRecordWrite");
+    EA::IO::MemoryStream* const stream = (EA::IO::MemoryStream*)mMemStream;
+    stream->EA::IO::MemoryStream::MemoryStream("ResourceMan/PFRecordWrite");
     ((EA::IO::FileStream*)mFileStream)->EA::IO::FileStream::FileStream((const char*)0);
     *((char*)this + 0x274) = 0;
     _InterlockedExchange((volatile long*)((char*)this + 0x278), 1);
     ((void (__thiscall*)(void*))(((void**)*(void**)mMemStream)[1]))(mMemStream);
     ((void (__thiscall*)(void*))(((void**)*(void**)mFileStream)[1]))(mFileStream);
-    mcast<void (__thiscall*)(void*, int, float)>(&EA::IO::MemoryStreamOps::SetResize)(mMemStream, 1, 1.0f);
+    stream->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
     void* db = mpDatabase;
     int u = ((int (__thiscall*)(void*))(((void**)*(void**)db)[0x48 / 4]))(db);
-    mcast<bool (__thiscall*)(void*, void*, unsigned int, unsigned char, unsigned char, void*)>(
-        &EA::IO::MemoryStream_s0093_b9e0::SetData)(
-        mMemStream, (void*)a2, (unsigned int)(size_t)a3, (unsigned char)a4, (unsigned char)1, (void*)u);
+    stream->SetData((void*)a2, (unsigned int)a3, (bool&)a4, true, (EA::Allocator::ICoreAllocator*)u);
     return this;
 }
 

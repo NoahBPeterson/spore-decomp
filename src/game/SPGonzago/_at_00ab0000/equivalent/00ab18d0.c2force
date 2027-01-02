@@ -1,4 +1,0 @@
-# 0x00ab18d0: c2's choices that make cl 15.00 build retail's bytes from _at_00ab0000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?ApplyEffect@cParticlesEffect@Swarm@EA@@UAEXMMPAUcComponentStats@23@@Z 49 8 < 10 < 1
-order ?ApplyEffect@cParticlesEffect@Swarm@EA@@UAEXMMPAUcComponentStats@23@@Z 49 30 < 27

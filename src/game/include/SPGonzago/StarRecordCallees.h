@@ -14,6 +14,7 @@
 #include "SP/GonzagoSystems.h"
 #include "SP/PropertyHelpers.h"
 #include "SP/cIPropertyManager.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cSPSpaceEconomyTuning.h"
 #include "SP/cSpeciesProfile.h"
@@ -27,15 +28,9 @@ struct cStar;
 void SP_GenerateNewStarName(cStar* star);                              // 0x00c8bff0, SPStar.cpp
 class cStarRecord { public: void OnBan(); };                           // 0x00bba2a0, SPSimulatorSpaceGame.cpp
 extern "C" int __cdecl FUN_01021240();                                 // the active star record, SPSpaceBackgroundSim.cpp
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);    // cStarRecord::GetPlanetRecords, _at_00bba790.cpp
+struct V_00d01790 { void f(unsigned int count); };                      // 0x00d01790, reserve of a vector of pointers
 struct S_00c8b770 { int Get(); };                                      // cStar::GetSolarSystem, SPLinkMissingB.cpp
-struct cNoun_s00b8_d970 { bool FUN_00b8d970(); };                      // cPlanetRecord::IsBlownUp, SmallFunctions.cpp
 struct cKey3 { unsigned int mInstance, mType, mGroup; };                // EA::ResourceMan::Key without its constructor
-struct cPlanetModel_s00b8_d190 {                                       // cPlanetRecord, _at_00b80000.cpp
-    int  FUN_00b8d9b0();
-    bool IsColonizable();
-    cKey3* FUN_00b8dd60(cKey3* out);
-};
 struct cSPMission_s00fe_d430;
 struct cSPMissionManager_s00fe_d430 {                                  // SPMissionManager.cpp
     cSPMission_s00fe_d430* FindMissionByTargetPlanet(void* planetRecord);
@@ -61,7 +56,7 @@ inline SP::cISerializableObject::cISerializableObject() {}
 inline SP::cISerializableObject::~cISerializableObject() {}
 
 typedef EA::AutoRefCount<SP::cPlanetRecord> PlanetRecordRef;
-typedef eastl::vector<PlanetRecordRef, eastl::sp_vector_allocator> PlanetRecords;
+using SP::PlanetRecords;
 
 // eastl::string8 as retail's locals behave: cleared_string16 for char.
 struct ClearedString8 : eastl::string8 {
@@ -83,6 +78,7 @@ struct PlanetRecordCache : PlanetRecords {
         typedef EA::AutoRefCount<EA::Trace::ILogReporter> LogRef;
         ((eastl::vector<LogRef, eastl::sp_vector_allocator>*)this)->erase((LogRef*)mpBegin, (LogRef*)mpEnd);
     }
+    void reserve(unsigned int count) { ((V_00d01790*)this)->f(count); }
     void push_back(const PlanetRecordRef& value)
     {
         if (mpEnd < mpCapacity)
@@ -95,16 +91,11 @@ struct PlanetRecordCache : PlanetRecords {
 // 0x00b8dd60: the key of the terrain the planet is made from.
 static __forceinline void GetTerrainKey(SP::cPlanetRecord* planet, cKey3* key)
 {
-    ((cPlanetModel_s00b8_d190*)planet)->FUN_00b8dd60(key);
+    new (key) EA::ResourceMan::Key(planet->GetPlanetTerrainScriptSource());
 }
 
 static __forceinline unsigned int StarterWorldOf(const SP::cStarRecord* star) { return star->mStarterWorldID; }
 static __forceinline bool FlagBit(unsigned int flags, int bit) { return (flags >> bit) & 1; }
-
-static __forceinline const PlanetRecords& PlanetRecordsOf(const SP::cStarRecord* star)
-{
-    return *(const PlanetRecords*)((int (__thiscall*)(const SP::cStarRecord*))FUN_00bba790)(star);
-}
 
 static __forceinline const SP::cSpeciesProfile* FindSpecies(const EA::ResourceMan::Key& key)
 {

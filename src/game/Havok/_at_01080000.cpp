@@ -1896,7 +1896,13 @@ void hkBufferedStreamReader::prepareBufferForRefill()
     {
         int rem = size % 512;
         if (rem != 0)
-            shift = 512 - rem;
+        {
+            // Equal-arm steering (docs/codegen.md 20.8): puts shift in edi and size in ebx; cl merges the two arms.
+            if (size < 512)
+                shift = 512 - rem;
+            else
+                shift = 512 - rem;
+        }
         FUN_0107f460(m_buf + shift, m_buf + markPos, size);
         m_markPos = shift;
         m_end = m_current = ((rem != 0 ? 1 : 0) + size / 512) * 512;

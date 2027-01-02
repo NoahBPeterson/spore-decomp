@@ -16,14 +16,12 @@
 #include "SP/GameNounManagerHelpers.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SPGonzago/RepairToolCallees.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { void* GetUFOSimulator(); }
 struct Component;
 struct cSPPlayerInventory;
 struct Opaque_s00bd_dd10 {  // defined in SPGonzago/SmallFunctions.cpp
     void* F_bddd10();  // 0x00bddd10
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
 };
 struct Behaviour_s00c3_8b00 {  // defined in SPGonzago/SmallFunctions.cpp
     Component* GetTargetComponent();  // 0x00c38b00
@@ -480,7 +478,7 @@ float __cdecl FUN_00dbedc0(UfoBehaviour* self, int a2, int a3, uint32_t flags)
 float __cdecl FUN_00dbee30()
 {
     float r;
-    if (((SimCivObject_c7_s00b8_dab0*)SP::GetActivePlanetRecord())->GetRecordType() != 5) r = kOne;
+    if (((SP::cPlanetRecord*)SP::GetActivePlanetRecord())->GetTechLevel() != 5) r = kOne;
     else r = 0.0f;
     return r;
 }

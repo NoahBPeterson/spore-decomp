@@ -148,10 +148,7 @@ namespace Pollen {
  } }
 namespace SP { namespace Pollen {
  } }
-namespace EA { namespace IO {
-struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
-    void SetResize(int, float);  // 0x0093bb40
-}; } }
+#include "EA/IO/MemoryStream.h"
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 struct String8;
 extern "C" bool MapLookup(unsigned int, String8*) throw(...);  // 0x00621460
@@ -1057,9 +1054,6 @@ virtual int s19();
     virtual bool AddFile(const char* field, void* data, const char* contentType, const char* fileName, int flags);   // +0x50
     virtual bool AddField(const char* field, const char* value);                                                    // +0x54
 };
-struct cImageRequest {                      // Graphics::MemoryStreamOps
-    cImageRequest* Ctor(int a, int b, const char* name);       // 0x0093c270
-};
 struct IDbStream { virtual int s0(); virtual int s1(); virtual int ReleaseSlot2(); virtual int s3(); virtual int s4(); virtual int s5(); virtual void* GetStream(); };
 struct IRefHolder {
     IDbStream* mp;
@@ -1294,14 +1288,6 @@ struct MultipartBody : HttpRequestBody {  // 0x48 bytes, ctor 0x00946dc0
 }
 namespace SP {
 namespace Pollen {
-struct AsyncRequest {  // Graphics::MemoryStreamOps, 0x24 bytes
-  uint32_t pad[9];
-  AsyncRequest(int a, int b, const char* typeName); // 0x0093c270
-};
-}
-}
-namespace SP {
-namespace Pollen {
 template <typename T>
 struct Ref {
   T* mpObject;
@@ -1328,7 +1314,7 @@ struct ReqPtr {  // EA::AutoRefCount<HTTPRequest>
 }
 namespace SP {
 namespace Pollen {
-inline bool CreateHTTPPostRequest(const char* url, HttpRequestBody* body, AsyncRequest* async, HTTPRequest_s0061_8150** out) { return ::RetailHTTPRequest::CreateHTTPPostRequest(url, body, (EA::IO::IStream*)async, (::RetailHTTPRequest**)out); }
+inline bool CreateHTTPPostRequest(const char* url, HttpRequestBody* body, EA::IO::MemoryStream* async, HTTPRequest_s0061_8150** out) { return ::RetailHTTPRequest::CreateHTTPPostRequest(url, body, async, (::RetailHTTPRequest**)out); }
 }
 }
 namespace SP {
@@ -2128,9 +2114,9 @@ class UTFHTTPRequest {
                                     struct HTTPRequestRef* out) {  // 0x00945b20 (cdecl)
     return ::RetailHTTPRequest::CreateHTTPPostRequest(url, body, (EA::IO::IStream*)flags, (::RetailHTTPRequest**)out);
   }
-  static bool CreateHTTPPostRequest(const char* url, IHTTPPostBodyStream* body, SP::Pollen::AsyncRequest* responseStream,
+  static bool CreateHTTPPostRequest(const char* url, IHTTPPostBodyStream* body, EA::IO::MemoryStream* responseStream,
                                     UTFHTTPRequest** ppRequest) {  // 0x00945b20 (cdecl)
-    return ::RetailHTTPRequest::CreateHTTPPostRequest(url, body, (EA::IO::IStream*)responseStream, (::RetailHTTPRequest**)ppRequest);
+    return ::RetailHTTPRequest::CreateHTTPPostRequest(url, body, responseStream, (::RetailHTTPRequest**)ppRequest);
   }
   static bool CreateHTTPGetRequest(const char* url, void* pResponseStream, UTFHTTPRequest** ppRequest) {  // 0x00944450 (cdecl)
     return EA::Internet::CreateHTTPGetRequest(url, pResponseStream, (::RetailHTTPRequest**)ppRequest);
@@ -2195,19 +2181,9 @@ namespace EA {
 namespace ResourceMan {
 }
 }
-namespace Graphics {
-class MemoryStreamOps : public EA::RefCountVTemplate_s0061_96c0<int> {
- public:
-  MemoryStreamOps(int a, int b, const char* name);  // 0x0093c270
-  void SetResize(int id, float v);                             // 0x0093bb40
-  virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
-  virtual void v8(); virtual void v9();
-  virtual void Start(int a, int b);  // slot 10
-};  // namespace Graphics
-}
 struct ResourceReadRequest {  // 0x008e2380 ctor / 0x008e2350 dtor
   uint32_t pad[9];
-  ResourceReadRequest(int a, Graphics::MemoryStreamOps* gfar, const ResKey* key, bool f1, bool f2);  // 0x008e2380
+  ResourceReadRequest(int a, EA::IO::MemoryStream* gfar, const ResKey* key, bool f1, bool f2);  // 0x008e2380
   ~ResourceReadRequest();  // 0x008e2350
 };
 namespace SP {
@@ -4528,9 +4504,8 @@ bool cSnapshotUploadTransaction::ConstructRequest(HTTPRequest** ppOut)
     void* mem = operator new(0x48, "Pollinator", 0, 0, 0, 0);
     BodyRef body(mem ? ((HTTPMultipartFormDataPostBodyStream*)mem)->Ctor() : 0);
     if (body.p) {
-        void* mem2 = operator new(0x24, "Pollinator", 0, 0, 0, 0);
-        cImageRequest* img = mem2 ? ((cImageRequest*)mem2)->Ctor(0, 0, "UTF/MemoryStream") : 0;
-        ((EA::IO::MemoryStreamOps*)img)->SetResize(1, 1.0f);
+        EA::IO::MemoryStream* img = new ("Pollinator", 0, 0, 0, 0) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream");
+        img->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
         const char* sLoc = mLocale.mpBegin;
         if (!body.p->AddField("locale", sLoc)) return false;
         const char* sMy = mMyEmailAddress.mpBegin;
@@ -4579,8 +4554,8 @@ bool cYouTubeAuthenticationTransaction_s0061_8150::ConstructRequest(void** ppReq
 {
   Ref<UrlEncodedBody> body(new ("Pollinator", 0, 0, 0, 0) UrlEncodedBody());
   if (body) {
-    AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
-    ((EA::IO::MemoryStreamOps*)async)->SetResize(1, 1.0f);
+    EA::IO::MemoryStream* async = new ("Pollinator", 0, 0, 0, 0) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream");
+    async->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
     const char* const s0 = mUsername.mpBegin;
     if (!body->AddField("Email", s0)) return false;
     const char* const s1 = mPassword.mpBegin;
@@ -4621,8 +4596,8 @@ bool cYouTubeVideoURLTransaction_s0061_8150::ConstructRequest(void** ppRequest)
 {
   Ref<MultipartBody> body(new ("Pollinator", 0, 0, 0, 0) MultipartBody());
   if (body) {
-    AsyncRequest* async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
-    ((EA::IO::MemoryStreamOps*)async)->SetResize(1, 1.0f);
+    EA::IO::MemoryStream* async = new ("Pollinator", 0, 0, 0, 0) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream");
+    async->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
     const char* const s0 = mLocale.mpBegin;
     if (!body->AddField("locale", s0)) return false;
     const char* const s1 = mMyEmailAddress.mpBegin;
@@ -5140,16 +5115,16 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::UTFHTTPR
         return false;
       }
 
-      EA::RefPtr_s0061_96c0<Graphics::MemoryStreamOps> gfar;
+      EA::RefPtr_s0061_96c0<EA::IO::MemoryStream> gfar;
       {
-        Graphics::MemoryStreamOps* g =
-            new ("Pollinator", 0, 0, 0, 0) Graphics::MemoryStreamOps(0, 0, "UTF/MemoryStream");
+        EA::IO::MemoryStream* g =
+            new ("Pollinator", 0, 0, 0, 0) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream");
         gfar.assign(g);
       }
-      Graphics::MemoryStreamOps* gf = gfar.p;
-      gf->SetResize(1, 1.0f);
-      gf->SetResize(2, 2.0f);
-      gf->Start(0, 0);
+      EA::IO::MemoryStream* gf = gfar.p;
+      gf->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+      gf->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 2.0f);
+      gf->SetPosition(0, EA::IO::kPositionTypeBegin);
 
       void* ready = 0;
       {
@@ -5157,7 +5132,7 @@ bool cModelUploadTransaction_s0061_96c0::ConstructRequest(EA::Internet::UTFHTTPR
         ResourceReadRequest req(0, gf, &zeroKey, false, false);
         IRecordSource* db = mgr->GetDatabase(mKey.mType, -1);
         if (db && db->ReadInto(pRes, &req, 0, typeCode)) {
-          gf->Start(0, 0);
+          gf->SetPosition(0, EA::IO::kPositionTypeBegin);
           ready = gf;
         }
       }
@@ -5573,8 +5548,8 @@ bool cYouTubeVideoUploadTransaction_s0061_8150::ConstructRequest(EA::Internet::U
   EA::AutoRefCount<EA::Internet::HTTPMultipartRelatedPostBodyStream> body(
       new ("Pollinator", 0, 0, 0, 0) EA::Internet::HTTPMultipartRelatedPostBodyStream());
   if (body) {
-    AsyncRequest* const async = new ("Pollinator", 0, 0, 0, 0) AsyncRequest(0, 0, "UTF/MemoryStream");
-    ((EA::IO::MemoryStreamOps*)async)->SetResize(1, 1.0f);
+    EA::IO::MemoryStream* const async = new ("Pollinator", 0, 0, 0, 0) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream");
+    async->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
     const char* const xmlRequest = mXMLRequest.mpBegin;
     if (!body->AddFormDataXML(xmlRequest)) return false;
 

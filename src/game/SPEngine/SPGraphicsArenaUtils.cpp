@@ -20,6 +20,8 @@ struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
     void Release(int);  // 0x009276c0
 };
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47410
 using rw::core::arena::Arena;
 
 // ---- items of slice s006c1cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -79,8 +81,6 @@ struct BakedArenaResource : EditorResource {   // vtable 0x0140a5a8
     RenderObjSet arr34;   // +0x34  section render objects
     BakedArenaResource(void* owner, int count, const int* frames, int frameCount, const char* name);   // 0x006c22b0
     ~BakedArenaResource();   // 0x006c2170
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 // ---- items of slice s006c1cd0 end
 
@@ -249,7 +249,7 @@ void RegisterKDTreeAsset(void* a, void* b, void* c, int count, int d, int e, con
     } else {
         list = (const int*)d;
     }
-    BakedArenaResource* const resource = new ("Graphics") BakedArenaResource(b, count, list, e, name);
+    BakedArenaResource* const resource = new ("Graphics", 0, 0, 0, 0) BakedArenaResource(b, count, list, e, name);
     rw::core::arena::rwArena* const arena = (rw::core::arena::rwArena*)resource->field18;
     for (int i = 0; i < count; ++i) {
         ArenaRecord_006c24b0 record = records[i];

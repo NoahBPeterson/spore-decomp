@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0105fbc0 - regalloc: UpdateSolarBody rewritten from retail, 97% close, 1413 of 1414 bytes, retail's frame. Left: esi/edi are swapped, xmm register choice, some stack slots. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

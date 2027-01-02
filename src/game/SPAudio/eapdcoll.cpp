@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/Audio/Eapd/atom.h"
 #include <math.h>
 #include <string.h>
 #include "EA/Audio/Eapd/EapdClass.h"
@@ -379,7 +380,6 @@ extern "C" bool      FUN_00a47f50(void* c, void* fn) throw(...);                
 t_outlet* outlet_new(t_object* owner, t_symbol s);                              // 0xa49d30
 extern "C" bool      pd_bind(void* x, t_symbol s) throw(...);  // 0xa67620
 extern "C" void      sys_vgui_00a671b0(void* x, t_symbol s) throw(...);  // 0xa671b0
-void      atom_string(const t_atom* a, char* buf, int bufsize);                 // 0xa469b0
 struct CollObject;
 CollObject* CollWriteNew(unsigned a, unsigned b);                               // 0xa57700
 CollObject* CollReadNew(unsigned a, unsigned b);                                // 0xa576c0

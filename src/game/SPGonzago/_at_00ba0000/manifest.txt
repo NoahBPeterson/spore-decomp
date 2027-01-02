@@ -8,7 +8,7 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FindOrAdd@GoalVec@@QAEPADPAI@Z  00ba4e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba5270@@YAPAHHI@Z  00ba5270  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6cf0@BannerList@@QAEXXZ  00ba6cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6e80@@YGHPAHPAXMH@Z  00ba6e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6e80@StarGrid@n00bb0ca0@@QAEHPAHPAXMH@Z  00ba6e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba7320@port_00ba7320@@YAHPAH@Z  00ba7320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba7590@@YAXPAVcIObjectDatabaseOStream@SP@@PAD@Z  00ba7590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?InsertionSortC@@YAXPAUInsertElem0C@@0P6A_NPBU1@1@Z@Z  00ba77e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

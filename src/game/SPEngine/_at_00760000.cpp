@@ -2495,8 +2495,12 @@ struct Ref_0076b660 {
             mpObject->Release();
     }
 };
+struct ResourcePointer {   // starts at zero and releases nothing: retail's constructor has no cleanup for it
+    void* mpObject;
+    ResourcePointer() : mpObject(0) {}
+};
 struct Resource_0076b660 : Object_0076b660, Counted_0076b660 {
-    Ref_0076b660 mc;   // +0x0c
+    ResourcePointer mc;   // +0x0c
     Ref_0076b660 m10;   // +0x10
     int m14;   // +0x14
     int m18;   // +0x18

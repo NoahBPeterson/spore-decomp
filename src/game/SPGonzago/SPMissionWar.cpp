@@ -13,6 +13,8 @@
 #include "SP/cCivData.h"
 #include "SP/cGameNounManager.h"
 #include "SPGonzago/StandInCallees.h"
+#include "SP/PlanetRecords.h"
+#include "SP/cPlanetRecord.h"
 int GetUniverseContext();                           // 0x01021080
 namespace SP { void* GetActivePlanet(); }
 namespace SP {
@@ -89,7 +91,6 @@ struct RelBook {
 struct TerraformingManager { bool has_unlocks(int planet); };             // 0x00bbe5c0
 struct cEmpire;
 struct cSPMission { cEmpire* GetEmpire(); };                              // 0x00c452a0
-struct cBioElemSort { unsigned int SortBanners(); };                      // 0x00b8de30, the record's star
 struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int empireID); };   // 0x00ba9370
 struct SimCivObject_c7;
 struct WorldObject_c7;
@@ -100,7 +101,6 @@ struct cPlanet_s00c8_30f0 {
 };
 struct cPlanet_s00c7_1000 { char* GetItems(); };                          // 0x00c71000
 struct cPlanet_s00c7_1030 { void GetItem(); };                            // 0x00c71030
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);       // 0x00bba790
 extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);   // 0x00b21340
 struct cRewardTierOwner;
 extern "C" cRewardTierOwner* __fastcall cEmpireGetHomePlanet(SP::cEmpire* self) throw(...);   // 0x00c31730
@@ -116,10 +116,9 @@ struct Planet {
     __forceinline int GetNumItemGroups() { return ((cPlanet_s00c8_30f0*)this)->FUN_00c710c0(); }
     __forceinline List<CityGroup*>* GetItems() { return (List<CityGroup*>*)((cPlanet_s00c7_1000*)this)->GetItems(); }
 };
-struct StarRecord { __forceinline void* GetStar() { return (void*)((cBioElemSort*)this)->SortBanners(); } };
+struct StarRecord { __forceinline void* GetStar() { return (void*)((SP::cPlanetRecord*)this)->GetStarRecord(); } };
 struct Star {
     __forceinline int   GetAvatar() { return (int)((SP::cGameNounManager*)this)->GetAvatar(); }   // the star's empire: retail shares the body
-    __forceinline void* GetPlanets() { return ((void*(__fastcall*)(void*))FUN_00bba790)(this); }
 };
 struct Civilization {
     virtual void Slot00(); virtual void Slot04(); virtual void Slot08(); virtual void Slot0c(); virtual void Slot10();
@@ -210,11 +209,11 @@ float WarMission::Mission::ScoreTargetPlanet(SP::cPlanetRecord* pPlanet, bool co
         return 0.0f;
 
     int nColonies = 0;
-    const List<void*>& planets = *(const List<void*>*)((Star*)((StarRecord*)pPlanet)->GetStar())->GetPlanets();
-    if (planets.mpBegin != planets.mpEnd) {
-        for (void **it = planets.mpBegin, **end = planets.mpEnd; it != end; ++it) {
-            void* const pObject = *it;
-            if (SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)pObject, (WorldObject_c7*)pEmpire, false))
+    const SP::PlanetRecords& planets = pPlanet->GetStarRecord()->GetPlanetRecords();
+    if (!planets.empty()) {
+        for (const EA::AutoRefCount<SP::cPlanetRecord>*it = planets.mpBegin, *end = planets.mpEnd; it != end; ++it) {
+            SP::cPlanetRecord* const pOther = *it;
+            if (SimCivObject_IsHomePlanetOfPlayer((SimCivObject_c7*)pOther, (WorldObject_c7*)pEmpire, false))
                 ++nColonies;
         }
     }

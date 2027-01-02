@@ -79,7 +79,7 @@ def main():
                 fp["fixups"] = fx
                 f.write(json.dumps(fp, separators=(",", ":")) + "\n")
                 n += 1
-        print("added fixups to %d fingerprints -> %s" % (n, os.path.relpath(a.out, ROOT)))
+        print("added fixups to %d fingerprints -> %s" % (n, a.out))
         return
     if a.add_masked:
         n = 0
@@ -94,7 +94,7 @@ def main():
                 fp["masked"] = F.masked_hex(data, mask)
                 f.write(json.dumps(fp, separators=(",", ":")) + "\n")
                 n += 1
-        print("added masked bytes to %d fingerprints -> %s" % (n, os.path.relpath(a.out, ROOT)))
+        print("added masked bytes to %d fingerprints -> %s" % (n, a.out))
         return
     st = starts()
     sizes = F.retail_sizes(orig, st)
@@ -106,7 +106,7 @@ def main():
             if va in sizes:
                 f.write(json.dumps(F.make(orig, va, sizes[va], md, rng), separators=(",", ":")) + "\n")
                 n += 1
-    print("%d fingerprints -> %s (%d VAs had no size)" % (n, os.path.relpath(a.out, ROOT), len(set(want)) - n))
+    print("%d fingerprints -> %s (%d VAs had no size)" % (n, a.out, len(set(want)) - n))
 
 
 if __name__ == "__main__":

@@ -6,3 +6,4 @@
 ../src/game/SPGonzago/SPCityGameTribeView.cpp  ?UpdateHighlight@cTribeView@SP@@QAEXPAVcTribe_s00e9_3c60@2@@Z  00e93e10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityGameTribeView.cpp  ?UpdateMatingEffect@cTribeView@SP@@QAEXPAVcTribe_s00e9_3c60@2@@Z  00e94450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityGameTribeView.cpp  ?HandleSimulationUpdate@cTribeView@SP@@QAEXPAX0@Z  00e946b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityGameTribeView.cpp  ?UpdateDamageState@cTribeView@SP@@QAEXPAVcTribe_s00e9_3c60@2@0@Z  00e93f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,4 +1,7 @@
 {
+ "suspended": [
+  2653
+ ],
  "closed": {
   "420": {
    "who": "supercid87",
@@ -200,6 +203,16 @@
    "to": 435,
    "why": "supercid87's pull request had C++ for these in November 2026. It was closed because generated matches on main covered them; this later pull request put C++ for them in src/game and was credited. Its source was re-tested on December 25, 2026: every function is byte-exact.",
    "vas": "00f27ec0"
+  },
+  {
+   "from": 2643,
+   "why": "These exception cleanup fragments belong to functions that other pull requests had already matched; this one only added their manifest rows, with no new source (2027-01-01).",
+   "vas": "0120bfc0 0120c020 0120c0c0 0120c0f0 0120cc30 0120cc50 0120cf00 0120cf90 0120cfb0 0120d160 0120d4f0 0120df50 0120df70 0120e540 0120e590 0120e5c0 0120e5e0 0120e640 0120e7a0 0120e7c0 0120e8a0 0120eaa0 0120ebc0 0120efa0 0120efc0 0120f0e0 0120f100 0120f140 0120f160 0120f380 0120f3b0 0120f560 0120f580 0120f7b0 0120fa20 0120fcb0 0120fcd0 0120fd20 0120fea0 0120fec0 01210050 01210510 01210a60 01210af0 01211270 012112f0 012116c0 012117c0 01211a70 01211b30 01211e10 01211e30 01211f40 01212060 01212110 01212160 01212180 012123c0 01212600 01212680 01212800 01212820 01212a70 01212ad0 01212b30 01212dc0 01212de0 01212f50 01212fb0 01213230 01213300 012136b0 012136d0 012138a0 01213e30 01213f50 01214160 01214370 01214420 01214440 01214630 01214a80 01214ac0 01214b30 01214ce0 01215070 01215080 012150b0 01215680 012156f0 01215770 012158f0 01215910 01215b00 01215f30 01215fa0 012160b0 01216650 01216ab0 01216ea0 01216ec0 01217630 01217640 01217650 01217660 012177c0 01217d50 01217d70 01218100 01218390 012184d0 01218810 01218830 01218bc0 01218ea0 01218f30 01218f70 01218f90 01219cc0 0121a4b0 0121a680 0121a6f0"
+  },
+  {
+   "from": 2646,
+   "why": "These exception cleanup fragments belong to functions that other pull requests had already matched; this one only added their manifest rows, with no new source (2027-01-01).",
+   "vas": "0121a4d0"
   }
  ],
  "rebased": {

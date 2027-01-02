@@ -6183,9 +6183,16 @@ struct Matrix3 {
     // Row vector times matrix.
     __forceinline PoseVector Rotate(const Vector3_s00adbca0& v) const
     {
-        return PoseVector(v.z * m[6] + v.y * m[3] + v.x * m[0],
-                          v.z * m[7] + v.y * m[4] + v.x * m[1],
-                          v.z * m[8] + v.y * m[5] + v.x * m[2]);
+        return PoseVector(m[6] * v.z + m[3] * v.y + m[0] * v.x,
+                          m[7] * v.z + m[4] * v.y + m[1] * v.x,
+                          m[8] * v.z + m[5] * v.y + m[2] * v.x);
+    }
+    // The same product with the terms in the other order.
+    __forceinline PoseVector RotateByRows(const Vector3_s00adbca0& v) const
+    {
+        return PoseVector(m[0] * v.x + m[3] * v.y + m[6] * v.z,
+                          m[1] * v.x + m[4] * v.y + m[7] * v.z,
+                          m[2] * v.x + m[5] * v.y + m[8] * v.z);
     }
     Matrix3& Assign(const Matrix3& o) { return *(Matrix3*)&((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const ::rw::math::fpu::Matrix33Template<float, 0>*)&o); }   // 0x0041cb40
 };
@@ -6316,6 +6323,11 @@ inline Quat* QuaternionFromMatrix33(Quat* out, const Matrix3* m, float k) { retu
 
 class INotify;                                       // receiver at Placer+0x13c
 class CamOwnerFields;                                // object at Placer+0x168
+
+__forceinline const Vector3_s00adbca0& PositionOf(const Holder& h)
+{
+    return h.obj ? *h.obj->GetPosition() : h.pos;
+}
 
 class Placer {
 public:
@@ -8946,8 +8958,9 @@ struct EditorResourceMap {
     void clear() { ((HashTable*)this)->vecDestroy(mpBucketArray, (void*)mnBucketCount); mnElementCount = 0; }
     __forceinline EditorResourceIter erase(const EditorResourceIter& i)
     {
-        return EditorResourceIter(((::s00adbca0::HTbl*)this)->eraseA(
-            ::s00adbca0::IterA((::s00adbca0::BigNode*)i.mpNode, (::s00adbca0::BigNode**)i.mpBucket)));   // 0x00adc9f0
+        // The result is the same pair of pointers under its other name.
+        return *(const EditorResourceIter*)&(const ::s00adbca0::IterA&)((::s00adbca0::HTbl*)this)->eraseA(
+            ::s00adbca0::IterA((::s00adbca0::BigNode*)i.mpNode, (::s00adbca0::BigNode**)i.mpBucket));   // 0x00adc9f0
     }
     // find-or-insert (0x00addfa0)
     EditorRes& operator[](const u32& key)
@@ -9141,41 +9154,52 @@ struct TribeMgr {
 // ================================================================================================
 // Moves every effect of one map that follows a cinematic target to where that target is now, and drops the ones
 // that have stopped or whose target is nowhere.
-template <bool kModeEffects>
-static __forceinline void UpdateFollowingEffects(Sim* self)
+extern "C" void _WriteBarrier(void);
+#pragma intrinsic(_WriteBarrier)
+
+// The point a cinematic object reports when it has no position.
+static __forceinline bool IsInvalidPoint(const ::s00adbca0::Vector3_s00adbca0& p)
 {
-    EditorResourceMap& effects = kModeEffects ? self->mModeEffects : self->mEffects;
-    EditorResourceIter it = (kModeEffects ? self->mModeEffects : self->mEffects).begin();
-    while (it != effects.end()) {
+    return p.x == ::s00adbca0::g_156649c.x && p.y == ::s00adbca0::g_156649c.y && p.z == ::s00adbca0::g_156649c.z;
+}
+
+static __forceinline const ::s00adbca0::Vector3_s00adbca0& VectorAt(const float& x)
+{
+    return *(const ::s00adbca0::Vector3_s00adbca0*)&x;
+}
+
+// The mode effects that follow a cinematic object.
+static __forceinline void UpdateModeEffects(Sim* self)
+{
+    EditorResourceIter it = self->mModeEffects.begin();
+    while (it != self->mModeEffects.end()) {
         EditorRes effect(it.mpNode->mValue);
         if (!effect.mpEffect || !effect.mpEffect->IsRunning()) {
-            it = effects.erase(it);
+            it = self->mModeEffects.erase(it);
         } else if (!effect.b28 || !effect.f30) {
             it.Increment();
         } else {
             ::s00adbca0::Holder target;
             ((::s00adbca0::Placer*)self)->Lookup(effect.f30, &target);
-            const ::s00adbca0::Vector3_s00adbca0* position = target.obj ? target.obj->GetPosition() : &target.pos;
+            const ::s00adbca0::Vector3_s00adbca0* position = &::s00adbca0::PositionOf(target);
+            _WriteBarrier();   // keeps the two selects on target.obj apart
             const ::s00adbca0::Quat* orientation = target.obj ? target.obj->GetOrientation() : &target.rot;
             ::s00adbca0::Matrix3 buffer;
             const ::s00adbca0::Matrix3 rotation = *::s00adbca0::QuatToMatrix(&buffer, orientation);
-            if (kModeEffects) {
-                if (target.obj)
-                    target.obj->GetScaleB();
-                if (target.obj)
-                    target.obj->GetBounds();
-            }
-            if (position->x == ::s00adbca0::g_156649c.x && position->y == ::s00adbca0::g_156649c.y &&
-                position->z == ::s00adbca0::g_156649c.z) {
+            if (target.obj)
+                target.obj->GetScaleB();
+            if (target.obj)
+                target.obj->GetBounds();
+            if (IsInvalidPoint(*position)) {
                 effect.mpEffect->Stop(true);
                 effect.mpEffect = 0;
-                it = effects.erase(it);
+                it = self->mModeEffects.erase(it);
             } else {
                 ::s00adbca0::Transform_s00adbca0 transform;
                 const ::s00adbca0::PoseVector turned =
-                    rotation.Rotate(::s00adbca0::PoseVector(effect.f10, effect.f14, effect.f18));
-                transform.SetTranslation(::s00adbca0::PoseVector(position->x + turned.x, position->y + turned.y,
-                                                                 position->z + turned.z));
+                    rotation.Rotate(VectorAt(effect.f10));
+                transform.SetTranslation(::s00adbca0::PoseVector(turned.x + position->x, turned.y + position->y,
+                                                                 turned.z + position->z));
                 transform.SetRotation(rotation);
                 effect.mpEffect->SetSourceTransform(&transform);
                 it.Increment();
@@ -9187,8 +9211,41 @@ static __forceinline void UpdateFollowingEffects(Sim* self)
 // @ 0x00add1a0
 int Sim::updateEffects()
 {
-    UpdateFollowingEffects<true>(this);
-    UpdateFollowingEffects<false>(this);
+    UpdateModeEffects(this);
+
+    EditorResourceMap& effects = mEffects;
+    const EditorResourceIter first = effects.begin();
+    EditorResourceIter it = first;
+    while (it != effects.end()) {
+        EditorRes effect(it.mpNode->mValue);
+        if (!effect.mpEffect || !effect.mpEffect->IsRunning()) {
+            it = effects.erase(it);
+        } else if (!effect.b28 || !effect.f30) {
+            it.Increment();
+        } else {
+            ::s00adbca0::Holder target;
+            ((::s00adbca0::Placer*)this)->Lookup(effect.f30, &target);
+            const ::s00adbca0::Vector3_s00adbca0* position = target.obj ? target.obj->GetPosition() : &target.pos;
+            _WriteBarrier();   // keeps the two selects on target.obj apart
+            const ::s00adbca0::Quat* orientation = target.obj ? target.obj->GetOrientation() : &target.rot;
+            ::s00adbca0::Matrix3 buffer;
+            const ::s00adbca0::Matrix3 rotation = *::s00adbca0::QuatToMatrix(&buffer, orientation);
+            if (IsInvalidPoint(*position)) {
+                effect.mpEffect->Stop(true);
+                effect.mpEffect = 0;
+                it = effects.erase(it);
+            } else {
+                ::s00adbca0::Transform_s00adbca0 transform;
+                const ::s00adbca0::PoseVector turned =
+                    rotation.RotateByRows(VectorAt(effect.f10));
+                transform.SetTranslation(::s00adbca0::PoseVector(turned.x + position->x, turned.y + position->y,
+                                                                 turned.z + position->z));
+                transform.SetRotation(rotation);
+                effect.mpEffect->SetSourceTransform(&transform);
+                it.Increment();
+            }
+        }
+    }
     return mEffects.mnElementCount == 0;
 }
 

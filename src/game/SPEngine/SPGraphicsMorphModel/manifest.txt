@@ -7,7 +7,6 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Sum@MorphWeightList@@QAEHXZ  00759e80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Dispatch@MorphWeightList@@QAEXPAUMorphDrawParams@@PAUMorphShaderParams@@H@Z  0075a260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CopyTo@MorphWeightList@@QAE_NPAURCArray@@@Z  0075a4e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??1Holder841Obj@@QAE@XZ  00758540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0Val7ff0Obj@@QAE@PAURCObj@@PAH@Z  00757ff0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CreateMorphDynamicDraw@@YAPAUHolder841@@PAH@Z  007585c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?New70@MorphDrawOwner@@QAEPAXXZ  0075a620  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -18,15 +17,12 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?FillElem50Range@@YAXPAUElem50@@00@Z  00758f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??4At6@@QAEAAU0@ABU0@@Z  00758240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0Val7e20@@QAE@PAU0@PAURCObj@@1@Z  00757e20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0Holder841Ctor_007583e0@@QAE@PAH@Z  007583e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Build@MorphBuilder@@QAE_NPAXPAPAX@Z  007582b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?OpAssign@Elem14@@QAEPAU1@PAU1@@Z  00758a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CreateCPUBlendModel@@YAPAUMorphBlendModel@@PAX@Z  00759280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /EHsc /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0MorphRecord_00758b60@@QAE@ABU0@@Z  00758b60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?InsertN@Elem14Vec_s00759540@@QAEXPAXI0@Z  00759540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Resize@Elem14Vector_s007597d0@@QAEXI@Z  007597d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?InsertN@Elem50Vec_s00759540@@QAEXPAUElem50_s00759540@@I0@Z  00759950  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??1ClassXDtorView_s0075a550@@QAE@XZ  0075a550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??1MorphChannelsD_00759420@@QAE@XZ  00759420  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Update@BoundsUpdater@@QAE_NPAM0@Z  00758480  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Iterate@MorphWeightList@@QAEXXZ  00759100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -35,4 +31,9 @@
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?IVecUninitCopy@@YA?AUIVecIt@@U1@00UInsertTag_s00759540@@@Z  00758860  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?Rebuild@Elem50@@QAEXPAX@Z  0075a140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?UpdateMorphVector@@YA_NPBUMorphWeights@@AAUWeightVector@@PAXPAUGroupIn_s38e90@@@Z  00758fc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0MorphObj70@@QAE@ABUMeshVector@MorphedModel@@@Z  00759c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  __unwindfunclet$?Build@MorphBuilder@@QAE_NPAXPAPAX@Z$0  01212820  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??1ClassXDtorView_s0075a550@@QAE@XZ  0075a550  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0MorphObj70@@QAE@ABUMeshVector@MorphedModel@@@Z  00759c80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??1Holder841Obj@@QAE@XZ  00758540  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ??0Holder841Ctor_007583e0@@QAE@PAH@Z  007583e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMorphModel.cpp  ?CreateCPUBlendModel@@YAPAUMorphBlendModel@@PAX@Z  00759280  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

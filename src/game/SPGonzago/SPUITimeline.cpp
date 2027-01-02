@@ -6080,7 +6080,6 @@ struct C_005c65e0_s00e3cf60 { TradeText_s00e3_cf60* FUN_005c65e0(); };   // the 
 struct AvatarNameObj_s00ec_dba0 { unsigned int* GetName(); };           // 0x00ecdba0, the planet's name
 struct BannerList { int FUN_00ba6dc0(unsigned int id); };               // star manager: planet by ID
 struct cVec3;
-struct cModelObj_s00b8_d8e0 { cVec3* GetPos(); };                       // 0x00b8d8e0, the planet's picture
 namespace SP { class cSPBadgeManager { public: ::ResourceKey* GetBadgeImageKey(::ResourceKey* dst, unsigned int badge); }; }  // 0x00fe5520
 extern "C" void __cdecl FUN_00b6ec50(...);                               // formats a text with a value
 class cSpaceGame;
@@ -6173,7 +6172,7 @@ bool cSPUITradeItemInfo::Populate(cTradeSource_s00e3_cf60* source)
                 SP::cPlanetRecord* planet = (SP::cPlanetRecord*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(planetID);
                 if (planet) {
                     ((WString_s00e3_cf60*)&mTexts[11])->assign(*(const WString_s00e3_cf60*)((AvatarNameObj_s00ec_dba0*)planet)->GetName());
-                    ResourceKey* planetKey = (ResourceKey*)((cModelObj_s00b8_d8e0*)planet)->GetPos();
+                    ResourceKey* planetKey = (ResourceKey*)&((SP::cPlanetRecord*)planet)->GetGeneratedTerrainKey();
                     imageKey.instanceID = planetKey->instanceID;
                     imageKey.typeID = planetKey->typeID;
                     imageKey.groupID = (planetKey->groupID & 0xffffff01) | 1;
@@ -8287,10 +8286,11 @@ void cTimelinePanel::Update(uint32_t dt)
             const float y = e->mY;
             const float height = e->mHeight;
             const float bottom = height + y;
-            const float edge = e->mWidth + x;
+            Point_s00e4_23a0 rightEdge;
+            rightEdge.x = e->mWidth + x;
             Point_s00e4_23a0 span;  // left and right edge on the screen
             span.x = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(x, y)).x;
-            span.y = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(edge, bottom)).x;
+            span.y = e->mpIcon->ToGlobalCoordinates(Point_s00e4_23a0(rightEdge.x, bottom)).x;
             bool bInView;
             bool bNearView;
             if (progress >= 1.0f) {

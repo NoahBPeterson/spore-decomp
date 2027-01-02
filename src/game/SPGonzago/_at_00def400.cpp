@@ -6,6 +6,7 @@ extern "C" void* __cdecl memmove(void* dst, const void* src, size_t n);   // ret
 extern "C" int __cdecl memcmp(const void* a, const void* b, size_t n);
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/EditorBaseHelpers.h"
+#include "SP/PlanetRecords.h"
 #include "SP/cPlanetRecord.h"
 
 extern wchar_t gEmptyString16[];   // 0x01667bac
@@ -21,7 +22,6 @@ public:
 }
 
 // The first planet's name of every star record is compared, in lower case, with the entered name.
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);          // 0x00bba790 (the star record's planets)
 extern "C" __declspec(dllimport) unsigned short __cdecl towlower(unsigned short c);
 // Steering: eastl::basic_string<wchar_t>::RangeInitialize (0x00579a90, matched in SPAppModeEditorBase.cpp) with a body cl can
 // see, so that it knows the string's address does not escape. AllocateSelf is written out for the same reason.
@@ -90,19 +90,13 @@ __forceinline void MakeLower(String16& s)
     for (; i < n; ++i)
         p[i] = towlower(p[i]);
 }
-struct PlanetVector {
-    SP::cPlanetRecord** mpBegin;
-    SP::cPlanetRecord** mpEnd;
-    size_t size() const { return (size_t)(mpEnd - mpBegin); }
-};
 struct StarVector {
-    char** mpBegin;
-    char** mpEnd;
+    SP::cStarRecord** mpBegin;
+    SP::cStarRecord** mpEnd;
     size_t size() const { return (size_t)(mpEnd - mpBegin); }
 };
 struct StarManagerView { char pad00[0xf0]; StarVector mStars; };
 inline StarManagerView* Stars() { return (StarManagerView*)SP::StarManager(); }
-__forceinline PlanetVector* GetPlanets(char* star) { return ((PlanetVector* (__thiscall*)(char*))FUN_00bba790)(star); }
 }
 
 // @ 0x00def400
@@ -113,10 +107,10 @@ __declspec(noinline) bool SP::cGalaxyGameEntryUIStateMachine_s00de_f400::IsPlane
     String16 name(text);
     MakeLower(name);
     for (size_t i = 0; i < count; ++i) {
-        PlanetVector* const planets = GetPlanets(Stars()->mStars.mpBegin[i]);
-        String16 planetName((const String16&)planets->mpBegin[0]->name);
+        const SP::PlanetRecords& planets = Stars()->mStars.mpBegin[i]->GetPlanetRecords();
+        String16 planetName((const String16&)planets[0]->name);
         MakeLower(planetName);
-        if (planets->size() > 0 && planetName == name)
+        if (planets.size() > 0 && planetName == name)
             return true;
     }
     return false;

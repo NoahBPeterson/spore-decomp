@@ -37,6 +37,7 @@ using SP::cGameData;
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 int GetUniverseContext();                           // 0x01021080
 namespace SP { void* GetUFOSimulator(); }
@@ -490,9 +491,6 @@ namespace s004b5690 { namespace eastl {  // defined in SPBake/_at_004b0000.cpp
 struct sp_vector_allocator_s5690;
 template <class T, class A> struct vector_s5690 { void DoInsertValue(T*, const T&); };  // 0x004b5ad0
 } }
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
-};
 struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
 };
@@ -513,7 +511,6 @@ extern "C" void  __cdecl FUN_00b3d2a0x(void* a, void* b, void* c);
 extern "C" void  __cdecl FUN_00bb1080x(void* a, void* b, void* c);
 extern "C" char  __cdecl FUN_00bb9af0x(int a);
 extern "C" char  __cdecl FUN_00bb9c90x(void* p);
-extern "C" void* __cdecl FUN_00bba790x(int p);
 extern "C" void  __cdecl FUN_00bb4af0x(void* a, void* b);
 extern "C" void  __cdecl FUN_00b3d2a0y(void* a, void* b);
 struct FnC70b20 {
@@ -954,7 +951,7 @@ float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
     if ((((SP::cSPEditorVerbIcon*)noun)->GetState() != 1 && ((C_00801920*)noun)->Get() != 0) ||
         ((SP::cGameNounManager*)noun)->GetAvatar() != (SP::cSPCreatureAnimal*)-1)
         return gNegOneF;
-    int kind = ((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType();
+    int kind = ((SP::cPlanetRecord*)planet)->GetTechLevel();
     if (kind != 1)
         return gNegOneF;
     if (((u8)(mFlags130 >> 3) & (u8)kind) != 0) {

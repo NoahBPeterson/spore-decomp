@@ -169,6 +169,7 @@ struct SerReaderVT {
 #include "SP/cPropertyList.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Variant.h"
+#include "SP/cPlanetRecord.h"
 template <> eastl::basic_string<wchar_t>& eastl::basic_string<wchar_t>::assign(const wchar_t*, const wchar_t*);  // 0x00423650
 namespace EA { namespace UTFWin { class Image; } }
 namespace SP {
@@ -330,7 +331,6 @@ struct Obj080 { virtual Key* GetKey(); };               // vtable +0x18 -> Key*
 struct RBTree { char pad[4]; void* mHead; void* mRoot; };// +0x04 header, +0x08 root
 RBTree* FUN_006b42e0();                                 // 0x6b42e0
 struct cVec3;
-struct cModelObj_s00b8_d8e0 { cVec3* GetPos(); };       // 0x00b8d8e0, SPGonzago/SmallFunctions.cpp; here it returns a Key*
 struct ItemKeys440 : KeyVec_s00ba_c830 {                // the same vector with its 8-byte allocator
     uint32_t mAllocator[2];                             // +0x0c
     ItemKeys440() { mBegin = 0; mEnd = 0; mCap = 0; }
@@ -2850,7 +2850,7 @@ void Self440::FUN_00bad440(Obj440* pItem, Cfg440* pConfig)
     if (pConfig && !pConfig->m20.empty()) {
         animals.swap(pConfig->m20);
     } else {
-        Key key = *(const Key*)((cModelObj_s00b8_d8e0*)pItem)->GetPos();
+        Key key = *(const Key*)&((SP::cPlanetRecord*)pItem)->GetGeneratedTerrainKey();
         const uint32_t instance = key.mInstance;
         const uint32_t group = key.mGroup;
         SP::cIPropertyManager* const pManager = SP::PropertyManager();
@@ -3207,7 +3207,7 @@ void cStarManager::UpdateItem(void* pItem, void* pConfig)
     item->mFlags |= 8;
 
     typedef void* (__thiscall* FindStar)(cStarManager*, uint32_t);
-    void* star = ((FindStar)FUN_00ba6d80)(this, ((cPlanetModel_s00b8_d190*)item)->FUN_00b8d8f0());
+    void* star = ((FindStar)FUN_00ba6d80)(this, ((SP::cPlanetRecord*)item)->GetStarKey());
     if (((Noun_s00c8_7040*)star)->GetItemInstanceID() & 1) {
         cClassInfo config;
         ((HashTableCtl*)&config)->Reset();
@@ -3216,12 +3216,12 @@ void cStarManager::UpdateItem(void* pItem, void* pConfig)
         SetItemOptions(item, config);
         ((Self440*)this)->FUN_00bad440(item, (Cfg440*)&config);
         ((TwoArrayOwner*)&config)->Free();
-    } else if (((SimCivObject_c7_s00b8_dab0*)item)->GetRecordType() >= 2) {
+    } else if (((SP::cPlanetRecord*)item)->GetTechLevel() >= 2) {
         cClassInfo config;
         ((HashTableCtl*)&config)->Reset();
         if (pConfig)
             config = *(cClassInfo*)pConfig;
-        if (((SimCivObject_c7_s00b8_dab0*)item)->GetRecordType() < 5) {
+        if (((SP::cPlanetRecord*)item)->GetTechLevel() < 5) {
             config.mField0C = 1;
         } else {
             config.mField10 &= ~1u;

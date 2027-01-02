@@ -102,10 +102,7 @@ struct PropHost_s00c4_1d00 {  // defined in SPGonzago/SmallFunctions.cpp
 struct LocoPart_s00c4_21b0 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetLocomotion(RefObj3*);  // 0x00c421b0
 };
-namespace SP {
-struct cAppModeEditorBase {  // defined in SPGonzago/SPClassGetters.cpp
-    SP::cSPEditorPhysicsWorld* GetPhysicsWorld();  // 0x00ff3f00
-}; }
+#include "SPGonzago/PlayerInventory.h"
 struct UFOObj_s00ff_c020 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00ffc020();  // 0x00ffc020
 };
@@ -2181,10 +2178,6 @@ struct cSummarizerD1D0 {
     uint32_t mField0C;                  // +0x0c
 };
 void* __fastcall FUN_0105d1d0(cSummarizerD1D0* s);
-struct cSPPlayerInventory {
-    uint32_t pad00[0x76c / 4];
-    int mWarpMode;                                      // +0x76c
-};
 struct cSPSimulatorSpaceGame_s0105_c8d0 : SP::cSPSimulatorSpaceGame {
     float GetMaxTravelDistance();                       // 0x00ffbfc0
 };
@@ -5148,7 +5141,7 @@ void DyingShip_00c3c520::StartPlayerDeathSequence()
         mbFlag77d = true;
     }
 
-    ShipToolRef_00c3c520 tool((ShipTool_00c3c520*)((::SP::cAppModeEditorBase*)((::SP::cSPSimulatorSpaceGame*)::SP::SpaceGameGet())->GetPlayerInventory())->GetPhysicsWorld());
+    ShipToolRef_00c3c520 tool((ShipTool_00c3c520*)((::SP::cSPSimulatorSpaceGame*)::SP::SpaceGameGet())->GetPlayerInventory()->GetActiveTool());
     if (tool.mpObject && ((::Fn104BD50*)tool.mpObject)->f())
         ((cSPToolManager_s0105_0070*)::SP::ToolManager())->UseToolStop((cSPToolManager_s0105_0070*)tool.mpObject);
 
@@ -5352,12 +5345,12 @@ void cSPGameDataUFO_s00c3_cd60::TakeHit(float damage, int attackerPoliticalID, i
     cCombatant_s00c3_cd60::TakeHit(damage, attackerPoliticalID, damageType, direction, pAttacker);
 
     if (mUFOType == 0) {
-        EA::AutoRefCount_s00c3_cd60<cSpaceToolData> tool(((cSpaceToolData*)((SP::cAppModeEditorBase*)SpaceGameGet()->GetPlayerInventory())->GetPhysicsWorld()));
+        EA::AutoRefCount_s00c3_cd60<cSpaceToolData> tool(((cSpaceToolData*)((::cSPPlayerInventory*)SpaceGameGet()->GetPlayerInventory())->GetActiveTool()));
         if (tool)
             tool->mbInUse = true;
         mCombatState = 1;
         if (pAttacker) {
-            cSpaceToolData* activeTool = ((cSpaceToolData*)((SP::cAppModeEditorBase*)SpaceGameGet()->GetPlayerInventory())->GetPhysicsWorld());
+            cSpaceToolData* activeTool = ((cSpaceToolData*)((::cSPPlayerInventory*)SpaceGameGet()->GetPlayerInventory())->GetActiveTool());
             cUFOSimulator* sim = GetUFOSimulator_s00c3_cd60();
             if (!sim->ffc320() && !((tHost_s00ff_c2d0*)sim)->FUN_00ffc2d0() && FUN_0102af80(activeTool, pAttacker->ToGameData()))
                 sim->ffd710(activeTool, pAttacker);

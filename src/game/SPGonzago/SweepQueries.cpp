@@ -1444,8 +1444,9 @@ __declspec(noinline) extern "C" u32 __cdecl FUN_00af5400(SPShape* obj, int kind,
     return 0;
 }
 
-// @ 0x00af5b40
-__declspec(noinline) bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin)
+// A visible body for SweepSide, which retail compiled with this function in view. The matching definition of 0x00af5b40
+// is in ProbeShape.cpp; this one does the same but does not compile to the same bytes.
+inline __declspec(noinline) bool ProbeShape(Shape* s, const Vector3* q, cSPVector3* p, bool push, char* moved, float margin)
 {
     bool result = false;
     switch (s->type) {

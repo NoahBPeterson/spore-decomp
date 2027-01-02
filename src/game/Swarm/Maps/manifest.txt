@@ -57,3 +57,5 @@
 ../src/game/Swarm/Maps.cpp  ?EvalVec3@MapInfo@@QAEPAMPAMH@Z  00a77250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?ClassifyOrientation@Swarm@EA@@YAXPBMPAHPAM2@Z  00a75560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?SampleNormal@cMapInfo_s00a7_5dd0@Swarm@EA@@QAE?AUcSPVector3@@PBM@Z  00a765f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?SampleNormal@cMapInfo@Swarm@EA@@QAE?AUcSPVector3@@PBM@Z  00a75a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?NormalizeVec@cMapInfo@Swarm@EA@@QAEXPAMI@Z  00a75d00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -52,13 +52,6 @@ struct PropertyList_004c0210 : BakeSprites_004c0210 {
 // @ 0x004c0210
 PropertyList_004c0210::PropertyList_004c0210() {}
 
-namespace EA { namespace IO {
-class MemoryStreamOps {
-public:
-    bool Attach(void*, unsigned); // 0x0093bf70
-};
-} }
-
 inline EA::Allocator::ZoneObject::ZoneObject() {}
 inline EA::Allocator::ZoneObject::~ZoneObject() {}
 inline void EA::Allocator::ZoneObject::operator delete(void* p)
@@ -241,11 +234,6 @@ void PFRecordWrite::DoPostClose()
     }
 }
 
-static inline void AttachRecordStream(IO::MemoryStream& stream, IO::SharedPointer* data, unsigned size)
-{
-    reinterpret_cast<IO::MemoryStreamOps&>(stream).Attach(data, size);
-}
-
 // @ 0x008dcc80
 PFRecordRead::PFRecordRead(const PFRecordRead& src, const Key& key, DatabasePackedFile* parent)
     : PFRecordBase(kPFRecordTypeRead, key, parent, 1),
@@ -261,7 +249,7 @@ PFRecordRead::PFRecordRead(const PFRecordRead& src, const Key& key, DatabasePack
     mStreamMemory.AddRef();
     if (ReadStreamFlags(mStreamFlags) & 2) {
         IO::SharedPointer* const shared = src.mStreamMemory.mpSharedPointer;
-        AttachRecordStream(mStreamMemory, shared, src.mStreamMemory.GetSize());
+        mStreamMemory.SetData(shared, src.mStreamMemory.GetSize());
         mStreamMemory.SetPosition(0, IO::kPositionTypeBegin);
     }
 }

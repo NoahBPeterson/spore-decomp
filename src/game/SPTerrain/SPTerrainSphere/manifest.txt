@@ -209,5 +209,6 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?ApplyModelFootprint@cTerrainSphere_s00fa_3860@@QAEXPBUTransform@@PAVcPropertyList@SP@@PAXPAM_N@Z  00fa3c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddRibbonQuad@SP@@YAXPAUcRibbonPolyList@1@PBUcSPVector3@@PBUcSPTexCoord@@PBMPBUcRibbonPolyInfo@1@@Z  00fab2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Run@PlanetPass@@QAEXIIII@Z  00f9e4d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildTerrain@Cls@@QAEXPBM@Z  00fa75f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?GenerateImpostorUpdate@cTerrainSphere_s00fa_86c0@@QAEXHH@Z  00fa8850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RefractionMapRender@Sphere@s00fa2a20@@QAEXPAVcViewer@SP@@AAURenderStatistics@2@@Z  00fa2a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

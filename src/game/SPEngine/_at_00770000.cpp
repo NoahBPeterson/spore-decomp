@@ -911,7 +911,18 @@ struct BVec { float v[4]; BVec(float x, float y, float z, float w) { v[0] = x; v
 struct BGapC {
     struct BB : BKey { BVec vec; uint8_t flagA; uint8_t flagB; uint16_t pad2; BB() : vec(1.0f) { flagA = 0; flagB = 0; } } b;
 };
-struct RehashPolicyC { float mfMaxLoadFactor, mfGrowthFactor; uint32_t mnNextResize; RehashPolicyC(float f = 1.0f) : mfMaxLoadFactor(f), mfGrowthFactor(2.0f), mnNextResize(0) {} }; struct TexHashC { uint32_t pad0; void* mpBuckets; uint32_t mnBuckets; uint32_t mnCount; RehashPolicyC rp; uint32_t pad1; int* Find(const ResKey* key) { return ((TexHash*)this)->Find(key); }  TexHashC() : rp() { mnBuckets = 1; mpBuckets = eastl::gpEmptyBucketArray; mnCount = 0; rp.mnNextResize = 0; } };
+extern "C" char const kEastlAllocFile[]; // 0x013ebb38  ".../EASTL/allocator.h"
+struct RehashPolicyC { float mfMaxLoadFactor, mfGrowthFactor; uint32_t mnNextResize; RehashPolicyC(float f = 1.0f) : mfMaxLoadFactor(f), mfGrowthFactor(2.0f), mnNextResize(0) {} }; struct TexHashC { uint32_t pad0; void* mpBuckets; uint32_t mnBuckets; uint32_t mnCount; RehashPolicyC rp; uint32_t pad1; int* Find(const ResKey* key) { return ((TexHash*)this)->Find(key); }  TexHashC() : rp() { mnBuckets = 1; mpBuckets = eastl::gpEmptyBucketArray; mnCount = 0; rp.mnNextResize = 0; }
+    explicit TexHashC(uint32_t bucketCount) : rp()
+    {
+        if (bucketCount < 2) {
+            mnBuckets = 1; mpBuckets = eastl::gpEmptyBucketArray; mnCount = 0; rp.mnNextResize = 0;
+        } else {   // not taken for cShaderPreviewB, but it can throw, so the members before it need a cleanup
+            mpBuckets = operator new[]((bucketCount + 1) * sizeof(void*), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+            memset(mpBuckets, 0, bucketCount * sizeof(void*));
+            mnBuckets = bucketCount; mnCount = 0; rp.mnNextResize = bucketCount;
+        }
+    } };
 struct TexPtrVecC : TexPtrVec { TexPtrVecC() { mpBegin = 0; mpEnd = 0; mpCap = 0; } };
 struct AGapC {
     struct AA {
@@ -2013,7 +2024,7 @@ cShaderPreviewA::cShaderPreviewA() : scaleFlags(0), pad17a(0), v17c(g_vec3)
 }
 
 // @ 0x00776920
-cShaderPreviewB::cShaderPreviewB()
+cShaderPreviewB::cShaderPreviewB() : hash(0)
 {
     flag174 = 0; res178 = 0; res17c = 0;
 }

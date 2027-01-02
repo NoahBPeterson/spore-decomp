@@ -57,6 +57,8 @@ struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
     int Get();  // 0x00801920
 };
 #include "EA/ArgScript/cCommandBase.h"
+#include "SP/PlanetRecords.h"
+#include "SP/cPlanetRecord.h"
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
     void Run();  // 0x00ae6970
 };
@@ -67,7 +69,6 @@ namespace Simulator { bool ToXmlBool(void*, char const*, int); }  // 0x0057ce00
 namespace Simulator { bool ToXmlInt32(void*, char const*, int); }  // 0x0057cde0
 namespace Simulator { bool ToXmlInt64(void*, char const*, int); }  // 0x00595a70
 namespace SP { bool AlwaysTrue(); }  // 0x00b1fbf0
-extern "C" int __fastcall FUN_00bba790(char*, int);  // 0x00bba790
 namespace SP { struct cDataSerializerGeneric; }
 void FormatBool8(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00694fa0
 void ParseULong(eastl::basic_string<char, eastl::allocator>&, void*);  // 0x00693090
@@ -734,12 +735,6 @@ float __thiscall Scorer::Evaluate(Noun* item, Planet* pl, int* typeOut, int arg4
 // their own namespace so they cannot collide with the canonical classes used by the functions above, and the
 // stand-ins that a generated header defines carry a _s<address> suffix so the copy check does not see a COPY.
 #include "SP/cSPMission.h"
-class cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
-public:
-    void SetGenerated(bool flag);   // 0x00b8d920
-    bool IsColonizable();           // 0x00b8d9f0
-    void UpdateTerrain();           // 0x00b8de60
-};
 extern "C" void FUN_00b96f40(int planet, int level) throw(...);   // 0x00b96f40
 extern "C" bool c8b920(void* planet, int empireID) throw(...);    // 0x00c8b920
 extern "C" int FUN_01021240() throw(...);                         // 0x01021240
@@ -840,52 +835,22 @@ __forceinline float DistanceSquared(const Vector3_s00fe9580& a, const Vector3_s0
 
 } namespace n00bb9950 { class cStarRecord; } namespace n00fe9580 { using ::n00bb9950::cStarRecord;
 
-class cPlanetRecord_s00fe9580 {
-public:
-    uint32_t pad00[0x28 / 4];
-    int mType;                   // 0x28
-    int mFlags;                  // 0x2c
-    uint32_t pad30[(0xb0 - 0x30) / 4];
-    float mAtmosphereScore;      // 0xb0
-    float mTemperatureScore;     // 0xb4
-    float mWaterScore;           // 0xb8
-
-    int GetPlanetTechLevel();               // 0x00b8dab0
-    bool IsColonizable()                   // 0x00b8d9f0
-    {
-        return ((::cPlanetModel_s00b8_d190*)this)->IsColonizable();
-    }
-    void UpdateTerrain()                   // 0x00b8de60
-    {
-        ((::cPlanetModel_s00b8_d190*)this)->UpdateTerrain();
-    }
-    void SetGenerated(bool value)                // 0x00b8d920
-    {
-        ((::cPlanetModel_s00b8_d190*)this)->SetGenerated(value);
-    }
-    cStarRecord* GetStar();                 // 0x00b8de30
-};
-__forceinline void SetPlanetTechLevelData(cPlanetRecord_s00fe9580* planet, int level)   // 0x00b96f40
+__forceinline void SetPlanetTechLevelData(::SP::cPlanetRecord* planet, int level)   // 0x00b96f40
 {
     ::FUN_00b96f40((int)planet, level);
 }
 Vector2_s00fe9580 GetWaterScoreRange(float atmosphere, float temperature);   // 0x00fc20e0
-__forceinline bool IsPlanetOwnedByEmpire(cPlanetRecord_s00fe9580* planet, uint32_t empireID)   // 0x00c8b920
+__forceinline bool IsPlanetOwnedByEmpire(::SP::cPlanetRecord* planet, uint32_t empireID)   // 0x00c8b920
 {
     return ::c8b920(planet, (int)empireID);
 }
 
-struct PlanetVector {
-    cPlanetRecord_s00fe9580** mpBegin;
-    cPlanetRecord_s00fe9580** mpEnd;
-    bool empty() const
-    {
-        cPlanetRecord_s00fe9580** end = mpEnd;
-        return mpBegin == end;
-    }
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    cPlanetRecord_s00fe9580*& operator[](uint32_t i) { return mpBegin[i]; }
-};
+__forceinline cStarRecord* StarOf(::SP::cPlanetRecord* planet) { return (cStarRecord*)planet->GetStarRecord(); }
+__forceinline bool HasNoPlanets(const ::SP::PlanetRecords& planets)   // retail reads the end first here
+{
+    const EA::AutoRefCount< ::SP::cPlanetRecord>* const end = planets.mpEnd;
+    return planets.mpBegin == end;
+}
 
 } namespace n00bb9950 { using namespace ::n00fe9580; class cStarRecord {
 public:
@@ -899,10 +864,7 @@ public:
     uint32_t GetEmpireID();                 // 0x00b1fdb0: returns mEmpireID
     int GetFlags();                         // 0x00c87040
     bool HasUndiscoveredPlanets() { return ((::SP::cStarRecord*)this)->HasUndiscoveredPlanets(); }   // 0x00bba8c0
-    __forceinline PlanetVector& GetPlanets()  // 0x00bba790
-    {
-        return *(PlanetVector*)((int(__thiscall*)(void*))FUN_00bba790)(this);
-    }
+    const ::SP::PlanetRecords& GetPlanets() { return ((::SP::cStarRecord*)this)->GetPlanetRecords(); }
     int GetTechLevel();                     // 0x00bb9ae0
     void SetTechLevel(int level)                 // 0x00bb9ad0
     {
@@ -986,7 +948,7 @@ public:
     {
         return (cEmpire*)((::cStarManager_s00ba_8830*)this)->GetEmpireByID(id);
     }
-    void ClaimPlanet(cPlanetRecord_s00fe9580* planet, int);   // 0x00badd10
+    void ClaimPlanet(::SP::cPlanetRecord* planet, int);   // 0x00badd10
     void AbandonStar(cStarRecord* star, int);       // 0x00bb57b0
 };
 __forceinline cStarManager* StarManager()                // 0x00b3d2a0
@@ -1078,7 +1040,7 @@ public:
     {
         ((::cRaidEvent*)this)->SetTargetEmpire((::SP::cEmpire*)empire);
     }
-    void SetTargetPlanet(cPlanetRecord_s00fe9580* planet);   // 0x00c47180
+    void SetTargetPlanet(::SP::cPlanetRecord* planet);   // 0x00c47180
     int GenerateBomberCount()              // 0x00c5b530
     {
         return ((::cSPRaidEvent*)this)->GenerateBomberCount();
@@ -1090,7 +1052,7 @@ public:
 };
 class cSPMissionManager {
 public:
-    cSPMission* CreateMissionFromID(uint32_t id, cPlanetRecord_s00fe9580* planet, cEmpire* owner, int);   // 0x00fec590
+    cSPMission* CreateMissionFromID(uint32_t id, ::SP::cPlanetRecord* planet, cEmpire* owner, int);   // 0x00fec590
 };
 
 struct rbtreeNode_s00fe9580 {
@@ -1221,26 +1183,26 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             return;
         bestStar->SetFlags(0x100, false);
         if (bestStar->mPlanetCount) {
-            PlanetVector& planets = bestStar->GetPlanets();
-            if (!planets.empty()) {
+            const ::SP::PlanetRecords& planets = bestStar->GetPlanets();
+            if (!HasNoPlanets(planets)) {
                 for (uint32_t i = 0; i < planets.size(); i++) {
-                    cPlanetRecord_s00fe9580* candidate = planets[i];
-                    if (candidate->GetPlanetTechLevel() == 5) {
-                        cPlanetRecord_s00fe9580* planet = planets[i];
+                    ::SP::cPlanetRecord* candidate = planets[i];
+                    if (candidate->GetTechLevel() == 5) {
+                        ::SP::cPlanetRecord* planet = planets[i];
                         if (planet) {
                             SimCivObject_SetPlanetTechLevel((SimCivObject_c7 *)planet, 5);
-                            planet->mAtmosphereScore = 0.5f;
-                            planet->mTemperatureScore = 0.65f;
+                            planet->atmosphereScore = 0.5f;
+                            planet->temperatureScore = 0.65f;
                             Vector2_s00fe9580 range = GetWaterScoreRange(0.5f, 0.65f);
-                            planet->mWaterScore = Clamp(planet->mWaterScore, range.x, range.y);
-                            planet->mType = 4;
-                            if (planet->mFlags & 8) {
-                                planet->mFlags &= ~8;
+                            planet->waterScore = Clamp(planet->waterScore, range.x, range.y);
+                            planet->type = SP::kSPTerrestrial2;
+                            if (planet->flags & 8) {
+                                planet->flags &= ~8;
                                 StarManager()->ClaimPlanet(planet, 0);
                             }
-                            planet->UpdateTerrain();
+                            planet->DeleteCivs();
                             SetPlanetTechLevelData(planet, 5);
-                            planet->SetGenerated(true);
+                            planet->SetScenarioDirty(true);
                         }
                         break;
                     }
@@ -1268,11 +1230,11 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
         if (bestStar->GetTechLevel() != 5)
             return;
         StarManager()->AbandonStar(bestStar, 0);
-        PlanetVector& planets = bestStar->GetPlanets();
+        const ::SP::PlanetRecords& planets = bestStar->GetPlanets();
         uint32_t numPlanets = planets.size();
         for (uint32_t i = 0; i < numPlanets; i++) {
-            cPlanetRecord_s00fe9580* planet = planets[i];
-            if (planet->GetPlanetTechLevel() == 5 && !IsPlanetOwnedByEmpire(planet, empire->mEmpireID)) {
+            ::SP::cPlanetRecord* planet = planets[i];
+            if (planet->GetTechLevel() == 5 && !IsPlanetOwnedByEmpire(planet, empire->mEmpireID)) {
                 if (planet) {
                     cEmpire* target = (cEmpire*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(bestStar->GetEmpireID());
                     uint32_t missionID = bestStar->GetEmpireID() != SP::GetPlayerEmpireID() ? 0xbbae6b99 : 0x77184bae;
@@ -1287,7 +1249,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
                             raid->mbShowMessage = false;
                         raid->Accept();
                     }
-                    cEmpire* victim = (cEmpire*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(planet->GetStar()->GetEmpireID());
+                    cEmpire* victim = (cEmpire*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(StarOf(planet)->GetEmpireID());
                     RelationshipManager()->DeclareWar(empire, victim);
                     if (victim != cSPLivingUniverse::GetPlayerEmpire()) {
                         EmpireEventMap& events = SpaceGameGet()->mpData->mEmpireEvents;
@@ -1306,13 +1268,13 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
             return;
         if (bestStar->GetTechLevel() == 5)
             return;
-        cPlanetRecord_s00fe9580* planet = 0;
+        ::SP::cPlanetRecord* planet = 0;
         if (bestStar->mPlanetCount) {
-            PlanetVector& planets = bestStar->GetPlanets();
-            if (planets.empty())
+            const ::SP::PlanetRecords& planets = bestStar->GetPlanets();
+            if (HasNoPlanets(planets))
                 return;
             for (uint32_t i = 0; i < planets.size(); i++) {
-                cPlanetRecord_s00fe9580* p = planets[i];
+                ::SP::cPlanetRecord* p = planets[i];
                 if (p->IsColonizable()) {
                     planet = p;
                     break;
@@ -1328,7 +1290,7 @@ void cEmpireGrowthSim::TakeTurn(uint32_t empireID)
         if (bestStar->mPlanetCount) {
             SimCivObject_SetPlanetTechLevel((SimCivObject_c7 *)planet, 5);
             SetPlanetTechLevelData(planet, 5);
-            planet->SetGenerated(true);
+            planet->SetScenarioDirty(true);
         }
         if (SP::GetCurrentGameMode() == SP::kSpaceMode && GetUniverseContext() == 2) {
             float radius = GetUFOSimulator()->GetVisibleRadius();

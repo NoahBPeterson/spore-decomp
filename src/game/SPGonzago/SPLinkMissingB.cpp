@@ -95,30 +95,6 @@ extern "C" char __fastcall FUN_00b5ca60(int* p) throw(...)
     return *(int*)((char*)p + 0x30) > 0;
 }
 
-// @ 0x00b8d8e0
-#pragma pack(push, 1)
-struct cModelObj { char pad[0x1a4]; int field; cVec3* GetPos(); };
-#pragma pack(pop)
-cVec3* cModelObj::GetPos() { return (cVec3*)&field; }
-
-// @ 0x00b8d970
-#pragma pack(push, 1)
-struct cPlanetInfo { char pad[0x2c]; unsigned int field; bool IsHidden(); };
-#pragma pack(pop)
-bool cPlanetInfo::IsHidden() { unsigned char r = (field >> 8) & 1; return r; }
-
-// @ 0x00b8dab0
-#pragma pack(push, 1)
-struct cNoun { char pad[0x194]; int field; int GetMode(); };
-#pragma pack(pop)
-int cNoun::GetMode() { return field; }
-
-// @ 0x00b8dad0
-#pragma pack(push, 1)
-class cPlanetEco { public: char pad[0x198]; int field; Key* GetCommodityKey(); };
-#pragma pack(pop)
-Key* cPlanetEco::GetCommodityKey() { return (Key*)&field; }
-
 // @ 0x00bce5c0
 #pragma pack(push, 1)
 struct cCreatureLike { char pad[0x688]; int field; cCommunity_s00fe_2ec0* GetCommunity(); };

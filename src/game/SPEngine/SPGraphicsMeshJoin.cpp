@@ -170,19 +170,43 @@ public:
     }
 };
 
+extern "C" __declspec(dllimport) void* __cdecl memmove(void* d, const void* s, unsigned n);   // 0x013cc480
+// eastl's copy of elements that copy as bytes: memcpy in retail (0x011e0744), also where erase() moves a tail down.
+template <typename T>
+inline T* CopyTrivial(const T* first, const T* last, T* result)
+{
+    return (T*)memcpy(result, first, (size_t)((const char*)last - (const char*)first)) + (last - first);
+}
+template <typename T>
+inline void DestroyRange(T* first, T* last)
+{
+    for (; first < last; ++first)
+        first->~T();
+}
+
 template <typename T, int N>
 class SpFixedVector : public eastl::fixed_vector<T, N, true> {
 public:
     SpFixedVector() {
         this->mpPoolBegin = (void*)this->mBuffer;
         this->mpBegin = this->mpEnd = this->mBuffer;
-        this->mpCapacity = this->mBuffer + N;
+        this->mpCapacity = this->mpBegin + N;
     }
     explicit SpFixedVector(int n);
     ~SpFixedVector() {
         if (this->mpBegin && this->mpBegin != (T*)this->mpPoolBegin)
             EASTL_allocator_deallocate(this->mpBegin);
     }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
+    bool empty() const { return this->mpBegin == this->mpEnd; }
+    T* erase(T* first, T* last) {
+        T* const position = CopyTrivial(last, this->mpEnd, first);
+        DestroyRange(position, this->mpEnd);
+        this->mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(this->begin(), this->end()); }
     int size() const { return (int)(this->mpEnd - this->mpBegin); }
     T& operator[](int i) { return this->mpBegin[i]; }
     void DoInsertValue(T* position, const T& value);
@@ -2925,13 +2949,6 @@ struct BoundaryVector : eastl::vector<cSPVector2, eastl::sp_vector_allocator> {
         return first;
     }
     void Append(uint32_t n, const cSPVector2& value) { DoInsertValues(mpEnd, n, value); }
-    void resize(uint32_t n, const cSPVector2& value)
-    {
-        if (n > size())
-            Append(n - size(), value);
-        else
-            erase(mpBegin + n, mpEnd);
-    }
     void resize(uint32_t n)
     {
         if (n > size())
@@ -2968,13 +2985,50 @@ struct IndexMap {                                         // eastl::vector<unsig
         *begin = DoAllocate(n);
         mpCapacity = mpBegin + n;
         uint32_t* current = mpBegin;
-        for (uint32_t k = n; k > 0; --k)
+        for (; n > 0; --n)
             *current++ = 0;
-        mpEnd = mpBegin + n;
+        mpEnd = mpCapacity;
     }
     ~IndexMap() { SpFree(mpBegin); }
     uint32_t& operator[](int i) { return mpBegin[i]; }
 };
+// eastl::vector's fill insert for an eight-byte element, called out of line as in retail (0x00479830). The body has to be
+// visible here: the compiler sees that `value` is only read, so AssignCharts' fill value can share the stack slot of `bmin`.
+// A copy that does the same work but is not retail's code: the matched one is in SPGonzago/InteractionAgent.cpp.
+__declspec(noinline) void BoundaryVector::DoInsertValues(cSPVector2* position, uint32_t n, const cSPVector2& value)
+{
+    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
+        if (n > 0) {
+            const cSPVector2 temp = value;
+            const uint32_t nExtra = (uint32_t)(mpEnd - position);
+            cSPVector2* const pEnd = mpEnd;
+            if (n < nExtra) {
+                CopyDown(mpEnd - n, mpEnd, mpEnd);
+                mpEnd += n;
+                for (cSPVector2* d = pEnd, *s = pEnd - n; s != position;) *--d = *--s;
+                for (cSPVector2* p = position; p != position + n; ++p) *p = temp;
+            } else {
+                for (uint32_t i = 0; i < n - nExtra; ++i) mpEnd[i] = temp;
+                mpEnd += n - nExtra;
+                CopyDown(position, pEnd, mpEnd);
+                mpEnd += nExtra;
+                for (cSPVector2* p = position; p != pEnd; ++p) *p = temp;
+            }
+        }
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        const uint32_t nNewSize = (nGrowSize > (nPrevSize + n)) ? nGrowSize : (nPrevSize + n);
+        cSPVector2* const pNewData = nNewSize ? (cSPVector2*)SpAllocate(nNewSize * sizeof(cSPVector2)) : 0;
+        cSPVector2* pNewEnd = CopyDown(mpBegin, position, pNewData);
+        for (uint32_t i = 0; i < n; ++i) pNewEnd[i] = value;
+        pNewEnd = CopyDown(position, mpEnd, pNewEnd + n);
+        SpFree(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
 // Texture coordinates as points; z stays unset, as in retail.
 static __forceinline BoundaryVector& Boundary(cClusterInfo& ci) { return (BoundaryVector&)ci.mBoundaryCoords; }
 // Frame vectors: the three components are all worked out before the first is stored.
@@ -3070,7 +3124,7 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
 
         if (alignToBoundary && numBorder > 4) {
             cSPVector2 bmin, bmax, axis;
-            Boundary(ci).resize(numBorder, bmin);
+            Boundary(ci).resize(numBorder);
             for (int k = ci.mBorderIndicesStart; k < ci.mBorderIndicesEnd; ++k) {
                 cSPVector3 d = Offset(EltAt<cSPVector3>(positions, vertIndex[k]), ci.mCentre);
                 const float x = Dot(d, u);
@@ -3574,18 +3628,38 @@ static __forceinline cSPVector3 NormalizedNormal(const cSPVector3& v)
 {
     float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-08f);
     cSPVector3 r(v);
-    r.x *= inv;
-    r.y *= inv;
-    r.z *= inv;
+    SP::ChartFrame::Assign(r, SP::ChartFrame::Scaled(v, inv));
     return r;
 }
-// path.clear(): erase(begin(), end()), for element types that move as bytes.
-static __forceinline void ClearPath(SpFixedVector<int, 32>& path)
+// The growing insert of eastl::vector for int, called out of line as in retail (0x006c1570). Its body has to be visible
+// here: the compiler sees that `value` is only read, so CreateClusterInfo's `face` can stay in a register.
+// It compiles to retail's code; the manifest row is with SPGraphicsAnimationBaker.cpp.
+template <> __declspec(noinline) void SpFixedVector<int, 32>::DoInsertValue(int* position, const int& value)
 {
-    int* const first = path.mpBegin;
-    int* const last = path.mpEnd;
-    memmove(first, last, (char*)path.mpEnd - (char*)last);
-    path.mpEnd -= last - first;
+    if (mpEnd != mpCapacity) {
+        const int* pValue = &value;
+        if (pValue >= position && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            ::new (mpEnd) int(*(mpEnd - 1));
+        int* const last = mpEnd - 1;
+        memmove(mpEnd - (last - position), position, (char*)last - (char*)position);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
+        int* const pNewData = nNewSize ? (int*)SP::SpAllocate(nNewSize * sizeof(int)) : 0;
+        int* pNewEnd = CopyTrivial(mpBegin, position, pNewData);
+        if (pNewEnd)
+            ::new (pNewEnd) int(value);
+        pNewEnd = CopyTrivial(position, mpEnd, pNewEnd + 1);
+        if (mpBegin && mpBegin != (int*)mpPoolBegin)
+            EASTL_allocator_deallocate(mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
 }
 // @ 0x007285a0
 void cMeshClusterer::CreateClusterInfo()
@@ -3612,14 +3686,8 @@ void cMeshClusterer::CreateClusterInfo()
             if (mFaceClusters[root].mArea > 1e-08f) {
                 mClusterInfo[cluster].mNormal = NormalizedNormal(mFaceClusters[root].mSumAreaNormal);
                 const float inverseArea = 1.0f / mFaceClusters[root].mArea;
-                const cSPVector3& point = mFaceClusters[root].mSumAreaPoint;
-                cSPVector3& centre = mClusterInfo[cluster].mCentre;
-                const float z = point.z;
-                const float x = point.x;
-                const float y = point.y;
-                centre.x = x * inverseArea;
-                centre.y = y * inverseArea;
-                centre.z = z * inverseArea;
+                ChartFrame::Assign(mClusterInfo[cluster].mCentre,
+                                   ChartFrame::Scaled(mFaceClusters[root].mSumAreaPoint, inverseArea));
                 mClusterInfo[cluster].mArea = mFaceClusters[root].mArea;
             } else {
                 mClusterInfo[cluster].mNormal = kDefaultClusterNormal;
@@ -3631,12 +3699,12 @@ void cMeshClusterer::CreateClusterInfo()
             cluster = parent - numFaces;
         }
 
-        if (path.mpBegin != path.mpEnd) {
+        if (!path.empty()) {
             mClusterInfo[cluster].mNumFaces += path.size();
             const int pathSize = path.size();
             for (int j = 0; j < pathSize; ++j)
                 mFaceClusters[path[j]].mParentCluster = numFaces + cluster;
-            ClearPath(path);
+            path.clear();
         }
     }
 
@@ -4021,7 +4089,6 @@ namespace palette {
 typedef unsigned short u16_s0072_f830;
 }
 namespace palette {
-extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);            // 0x011e0744
 }
 namespace palette {
 template<class T> struct intrusive_ptr {
@@ -4108,7 +4175,7 @@ struct PtrVector {
     {
         void** first = mpBegin;
         void** last = mpEnd;
-        memmove(first, last, (unsigned)((mpEnd - last) * sizeof(void*)));
+        memcpy(first, last, (unsigned)((mpEnd - last) * sizeof(void*)));
         mpEnd = mpEnd - (last - first);
     }
 };
@@ -8524,8 +8591,8 @@ static __forceinline void* EAAllocate(unsigned size, const char* area, int a, in
     return ::operator new[](size, area, a, (unsigned)b, (const char*)file, line);
 }
 static __forceinline void EAFree(void* p) { ::operator delete[](p); }
-extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);
-static __forceinline void* FUN_011e0744(void* dst, void* src, unsigned n) { return memmove(dst, src, n); }  // 0x011E0744
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);
+static __forceinline void* FUN_011e0744(void* dst, void* src, unsigned n) { return memcpy(dst, src, n); }  // 0x011E0744
 unsigned char g_eastlAllocator;                              // 0x13ebb38
 
 // 0x8c-byte record in the container at param_1+0x1c.
@@ -8773,7 +8840,7 @@ __declspec(noinline) void Vec::fill(uint32_t n, int* pValue)
         FillCount(mBegin, n, value);
         int* const first = mBegin + n;
         int* const last = mEnd;
-        memmove(first, last, (char*)mEnd - (char*)last);
+        memcpy(first, last, (char*)mEnd - (char*)last);
         mEnd -= last - first;
     }
 }
@@ -8842,10 +8909,12 @@ struct SubsetMap {
 struct SubsetOrder : public SpFixedVector<int, 64> {
     void push_back(const int& value)
     {
-        if (this->mpEnd < this->mpCapacity)
-            ::new (this->mpEnd++) int(value);
-        else
+        if (this->mpEnd < this->mpCapacity) {
+            int* const end = this->mpEnd++;
+            ::new (end) int(value);
+        } else {
             ((::IntVec*)this)->DoPushBackAux((uint32_t*)this->mpEnd, *(const uint32_t*)&value);   // 0x004281d0
+        }
     }
 };
 
@@ -9424,7 +9493,7 @@ static void DescMake(Desc* out, int count, int cls)
     DescAllocate(out);
 }
 
-extern "C" void* __cdecl memmove(void* d, const void* s, unsigned n);      // 0x011e0744
+extern "C" void* __cdecl memcpy(void*, const void*, size_t);      // 0x011e0744
 
 // eastl::copy and eastl::destruct for int, with the type tags they choose an implementation by.
 struct FalseType {};
@@ -9432,7 +9501,7 @@ struct IsGenericIterator : FalseType {};
 struct HasTrivialDestructor : FalseType {};
 static __forceinline int* DoCopy(const int* first, const int* last, int* result)          // copy_impl: elements that move as bytes
 {
-    return (int*)memmove(result, first, (char*)last - (char*)first) + (last - first);
+    return (int*)memcpy(result, first, (char*)last - (char*)first) + (last - first);
 }
 static __forceinline int* CopyChooser(const int* first, const int* last, int* result) { return DoCopy(first, last, result); }
 static __forceinline int* CopyGenericIterator(const int* first, const int* last, int* result, FalseType, FalseType) { return CopyChooser(first, last, result); }

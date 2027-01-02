@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Audio/Eapd/t_symbol.h"
+#include "EA/Audio/Eapd/atom.h"
 #include "game/types.h"
 #include <new>
 #include <math.h>
@@ -1022,7 +1023,6 @@ struct ValueMap {
 
 namespace EA { namespace Audio { namespace Eapd {
 struct t_atom;
-void atom_string(const t_atom* a, char* buf, int bufsize);                      // 0x00a469b0
 void binbuf_vectortext(int argc, const t_atom* argv, char* buf, int bufsize);   // 0x00a46bc0
 } } }
 

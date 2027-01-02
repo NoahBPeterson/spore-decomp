@@ -1544,8 +1544,6 @@ struct PlanetRecord_c7f5b0 {                                 // SP::cPlanetRecor
         return 2;
     }
 };
-struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };  // 0x00b8dab0, defined in SPGonzago/SmallFunctions.cpp
-struct cBioElemSort { u32 SortBanners(); };                  // 0x00b8de30, defined in SPGonzago/SPSimulatorUniverse.cpp
 float FUN_00fc1fa0(int nLevel);                              // 0x00fc1fa0, the radius of a terraforming level
 static __forceinline float Normalize_c7f5b0(ForceVector_c7f5b0& v)
 {
@@ -1620,8 +1618,8 @@ ForceVector_c7f5b0* SimPlanet_c7f5b0::CalculateTerraformForces(ForceVector_c7f5b
     } else if (nOrbit == 1) {
         pResult->x -= Quadratic_c7f5b0(rPosition.x, fSquare, fLinear, fConstant);
     }
-    if (((SimCivObject_c7_s00b8_dab0*)pPlanet)->GetRecordType() == 5
-        && (int)((SP::cGameNounManager*)((cBioElemSort*)pPlanet)->SortBanners())->GetAvatar() == ((Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
+    if (((SP::cPlanetRecord*)pPlanet)->GetTechLevel() == 5
+        && (int)((SP::cGameNounManager*)((SP::cPlanetRecord*)pPlanet)->GetStarRecord())->GetAvatar() == ((Obj_s0088_5c90*)SP::StarManager())->m_885c90()) {
         if (pPlanet->mfTemperature > 0.5f)
             pResult->y += Quadratic_c7f5b0(1.0f - rPosition.y, fSquare, fLinear, fConstant);
         else

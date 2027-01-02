@@ -2,6 +2,9 @@
 // Object file: SPAudio/eapdconnective.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "EA/Audio/Eapd/t_atom.h"
+#include "EA/Audio/Eapd/atom.h"
+#include "EA/Audio/Eapd/t_symbol.h"
 #include "game/types.h"
 #include <math.h>
 #include <string.h>
@@ -48,23 +51,6 @@ struct t_class;
 struct t_object;
 struct t_outlet;
 
-struct t_symbol {                // 0x08, passed by value in the message API
-    union {
-        uint32_t    mHash;       // +0x00
-        const char* s_name0;     // +0x00 (legacy field alias used in route/pack/trigger drafts)
-    };
-    const char* mpName;          // +0x04
-};
-
-}}} using namespace ::EA::Audio::Eapd; struct Atom {                    // 0x0c
-    int type;                    // +0x00 (1 = float, 2 = symbol)
-    union {
-        float    f;              // +0x04
-        int      i;              // +0x04
-        t_symbol sym;            // +0x04
-    };
-}; namespace EA { namespace Audio { namespace Eapd { using ::Atom;
-struct t_atom;
 
 struct t_outconnect {            // 0x08
     t_outconnect* oc_next;       // +0x00
@@ -150,8 +136,8 @@ struct RouteObj : t_object {     // 0x38
 
 struct PackObj : t_object {      // 0x34
     int   count;                 // +0x28
-    Atom* atoms;                 // +0x2c
-    Atom* atoms2;                // +0x30
+    t_atom* atoms;                 // +0x2c
+    t_atom* atoms2;                // +0x30
 };
 
 struct UnpackObj : t_object {    // 0x30
@@ -274,24 +260,18 @@ extern "C" void      __cdecl sys_vgui_00a671b0(void* obj, uint32_t a, const char
 
 extern "C" void      __cdecl outlet_bang(t_outlet* out) throw(...);                                               // 0x00a49da0
 void      __cdecl outlet_symbol(t_outlet* x, t_symbol s);                                                        // 0x00a49df0
-extern "C" void      __cdecl outlet_list(t_outlet* out, t_symbol s, int argc, Atom* argv) throw(...);             // 0x00a49e40
+extern "C" void      __cdecl outlet_list(t_outlet* out, t_symbol s, int argc, t_atom* argv) throw(...);             // 0x00a49e40
 void      __cdecl outlet_anything(t_outlet* x, t_symbol s, int argc, t_atom* argv);                               // 0x00a49eb0
 void      __cdecl obj_list(t_object* x, t_symbol s, int argc, t_atom* argv);                                      // 0x00a49b40
-inline void obj_list(t_object* x, t_symbol s, int argc, Atom* argv) { obj_list(x, s, argc, (t_atom*)argv); }
-inline void outlet_anything(t_outlet* x, t_symbol s, int argc, Atom* argv) { outlet_anything(x, s, argc, (t_atom*)argv); }
 
 extern "C" void*     __cdecl inlet_new(void* owner, void* dest, t_symbol s1, t_symbol s2) throw(...);             // 0x00a49740
 extern "C" void*     __cdecl symbolinlet_new(void* obj, t_symbol* sp) throw(...);                                 // 0x00a49ab0
 
 extern "C" void      __cdecl pd_send_bang(t_symbol sym) throw(...);                                               // 0x00a67210
 extern "C" void      __cdecl pd_send_symbol(t_symbol sym, t_symbol val) throw(...);                               // 0x00a67250
-extern "C" void      __cdecl pd_list_bindings(t_symbol sym, t_symbol s, int argc, Atom* argv) throw(...);         // 0x00a67280
-extern "C" void      __cdecl pd_typedmess_bindings(t_symbol sym, t_symbol s, int argc, Atom* argv) throw(...);    // 0x00a672b0
+extern "C" void      __cdecl pd_list_bindings(t_symbol sym, t_symbol s, int argc, t_atom* argv) throw(...);         // 0x00a67280
+extern "C" void      __cdecl pd_typedmess_bindings(t_symbol sym, t_symbol s, int argc, t_atom* argv) throw(...);    // 0x00a672b0
 
-}}} float     __cdecl atom_getfloat(Atom* a); namespace EA { namespace Audio { namespace Eapd { using ::atom_getfloat;   // 0x00a46760
-extern "C" t_symbol* __cdecl atom_getsymbol(t_symbol* buf, Atom* a) throw(...);                                   // 0x00a46790
-}}} float     __cdecl atom_getfloat_at(int i, int argc, Atom* argv); namespace EA { namespace Audio { namespace Eapd { using ::atom_getfloat_at;                            // 0x00a468f0
-extern "C" t_symbol* __cdecl atom_getsymbol_at(t_symbol* buf, int i, int argc, Atom* argv) throw(...);            // 0x00a46950
 
 // ---- External connective / shared helpers ----
 void* pdint_new(float f);                                            // 0x00a598f0
@@ -301,8 +281,8 @@ void  stub_vgui(void* o);                                            // 0x00a4c2
 extern "C" void  inlet_float_all(void* o, float f) throw(...);                             // 0x00a61460
 void  vinlet_list();                                                 // 0x00a614b0
 void  vinlet_anything();                                             // 0x00a614e0
-void  route_anything(RouteObj* obj, t_symbol s, int argc, Atom* argv);// 0x00a5a690
-void* unpack_new(t_symbol s, int argc, Atom* argv);                  // 0x00a5aeb0
+void  route_anything(RouteObj* obj, t_symbol s, int argc, t_atom* argv);// 0x00a5a690
+void* unpack_new(t_symbol s, int argc, t_atom* argv);                  // 0x00a5aeb0
 void* until_new();                                                   // 0x00a5bea0
 byte change_setup();                                                 // 0x00a5c4d0 (in another EAPd object)
 
@@ -318,10 +298,10 @@ t_object*   bang_new2();                                             // 0x00a59d
 extern "C" void        bang_bang(t_object* o) throw(...);                                  // 0x00a59db0
 void        send_bang(t_send* o);                                    // 0x00a59e90
 void        send_symbol(t_send* o, t_symbol s);                      // 0x00a59eb0
-void        send_anything(t_send* o, t_symbol s, int argc, Atom* argv);// 0x00a59ed0
+void        send_anything(t_send* o, t_symbol s, int argc, t_atom* argv);// 0x00a59ed0
 t_send*     send_new(t_symbol s);                                    // 0x00a59f00
 void        send_float(t_send* o, float f);                          // 0x00a5a000
-void        send_list(t_send* o, t_symbol s, int argc, Atom* argv);  // 0x00a5a020
+void        send_list(t_send* o, t_symbol s, int argc, t_atom* argv);  // 0x00a5a020
 t_send*     forward_new(t_symbol s);                                 // 0x00a5a050
 extern "C" void        receive_symbol(t_receive* o, t_symbol s) throw(...);                // 0x00a5a140
 t_receive*  receive_new(t_symbol s);                                 // 0x00a5a160
@@ -329,7 +309,7 @@ void        sel1_float(t_sel1* o, float v);                          // 0x00a5a2
 void        sel1_symbol(t_sel1* o, t_symbol s);                      // 0x00a5a2f0
 void        sel2_float(t_sel2* o, float v);                          // 0x00a5a330
 void        sel2_symbol(t_sel2* o, t_symbol s);                      // 0x00a5a3c0
-void*       select_new(t_symbol s, int argc, Atom* atoms); // 0x00a5a410
+void*       select_new(t_symbol s, int argc, t_atom* atoms); // 0x00a5a410
 void        route_free(RouteObj* obj);                               // 0x00a5a960
 
 __forceinline void outlet_float_list(t_outlet* lst, float v)
@@ -544,7 +524,7 @@ void send_symbol(t_send* o, t_symbol s)
 
 // @ 0x00a59ed0
 namespace EA { namespace Audio { namespace Eapd {
-void send_anything(t_send* o, t_symbol s, int argc, Atom* argv)
+void send_anything(t_send* o, t_symbol s, int argc, t_atom* argv)
 {
     pd_typedmess_bindings(o->x_sym, s, argc, argv);
 }
@@ -597,7 +577,7 @@ void send_float(t_send* o, float f)
 
 // @ 0x00a5a020
 namespace EA { namespace Audio { namespace Eapd {
-void send_list(t_send* o, t_symbol s, int argc, Atom* argv)
+void send_list(t_send* o, t_symbol s, int argc, t_atom* argv)
 {
     pd_list_bindings(o->x_sym, s, argc, argv);
 }
@@ -761,24 +741,24 @@ void sel2_symbol(t_sel2* o, t_symbol s)
 
 namespace EA { namespace Audio { namespace Eapd {
 // Pd's SETFLOAT / SETSYMBOL
-static __forceinline void SetFloat(Atom* pAtom, float f)
+static __forceinline void SetFloat(t_atom* pAtom, float f)
 {
-    pAtom->type = 1;
-    pAtom->f = f;
+    pAtom->a_type = 1;
+    pAtom->a_w.w_float = f;
 }
 
-static __forceinline void SetSymbol(Atom* pAtom, const t_symbol& sym)
+static __forceinline void SetSymbol(t_atom* pAtom, const t_symbol& sym)
 {
-    pAtom->type = 2;
-    pAtom->sym = sym;
+    pAtom->a_type = 2;
+    pAtom->a_w.w_symbol = sym;
 }
 }}}  // namespace EA::Audio::Eapd
 
 // @ 0x00a5a410
 namespace EA { namespace Audio { namespace Eapd {
-void* select_new(t_symbol, int argc, Atom* argv)
+void* select_new(t_symbol, int argc, t_atom* argv)
 {
-    Atom a;
+    t_atom a;
 
     if (argc == 0) {
         argc = 1;
@@ -788,9 +768,9 @@ void* select_new(t_symbol, int argc, Atom* argv)
     if (argc == 1) {
         t_sel1* x = static_cast<t_sel1*>(pd_new(gSelectClass));
         if (x) {
-            *reinterpret_cast<Atom*>(&x->x_type) = *argv;
+            *reinterpret_cast<t_atom*>(&x->x_type) = *argv;
             x->x_hit = EA::Audio::Eapd::outlet_new(x, gBangSymbol);
-            if (argv->type == 1) {
+            if (argv->a_type == 1) {
                 EA::Audio::Eapd::floatinlet_new(x, &x->x_float);
                 x->x_miss = EA::Audio::Eapd::outlet_new(x, gFloatSymbol);
             } else {
@@ -808,13 +788,13 @@ void* select_new(t_symbol, int argc, Atom* argv)
     if (x) {
         x->x_nelement = argc;
         x->x_vec = static_cast<SelectElement*>(getbytes(argc * sizeof(SelectElement), "EAPd/t_selectelement"));
-        x->x_type = argv[0].type;
+        x->x_type = argv[0].a_type;
         for (n = 0, e = x->x_vec; n < argc; n++, e++) {
             e->mOutlet = EA::Audio::Eapd::outlet_new(x, gBangSymbol);
-            if ((x->x_type = argv->type) == 1)
-                e->fKey = atom_getfloat_at(n, argc, argv);
+            if ((x->x_type = argv->a_type) == 1)
+                e->fKey = atom_getfloatarg(n, argc, argv);
             else
-                e->sym = *atom_getsymbol_at(&tmp, n, argc, argv);
+                e->sym = *atom_getsymbolarg(&tmp, n, argc, argv);
         }
         x->x_rejectout = EA::Audio::Eapd::outlet_new(x, gFloatSymbol);
     }
@@ -843,7 +823,7 @@ byte select_setup()
 
 // @ 0x00a5a690
 namespace EA { namespace Audio { namespace Eapd {
-void route_anything(RouteObj* obj, t_symbol s, int argc, Atom* argv)
+void route_anything(RouteObj* obj, t_symbol s, int argc, t_atom* argv)
 {
     if (obj->mode == 2) {
         int n = obj->count;
@@ -852,8 +832,8 @@ void route_anything(RouteObj* obj, t_symbol s, int argc, Atom* argv)
             do {
                 --n;
                 if (e->sym.mHash == s.mHash) {
-                    if (argc > 0 && argv[0].type == 2) {
-                        outlet_anything(e->outlet, argv[0].sym, argc - 1, argv + 1);
+                    if (argc > 0 && argv[0].a_type == 2) {
+                        outlet_anything(e->outlet, argv[0].a_w.w_symbol, argc - 1, argv + 1);
                     } else {
                         outlet_list(e->outlet, gListSymbol, argc, argv);
                     }
@@ -869,7 +849,7 @@ void route_anything(RouteObj* obj, t_symbol s, int argc, Atom* argv)
 
 // @ 0x00a5a730
 namespace EA { namespace Audio { namespace Eapd {
-void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
+void route_list(RouteObj* obj, t_symbol s, int argc, t_atom* argv)
 {
     (void)s;
     if (obj->mode == 1) {
@@ -885,8 +865,8 @@ void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
                 n--;
                 if (elementKey == value) {
                     if (argc > 1) {
-                        if (argv[1].type == 2) {
-                            outlet_anything(e->outlet, argv[1].sym, argc - 2, argv + 2);
+                        if (argv[1].a_type == 2) {
+                            outlet_anything(e->outlet, argv[1].a_w.w_symbol, argc - 2, argv + 2);
                             return;
                         }
                     }
@@ -908,10 +888,10 @@ void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
                     if (n != 0)
                         continue;
                 } else {
-                    Atom* atoms = argv;
+                    t_atom* atoms = argv;
                     if (argc > 0) {
-                        if (atoms->type == 2) {
-                            outlet_anything(e->outlet, atoms->sym, argc - 1, atoms + 1);
+                        if (atoms->a_type == 2) {
+                            outlet_anything(e->outlet, atoms->a_w.w_symbol, argc - 1, atoms + 1);
                             return;
                         }
                     }
@@ -939,7 +919,7 @@ void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
                 break;
             }
         }
-    } else if (argv->type == 1) {
+    } else if (argv->a_type == 1) {
         int n = obj->count;
         RouteElement* e = obj->elems;
         if (n != 0) {
@@ -952,7 +932,7 @@ void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
                         continue;
                 } else {
                     int depth = gOutletCount;
-                    float f = argv->f;
+                    float f = argv->a_w.w_float;
                     t_outlet* out = e->outlet;
                     depth++;
                     float value = f;
@@ -984,7 +964,7 @@ void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
                     if (n != 0)
                         continue;
                 } else {
-                    outlet_symbol(e->outlet, argv->sym);
+                    outlet_symbol(e->outlet, argv->a_w.w_symbol);
                     return;
                 }
                 break;
@@ -1005,20 +985,20 @@ void route_free(RouteObj* obj)
 
 // @ 0x00a5a980
 namespace EA { namespace Audio { namespace Eapd {
-void* route_new(t_symbol s, int argc, Atom* argv)
+void* route_new(t_symbol s, int argc, t_atom* argv)
 {
     (void)s;
     RouteObj* obj = static_cast<RouteObj*>(pd_new(spRouteClass));
     if (obj != 0) {
-        Atom def[1];
+        t_atom def[1];
         if (argc == 0) {
             float zero = 0.0f;
             argc = 1;
-            def[0].type = argc;
-            def[0].f = zero;
+            def[0].a_type = argc;
+            def[0].a_w.w_float = zero;
             argv = def;
         }
-        obj->mode = argv->type;
+        obj->mode = argv->a_type;
         obj->count = argc;
         void* memory = getbytes(argc * sizeof(RouteElement), "EAPd/t_routeelement");
         int i = 0;
@@ -1028,10 +1008,10 @@ void* route_new(t_symbol s, int argc, Atom* argv)
             do {
                 e->outlet = EA::Audio::Eapd::outlet_new(obj, gListSymbol);
                 if (obj->mode == 1) {
-                    e->key = atom_getfloat_at(i, argc, argv);
+                    e->key = atom_getfloatarg(i, argc, argv);
                 } else {
                     t_symbol tmp;
-                    e->sym = *atom_getsymbol_at(&tmp, i, argc, argv);
+                    e->sym = *atom_getsymbolarg(&tmp, i, argc, argv);
                 }
                 i++;
                 e++;
@@ -1058,11 +1038,11 @@ byte route_setup()
 
 // @ 0x00a5aae0
 namespace EA { namespace Audio { namespace Eapd {
-void* pack_new(t_symbol, int argc, Atom* argv)
+void* pack_new(t_symbol, int argc, t_atom* argv)
 {
     PackObj* obj = static_cast<PackObj*>(pd_new(gPackClass));
     if (obj) {
-        Atom def[2];
+        t_atom def[2];
         if (!argc) {
             argv = def;
             argc = 2;
@@ -1070,27 +1050,27 @@ void* pack_new(t_symbol, int argc, Atom* argv)
             SetFloat(&def[1], 0.0f);
         }
         obj->count = argc;
-        obj->atoms = static_cast<Atom*>(getbytes(argc * sizeof(Atom), "EAPd/t_pack_atoms"));
-        obj->atoms2 = static_cast<Atom*>(getbytes(argc * sizeof(Atom), "EAPd/t_pack_atoms"));
+        obj->atoms = static_cast<t_atom*>(getbytes(argc * sizeof(t_atom), "EAPd/t_pack_atoms"));
+        obj->atoms2 = static_cast<t_atom*>(getbytes(argc * sizeof(t_atom), "EAPd/t_pack_atoms"));
 
         int i;
-        Atom* vp;
-        Atom* ap;
+        t_atom* vp;
+        t_atom* ap;
         for (i = 0, vp = obj->atoms, ap = argv; i < argc; i++, ap++, vp++) {
-            if (ap->type == 1) {
+            if (ap->a_type == 1) {
                 *vp = *ap;
                 if (i)
-                    EA::Audio::Eapd::floatinlet_new(obj, &vp->f);
-            } else if (ap->type == 2) {
-                const char c = *ap->sym.mpName;
+                    EA::Audio::Eapd::floatinlet_new(obj, &vp->a_w.w_float);
+            } else if (ap->a_type == 2) {
+                const char c = *ap->a_w.w_symbol.mpName;
                 if (c == 's' || c == 'S') {
                     SetSymbol(vp, gSymbolSymbol);
                     if (i)
-                        symbolinlet_new(obj, &vp->sym);
+                        symbolinlet_new(obj, &vp->a_w.w_symbol);
                 } else {
                     SetFloat(vp, 0.0f);
                     if (i)
-                        EA::Audio::Eapd::floatinlet_new(obj, &vp->f);
+                        EA::Audio::Eapd::floatinlet_new(obj, &vp->a_w.w_float);
                 }
             }
         }
@@ -1105,10 +1085,10 @@ namespace EA { namespace Audio { namespace Eapd {
 void pack_bang(PackObj* obj)
 {
     int alloc = 0;
-    int size = obj->count * sizeof(Atom);
-    Atom* list;
+    int size = obj->count * sizeof(t_atom);
+    t_atom* list;
     if (!obj->atoms2) {
-        list = static_cast<Atom*>(getbytes(size, "EAPd/t_pack_atoms"));
+        list = static_cast<t_atom*>(getbytes(size, "EAPd/t_pack_atoms"));
         alloc = 1;
     } else {
         list = obj->atoms2;
@@ -1127,9 +1107,9 @@ void pack_bang(PackObj* obj)
 namespace EA { namespace Audio { namespace Eapd {
 void pack_float(PackObj* obj, float f)
 {
-    Atom* a = obj->atoms;
-    if (a->type == 1) {
-        a->f = f;
+    t_atom* a = obj->atoms;
+    if (a->a_type == 1) {
+        a->a_w.w_float = f;
         pack_bang(obj);
     }
 }
@@ -1139,9 +1119,9 @@ void pack_float(PackObj* obj, float f)
 namespace EA { namespace Audio { namespace Eapd {
 void pack_symbol(PackObj* obj, t_symbol s)
 {
-    Atom* a = obj->atoms;
-    if (a->type == 2) {
-        a->sym = s;
+    t_atom* a = obj->atoms;
+    if (a->a_type == 2) {
+        a->a_w.w_symbol = s;
         pack_bang(obj);
     }
 }
@@ -1149,7 +1129,7 @@ void pack_symbol(PackObj* obj, t_symbol s)
 
 // @ 0x00a5ad10
 namespace EA { namespace Audio { namespace Eapd {
-void pack_list(PackObj* obj, t_symbol s, int argc, Atom* argv)
+void pack_list(PackObj* obj, t_symbol s, int argc, t_atom* argv)
 {
     obj_list(obj, s, argc, argv);
 }
@@ -1157,14 +1137,14 @@ void pack_list(PackObj* obj, t_symbol s, int argc, Atom* argv)
 
 // @ 0x00a5ad40
 namespace EA { namespace Audio { namespace Eapd {
-void pack_anything(PackObj* obj, t_symbol s, int argc, Atom* argv)
+void pack_anything(PackObj* obj, t_symbol s, int argc, t_atom* argv)
 {
     int size = (argc * 3 + 3) * 4;
-    Atom* list = static_cast<Atom*>(getbytes(size, "EAPd/t_pack_atoms"));
+    t_atom* list = static_cast<t_atom*>(getbytes(size, "EAPd/t_pack_atoms"));
     for (int i = 0; i < argc; i++)
         list[i + 1] = argv[i];
-    list[0].type = 2;
-    list[0].sym = s;
+    list[0].a_type = 2;
+    list[0].a_w.w_symbol = s;
     obj_list(obj, gListSymbol, argc + 1, list);
     EA::Audio::Eapd::freebytes(list, size);
 }
@@ -1174,8 +1154,8 @@ void pack_anything(PackObj* obj, t_symbol s, int argc, Atom* argv)
 namespace EA { namespace Audio { namespace Eapd {
 void pack_free(PackObj* obj)
 {
-    EA::Audio::Eapd::freebytes(obj->atoms, obj->count * sizeof(Atom));
-    EA::Audio::Eapd::freebytes(obj->atoms2, obj->count * sizeof(Atom));
+    EA::Audio::Eapd::freebytes(obj->atoms, obj->count * sizeof(t_atom));
+    EA::Audio::Eapd::freebytes(obj->atoms2, obj->count * sizeof(t_atom));
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -1197,24 +1177,24 @@ byte pack_setup()
 
 // @ 0x00a5aeb0
 namespace EA { namespace Audio { namespace Eapd {
-void* unpack_new(t_symbol s, int argc, Atom* argv)
+void* unpack_new(t_symbol s, int argc, t_atom* argv)
 {
     UnpackObj* u = static_cast<UnpackObj*>(pd_new(spUnpackClass));
     if (u) {
-        Atom defaults[2];
+        t_atom defaults[2];
         if (argc == 0) {
             argv = defaults;
             argc = 2;
-            defaults[0].type = 1;
-            defaults[0].f = 0.0f;
-            defaults[1].type = 1;
-            defaults[1].f = 0.0f;
+            defaults[0].a_type = 1;
+            defaults[0].a_w.w_float = 0.0f;
+            defaults[1].a_type = 1;
+            defaults[1].a_w.w_float = 0.0f;
         }
         u->count = argc;
         OutElem* out = u->outs = static_cast<OutElem*>(getbytes(argc * 8, "EAPd/t_unpackout"));
         for (int i = 0; i < argc; ++i) {
-            if (argv->type == 2) {
-                char c = *argv->sym.mpName;
+            if (argv->a_type == 2) {
+                char c = *argv->a_w.w_symbol.mpName;
                 if (c == 's' || c == 'S') {
                     out->type = 2;
                     out->outlet = outlet_new(u, gSymbolSymbol);
@@ -1236,19 +1216,19 @@ void* unpack_new(t_symbol s, int argc, Atom* argv)
 
 // @ 0x00a5afa0
 namespace EA { namespace Audio { namespace Eapd {
-void unpack_list(UnpackObj* obj, t_symbol s, int argc, Atom* argv)
+void unpack_list(UnpackObj* obj, t_symbol s, int argc, t_atom* argv)
 {
     (void)s;
     if (argc > obj->count)
         argc = obj->count;
     OutElem* e = &obj->outs[argc - 1];
     int n = argc;
-    Atom* a = &argv[argc - 1];
+    t_atom* a = &argv[argc - 1];
     while (n != 0) {
         n--;
-        if (e->type == a->type) {
+        if (e->type == a->a_type) {
             if (e->type == 1) {
-                float f = a->f;
+                float f = a->a_w.w_float;
                 t_outlet* out = e->outlet;
                 gOutletCount++;
                 if (gOutletCount < 1000) {
@@ -1257,7 +1237,7 @@ void unpack_list(UnpackObj* obj, t_symbol s, int argc, Atom* argv)
                 }
                 gOutletCount--;
             } else if (e->type == 2) {
-                outlet_symbol(e->outlet, a->sym);
+                outlet_symbol(e->outlet, a->a_w.w_symbol);
             }
         }
         e--;
@@ -1268,14 +1248,14 @@ void unpack_list(UnpackObj* obj, t_symbol s, int argc, Atom* argv)
 
 // @ 0x00a5b070
 namespace EA { namespace Audio { namespace Eapd {
-void unpack_anything(UnpackObj* obj, t_symbol s, int argc, Atom* argv)
+void unpack_anything(UnpackObj* obj, t_symbol s, int argc, t_atom* argv)
 {
     int size = (argc * 3 + 3) * 4;
-    Atom* list = static_cast<Atom*>(getbytes(size, "EAPd/t_unpack_atoms"));
+    t_atom* list = static_cast<t_atom*>(getbytes(size, "EAPd/t_unpack_atoms"));
     for (int i = 0; i < argc; i++)
         list[i + 1] = argv[i];
-    list[0].type = 2;
-    list[0].sym = s;
+    list[0].a_type = 2;
+    list[0].a_w.w_symbol = s;
     unpack_list(obj, gListSymbol, argc + 1, list);
     EA::Audio::Eapd::freebytes(list, size);
 }
@@ -1305,12 +1285,12 @@ byte unpack_setup()
 
 // @ 0x00a5b190
 namespace EA { namespace Audio { namespace Eapd {
-void* trigger_new(t_symbol, int argc, Atom* argv)
+void* trigger_new(t_symbol, int argc, t_atom* argv)
 {
     TriggerObj* x = static_cast<TriggerObj*>(pd_new(spTriggerClass));
     if (x) {
-        Atom defarg[2];
-        Atom* ap;
+        t_atom defarg[2];
+        t_atom* ap;
         OutElem* u;
         int i;
 
@@ -1324,9 +1304,9 @@ void* trigger_new(t_symbol, int argc, Atom* argv)
         x->outs = static_cast<OutElem*>(getbytes(argc * sizeof(OutElem), "EAPd/t_triggerout"));
         for (i = 0, ap = argv, u = x->outs; i < argc; u++, ap++, i++) {
             char c;
-            if (ap->type == 2)
-                c = ap->sym.mpName[0];
-            else if (ap->type == 1)
+            if (ap->a_type == 2)
+                c = ap->a_w.w_symbol.mpName[0];
+            else if (ap->a_type == 1)
                 c = 'f';
             else
                 c = 0;
@@ -1370,7 +1350,7 @@ void* trigger_new(t_symbol, int argc, Atom* argv)
 
 // @ 0x00a5b330
 namespace EA { namespace Audio { namespace Eapd {
-__declspec(noinline) void trigger_list(TriggerObj* obj, t_symbol s, int argc, Atom* argv)
+__declspec(noinline) void trigger_list(TriggerObj* obj, t_symbol s, int argc, t_atom* argv)
 {
     (void)s;
     int n = obj->count;
@@ -1406,7 +1386,7 @@ __declspec(noinline) void trigger_list(TriggerObj* obj, t_symbol s, int argc, At
 
 // @ 0x00a5b450
 namespace EA { namespace Audio { namespace Eapd {
-void trigger_anything(TriggerObj* obj, t_symbol s, int argc, Atom* argv)
+void trigger_anything(TriggerObj* obj, t_symbol s, int argc, t_atom* argv)
 {
     int n = obj->count;
     OutElem* e = &obj->outs[n - 1];
@@ -1433,9 +1413,9 @@ void trigger_bang(TriggerObj* obj)
 namespace EA { namespace Audio { namespace Eapd {
 void trigger_float(TriggerObj* obj, float f)
 {
-    Atom a;
-    a.type = 1;
-    a.f = f;
+    t_atom a;
+    a.a_type = 1;
+    a.a_w.w_float = f;
     trigger_list(obj, gListSymbol, 1, &a);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1444,9 +1424,9 @@ void trigger_float(TriggerObj* obj, float f)
 namespace EA { namespace Audio { namespace Eapd {
 void trigger_symbol(TriggerObj* obj, t_symbol s)
 {
-    Atom atom;
-    atom.type = 2;
-    atom.sym = s;
+    t_atom atom;
+    atom.a_type = 2;
+    atom.a_w.w_symbol = s;
     trigger_list(obj, gListSymbol, 1, &atom);
 }
 }}}  // namespace EA::Audio::Eapd
@@ -1518,7 +1498,7 @@ void spigot_symbol(t_spigot* x, t_symbol s)
 
 // @ 0x00a5b730
 namespace EA { namespace Audio { namespace Eapd {
-void spigot_list(t_spigot* x, t_symbol s, int argc, Atom* argv)
+void spigot_list(t_spigot* x, t_symbol s, int argc, t_atom* argv)
 {
     if (x->x_state != 0.0f)
         outlet_list(x->x_outlet, s, argc, argv);
@@ -1527,7 +1507,7 @@ void spigot_list(t_spigot* x, t_symbol s, int argc, Atom* argv)
 
 // @ 0x00a5b770
 namespace EA { namespace Audio { namespace Eapd {
-void spigot_anything(t_spigot* x, t_symbol s, int argc, Atom* argv)
+void spigot_anything(t_spigot* x, t_symbol s, int argc, t_atom* argv)
 {
     if (x->x_state != 0.0f)
         outlet_anything(x->x_outlet, s, argc, argv);
@@ -1643,7 +1623,7 @@ void gate_symbol(Gate* x, t_symbol s)
 
 // @ 0x00a5ba20
 namespace EA { namespace Audio { namespace Eapd {
-void gate_list(Gate* x, t_symbol s, int argc, Atom* argv)
+void gate_list(Gate* x, t_symbol s, int argc, t_atom* argv)
 {
     int n = x->mOutCount;
     int i = static_cast<int>(x->mInit);
@@ -1658,7 +1638,7 @@ void gate_list(Gate* x, t_symbol s, int argc, Atom* argv)
 
 // @ 0x00a5ba60
 namespace EA { namespace Audio { namespace Eapd {
-void gate_anything(Gate* x, t_symbol s, int argc, Atom* argv)
+void gate_anything(Gate* x, t_symbol s, int argc, t_atom* argv)
 {
     int n = x->mOutCount;
     int i = static_cast<int>(x->mInit);

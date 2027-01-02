@@ -45,9 +45,6 @@ struct C_00801920 {  // defined in Spui/SPUICursorManager.cpp
 struct cBuilding_s00b7_e0a0 {  // defined in SPGonzago/SmallFunctions.cpp
     float GetValue();  // 0x00b7e0a0
 };
-struct cNoun_s00b8_d970 {  // defined in SPGonzago/SmallFunctions.cpp
-    bool FUN_00b8d970();  // 0x00b8d970
-};
 struct cBioElemSort_s00bb_9c30 {  // defined in SPGonzago/SmallFunctions.cpp
     bool FUN_00bb9c30();  // 0x00bb9c30
 };
@@ -77,6 +74,8 @@ struct cStar_s0100_77e0 {  // defined in SPGonzago/SPSolarSystem.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 #include "EA/Random/RandomLinearCongruential.h"
+#include "SP/PlanetRecords.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 namespace SP {
 struct cGameData_s00b1_81d0 {  // defined in SPGonzago/SPGameData.cpp
@@ -87,11 +86,7 @@ struct SimCivObject_c7;
 void SimCivObject_SetPlanetTechLevel(SimCivObject_c7*, int);  // 0x00c706d0
 struct RBNode;
 RBNode* RBTreeIncrement(RBNode*);  // 0x00921580
-extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);   // 0x00bba790
-struct ListArg {          // stand-in for the simulator noun list passed to FUN_00c8b5e0_c7
-    int* sub_bba790() { return ((int* (__fastcall*)(ListArg*))&FUN_00bba790)(this); }
-};
-struct ElemObj {};        // stand-in for the elements of that list
+struct ListArg;           // the star record passed to FUN_00c8b5e0_c7
 
 // ---- items of slice s00c8bb00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int   u32;
@@ -171,22 +166,14 @@ struct cNoun {
   cFieldObject** mpFields_178;   // 0x178
   u8            mPad_17c[0x18];
   u32           mFlag_194;       // 0x194
-  s32           GetMode();                 // 0x00b8dab0
-  void          FUN_00b8d920(u32 mode);    // 0x00b8d920
   void          AddRef() { ((void (__thiscall*)(cNoun*))mpVtbl_00[0])(this); }
   void          Release() { ((void (__thiscall*)(cNoun*))mpVtbl_00[1])(this); }
-};
-struct PtrVec {                  // eastl::vector<T*> (simulator noun list)
-  void** mpBegin;
-  void** mpEnd;
-  void** mpCap;
 };
 struct cSim {
   u8      mPad_00[0x0c];
   u32     mLastMinute_0c;        // 0x0c  last processed game minute
   u8      mPad_10[0x4f4];
   u8      mBuffer_504[1];        // 0x504 pointer passed to FUN_00bb9b90
-  PtrVec* GetNouns() { return ((PtrVec* (__fastcall*)(cSim*))&FUN_00bba790)(this); }
   void    FUN_00bb9ad0(s32 a);   // 0x00bb9ad0
   void    FUN_00bb9b00(s32 a, s32 b);  // 0x00bb9b00
   void    FUN_00a16a90(s32 a);   // 0x00a16a90
@@ -383,9 +370,6 @@ struct Node2 {
     u8      pad_164[0x30];
     int     mType;            // +0x194
 };
-struct View2 {
-    Vec2* GetList() { return ((Vec2* (__fastcall*)(View2*))&FUN_00bba790)(this); }
-};
 // ---- items of slice s00c8aa60 end
 
 // ---- items of slice s01353d90 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -535,12 +519,12 @@ void Obj48::sub_b5c0(void* p)
 // @ 0x00c8b5e0
 void __cdecl FUN_00c8b5e0_c7(ListArg* arg)
 {
-    int* p = arg->sub_bba790();
-    int n = (p[1] - p[0]) >> 2;
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)arg)->GetPlanetRecords();
+    int count = planets.size();
     int best = 0;
-    for (int i = 0; i < n; ++i) {
-        ElemObj* e = (ElemObj*)((int*)p[0])[i];
-        if (((SimCivObject_c7_s00b8_dab0*)e)->GetRecordType() > best) best = ((SimCivObject_c7_s00b8_dab0*)e)->GetRecordType();
+    for (int i = 0; i < count; ++i) {
+        SP::cPlanetRecord* planet = planets[i];
+        if (planet->GetTechLevel() > best) best = planet->GetTechLevel();
     }
     ((cSim_s00bb_9ad0*)arg)->FUN_00bb9ad0(best);
 }
@@ -639,17 +623,16 @@ bool Obj48::CanHavePlanets() const
 // @ 0x00c8b820
 extern "C" void __cdecl c8b820(void* view, int id) throw(...)
 {
-    Vec2* list = ((View2*)view)->GetList();
-    int n = (int)(list->pEnd - list->pBegin);
-    for (int i = 0; i < n; ++i) {
-        Node2* node = (Node2*)list->pBegin[i];
-        int kind = node->mKind;
-        if (kind == 1 || kind == 0) continue;
-        if (((cNoun_s00b8_d970*)node)->FUN_00b8d970()) continue;
+    const SP::PlanetRecords& planets = ((SP::cStarRecord*)view)->GetPlanetRecords();
+    int planetCount = planets.size();
+    for (int i = 0; i < planetCount; ++i) {
+        SP::cPlanetRecord* planet = planets[i];
+        if (planet->type == SP::kSPGasGiant || planet->type == SP::kSPAsteroidBelt) continue;
+        if (planet->IsBlownUp()) continue;
         int j = 0;
-        int n2 = (int)(node->pObjsEnd - node->pObjs);
-        for (; j < n2; ++j) {
-            Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->getItems(j));
+        int civCount = planet->civs.size();
+        for (; j < civCount; ++j) {
+            Obj2* obj = (Obj2*)planet->GetCiv(j);
             int n3 = (int)(obj->pItemsEnd - obj->pItems);
             for (int k = 0; k < n3; ++k) {
                 ItemObj* item = obj->pItems[k];
@@ -666,13 +649,13 @@ extern "C" void __cdecl c8b820(void* view, int id) throw(...)
 extern "C" bool __cdecl c8b920(void* view, int id) throw(...)
 {
     Node2* node = (Node2*)view;
-    if (((SimCivObject_c7_s00b8_dab0*)node)->GetRecordType() == 5) {
+    if (((SP::cPlanetRecord*)node)->GetTechLevel() == 5) {
         int kind = node->mKind;
-        if (kind != 1 && kind != 0 && !((cNoun_s00b8_d970*)node)->FUN_00b8d970()) {
+        if (kind != 1 && kind != 0 && !((SP::cPlanetRecord*)node)->IsBlownUp()) {
             int j = 0;
             int n2 = (int)(node->pObjsEnd - node->pObjs);
             for (; j < n2; ++j) {
-                Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->getItems(j));
+                Obj2* obj = ((Obj2*)((SP::cPlanetRecord*)node)->GetCiv(j));
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
@@ -690,14 +673,14 @@ extern "C" bool __cdecl c8b920(void* view, int id) throw(...)
 bool __cdecl c8ba00(void* view)
 {
     Node2* node = (Node2*)view;
-    if (((SimCivObject_c7_s00b8_dab0*)node)->GetRecordType() == 5) {
+    if (((SP::cPlanetRecord*)node)->GetTechLevel() == 5) {
         int kind = node->mKind;
-        if (kind != 1 && kind != 0 && !((cNoun_s00b8_d970*)node)->FUN_00b8d970()) {
+        if (kind != 1 && kind != 0 && !((SP::cPlanetRecord*)node)->IsBlownUp()) {
             int first = -1;
             int j = 0;
             int n2 = (int)(node->pObjsEnd - node->pObjs);
             for (; j < n2; ++j) {
-                Obj2* obj = ((Obj2*)((::cPlanetModel_s00b8_d190*)node)->getItems(j));
+                Obj2* obj = ((Obj2*)((SP::cPlanetRecord*)node)->GetCiv(j));
                 int n3 = (int)(obj->pItemsEnd - obj->pItems);
                 for (int k = 0; k < n3; ++k) {
                     ItemObj* item = obj->pItems[k];
@@ -715,17 +698,16 @@ bool __cdecl c8ba00(void* view)
 // @ 0x00c8bb00
 extern "C" bool FUN_00c8bb00(cSim* sim) throw(...)
 {
-  PtrVec* nouns = sim->GetNouns();
-  s32 nounCount = nouns->mpEnd - nouns->mpBegin;
-  for (s32 i = 0; i < nounCount; ++i) {
-    cNoun* noun = (cNoun*)nouns->mpBegin[i];
-    if (noun->mKind_28 == 1 || noun->mKind_28 == 0)
+  const SP::PlanetRecords& planets = ((SP::cStarRecord*)sim)->GetPlanetRecords();
+  s32 planetCount = planets.size();
+  for (s32 i = 0; i < planetCount; ++i) {
+    SP::cPlanetRecord* planet = planets[i];
+    if (planet->type == SP::kSPGasGiant || planet->type == SP::kSPAsteroidBelt)
       continue;
-    if (((cNoun_s00b8_d970*)noun)->FUN_00b8d970())
+    if (planet->IsBlownUp())
       continue;
-    for (s32 d = 0, districtCount = noun->mpDistricts_160 - noun->mpDistricts_15c;
-         d < districtCount; ++d) {
-      cDistrict* district = ((cDistrict*)((::cPlanetModel_s00b8_d190*)noun)->getItems(d));
+    for (s32 d = 0, civCount = planet->civs.size(); d < civCount; ++d) {
+      cDistrict* district = (cDistrict*)planet->GetCiv(d);
       s32 buildingCount = district->mpEnd_40 - district->mpBegin_3c;
       for (s32 b = 0; b < buildingCount; ++b) {
         cBuilding* building = district->mpBegin_3c[b];
@@ -769,18 +751,6 @@ struct PropertyListRef {                                              // EA::Aut
     return &mpObject;
   }
 };
-struct PlanetRef {                                                    // EA::AutoRefCount<SP::cPlanetRecord>
-  cNoun* mpObject;
-  __forceinline cNoun* operator->() const { return mpObject; }
-  __forceinline operator cNoun*() const { return mpObject; }
-};
-struct PlanetRefs {                                                   // eastl::vector<PlanetRef>
-  PlanetRef* mpBegin;
-  PlanetRef* mpEnd;
-  PlanetRef* mpCapacity;
-  __forceinline s32 size() const { return (s32)(mpEnd - mpBegin); }
-  __forceinline const PlanetRef& operator[](u32 n) const { return *(mpBegin + n); }
-};
 struct Creature { u8 mPad000[0x504]; u32 mSpeciesKey[3]; };
 const float kMinutesToHalve = 240.0f;
 }
@@ -797,11 +767,11 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
   if (level == 0 || level == 5)
     return;
 
-  const PlanetRefs& planets = *(const PlanetRefs*)sim->GetNouns();
+  const SP::PlanetRecords& planets = ((SP::cStarRecord*)sim)->GetPlanetRecords();
   const s32 planetCount = planets.size();
-  cNoun* planet = 0;
+  SP::cPlanetRecord* planet = 0;
   for (s32 i = 0; i < planetCount; ++i) {
-    if (planets[i]->GetMode() == level && (s32)planets[i]->mKind_28 > 2) {
+    if (planets[i]->GetTechLevel() == level && planets[i]->type > SP::kSPBarren) {
       planet = planets[i];
       break;
     }
@@ -830,29 +800,29 @@ extern "C" void FUN_00c8bc10(cSim* sim) throw(...)
   }
 
   if (SP::sMathRandom.RandomDoubleUniform() < 1.0 - exp(elapsed / halfLife * -0.30103f)) {
-    ((cPlanetModel_s00b8_d190*)planet)->UpdateTerrain();
-    ((cPlanetModel_s00b8_d190*)planet)->FUN_00b8df20();
-    switch (planet->GetMode()) {
+    planet->DeleteCivs();
+    planet->DeleteTribes();
+    switch (planet->GetTechLevel()) {
     case 1:
       SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 2);
-      if (*(u32*)((cPlanetModel_s00b8_d190*)planet)->FUN_00b8e090() == 0) {
+      if (*(u32*)&planet->GetDominantSpeciesKey() == 0) {
         Creature* const creature = (Creature*)((ThiscallStub*)SP::AnimalSpeciesManager())->FUN_00ac10a0((void*)0x876201aa);
         if (creature)
           ((::MC_s00bb_9b90*)sim)->f_00bb9b90((const V3_&)creature->mSpeciesKey);
       }
-      FUN_00b96f40(planet, 2);
+      FUN_00b96f40((cNoun*)planet, 2);
       break;
     case 2:
       if ((float)SP::sMathRandom.RandomDoubleUniform() > 0.5f) {
         SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 4);
-        FUN_00b96f40(planet, 4);
+        FUN_00b96f40((cNoun*)planet, 4);
       } else {
         SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 1);
       }
       break;
     case 4:
       SimCivObject_SetPlanetTechLevel((SimCivObject_c7*)planet, 2);
-      FUN_00b96f40(planet, 2);
+      FUN_00b96f40((cNoun*)planet, 2);
       break;
     }
   }

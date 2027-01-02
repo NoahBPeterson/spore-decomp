@@ -562,7 +562,6 @@ namespace SP {  }                            // 0x0067dd50
 extern "C" void* ObjectTemplateDB_0067cb40() throw(...);                            // 0x0067cb40
 extern float* FUN_00dd93d0();                           // 0x00dd93d0
 struct Vec3; struct Vec4;
-extern void  FUN_00dd9080();                            // 0x00dd9080
 float __cdecl RandomRange(float a, float b);  // 0x00572a10
 class ObjA;
 extern ObjA* gpGalaxyStarLinks;                              // 0x016a0b08  ObjA singleton
@@ -978,21 +977,41 @@ static __forceinline Vector3 CrossProduct(const Vector3& a, const Vector3& b)
     r.z = a.x * by - a.y * b.x;
     return r;
 }
+// The element's basis is built with these forms of the vector operators.
+static __forceinline void CrossTo(Vector3& r, const cSPVector3& a, const cSPVector3& b)
+{
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
+}
+static __forceinline cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline Vector3 ScaledBy(const Vector3& v, const float& scale)
+{
+    Vector3 r; r.x = scale * v.x; r.y = scale * v.y; r.z = scale * v.z;
+    return r;
+}
+// v / |v|; the small term keeps a zero vector finite.
+static __forceinline cSPVector3 Direction(const cSPVector3& v)
+{
+    return ScaledBy(v, 1.0f / (float)sqrt(v.x * v.x + v.z * v.z + v.y * v.y + 1e-8f));
+}
 // @ 0x00dd91b0
 // The rotation that turns an element to face `direction` with `axis` up.  File-local in the original, which hands it the
 // three arguments in esi, eax and ecx.
-static __declspec(noinline) Quat* FUN_00dd91b0(Quat* out, const Vector3& direction, const Vector3& axis)
+static __declspec(noinline) Quat* FUN_00dd91b0(Quat* out, const cSPVector3& direction, const cSPVector3& axis)
 {
-    Vector3 side;
-    CrossProductTo(side, direction, axis);
-    Vector3 up;
-    CrossProductTo(up, side, direction);
-    side = UnitVector(side);
-    Vector3 unitUp = UnitVector(up);
-    Vector3 forward = UnitVector(direction);
+    cSPVector3 side;
+    CrossTo(side, direction, axis);
+    const cSPVector3& up = Cross(side, direction);
+    const cSPVector3& unitSide = Direction(side);
+    Vector3 unitUp = Direction(up);
+    cSPVector3 forward = Direction(direction);
 
     rw::math::fpu::Matrix33Template<float, 0> basis;
-    basis.xAxis = side;
+    basis.xAxis = unitSide;
     basis.yAxis = forward;
     basis.zAxis = unitUp;
     rw::math::fpu::QuaternionTemplate<float, 0> rotation;
@@ -2239,34 +2258,6 @@ bool Swarm::FUN_00dd9860(Boid* b, int unused)
     return bFlying;
 }
 
-// @ 0x00dd9a10
-void Swarm::FUN_00dd9a10(Boid* b)
-{
-    b->m9C = sqrtf((b->mV3C.x * b->mV3C.x + b->mV3C.y * b->mV3C.y) + b->mV3C.z * b->mV3C.z);
-    b->mA0 = sqrtf((b->mV30.x * b->mV30.x + b->mV30.y * b->mV30.y) + b->mV30.z * b->mV30.z);
-
-    float px = b->mPos.x, py = b->mPos.y, pz = b->mPos.z;
-    float ax = b->mV30.x, ay = b->mV30.y, az = b->mV30.z;
-    float inv1 = 1.0f / sqrtf((px * px + py * py) + pz * pz + 1e-08f);
-    float inv2 = 1.0f / sqrtf((ax * ax + ay * ay) + az * az + 1e-08f);
-    float nx1 = px * inv1, ny1 = py * inv1, nz1 = pz * inv1;
-    float nx2 = ax * inv2, ny2 = ay * inv2, nz2 = az * inv2;
-
-    float cross = nx1 * ny2 - ny1 * nx2;
-    float dot = (nx1 * nx2 + ny1 * ny2) + nz1 * nz2;
-    if (dot > 1.0f) dot = 1.0f;
-    if (dot < -1.0f) dot = -1.0f;
-    float ang = (float)acos(dot);
-    b->mA4 = ang;
-    if (cross < 0.0f) {
-        b->mA4 = -ang;
-    }
-    if (fabsf(b->mA4) < 0.01f) {
-        b->mA4 = (b->mA4 >= 0.0f) ? 0.01f : -0.01f;
-    }
-
-    Start3dSoundByName(0x44f21a5d, (unsigned int)b->mD0, b->mPos.x, b->mPos.y, b->mPos.z);
-}
 
 // A vector whose copies cl keeps apart, as retail does for the normalised results.
 struct UnitAxis : Vector3 {
@@ -2360,7 +2351,7 @@ bool Swarm::FUN_00dd9c10(Boid* b, int unused)
     // retail passes the normalised (unscaled) direction; the quaternion goes straight into the first slot
     {
         __declspec(align(16)) Quat rotation;
-        b->mM48[0] = *(Vec4*)FUN_00dd91b0(&rotation, side, g_v0ba4);
+        b->mM48[0] = *(Vec4*)FUN_00dd91b0(&rotation, (const cSPVector3&)side, (const cSPVector3&)g_v0ba4);
     }
 
     const float interval = gUFOScaleInterval;
@@ -2779,7 +2770,7 @@ static __declspec(noinline) void FUN_00dda500(Boid_s00dd_be40* boid)
             facing.y = -direction.y;
             facing.z = -direction.z;
             Quat rotation;
-            boid->mRot = *FUN_00dd91b0(&rotation, facing, g_v0ba4);
+            boid->mRot = *FUN_00dd91b0(&rotation, (const cSPVector3&)facing, (const cSPVector3&)g_v0ba4);
         }
     }
 }
@@ -2899,37 +2890,6 @@ static __declspec(noinline) void ResetModelNode(MapMgr* models, Resource* model)
     ModelTransform transform;
     transform.FUN_006bac90(from, cSPVector3(0.0f, 0.0f, 1.0f));
     ((BasisM*)&transform)->Build(matrix);
-}
-
-// @ 0x00ddab10
-char __stdcall FUN_00ddab10(CObj* p, float dt)
-{
-    float f7 = p->f4c;
-    float f1 = p->f48;
-    float ang = p->dc * DAT_016a0b58 * dt * 0.5f;
-    float s = sin(ang);
-    float c = cos(ang);
-    float a = p->ec * s;
-    float b = p->e8 * s;
-    float d = p->f0 * s;
-    float f2 = p->f50;
-    float f3 = p->f54;
-    p->f48 = f3 * b + c * f1 + (f7 * d - f2 * a);
-    p->f4c = f3 * a + f7 * c + (f2 * b - d * f1);
-    p->f50 = f3 * d + f2 * c + (a * f1 - f7 * b);
-    p->f54 = p->f54 * c - (f2 * d + f7 * a + f1 * b);
-
-    float len = p->f0c * p->f0c + p->f10 * p->f10 + p->f14 * p->f14;
-    if (1.0f < len) {
-        float inv = gNebulaPlanetGravity / len;
-        float x = p->f0c;
-        float n = 1.0f / sqrt(x * x + p->f10 * p->f10 + p->f14 * p->f14 + 1e-8f);
-        p->f24 = -(x * n) * inv;
-        p->f28 = -(p->f10 * n) * inv;
-        p->f2c = -(p->f14 * n) * inv;
-    }
-    FUN_00dd9080();
-    return 1;
 }
 
 // ---- quaternion product: (a.w * bv + b.w * av + av x bv, a.w * b.w - av . bv), av / bv the vector parts
@@ -4109,7 +4069,7 @@ void Swarm_s00dd_be40::FUN_00ddc910(const Vector3* pos, const Vector3* dir, unsi
     ScaleBy(d, 1.0f / sqrtf(lengthSquared + 1e-8f));
 
     Quat q;
-    const Quat& rotation = *FUN_00dd91b0(&q, d, g_v0ba4);
+    const Quat& rotation = *FUN_00dd91b0(&q, d, (const cSPVector3&)g_v0ba4);
     boid->mV78 = rotation;
     boid->mRot = rotation;
     boid->mV88 = rotation;
@@ -4190,7 +4150,7 @@ void Swarm_s00dd_be40::FUN_00ddcad0(const Vector3* pos, const Vector3* dir)
     float maxAngle;
     {
         Quat q;
-        const Quat& rotation = *FUN_00dd91b0(&q, side, g_v0ba4);
+        const Quat& rotation = *FUN_00dd91b0(&q, side, (const cSPVector3&)g_v0ba4);
         maxAngle = g_maxAngle;
         boid->mV78 = rotation;
     }

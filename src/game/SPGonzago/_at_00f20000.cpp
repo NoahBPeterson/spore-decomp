@@ -4850,12 +4850,6 @@ bool DataObj::fn25f60()
 void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
 namespace EA { namespace IO {
 bool WriteUint32(IStream* pStream, const uint32_t* pData, uint32_t count, int endian);   // 0x0093aa70
-class MemoryStreamOps {                          // the name EAStreamMemory.cpp and _at_00930000.cpp define these by
-public:
-    MemoryStreamOps(void* pData, void* nSize, int name);   // 0x0093c270
-    void SetResize(int index, float value);                // 0x0093bb40, MemoryStream::SetOption
-    char mData[0x24];
-};
 } }
 struct SourceDatabase_0069fa60;
 struct ObjectDatabase_0069fa60 {                 // defined in SPEngine/SPObjectDatabase.cpp
@@ -4953,8 +4947,8 @@ bool ScenarioResourceFile::Write(EA::IO::IStream* stream)
 
     EA::AutoRefCount<ScenarioPackage> package((ScenarioPackage*)new ("Simulator", 0, 0, 0, 0) DatabasePackedFile(0, 0));
     EA::AutoRefCount<EA::IO::MemoryStream> memory(
-        (EA::IO::MemoryStream*)new ("Simulator", 0, 0, 0, 0) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream"));
-    ((EA::IO::MemoryStreamOps*)memory.get())->SetResize(1, 1.0f);
+        new ("Simulator", 0, 0, 0, 0) EA::IO::MemoryStream(0, 0, "UTF/MemoryStream"));
+    memory->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
     bOk = bOk && package->SetStream(memory);
 
     EA::AutoRefCount<ScenarioDatabase> database(

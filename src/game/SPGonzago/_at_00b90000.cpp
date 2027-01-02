@@ -427,7 +427,6 @@ struct NounManagerStub {
 struct StarManagerStub { int FUN_00ba6d80(u32 id); };                    // 0x00ba6d80
 struct BannerStub      { __forceinline char FUN_00bb9af0(int flag) { return ((cStarRecord_s00bb_9af0*)this)->TestFlag(flag); } };   // 0x00bb9af0
 struct TerraformStub   { };                       // 0x00bbe5f0
-struct cPlanetModel_s00b8_d190          { unsigned int FUN_00b8d8f0(); void SetGenerated(bool generated); };                          // 0x00b8d8f0
 struct PlayerObj       { int GetItemType(); };                          // 0x00ff35d0
 struct ArrayStub       { void FUN_00ff2d50(int index, int array); };      // 0x00ff2d50
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* pos); };   // 0x00b7e3e0, SPPlanetModel.cpp
@@ -822,6 +821,7 @@ struct S97240 { undefined4* fn(undefined4* param_2); };
 
 // ---- items of slice s00b981a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #include "eastl/sort.h"
+#include "SP/cPlanetRecord.h"
 struct cRegion {               // size 0x18
     u8    mbDone;              // +0x00 (0 = dead / not a region any more)
     char  mFace;               // +0x01
@@ -3128,12 +3128,13 @@ void cCubeGrid::GrowRegion(const CellCoord* seed, Region* r)
   int y1 = y0, x0 = left + halfWidth, x1 = left + halfWidth;
   bool growY0 = true, growY1 = true, growX0 = true, growX1 = true;
   do {
+    const int beforeX = x0 - 1, afterX = x1 + 1;
     for (int y = y0; (growX0 || growX1) && y <= y1; ++y) {
-      growX0 &= growX0 && !Owned(start.face, x0 - 1, y) && CheckCell(start.face, x0 - 1, y);
-      growX1 &= growX1 && !Owned(start.face, x1 + 1, y) && CheckCell(start.face, x1 + 1, y);
+      growX0 &= growX0 && !Owned(start.face, beforeX, y) && CheckCell(start.face, beforeX, y);
+      growX1 &= growX1 && !Owned(start.face, afterX, y) && CheckCell(start.face, afterX, y);
     }
-    if (growX0) --x0;
-    if (growX1) ++x1;
+    if (growX0) x0 = beforeX;
+    if (growX1) x1 = afterX;
     const int above = y0 - 1, below = y1 + 1;
     for (int x = x0; (growY0 || growY1) && x <= x1; ++x) {
       growY0 &= growY0 && !Owned(start.face, x, above) && Open(start.face, x, above);
@@ -3143,12 +3144,12 @@ void cCubeGrid::GrowRegion(const CellCoord* seed, Region* r)
     if (growY1) y1 = below;
   } while ((growY0 && (growX0 || growX1)) || (growY1 && (growX0 || growX1)));
 
+  r->valid = 1;
   r->face = (char)start.face;
-  r->y1 = (short)y1;
   r->y0 = (short)y0;
+  r->y1 = (short)y1;
   r->x0 = (short)x0;
   r->x1 = (short)x1;
-  r->valid = 1;
   for (int y = y0; y <= y1; ++y) {
     for (int x = x0; x <= x1; ++x) {
       CellAt(start.face, x, y);     // the original wraps the coordinates twice per cell
@@ -3232,78 +3233,88 @@ template <class T> class vector { public:
 };
 }
 
-__forceinline cQuat QuaternionFromFacingAndUp(const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up) { return ((cQuat (__cdecl*)(const Vector3_s0059aed0&, const Vector3_s0059aed0&))&::QuaternionFromFacingAndUp_0069b600)(facing, up); }   // 0x0069b600
+__forceinline void QuaternionFromFacingAndUp(cQuat* result, const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up) { ((void (__cdecl*)(cQuat*, const Vector3_s0059aed0&, const Vector3_s0059aed0&))&::QuaternionFromFacingAndUp_0069b600)(result, facing, up); }   // 0x0069b600
 __forceinline Vector3_s0059aed0 QuatRotate(const Vector3_s0059aed0& v, const cQuat& q) { return ((Vector3_s0059aed0 (__cdecl*)(const Vector3_s0059aed0&, const cQuat&))&::mig59acb0::port59aed0::Rotate)(v, q); }                         // 0x0059aed0
 extern const Vector3_s0059aed0 kPlanetSideAxis;   // 0x01688900
 
-struct cGridCell {          // 12 bytes
-    unsigned int pad0;
-    unsigned int mFlags;    // +0x04
-    unsigned int pad8;
-};
+typedef rw::math::fpu::QuaternionTemplate<float, 0> Orientation;
 extern float g_PlanetGridScale;         // 0x0156c0ac
+typedef Vector3_s0059aed0 Vector;
 
-__forceinline cGridCell* GetGridCell(const Vector3_s0059aed0& p)
+static __forceinline Vector& SubtractInPlace(Vector& a, const Vector& b) { a.x -= b.x; a.y -= b.y; a.z -= b.z; return a; }
+static __forceinline Vector Difference(const Vector& a, const Vector& b) { return Vector(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline Vector Sum(const Vector& a, const Vector& b) { return Vector(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline Vector Scaled(const Vector& v, float s) { return Vector(v) *= s; }
+static __forceinline float LengthOf(const Vector v)
 {
-    float ax = (float)fabs(p.x);
-    float ay = (float)fabs(p.y);
-    float half = (float)::gPlanetGrid.mN * 0.5f;
-    float az = (float)fabs(p.z);
-    int u, v, face;
-    if (az >= ax && az >= ay) {
-        u = SseTruncToInt((p.x / p.z + 1.0f) * half);
-        v = SseTruncToInt((p.y / az + 1.0f) * half);
-        face = (p.z < 0.0f) ? 1 : 0;
-    } else if (ay >= ax) {
-        u = SseTruncToInt((p.z / p.y + 1.0f) * half);
-        v = SseTruncToInt((p.x / ay + 1.0f) * half);
-        face = (p.y < 0.0f) ? 5 : 4;
-    } else {
-        u = SseTruncToInt((p.y / p.x + 1.0f) * half);
-        v = SseTruncToInt((p.z / ax + 1.0f) * half);
-        face = (p.x < 0.0f) ? 3 : 2;
+    double sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sqrt(sum);
+}
+static __forceinline Vector& ScaleInPlace(Vector& v, float s) { v.x = s * v.x; v.y = s * v.y; v.z = s * v.z; return v; }
+static __forceinline Vector ScaleOf(float x, float y, float z, Vector r) { r.x *= x; r.y *= y; r.z *= z; return r; }
+static __forceinline Vector UnitUp(const Vector& v, float x, float y, float z) { double sum = z * z; sum += y * y; sum += x * x; const float scale = 1.0f / (float)sqrt(sum + 1e-08f); return ScaleOf(x, y, z, Vector(scale, scale, scale)); }
+static __forceinline double SquareOfSide(const Vector v) { double sum = v.x * v.x; sum += v.z * v.z; sum += v.y * v.y; return sum; }
+static __forceinline Vector ScaleXZY(float x, float y, float z, Vector r) { r.x *= x; r.z *= z; r.y *= y; return r; }
+static __forceinline Vector UnitSide(const Vector& v, float x, float y, float z) { double sum = x * x; sum += z * z; sum += y * y; const float scale = 1.0f / (float)sqrt(sum + 1e-08f); return ScaleOf(x, y, z, Vector(scale, scale, scale)); }
+static __forceinline int CellIndex(const Vector& p, int size)
+{
+    CubeCell cell;
+    DirectionToCell(*(const Vec3*)&p, size, cell);
+    return (cell.face * ::gPlanetGrid.mN + cell.y) * ::gPlanetGrid.mN + cell.x;
+}
+// Flags the cell a direction points at.
+static __forceinline void MarkCell(const Vector& p) { ::gPlanetGrid.mCells[CellIndex(p, ::gPlanetGrid.mN)].flags |= 0xf0; }
+
+// Flags the cells on both sides of a point, out to the given half width.
+static __forceinline void MarkAcross(const Vector& side, const Vector& center, float step, float width)
+{
+    for (float w = step; w < width; w += step) {
+        MarkCell(Sum(Scaled(side, w), center));
+        MarkCell(Difference(center, Scaled(side, w)));
     }
-    if (u == ::gPlanetGrid.mN) u--;
-    if (v == ::gPlanetGrid.mN) v--;
-    return &((cGridCell*)::gPlanetGrid.mCells)[(face * ::gPlanetGrid.mN + v) * ::gPlanetGrid.mN + u];
 }
 
-__forceinline void MarkCell(const Vector3_s0059aed0& p) { GetGridCell(p)->mFlags |= 0xf0; }
-
+// Stamps a path of the given half width into the planet grid.
 // @ 0x00b922c0
 void FUN_00b922c0(eastl::vector<Vector3_s0059aed0>* path, float width)
 {
-    Vector3_s0059aed0* it = path->mpBegin;
-    Vector3_s0059aed0* end = path->mpEnd;
-    if (it == end) return;
-    float step = g_PlanetGridScale / (float)::gPlanetGrid.mN;
-    for (Vector3_s0059aed0* next = it + 1; next != end; it = next, ++next) {
-        Vector3_s0059aed0 a(*it);
-        Vector3_s0059aed0 diff = *next - a;
-        float len = diff.Length();
-        Vector3_s0059aed0 dir(diff);
-        if (len > 1.5258789e-05f) {
-            dir *= 1.0f / len;
-            cQuat q = QuaternionFromFacingAndUp(dir, a.Normalized());
-            Vector3_s0059aed0 side = QuatRotate(kPlanetSideAxis, q).Normalized();
-
-            for (float t = 0.0f; t < len; t += step) {
-                Vector3_s0059aed0 c = *it + dir * t;
-                MarkCell(c);
+    if (path->mpBegin == path->mpEnd)
+        return;
+    const float step = g_PlanetGridScale / (float)::gPlanetGrid.mN;
+    Vector* next = path->mpBegin;
+    Vector* end = path->mpEnd;
+    Vector* it = next;
+    next++;
+    while (next != end) {
+        const Vector& a = *it;
+        const Vector& diff = Difference(*next, a);
+        const float ax = a.x, ay = a.y, az = a.z;
+        const float length = LengthOf(diff);
+        Vector dir(diff);
+        if (length > 1.5258789e-05f) {
+            dir *= 1.0f / length;
+            const Vector up(UnitUp(a, ax, ay, az));
+            cQuat turn;
+            QuaternionFromFacingAndUp(&turn, dir, up);
+            const Vector rotated(QuatRotate(kPlanetSideAxis, turn));
+            const float sx = rotated.x, sy = rotated.y, sz = rotated.z;
+            Vector side(rotated);
+            side = UnitSide(rotated, sx, sy, sz);
+            for (float t = 0.0f; t < length; t += step) {
+                const Vector center = Sum(Scaled(dir, t), *it);
+                MarkCell(center);
                 for (float w = step; w < width; w += step) {
-                    Vector3_s0059aed0 off = side * w;
-                    MarkCell(off + c);
-                    MarkCell(c - off);
+                    MarkCell(Sum(Scaled(side, w), center));
+                    MarkCell(Difference(center, Scaled(side, w)));
                 }
             }
-
             MarkCell(*next);
-            for (float w = step; w < width; w += step) {
-                Vector3_s0059aed0 off = side * w;
-                MarkCell(off + *next);
-                MarkCell(*next - off);
-            }
+            MarkAcross(side, *next, step, width);
         }
+        it = next;
+        ++next;
     }
 }
 __forceinline void FUN_00b922c0(TribePath* path, float halfWidth) { FUN_00b922c0((eastl::vector<Vector3_s0059aed0>*)path, halfWidth); }
@@ -3401,7 +3412,7 @@ void FUN_00b932a0(n00b932a0::Vector& position, n00b932a0::Orientation& orientati
 // @ 0x00b93550
 int FUN_00b93550(void* arg0, char* self)
 {
-    int id = ((cPlanetModel_s00b8_d190*)(void*)*(int*)(self + 0x13c))->FUN_00b8d8f0();
+    int id = ((SP::cPlanetRecord*)(void*)*(int*)(self + 0x13c))->GetStarKey();
     int banner = ((StarManagerStub*)(void*)::SP::StarManager())->FUN_00ba6d80((u32)id);
     char have = ((BannerStub*)(void*)banner)->FUN_00bb9af0(0x100) != 0;
     int pop = ((PlayerObj*)arg0)->GetItemType();
@@ -5181,7 +5192,6 @@ void FUN_00b96b80(int param_1)
     }
 }
 
-struct cBioElemSort { unsigned int SortBanners(); };                                    // 0x00b8de30, the planet record's star
 struct Obj_s0088_5c90 { int m_885c90(); };                                              // 0x00885c90, the player's empire id
 struct Obj_s00ba_9370 { int GetEmpireByID(unsigned int id); };                          // 0x00ba9370, the star manager
 struct Obj_s00c3_52f0 { void* FUN_00c352f0(void* out); };                               // 0x00c352f0, copies the empire's model key map
@@ -5199,9 +5209,9 @@ void FUN_00b96d40(undefined4 param_1)
         __forceinline unsigned int GetEmpireID() { return (unsigned int)((SP::cGameNounManager*)this)->GetAvatar(); }
     };
     struct Planet {
-        __forceinline Star* GetStar() { return (Star*)((cBioElemSort*)this)->SortBanners(); }
+        __forceinline Star* GetStar() { return (Star*)((SP::cPlanetRecord*)this)->GetStarRecord(); }
         // Whether the star has flag 0x100.
-        __forceinline bool HasStarFlag() { return ((cStarRecord_s00bb_9af0*)((StarManagerStub*)SP::StarManager())->FUN_00ba6d80(((cPlanetModel_s00b8_d190*)this)->FUN_00b8d8f0()))->TestFlag(0x100); }
+        __forceinline bool HasStarFlag() { return ((cStarRecord_s00bb_9af0*)((StarManagerStub*)SP::StarManager())->FUN_00ba6d80(((SP::cPlanetRecord*)this)->GetStarKey()))->TestFlag(0x100); }
     };
     struct ModelKeyMap : WorldMapStorage {
         unsigned int mAllocator;   // +0x18
@@ -5239,7 +5249,7 @@ void FUN_00b96d40(undefined4 param_1)
             city->SetSize(4);
             city->mFinalIncome = 150;
         }
-        if ((unsigned int)((SP::cGameNounManager*)((cBioElemSort*)planet)->SortBanners())->GetAvatar() == (unsigned int)((Obj_s0088_5c90*)SP::StarManager())->m_885c90())
+        if ((unsigned int)((SP::cGameNounManager*)((SP::cPlanetRecord*)planet)->GetStarRecord())->GetAvatar() == (unsigned int)((Obj_s0088_5c90*)SP::StarManager())->m_885c90())
             city->SetWallStyle(0x280852f1);
         else
             city->SetWallStyle(0xfd701f6f);
@@ -5263,7 +5273,7 @@ extern "C" void FUN_00b96f40(int param_1, int param_2) throw(...)
             FUN_00b96d40(param_1);
             break;
         }
-        ((cPlanetModel_s00b8_d190*)param_1)->SetGenerated(true);
+        ((SP::cPlanetRecord*)param_1)->SetScenarioDirty(true);
     }
 }
 

@@ -193,7 +193,17 @@ struct Vec3_005b11e0 {
   Vec3_005b11e0(const Vec3_005b11e0& o) { x = o.x; y = o.y; z = o.z; }
   const float& operator[](int i) const { return (&x)[i]; }
   Vec3_005b11e0 operator+(const Vec3_005b11e0& o) const { return Vec3_005b11e0(x + o.x, y + o.y, z + o.z); }
+  Vec3_005b11e0 operator-(const Vec3_005b11e0& o) const { return Vec3_005b11e0(x - o.x, y - o.y, z - o.z); }
 };
+inline float LengthSquared(const Vec3_005b11e0& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+inline float Distance(const Vec3_005b11e0& a, const Vec3_005b11e0& b)
+{
+  const float x = a.x - b.x;
+  float y = a.y - b.y;
+  const float z = a.z - b.z;
+  y *= y;   // squared first, before z
+  return sqrtf(x * x + y + z * z);
+}
 struct Sd0 {
   float mOriginX, mOriginY, mOriginZ;   // +0x00
   float mDirX, mDirY, mDirZ;            // +0x0c
@@ -206,9 +216,18 @@ struct Sd0 {
   __declspec(noinline) void Consider(float x, float y, float z);
   void Consider(Vec3_005b1130 p); // 0x005b10d0
   void Consider(Vec3_005b11e0 p); // 0x005b10d0
+  __forceinline void ConsiderInline(Vec3_005b11e0 p)   // the same, as 0x005b1310 has it inline
+  {
+    const float distance = sqrtf(LengthSquared(*(const Vec3_005b11e0*)&mOriginX - p));
+    if (!mHasBest || distance < mBestDist) {
+      mHasBest = true;
+      mBestDist = distance;
+      *(Vec3_005b11e0*)&mBestX = p;
+    }
+  }
   __declspec(noinline) void FUN_005b1130(float a, float b, float c, float t);
   __declspec(noinline) void FUN_005b11e0(Vec3_005b11e0 point, Vec3_005b11e0 normal, bool b);
-  __declspec(noinline) void FUN_005b1310(float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9);
+  __declspec(noinline) void FUN_005b1310(Vec3_005b11e0 start, float startRadius, Vec3_005b11e0 end, float endRadius);
   __declspec(noinline) void FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other);
 };
 // ---- items of slice s005b0f80 end
@@ -1265,44 +1284,35 @@ void Sd0::FUN_005b11e0(Vec3_005b11e0 point, Vec3_005b11e0 normal, bool b)
   }
 }
 
-// @ 0x005b1310
-void Sd0::FUN_005b1310(float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9)
+// Where a ray first touches a sphere: `delta` is the ray's origin seen from the centre, `t` counts in directions.
+inline bool IntersectSphere(const Vec3_005b11e0& delta, const Vec3_005b11e0& dir, float radius, float* t)
 {
-  int n = FUN_011e0810();
-  if (n > 0) {
-    float ox = mOriginX;
-    float oy = mOriginY;
-    float oz = mOriginZ;
-    for (int i = 1; i <= n; i++) {
-      float f = (float)i / (float)n;
-      float f13 = oy - ((p7 - p3) * f + p3);
-      float f12 = ox - ((p6 - p2) * f + p2);
-      float f10 = oz - ((p8 - p4) * f + p4);
-      float f11 = (p9 - p5) * f + p5;
-      float f7 = mDirY * f13 + mDirZ * f10 + mDirX * f12;
-      float f9 = mDirX * mDirX + mDirY * mDirY + mDirZ * mDirZ;
-      float disc = f7 * f7 - (((f10 * f10 + f13 * f13) + f12 * f12) - f11 * f11) * f9;
-      if (disc >= 0.0f) {
-        float s = sqrtf(disc);
-        float t0 = -f7 - s;
-        if (0.0f <= s - f7) {
-          float t = (t0 > 0.0f) ? t0 / f9 : 0.0f;
-          float cx = ox + mDirX * t;
-          float cy = oy + mDirY * t;
-          float cz = oz + mDirZ * t;
-          float e1 = ox - cx;
-          float e2 = oy - cy;
-          float e3 = oz - cz;
-          float dist = sqrtf(e1 * e1 + (e2 * e2 + e3 * e3));
-          if (mHasBest == false || dist < mBestDist) {
-            mBestX = cx;
-            mBestY = cy;
-            mBestZ = cz;
-            mHasBest = true;
-            mBestDist = dist;
-          }
-        }
-      }
+  const float a = LengthSquared(dir);
+  const float b = Dot(dir, delta);
+  const float discriminant = b * b - (LengthSquared(delta) - radius * radius) * a;
+  if (discriminant < 0.0f)
+    return false;
+  const float root = sqrtf(discriminant);
+  const float enter = -b - root;
+  if (root - b < 0.0f)
+    return false;
+  *t = enter <= 0.0f ? 0.0f : enter / a;
+  return true;
+}
+
+// @ 0x005b1310  tests the ray against a capsule whose radius changes from one end to the other, in steps
+void Sd0::FUN_005b1310(Vec3_005b11e0 start, float startRadius, Vec3_005b11e0 end, float endRadius)
+{
+  const int steps = (int)(Distance(start, end) * 10.0f);
+  const Ray_005b11e0& ray = *(const Ray_005b11e0*)&mOriginX;
+  for (int i = 0; i < steps; ++i) {
+    const float fraction = (float)(i + 1) / (float)steps;
+    const Vec3_005b11e0 center = start + (end - start) * fraction;
+    const float radius = startRadius + (endRadius - startRadius) * fraction;
+    float t;
+    if (IntersectSphere(ray.mOrigin - center, ray.mDir, radius, &t)) {
+      const Vec3_005b11e0 hit = ray.At(t);
+      ConsiderInline(hit);
     }
   }
 }
@@ -1310,14 +1320,7 @@ void Sd0::FUN_005b1310(float p2, float p3, float p4, float p5, float p6, float p
 // @ 0x005b15e0
 void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
 {
-  struct V3 {
-    float x, y, z;
-    V3() {}
-    V3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    V3(const V3& o) : x(o.x), y(o.y), z(o.z) {}
-    V3 operator+(const V3& o) const { return V3(x + o.x, y + o.y, z + o.z); }
-    V3 operator*(float s) const { return V3(x * s, y * s, z * s); }
-  };
+  typedef Vec3_005b11e0 V3;
   struct BBoxV {
     V3 mn;
     V3 mx;
@@ -1344,7 +1347,6 @@ void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
     Bitset54 mFlags;
   };
   typedef void (Sd0::*Fn1130)(V3, float);
-  typedef void (Sd0::*Fn1310)(V3, float, V3, float);
   typedef BBoxV (cSPEditorBlock::*FnGetBBox)(int, bool, int);
 
   BlockView* bv = (BlockView*)block;
@@ -1383,7 +1385,7 @@ void Sd0::FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other)
           float f6 = ((SP::cSPEditorBlock_s004a_c610*)block)->F_43f250();
           float f7 = ((::D_0043f4d0*)block)->GetPartScaleFactor();
           V3 L2 = L;
-          (this->*(Fn1310)&Sd0::FUN_005b1310)(L2, f6, E, f7);
+          FUN_005b1310(L2, f6, E, f7);
         }
       }
     }

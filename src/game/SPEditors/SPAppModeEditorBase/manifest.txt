@@ -150,7 +150,7 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??A?$Map@I_N@MapIndex@@QAEAA_NABI@Z  005841b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?FUN_00584230@@YAXPAUcFrameReader_s00584230@@PAUcByteVector_s00584230@@@Z  00584230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetModeModifiers@cEditorModeKeys_5855b0@@QAEXXZ  005855b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetEyeDropperMode@cAppModeEditorBase@SP@@QAEXW4eEditorEyeDropperMode@12@@Z  005857c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetControlModifierMode@cAppModeEditorBase@SP@@QAEXW4eEditorControlModifierMode@12@@Z  005857c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyDown@cSPEditorMouseListener_s005dbd20@@QAEXHH@Z  00585830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyUp@cSPEditorMouseListener_s005dbd20@@QAEXHH@Z  00585860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?OnKeyUp@cSPEditorMouseListener_s005dbd20@@QAE_NII@Z  00585890  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include

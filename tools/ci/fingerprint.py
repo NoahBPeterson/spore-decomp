@@ -30,6 +30,10 @@ from cmpobj import parse_coff, REL_SIZES     # noqa: E402
 # symbols that belong to the function before them: EH funclets and local labels ($LN12@f, jump tables)
 FUNCLET = ("__ehhandler$", "__unwindfunclet$", "__catch$", "__tryend$", "$")
 
+# an exception cleanup fragment's symbol (one per object to destroy, then the handler stub), and the function it is of
+EH_OF = re.compile(r"__(?:unwindfunclet|ehhandler)\$(.+?)(?:\$\d+)?$")
+EH_STUB = 10        # mov eax, offset __ehfuncinfo$f ; jmp ___CxxFrameHandler3
+
 
 def mhash(data, mask):
     b = bytearray(data)
@@ -141,7 +145,15 @@ def extract(obj_secs, syms, name):
     si, off = syms[name]
     sec = obj_secs[si]
     after = sorted(o for nm, (s_, o) in syms.items() if s_ == si and o > off and not nm.startswith(FUNCLET))
-    data = bytearray(sec["data"][off:after[0] if after else len(sec["data"])])
+    end = after[0] if after else len(sec["data"])
+    m = EH_OF.match(name)
+    if m:
+        # a cleanup fragment ends with its own function's handler stub: without /Gy the fragments of every function of
+        # the file share one section, and the next function's follow it
+        h = syms.get("__ehhandler$" + m.group(1))
+        if h and h[0] == si and h[1] >= off:
+            end = min(end, h[1] + EH_STUB)
+    data = bytearray(sec["data"][off:end])
     del data[code_size(data):]
     n = len(data)
     rel = set()

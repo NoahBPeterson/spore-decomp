@@ -27,6 +27,8 @@ using rw::graphics::CompiledState;
 void* operator new[](size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 void DestroyVertexBufferEntry(void*);  // 0x00762a00
 void operator delete[](void*);  // 0x00f47380
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f47410
 struct S8 {  // defined in SPEngine/SPGraphicsEffectsRenderer.cpp
     void m4a0(int*, int*);  // 0x006ec4a0
 };
@@ -150,8 +152,6 @@ struct cStaticBuffer : cStaticBufferRefCount {
 
   __declspec(noinline) cStaticBuffer(u32 param_1, u32 param_2);  // 0x007a4380
   void SetVertexFormat(int fmt);                   // 0x007a3ce0
-  static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-  static void operator delete(void* memory, const char*) { ::operator delete[](memory); }
   ~cStaticBuffer();                                // 0x007a4220
   void Flush();                                    // 0x007a4710
   u32  GetVertexBuffer(u32 numVertices, u32* outVertices, u32* outStride);  // 0x007a47c0
@@ -410,7 +410,7 @@ void cStaticBufferDraw_s007a_41c0::Ctor(u32 param_1, u32 param_2, u32 param_3, u
 {
     StaticBufferDraw_007a4420* const self = (StaticBufferDraw_007a4420*)this;
     self->mnCount = (int)count > 0 ? count : 0;
-    self->mpBuffer = new ("Graphics/StaticBufferDraw") cStaticBuffer(param_2, param_3);
+    self->mpBuffer = new ("Graphics/StaticBufferDraw", 0, 0, 0, 0) cStaticBuffer(param_2, param_3);
     self->mpBuffer->AddRef();
 }
 struct Vertex3D;

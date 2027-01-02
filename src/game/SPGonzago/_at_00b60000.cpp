@@ -66,6 +66,7 @@ struct Obj;
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/Stopwatch.h"
 #include "SP/cBaseCOMFactory.h"
+#include "SP/cPlanetRecord.h"
 namespace SP { void* ThumbnailManager(); }  // 0x0067ddb0
 namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }  // 0x00805070
 extern "C" void* Renderer_0067dd50();
@@ -87,9 +88,6 @@ namespace SP { struct cSpeciesProfile_s004d_f2d0; }
 class Key;
 struct cCommunity_s00fe_2ec0;
 namespace SP { class cTerrainSphere; }
-struct cPlanetEco_s00b8_dad0 {  // defined in SPGonzago/SmallFunctions.cpp
-    Key* GetCommodityKey();  // 0x00b8dad0
-};
 struct cCreatureLike_s00bc_e5c0 {  // defined in SPGonzago/SmallFunctions.cpp
     cCommunity_s00fe_2ec0* GetCommunity();  // 0x00bce5c0
 };
@@ -8009,7 +8007,7 @@ void FUN_00b6b1a0(cConvSelf* self, cConvTarget* city)
                 PropRef_s00b6_b1a0 properties;
                 cPlanet* const planet = ((cLivingUniverse*)SP::GetActivePlanet())->mActivePlanet;
                 if (planet) {
-                    ((cPropertyManager*)SP::PropertyManager())->q2c(((cPropSetter*)((cPlanetEco_s00b8_dad0*)planet)->GetCommodityKey())->mPtr,
+                    ((cPropertyManager*)SP::PropertyManager())->q2c(((cPropSetter*)&((SP::cPlanetRecord*)planet)->GetSpiceGenerated())->mPtr,
                                                                     0x34d97fa, properties.AsPPTypeParam());
                     cPropDesc* property;
                     if (properties.mpObject && properties.mpObject->p24(0x58cbb75, &property) && property->mType == 10)

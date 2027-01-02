@@ -1072,8 +1072,8 @@ static __forceinline void* StackMalloc(EA::Allocator::StackAllocator& a, unsigne
             return 0;
     }
     char* p = a.mpCurrentObjectBegin;
-    a.mpCurrentObjectBegin = p + nSize;
-    a.mpCurrentObjectEnd = p + nSize;
+    a.mpCurrentObjectBegin += nSize;
+    a.mpCurrentObjectEnd = a.mpCurrentObjectBegin;
     return p;
 }
 
@@ -1807,7 +1807,7 @@ public:
         return *this;
     }
     __forceinline bool operator==(const intrusive_list_iterator_s008ecfa0& x) const { return mpNode == x.mpNode; }
-    __forceinline bool operator!=(const intrusive_list_iterator_s008ecfa0& x) const { return mpNode != x.mpNode; }
+    __forceinline bool operator!=(const intrusive_list_iterator_s008ecfa0& x) const { return !(*this == x); }
 };
 
 class intrusive_list_base_s008ecfa0 {

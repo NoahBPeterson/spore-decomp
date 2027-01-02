@@ -121,9 +121,6 @@ struct cCastingManager {  // defined in SPGonzago/SPCityVisualizer.cpp
 struct cColorSet {  // defined in SPGonzago/_at_00b60000.cpp
     void LoadNames(wstr*);  // 0x00b6f380
 };
-struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
-    unsigned int SortBanners();  // 0x00b8de30
-};
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int);  // 0x00ba9370
 };
@@ -160,9 +157,6 @@ struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
 };
 struct cBuilding_s00b7_e0a0 {  // defined in SPGonzago/SmallFunctions.cpp
     float GetValue();  // 0x00b7e0a0
-};
-struct SimCivObject_c7_s00b8_dab0 {  // defined in SPGonzago/SmallFunctions.cpp
-    int GetRecordType();  // 0x00b8dab0
 };
 struct cCity_s00bd_9b40 {  // defined in SPGonzago/SmallFunctions.cpp
     cCityHall* GetCityHall();  // 0x00bd9b40
@@ -2269,7 +2263,7 @@ __declspec(noinline) int __cdecl FUN_00ff5930(void* planetRecord)
 {
     SP::cGameNounManager* nounMgr = (SP::cGameNounManager*)((CB8de30*)planetRecord)->GetNounManager();
     if (((CC8b560*)SP::GetActiveStarID())->IsSomething() == 0) {
-        if (((SimCivObject_c7_s00b8_dab0*)planetRecord)->GetRecordType() == 5) {
+        if (((SP::cPlanetRecord*)planetRecord)->GetTechLevel() == 5) {
             if (nounMgr->GetAvatar() != (void*)SP::GetPlayerEmpireID()) {
                 void* starMgr = FUN_00b3d2a0(nounMgr->GetAvatar());
                 void* empire = ((CStarManager*)starMgr)->GetEmpireByID();
@@ -2291,9 +2285,6 @@ __declspec(noinline) int __cdecl FUN_00ff5930(void* planetRecord)
 }
 
 // declarations used by FUN_00ff5a10 (from SPGonzago/_at_00ff0000.cpp)
-struct cPropertyList {  // defined in SPGonzago/_at_00b80000.cpp
-    void EraseRule(int);  // 0x00b8e7d0
-};
 namespace SP { struct cPlayer_s00c7_7380 {  // stand-in for cPlayer::RemoveEmbassyFromPlanet (0x00c77450)
     void RemoveEmbassyFromPlanet(void*);  // 0x00c77450
 }; }
@@ -2310,7 +2301,7 @@ void  __cdecl FUN_01041c30(void* icon, cSPUIMinimapWin_s00e0_f050* win);       /
 void __cdecl FUN_00ff5a10(void* param_1, void* param_2)
 {
     ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)param_1);
-    ((cPropertyList*)param_2)->EraseRule(((CToolNoun*)param_1)->mPlaceRef);
+    ((SP::cPlanetRecord*)param_2)->RemoveToolObject(((CToolNoun*)param_1)->mPlaceRef);
     if (((CToolNoun*)param_1)->mPlaceRef == g_16db738) {
         ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->RemoveEmbassyFromPlanet(param_2);
     }
@@ -3553,7 +3544,6 @@ struct ToolObject : ToolBase, ToolSpatial {
 };
 struct T_00b1ed80 { void FUN_00c74a30(void* v); };              // 0x00c74a30
 struct CCityGrow_s00c7_4860 { void FUN_00c74860(int a0); };     // 0x00c74860
-struct cPlanetModel_s00b8_d190 { bool FUN_00b8e040(unsigned id); };   // 0x00b8e040
 extern unsigned k_placeembassy;                                 // 0x016db738
 extern const ToolPoint kToolUp;                                 // 0x016dba08
 namespace SP { cSPQuaternion QuaternionFromDirections(const RwVector3& from, const RwVector3& to); }   // 0x00698180
@@ -3577,7 +3567,7 @@ extern "C" __declspec(noinline) void FUN_00ff8560(int toolID, float* where, floa
 {
     const ToolPoint& position = *(const ToolPoint*)where;
     cPlanetRecordObj* const record = FUN_01021260()->mpRecord;
-    if (!((cPlanetModel_s00b8_d190*)record)->FUN_00b8e040(toolID)) {
+    if (!((SP::cPlanetRecord*)record)->HasToolObject(toolID)) {
         S28 tool;
         tool.mPosition = position;
         tool.mToolID = toolID;
@@ -3930,7 +3920,8 @@ __declspec(noinline) void FUN_00ff8ad0(void)
 {
     using namespace Reinforcements;
     Star* const here = (Star*)FUN_01021240();
-    Reinforcements::FleetEmpire* const empire = (Reinforcements::FleetEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)((SP::cGameNounManager*)here)->GetAvatar());
+    const unsigned int empireID = (unsigned int)((SP::cGameNounManager*)here)->GetAvatar();
+    Reinforcements::FleetEmpire* const empire = (Reinforcements::FleetEmpire*)((::cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(empireID);
     if (!empire)
         return;
 
@@ -5430,10 +5421,10 @@ __declspec(noinline) void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city,
     if (city == ((Holder_s00ff_a900*)&m2c)->Get())
         ((Holder_s00ff_a900*)&m2c)->Reset();
     const int empId = SP::GetPlayerEmpireID();
-    PlanetRecord* const pr = (PlanetRecord*)GetActivePlanetRecord();
+    SP::cPlanetRecord* const pr = (SP::cPlanetRecord*)GetActivePlanetRecord();
     int avatar = -1;
-    if (pr != 0 && ((::cBioElemSort*)pr)->SortBanners() != 0)
-        avatar = (int)((SP::cGameNounManager*)((::cBioElemSort*)pr)->SortBanners())->GetAvatar();
+    if (pr != 0 && pr->GetStarRecord() != 0)
+        avatar = (int)((SP::cGameNounManager*)pr->GetStarRecord())->GetAvatar();
 
     ((CStub*)city)->FUN_00bdc050();
     if (((Entity*)city)->m74c == empId) {
@@ -5443,7 +5434,7 @@ __declspec(noinline) void cSPSimPlanetHighLOD_s00ff_a2c0::BlowUpCity(void* city,
     }
     const NounVectorA7& cities = *(const NounVectorA7*)&GetNounMgrA2()->GetGameDataVector(gFn_00cd7d10, gFn_00d3d420, gFn_00acdff0, gFn_00b1e500, g_cityNounTypeId)->m04;
     const bool lastCity = Count_s00ff_a900(cities) == 1;
-    if (pr == (PlanetRecord*)((cEmpire_s00ff_a2c0*)SP::GetPlayerEmpire())->GetHomePlanet() && lastCity) {
+    if (pr == (SP::cPlanetRecord*)((cEmpire_s00ff_a2c0*)SP::GetPlayerEmpire())->GetHomePlanet() && lastCity) {
         RwVector3 v;
         ((cPlanetModel_s00b8_4270__g8*)SP::PlanetModel())->FindSurfacePosition(&v);
         ((AeObj*)FUN_00b26930())->FUN_00ae49d0((int)&FUN_01058c90, empId, &v, 0, 0xfd701f6f, 0, 0, 0);
@@ -5697,7 +5688,7 @@ namespace SP {
 __declspec(noinline) void __stdcall FUN_00ffaf20(uint32_t param_1)
 {
     PlanetRecord* pr = (PlanetRecord*)GetActivePlanetRecord();
-    if (((SimCivObject_c7_s00b8_dab0*)pr)->GetRecordType() != 5) return;
+    if (((SP::cPlanetRecord*)pr)->GetTechLevel() != 5) return;
 
     bool bVar2 = false;
     void* avatar = ((SP::cGameNounManager*)FUN_01021240())->GetAvatar();
@@ -5985,8 +5976,8 @@ void cSPSimPlanetHighLOD_s00ff_b180::SolarSystemUpdateNPC_UFOs(uint32_t nElapsed
         TARGET_CITY.Reset();
 
     cPlanetRecord* const planet = ((cPlanetRecord*)SP::GetActivePlanet())->mp13c;
-    if (((SimCivObject_c7_s00b8_dab0*)planet)->GetRecordType() == 5
-        && ((SP::cGameNounManager*)((cBioElemSort*)planet)->SortBanners())->GetAvatar() != (void*)SP::GetPlayerEmpireID()) {
+    if (((SP::cPlanetRecord*)planet)->GetTechLevel() == 5
+        && ((SP::cGameNounManager*)((SP::cPlanetRecord*)planet)->GetStarRecord())->GetAvatar() != (void*)SP::GetPlayerEmpireID()) {
         const float now = FRAME_SECONDS;
         if (defenders < self->mn1b8) {
             float delay = 30.0f;
