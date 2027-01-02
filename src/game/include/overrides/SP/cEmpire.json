@@ -1,0 +1,12 @@
+{
+  "SP::cEmpire": {
+    "retype": [
+      {
+        "name": "mFlags",
+        "type": "struct:eastl::bitset<10>",
+        "size": 4
+      }
+    ],
+    "evidence": "byte-exact 0x00c349e0 (UpdateStarGraph) tests bit 4 of the word at +0x50 (mov eax,[this+0x50]; shr eax,4; test al,1) and clears it with and [this+0x50],~0x10: the flags are a four-byte aligned eastl::bitset<10> (eEmpireFlags has kNumFlags = 10), not four bytes at +0x4d after mColorIndex"
+  }
+}
