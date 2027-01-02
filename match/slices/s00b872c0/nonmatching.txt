@@ -1,1 +1,0 @@
-00b872c0  2059  complete: path ribbon builder (miter quads on terrain, chunked upload); /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast; register allocation and ordering differ; difftest WEAK (211 valid, 3.2% coverage, no mismatch; a duplicate // @ 0x00b872c0 in the file header bound Clamp as the slice function and produced the FAIL - removed)

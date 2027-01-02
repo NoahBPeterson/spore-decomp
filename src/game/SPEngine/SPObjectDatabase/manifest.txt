@@ -56,3 +56,4 @@
 ../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$?create@S_e170@@QAEDPAXPAPAXH@Z$0  01217350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?LoadClassObjects@CS8_0069f1d0@@QAE_NPAX@Z  0069f1d0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$?LoadClassObjects@CS8_0069f1d0@@QAE_NPAX@Z$0  0120d4f0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  ??1cObjectDatabaseObj@@QAE@XZ  0069dca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -174,7 +174,8 @@ struct Holder841Base {
   ~Holder841Base() {}
 };
 struct Holder841Vector : RefVector {};
-struct Holder841Obj : Holder841Iface, Holder841Base {
+struct Holder841Bases : Holder841Iface, Holder841Base {};
+struct Holder841Obj : Holder841Bases {
   void* p08;
   Holder841Vector vec;
   void* p18;
@@ -672,8 +673,9 @@ struct Holder841Base_007583e0 {
   virtual void Slot0();
   int mRefCount;
   Holder841Base_007583e0() : mRefCount(0) {}
-  ~Holder841Base_007583e0();
+  ~Holder841Base_007583e0() {}
 };
+struct Holder841CtorBases : Holder841Iface_007583e0, Holder841Base_007583e0 {};
 struct Holder841Vec_007583e0 {
   RCObj** mBegin;
   RCObj** mEnd;
@@ -686,7 +688,7 @@ struct Holder841Vec_007583e0 {
     mEnd = (RCObj**)r.mIterator;
   }
 };
-struct Holder841Ctor_007583e0 : Holder841Iface_007583e0, Holder841Base_007583e0 {
+struct Holder841Ctor_007583e0 : Holder841CtorBases {
   Holder841Vec_007583e0 vec;
   int mPad1c;
   virtual void Slot0();
@@ -1105,15 +1107,13 @@ struct BlendModel_00759280 {
     Ref_00759280<BlendDraw_00759280> mpDraw;   // +0x138
     int m13c;
     BlendModel_00759280();   // 0x007004d0
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char*) { ::operator delete[](memory); }
 };
 // @ 0x00759280
 MorphBlendModel* __cdecl CreateCPUBlendModel(void* param)
 {
     BlendParts_00759280 parts;
     FUN_0072fff0(param, (RefVec5*)&parts);
-    BlendModel_00759280* const model = new ("Graphics") BlendModel_00759280();
+    BlendModel_00759280* const model = new ("Graphics", 0, 0, 0, 0) BlendModel_00759280();
     model->mpDraw = (BlendDraw_00759280*)CreateMorphDynamicDraw((int*)&parts);
     model->mpDraw->GetBounds(model->mBounds, &model->mfRadius);
     model->mEntries.push_back(Tmp7c(BlendTransform_00759280(), param, 0));
@@ -1820,9 +1820,8 @@ struct CXVecVec_s0075a550 {
   }
 };
 struct CXSub_s0075a550 { char d[0x14]; void Destroy(); };   // 0x00759880
-struct CXBaseA_s0075a550 { virtual void a0(); };
-struct CXBaseB_s0075a550 { virtual void b0(); ~CXBaseB_s0075a550() {} };
-struct ClassXDtorView_s0075a550 : CXBaseA_s0075a550, CXBaseB_s0075a550 {
+struct CXBases_s0075a550 : Holder841Iface, Holder841Base {};
+struct ClassXDtorView_s0075a550 : CXBases_s0075a550 {
   uint32_t       m08;      // +0x08
   CXVec_s0075a550   vec0;     // +0x0c
   CXVec_s0075a550   vec20;    // +0x20

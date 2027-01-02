@@ -90,3 +90,4 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?SkinBones@@YAXIIH@Z  00778ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?Normalization@@YAXIIH@Z  0077e4a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  __unwindfunclet$?FUN_0077e320@@YAXIHH@Z$0  012138a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ??0cShaderPreviewB@@QAE@XZ  00776920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

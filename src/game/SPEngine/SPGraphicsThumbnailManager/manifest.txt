@@ -129,3 +129,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __ehhandler$?GenerateTimelineImages@cThumbnailManager@SP@@UAEXIIIII@Z  01215070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?CaptureAmbientOcclusionB@cThumbnailManagerAO@AO@@QAE_NPAUcRenderTargetRectID@SP@@PAUIModelWorld@2@PAUMeshVector@2@HI_N@Z$0  01215080  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?CaptureAmbientOcclusion@cThumbnailManagerAO@AO@@QAE_NIIABUBoundingBox@2@HIH@Z$0  012150b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??0FilterResource_007b8b30@@QAE@XZ  007b8b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

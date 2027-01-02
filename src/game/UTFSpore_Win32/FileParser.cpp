@@ -213,6 +213,7 @@ struct FileChangeNotificationRef {
 
 struct FileNotifyRefPtr {
     FileChangeNotificationRef* p;
+    FileNotifyRefPtr() : p(0) {}
     __forceinline ~FileNotifyRefPtr()
     {
         if (p) p->Release();
@@ -870,15 +871,16 @@ struct HT_007e2ea0 {
 // @ 0x0083ff30
 int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
 {
-    struct ZeroRef { FileChangeNotificationRef* p; ZeroRef() : p(0) {} ~ZeroRef() { _ReadWriteBarrier(); } };
     HT_007e2ea0* m = (HT_007e2ea0*)self;
     {
         HT_007e2ea0::iterator it = m->find(*(const char *const*)((const void*)key));
         if (it.node != m->end().node)
             return it.node + 0x10;
     }
-    ZeroRef zero;
-    return (int)m->insert(FileNotifyHashNode((const void*)key, (FileNotifyRefPtr*)&zero)).mpNode + 0x10;
+    FileNotifyRefPtr zero;
+    const int value = (int)m->insert(FileNotifyHashNode((const void*)key, &zero)).mpNode + 0x10;
+    zero.p = 0;   // still empty, so there is nothing to release
+    return value;
 }
 
 // The insertion element mirrors the slice's `Element`: a name string and a 16-bit tag,

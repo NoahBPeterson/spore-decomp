@@ -2596,7 +2596,7 @@ struct RetailRoutePrimitive : IRetailAudioPrimitive {
     RetailRoutePrimitive(Sound2* owner);          // 0x00a17100
     void SetLevel(float value);                             // 0x00a16fd0
     static void* operator new(size_t size) { return FUN_00a17090(size); }
-    static void  operator delete(void* ptr) { ::operator delete(ptr); }
+    static void  operator delete(void* ptr, size_t size);   // 0x00a170d0
     uint8_t mStorage[0x1c - 4];
 };
 

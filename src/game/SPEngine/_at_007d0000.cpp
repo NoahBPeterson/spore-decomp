@@ -17,6 +17,7 @@ extern "C" char g_1675ff0[];
 #include <math.h>
 #include <string.h>
 #include "EA/Stopwatch.h"
+#include "clock_helpers.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include <stdio.h>
 #include "SP/cString.h"
@@ -617,13 +618,12 @@ struct cAbilityCmd {
 // ---- items of slice s007d76d0 end
 
 // ---- items of slice s007da2d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned __int64 __rdtsc(void);   // 0x00f47582 (crt lib_)
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(int64_t* p);
 extern wchar_t gEmptyString16[];
 extern "C" void* vtbl_UI_BehaviorMessage[];                // 0x013eb90c
 extern void* vtbl_MsgDerived[];             // 0x01452a38
+extern void* vtbl_MsgBase[];                // 0x013eb918
 #pragma intrinsic(expf, fabsf)
-#pragma intrinsic(__rdtsc)
 #pragma intrinsic(_InterlockedExchange)
 typedef void* HMODULE;
 struct IConfigManager {
@@ -675,7 +675,7 @@ struct EA_Stopwatch : EA::Stopwatch {
     void Start() {
         if (mnStartTime == 0) {
             if (mnUnits == 1) {
-                mnStartTime = __rdtsc();
+                mnStartTime = ReadCpuCycles();
             } else {
                 int64_t li;
                 QueryPerformanceCounter(&li);
@@ -690,6 +690,14 @@ struct Msg2T {
     void* mpText;                           // +0x08
     void* mField0c;                         // +0x0c
     void* mField10;                         // +0x10
+    void* mField14;                         // +0x14 (the last argument slot is 8 bytes)
+    Msg2T() {
+        mField10 = 0;
+        vptr = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mField04, 0);
+        vptr = vtbl_MsgDerived;
+    }
+    ~Msg2T() { vptr = vtbl_MsgBase; }
 };
 typedef void (__thiscall *MsgPostFn)(void*, unsigned, void*, int);
 struct SimObject {
@@ -1802,24 +1810,20 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
     sRandom.RandomUint32Uniform();
     sRandom.RandomUint32Uniform();
 
-    int totalMs = 0;
+    unsigned int totalMs = 0;
     EA_Stopwatch sw(5, false);
     sw.Start();
     sim->v02(0);
 
     float dt = (float)dtMs * 0.001f;
     float elapsed;
-    char buffer[0x80];
-    for (;;) {
-        world->v15(dt, dt, buffer);
+    char stats[0x4c];   // EA::Swarm::cComponentStats, filled for nobody
+    do {
+        world->v15(dt, dt, stats);
         totalMs += dtMs;
         elapsed = (float)sw.GetElapsedTimeCycles() *
                   sw.mfStopwatchCyclesToUnitsCoefficient;
-        if (!sim->v04())
-            break;
-        if (!(maxSeconds > elapsed))
-            break;
-    }
+    } while (sim->v04() && maxSeconds > elapsed);
     sim->v03(1);
     if (outElapsed)
         *outElapsed = elapsed;
@@ -1828,14 +1832,10 @@ int SP_RunOfflineWorld(WorldObject* world, SimObject* sim, int seed, unsigned in
         eastl::basic_string_s007d_a2d0 text;
         StrSprintf(&text, "Effect: %s, Duration: %d virtual ms in %g s (%g x)\n",
                      (const char*)effectName, totalMs, (double)elapsed,
-                     (double)totalMs / ((double)elapsed * 1000.0f));
-        Msg2T msg;
-        msg.mField10 = 0;
-        msg.vptr = vtbl_UI_BehaviorMessage;
-        _InterlockedExchange(&msg.mField04, 0);
-        msg.vptr = vtbl_MsgDerived;
-        msg.mpText = (void*)text.c_str();
+                     totalMs / (elapsed * 1000.0f));
         void* server = EA::Messaging::GetServer();
+        Msg2T msg;
+        msg.mpText = (void*)text.c_str();
         ((MsgPostFn)(*(void***)server)[5])(server, 0x11998ee, &msg, 0);
     }
     return totalMs;

@@ -14736,6 +14736,21 @@ bool cSystem::InitAT()
     return true;
 }
 
+// Holds the FPU at 53-bit precision for its lifetime.
+struct AutoControlFP {
+    unsigned int mOld;
+    __forceinline AutoControlFP()
+        : mOld(_controlfp(0, 0))
+    {
+        if ((mOld & 0x30000) != 0x10000)
+            _controlfp(0x10000, 0x30000);
+    }
+    __forceinline ~AutoControlFP()   // 0x00a206c0
+    {
+        if ((mOld & 0x30000) != 0x10000)
+            _controlfp(mOld, 0x30000);
+    }
+};
 // @ 0x00a31800
 bool cSystem::ShutdownAT()
 {
@@ -14779,20 +14794,6 @@ bool cSystem::ShutdownAT()
     }
 
     if (mpRWAC) {
-        struct AutoControlFP {
-            unsigned int mOld;
-            __forceinline AutoControlFP()
-                : mOld(_controlfp(0, 0))
-            {
-                if ((mOld & 0x30000) != 0x10000)
-                    _controlfp(0x10000, 0x30000);
-            }
-            __forceinline ~AutoControlFP()
-            {
-                if ((mOld & 0x30000) != 0x10000)
-                    _controlfp(mOld, 0x30000);
-            }
-        };
         {
             AutoControlFP fp;
             ((System*)mpRWAC)->shutdown();

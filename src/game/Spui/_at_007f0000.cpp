@@ -807,27 +807,27 @@ bool IAnimatedIcon::M5A60(void* ctx)
 }
 
 extern "C" char g_13f6400[], g_13f63fc[], g_141542c[];
-struct Seq_007f9340 {
+class AnimationSequence { public:
     void* mpVtbl; int m4, m8, mC, m10; int m14, m18;
-    Seq_007f9340() : mpVtbl(g_141542c), m4(0), m8(0), mC(0), m10(0) {}
+    AnimationSequence() : mpVtbl(g_141542c), m4(0), m8(0), mC(0), m10(0) {}
 };
-struct IA_007f9340 { void* mpVtbl; void* mpFn; IA_007f9340() : mpVtbl(g_13f6400) {} };
-struct IB_007f9340 { void* mpVtbl2; IB_007f9340() : mpVtbl2(g_13f63fc) {} };
-struct Factory_007f9340 : IA_007f9340, IB_007f9340 {
-    int mC;
-    Seq_007f9340* mpSeq;
+struct AnimationAction { void* mpVtbl; void* mpFunction; AnimationAction() : mpVtbl(g_13f6400) {} };
+struct AnimationTimer { void* mpVtbl; AnimationTimer() : mpVtbl(g_13f63fc) {} };
+// The first 0x14 of the 0x80 bytes of cSPUIAnimator::cAnimation; the rest stays unset here.
+struct AnimationStorage : AnimationAction, AnimationTimer {
+    int mTimeFunction;
+    AnimationSequence* mpSequence;
+    AnimationStorage() : mTimeFunction(0) {}
 };
 // @ 0x007f9340
-void* SPUICreateAnimationSequence(Factory_007f9340* Begin2D, Seq_007f9340** out)
+AnimationStorage SPUICreateAnimationSequence(AnimationSequence** sequence)
 {
-    static_cast<IA_007f9340*>(Begin2D)->IA_007f9340::IA_007f9340();
-    static_cast<IB_007f9340*>(Begin2D)->IB_007f9340::IB_007f9340();
-    Begin2D->mC = 0;
-    Seq_007f9340* obj = new("UI/cSPUIAnimationSequence", 0, 0, 0, 0) Seq_007f9340;
-    Begin2D->mpSeq = obj;
-    if (out != 0) *out = obj;
-    Begin2D->mpFn = (void*)AnimatorAdvance;
-    return Begin2D;
+    AnimationStorage animation;
+    AnimationSequence* created = new("UI/cSPUIAnimationSequence", 0, 0, 0, 0) AnimationSequence;
+    animation.mpSequence = created;
+    if (sequence != 0) *sequence = created;
+    animation.mpFunction = (void*)AnimatorAdvance;
+    return animation;
 }
 
 template <int N> inline void ScratchSlots_007fd090() { unsigned int slots[N]; }

@@ -3108,11 +3108,11 @@ SP::cConfigScriptState::cConfigScriptState() : EA::ArgScript::cState(kStateID)
 // Destruction view of cConfigScriptState (0x007cc190)
 struct CssOptionsDtor {
     void* mpBegin; void* mpEnd; void* mpCapacity; int mAlloc[4];
-    ~CssOptionsDtor() throw();                                  // @ 0x007cbd00
+    ~CssOptionsDtor();                                          // @ 0x007cbd00
 };
 struct CssStrVecDtor {
     void* mpBegin; void* mpEnd; void* mpCapacity; int mAlloc[2];
-    void DestroyRange(void* first, void* last);                 // @ 0x006a4950
+    void DestroyRange(void* first, void* last) throw();         // @ 0x006a4950
     ~CssStrVecDtor() {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
@@ -3126,12 +3126,10 @@ struct CssStrDtor {
     char* mpBegin; char* mpEnd; char* mpCapacity; int mAlloc;
     ~CssStrDtor() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
-struct CssBaseDtor {
+struct cConfigScriptStateDtor {
     char mPad00[0x10];
     CssStrDtor mStr10;                                          // +0x10
     CssStrDtor mStr20;                                          // +0x20
-};
-struct cConfigScriptStateDtor : CssBaseDtor {
     CssStrDtor mStr30;                                          // +0x30
     char mPad40[4];
     CssOptionsDtor mOptions;                                    // +0x44
@@ -3147,13 +3145,11 @@ cConfigScriptStateDtor::~cConfigScriptStateDtor()
 // Destruction view of cConfigManager (0x007cc260)
 namespace SP {
 struct ConfigMgrI0 { virtual void i0() = 0; };
-struct ConfigMgrI1 { virtual void i1() = 0; };
-struct ConfigMgrBase : ConfigMgrI0, ConfigMgrI1 { ~ConfigMgrBase() {} };
-struct ConfigMgrRefCount { unsigned int v; ~ConfigMgrRefCount() { _ReadWriteBarrier(); } };
+struct ConfigMgrBase : ConfigMgrI0 { ~ConfigMgrBase() {} };
+struct ConfigMgrRefCount { virtual void i1() = 0; unsigned int v; ~ConfigMgrRefCount() { _ReadWriteBarrier(); } };
 struct ConfigMgrStateDtor { char d[0x80]; ~ConfigMgrStateDtor() { ((cConfigScriptStateDtor*)this)->~cConfigScriptStateDtor(); } }; // @ 0x007cc190
 struct ConfigMgrUnk { virtual void AddRef(); virtual void Release(); };
-struct cConfigManagerDtor : ConfigMgrBase {
-    ConfigMgrRefCount mRefCount;                                // +0x08
+struct cConfigManagerDtor : ConfigMgrBase, ConfigMgrRefCount {  // the count is at +0x08
     RefPtr<ConfigMgrUnk> mpFileParser;                          // +0x0c
     RefPtr<ConfigMgrUnk> mpScriptParser;                        // +0x10
     unsigned int mPad14, mPad18;

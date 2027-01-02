@@ -7,6 +7,7 @@
 #include "EA/ResourceMan/Database.h"
 #include "EA/ResourceMan/Record.h"
 #include "EA/EAString.h"
+#include "EA/AutoRefCount.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
 #include <intrin.h>
@@ -954,17 +955,13 @@ bool Trixie::Read()
     }
     EA::ResourceMan::Database* db = obj->FindDatabase(this);
     if (!db) return false;
-    struct RecordPtr {
-        EA::ResourceMan::Record* p;
-        RecordPtr() : p(0) {}
-        ~RecordPtr() { if (p) p->Release(); }
-    } rec;
+    EA::AutoRefCount<EA::ResourceMan::Record> rec;
     const EA::ResourceMan::Key* key = reinterpret_cast<const EA::ResourceMan::Key*>(this);
-    if (!db->OpenRecord(*key, &rec.p, 1, 6, 1, 0))
+    if (!db->OpenRecord(*key, &rec.mpObject, 1, 6, 1, 0))
         return false;
     XmlTextReader reader(0);
     XmlReader* rd = reinterpret_cast<XmlReader*>(&reader);
-    reader.SetSource(rec.p->GetStream(), 0);
+    reader.SetSource(rec->GetStream(), 0);
     reader.NextToken();
     if (rd->GetTokenType() == 1 && wcscmp(rd->Name(), L"tracks") == 0) {
         reader.NextToken();
@@ -979,10 +976,10 @@ bool Trixie::Read()
                 if (!reader.NextToken()) { result = false; break; }
             }
         }
-        rec.p->RecordClose();
+        rec->RecordClose();
         return result;
     }
-    rec.p->RecordClose();
+    rec->RecordClose();
     return false;
 }
 

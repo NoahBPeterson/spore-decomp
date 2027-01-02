@@ -17,3 +17,4 @@
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066cbd0@cSPUILargeAssetView_s0066_daf0@SP@@QAEPAU12@_N@Z  0066cbd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?FUN_0066c720@@YIXPAX@Z  0066c720  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUILargeAssetView.cpp  ?GetVerbIconKeysForLargeCard@SP@@YAXIMPAUResourceKey@1@0@Z  0066cd20  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUILargeAssetView.cpp  ?LoadAssetViewLarge@cSPUILargeAssetView_s0066_daf0@SP@@QAEXXZ  0066daf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

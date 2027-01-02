@@ -483,6 +483,7 @@ struct FileChangeNotificationRef {
 namespace port_0083cb70 {
 struct FileNotifyRefPtr {
     FileChangeNotificationRef* p;
+    FileNotifyRefPtr() : p(0) {}
     __forceinline ~FileNotifyRefPtr()
     {
         if (p) p->Release();
@@ -559,15 +560,16 @@ namespace port_0083cb70 {
 // @ 0x0083cb70
 int __fastcall HashmapFileNotifyLookup(int* self, int, int key)
 {
-    struct ZeroRef { FileChangeNotificationRef* p; ZeroRef() : p(0) {} ~ZeroRef() { _ReadWriteBarrier(); } };
     HT_007e2ea0* m = (HT_007e2ea0*)self;
     {
         iterator it = m->find((const void*)key);
         if (it.node != m->end().node)
             return it.node + 0x10;
     }
-    ZeroRef zero;
-    return m->insert(FileNotifyHashNode((const void*)key, (FileNotifyRefPtr*)&zero)).first.node + 0x10;
+    FileNotifyRefPtr zero;
+    const int value = m->insert(FileNotifyHashNode((const void*)key, &zero)).first.node + 0x10;
+    zero.p = 0;   // still empty, so there is nothing to release
+    return value;
 }
 }
 

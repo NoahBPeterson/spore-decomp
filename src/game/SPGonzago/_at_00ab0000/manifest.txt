@@ -98,3 +98,4 @@
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?Init@cRibbonEffect_s00ab9220@@UAEXPAURibbonWorld@@PAURibbonManager@@PAX@Z  00ab9a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?AddRateCurveParticles@cParticlesEffect@Swarm@EA@@QAEXM@Z  00ab1400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?Trail_FillVertices@ribbon_quads@@YAXPAUTrailData@1@PAUVertexSink@mig_00ab7720@@@Z  00ab7720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?ApplyEffect@cParticlesEffect@Swarm@EA@@UAEXMMPAUcComponentStats@23@@Z  00ab18d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

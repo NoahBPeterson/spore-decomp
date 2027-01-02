@@ -17,6 +17,9 @@
 #include "EA/IO/IStream.h"
 #include "EA/IO/MemoryStream.h"
 #include "eastl/list.h"
+#include "EA/ResourceMan/KeyFixedVector.h"
+#include "EA/ResourceMan/Manager.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "atomic_helpers.h"
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
@@ -693,17 +696,31 @@ void ResourceCache::Touch(AreaIterator item)
 
 #pragma code_seg()
 
+struct FlushedRecord {
+    virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
+    virtual void v4() {} virtual void v5() {}
+    virtual unsigned M18() { return 0; }
+    virtual void v7() {} virtual void v8() {}
+    virtual void M24() {}
+};
+struct FlushedRecordPtr {
+    void* p;
+    FlushedRecordPtr() : p(0) {}
+    ~FlushedRecordPtr() { if (p) ((void(__thiscall*)(void*))(*(void***)p)[8 / 4])(p); }
+    void Clear() {
+        if (p) {
+            void* t = p;
+            p = 0;
+            ((void(__thiscall*)(void*))(*(void***)t)[8 / 4])(t);
+        }
+    }
+    FlushedRecord* operator->() { return (FlushedRecord*)p; }
+    void** operator&() { return &p; }
+};
 // @ 0x006afe80
 void ResourceCache::FlushStream()
 {
     struct Req { int f0; int f1; int f2; };
-    struct RecObj {
-        virtual void v0() {} virtual void v1() {} virtual void v2() {} virtual void v3() {}
-        virtual void v4() {} virtual void v5() {}
-        virtual unsigned M18() { return 0; }
-        virtual void v7() {} virtual void v8() {}
-        virtual void M24() {}
-    };
     struct SinkVtbl {
         virtual void s0() {} virtual void s1() {} virtual void s2() {} virtual void s3() {}
         virtual void s4() {} virtual void s5() {} virtual void s6() {} virtual void s7() {}
@@ -711,21 +728,7 @@ void ResourceCache::FlushStream()
         virtual void s12() {}
         virtual char Request(void* req, void** out, int a, int b, int c, int d) { return 0; }
     };
-    struct RecPtr {
-        void* p;
-        RecPtr() : p(0) {}
-        ~RecPtr() { if (p) ((void(__thiscall*)(void*))(*(void***)p)[8 / 4])(p); }
-        void Clear() {
-            if (p) {
-                void* t = p;
-                p = 0;
-                ((void(__thiscall*)(void*))(*(void***)t)[8 / 4])(t);
-            }
-        }
-        RecObj* operator->() { return (RecObj*)p; }
-        void** operator&() { return &p; }
-    };
-    RecPtr out;
+    FlushedRecordPtr out;
     Req req;
     req.f0 = 0x2e5a9763;
     req.f1 = 0x2e5a9763;
@@ -1364,6 +1367,26 @@ struct AutoRecord_s006b14f0 {
   AutoRecord_s006b14f0() : mpRecord(0) {}
   ~AutoRecord_s006b14f0() { if (mpRecord != 0) mpRecord->Release(); }
 };
+
+namespace SP { EA::ResourceMan::Manager* ResourceManager(); }   // 0x0067dcd0
+// @ 0x006b10a0  true while anything in the area is still in use, so that the area has to stay
+bool AreaRec::CanRelease(void* owner)
+{
+    EA::ResourceMan::KeyFixedVector propertyLists;
+    port_006b1000::KeyVector& entries = ((port_006b1000::CacheArea*)this)->mKeys;
+    for (port_006b1000::Key *it = entries.begin(), *end = entries.end(); it != end; ++it) {
+        const EA::ResourceMan::Key& key = (const EA::ResourceMan::Key&)*it;
+        if (((EA::ResourceMan::Database*)owner)->GetOpenCount(key) > 0)
+            return true;
+        if (key.mType == 0xb1b104)
+            propertyLists.push_back(key);
+        else if (SP::ResourceManager()->GetLoadedResource(key, 0))
+            return true;
+    }
+    if (!propertyLists.IsEmpty() && SP::PropertyManager()->slot_17(propertyLists.size(), propertyLists.GetKeys()))
+        return true;
+    return false;
+}
 
 // @ 0x006b14f0
 void ResourceCache::Load()

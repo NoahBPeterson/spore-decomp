@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (none: every function below is byte-exact)
-007a4420  116  SP::cStaticBufferDraw::Ctor (?Ctor@cStaticBufferDraw@@QAEXIIII@Z), retail 138 B vs ours 122 B: clamps the element capacity to >=0, allocates the embedded cStaticBuffer and publishes it; retail is SEH-framed and uses a different register schedule for the clamp (116 diff bytes); equiv.py verdict UNSUPPORTED (0/400 valid inputs; resolution conflict on the 0x7a3ce0 helper)
