@@ -27,3 +27,4 @@
 ../src/game/SPEditors/SPSubModePhoto.cpp  ??_GcEditorBinding@@UAEPAXI@Z  0063ede0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?CaptureImageDone@cSPPlayModeSubModePhoto@SP@@QAEXXZ  006411b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPSubModePhoto.cpp  ?HandleMessage@cSPPlayModeSubModePhoto@SP@@UAE_NIPAX@Z  0063fda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPSubModePhoto.cpp  ?FUN_0063f060@cSPPlayModeSubModePhoto_s0063_e880@@QAEXXZ  0063f060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
