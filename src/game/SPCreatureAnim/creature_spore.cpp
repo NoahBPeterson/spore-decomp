@@ -109,8 +109,9 @@ uint32_t __cdecl FNV1_String8(const char* pString, uint32_t nInitialValue, int c
 }
 }
 
-__declspec(noalias) Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
+Vec3f* QuaternionVectorTransform(Vec3f* out, const Quat4f* q, const Vec3f* v);         // 0x0099c1a0
 extern "C" Vec3f* FUN_0099c310(Vec3f* out, const Quat4f* q, const Vec3f* v) throw(...);  // 0x0099c310
+namespace nSPCreatureAnim { __declspec(noalias) cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v); }
 __forceinline Vec3f QuaternionVectorTransformVal(const Quat4f& q, const Vec3f& v) {  // 0x0099c1a0
   return nSPCreatureAnim::QuatRotate((const cSPQuaternion&)q, (const cSPVector3&)v);
 }
@@ -949,8 +950,7 @@ void cBlockBlockCommand::OnEndBlock(bool failed)
         sum.z = s->boxMax.z + s->boxMin.z;
         mid.y = sum.y * half;
         mid.z = sum.z * half;
-        Vec3f out;
-        const Vec3f& center = *QuaternionVectorTransform(&out, &b->rest_orientation, &mid);
+        const Vec3f& center = (const Vec3f&)nSPCreatureAnim::QuatRotate((const cSPQuaternion&)b->rest_orientation, (const cSPVector3&)mid);
         s = mState;
         c = Vec3Add(center, s->position);
         Vec3f& restCenter = b->rest_center;
