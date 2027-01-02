@@ -481,13 +481,7 @@ __declspec(noinline) MemoryDescriptor __cdecl ControllerLayout(u32 size, KeyShap
     const u32 keys = (size + 1) * stride;
     const u32 blocks = stride * size;
     const u32 extra = RemapBytes(size, hasData);
-    u32 total = extra + size * 8 + 0x48;
-    if (align > 1)
-    {
-        const u32 mask = align - 1;
-        total += mask;
-        total &= ~mask;
-    }
+    u32 total = AlignSize(extra + size * 8 + 0x48, align);
     total += blocks + keys;
     return MemoryDescriptor(total, align);
 }
