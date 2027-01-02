@@ -1512,8 +1512,6 @@ struct cTimerElem {                    // eastl::pair<unsigned, SP::cGonzagoTime
     uint8_t  mPad21[0x03];             // +0x21
     uint32_t mFn;                      // +0x24
 
-    // cGonzagoTimer copy constructor (constructs this from src); __thiscall.
-    void Construct(const cTimerElem* src);                              // 0x00c76f10
 };
 struct cNatElem {                      // 0x14 bytes
     uint32_t mId;                      // +0x00
@@ -1888,7 +1886,6 @@ public:
     void*              mpFn;                    // +0x1c
 
     void Construct();                           // 0x00b63890
-    void Destroy();                             // 0x00b638b0
 };
 class cWarValue {
 public:
@@ -1907,7 +1904,7 @@ public:
     void Destroy()
     {
         mpVtbl = g_vtblWarData_s00c7_aef0;
-        mTimer.Destroy();
+        reinterpret_cast<SP::cGonzagoTimer*>(&mTimer)->SP::cGonzagoTimer::~cGonzagoTimer();
     }
 
     // 0x00c76f60 inlined: copy construction installs both vtables and resets
@@ -4031,7 +4028,6 @@ void __cdecl Write_00c77890(ISerializerStream_s00c7_7380* pStream, cVector_s00c7
 struct R_s00c77a00 {
     static unsigned char g_013ebb38[];
     static unsigned char g_013f09b4[];
-    static void __cdecl FUN_00f47380(...);
     static int __cdecl FUN_00f473a0(...);
 };
 // @ 0x00c77a00
@@ -4054,7 +4050,7 @@ template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
         int t1028 = *(int*)t1004;
         if (t1028 != 0) {
             if (*(int*)((char*)t1028 - 4) != 0) {
-                R_s00c77a00::FUN_00f47380(t1028);
+                operator delete[](reinterpret_cast<void*>(t1028));
             }
         }
         int t1040 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 20;
@@ -4128,7 +4124,6 @@ bool SP::cPlayer_s00c7_7380::HasEntryInSet(const uint32_t* pKey)
 }
 
 struct R_s00c77c90 {
-    static void __cdecl FUN_00f47380(...);
 };
 struct il2c_vc0_s00c77c90 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
@@ -4163,7 +4158,7 @@ void SP::cPlayer_s00c7_7380::LatchCheatDetected()
             int t1032 = (v_l16[0]);
             if (((v_l16[2]) - t1032) > 1) {
                 if (t1032 != 0) {
-                    R_s00c77c90::FUN_00f47380(t1032);
+                    operator delete[](reinterpret_cast<void*>(t1032));
                 }
             }
         }
@@ -4363,10 +4358,9 @@ bool __cdecl Read_00c78130(ISerializerStream_s00c7_7380* pStream, cHashtableHead
 
 // Declarations for the byte-exact range destructor lifted at 0x00c781e0.
 
-extern "C" int __cdecl FUN_00f47380(...);                        // 0x00f47380
 
 // @ 0x00c781e0
-extern "C" int __stdcall FUN_00c781e0(int a4, int a8)
+extern "C" void __stdcall FUN_00c781e0(int a4, int a8)
 {
     int t1000;
     int t1001;
@@ -4394,29 +4388,28 @@ extern "C" int __stdcall FUN_00c781e0(int a4, int a8)
             ((SP::cGonzagoTimer*)(t1014))->SP::cGonzagoTimer::~cGonzagoTimer();
             t1018 = (int)(*(int*)((char*)(t1004)));
             if (t1018 != (int)0) {
-                FUN_00f47380((unsigned int)(t1018));
+                operator delete[](reinterpret_cast<void*>(t1018));
             }
             t1022 = (int)(*(int*)((char*)(t1004) - 24));
             if (t1022 != (int)0) {
-                FUN_00f47380((unsigned int)(t1022));
+                operator delete[](reinterpret_cast<void*>(t1022));
             }
             t1026 = (int)(*(int*)((char*)(t1004) - 48));
             if (t1026 != (int)0) {
-                FUN_00f47380((unsigned int)(t1026));
+                operator delete[](reinterpret_cast<void*>(t1026));
             }
             t1030 = (int)(*(int*)((char*)(t1004) - 72));
             if (t1030 != (int)0) {
-                FUN_00f47380((unsigned int)(t1030));
+                operator delete[](reinterpret_cast<void*>(t1030));
             }
             t1000 = (int)(*(int*)((char*)(t1004) - 96));
             if (t1000 != (int)0) {
-                t1000 = (int)FUN_00f47380((unsigned int)(t1000));
+                operator delete[](reinterpret_cast<void*>(t1000));
             }
             t1004 = (int)(t1004 + (int)176);
             t1012 = (int)(t1012 - (int)1);
         } while (t1012 != (int)0);
     }
-    return t1000;
 }
 
 extern "C" unsigned char g_013ebb38[];
@@ -4427,7 +4420,7 @@ struct il2c_m1_00c78280 {
         int t1043;
         t1043 = (int)(*(int*)((char*)this));
         if (t1043 != (int)0) {
-            FUN_00f47380((unsigned int)(t1043));
+            operator delete[](reinterpret_cast<void*>(t1043));
         }
     }
 };
@@ -4944,7 +4937,7 @@ extern "C" unsigned char g_013eb394[];
 extern "C" unsigned char g_01472d24[];
 extern "C" unsigned char g_01472d34[];
 extern "C" unsigned char g_01472d48[];
-extern "C" int __stdcall FUN_00c781e0(int a4, int a8);
+extern "C" void __stdcall FUN_00c781e0(int a4, int a8);
 struct il2c_m1_00c79b60 {
     __forceinline int f() {
         int t1058;
@@ -5713,7 +5706,6 @@ void FUN_00c7a970(IStreamNode* stream, U32Vector* vec)
 
 extern "C" unsigned char g_013ebb38[];
 extern "C" unsigned char g_013f09b4[];
-struct C_00c76f10_s00c7aa40 { void FUN_00c76f10(unsigned int); };
 extern "C" int __cdecl FUN_00f473a0(...);
 struct il2c_m1_00c7aa40 {
     __forceinline void f_s00c7aa40() {
@@ -5721,7 +5713,7 @@ struct il2c_m1_00c7aa40 {
         t1068 = (int)(*(int*)((char*)this));
         if (t1068 != (int)0) {
             if ((int)*(int*)((char*)(t1068) - 4) != (int)0) {
-                FUN_00f47380((unsigned int)(t1068));
+                operator delete[](reinterpret_cast<void*>(t1068));
             }
         }
     }
@@ -5740,7 +5732,7 @@ void cTimerVector::Insert(cTimerElem* position, const cTimerElem& value)
             }
         }
         if (t1004 != 0) {
-            ((C_00c76f10_s00c7aa40*)t1004)->FUN_00c76f10((unsigned int)(((int)(t1004 + (-40)))));
+            ((cWarRec*)t1004)->CopyFrom(*reinterpret_cast<const cWarRec*>(t1004 + (-40)));
         }
         int t1012 = *(int*)((char*)t1003 + 4);
         ((void(__cdecl*)(...))&FUN_00c77250)(position, (unsigned int)(t1012 + (-40)), t1012);
@@ -5773,7 +5765,7 @@ void cTimerVector::Insert(cTimerElem* position, const cTimerElem& value)
     int t1047 = (int)((int(__cdecl*)(...))&FUN_00c77160)(t1046, position, t1074);
     DestroyTimerRange((void*)t1046, (void*)position, (void*)t1074);
     if (t1047 != 0) {
-        ((C_00c76f10_s00c7aa40*)t1047)->FUN_00c76f10((unsigned int)&value);
+        ((cWarRec*)t1047)->CopyFrom(reinterpret_cast<const cWarRec&>(value));
     }
     int t1061 = t1047 + 40;
     int t1060 = *(int*)((char*)t1003 + 4);
@@ -6360,7 +6352,7 @@ void SP::cPlayer_s00c7_b120::FUN_00c7ba90(int starRecord)
     if (slot < timers->mpCapacity) {
         timers->mpEnd = slot + 1;
         if (slot)
-            slot->Construct((const cTimerElem*)&entry);
+            reinterpret_cast<cWarRec*>(slot)->CopyFrom(reinterpret_cast<const cWarRec&>(entry));
     } else {
         timers->Insert(slot, (const cTimerElem&)entry);
     }
