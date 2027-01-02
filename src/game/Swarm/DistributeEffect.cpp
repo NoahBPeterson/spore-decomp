@@ -2,6 +2,7 @@
 // Object file: Swarm/DistributeEffect.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#include "assign_vector_range.h"
 #include "game/types.h"
 #include <intrin.h>
 #include <xmmintrin.h>
@@ -1717,29 +1718,20 @@ cSPTransform_s00a8_9f70* __cdecl CopyTransforms(const cSPTransform_s00a8_9f70* f
 }
 }
 
-// The iterator and tag types of the EASTL copy: both are passed by value.
-namespace port_00a89f70 {
-struct CopyTransformIter {
-    CopyTransform* mIterator;
-    explicit CopyTransformIter(CopyTransform* p) : mIterator(p) {}
-    CopyTransformIter(const CopyTransformIter& x) : mIterator(x.mIterator) {}
-    CopyTransform& operator*() const { return *mIterator; }
-    CopyTransformIter& operator++() { ++mIterator; return *this; }
-};
-inline bool operator!=(const CopyTransformIter& a, const CopyTransformIter& b) { return a.mIterator != b.mIterator; }
-struct NotTrivialTag {};
-}
-
-namespace port_00a89f70 {
 // @ 0x00a89e40
-CopyTransformIter UninitCopyDistributeSamples(CopyTransformIter first, CopyTransformIter last, CopyTransformIter dest, NotTrivialTag)
+namespace EA { namespace Swarm {
+typedef VectorCopy::CopyIterator<cDistributeSample> SampleCopyIterator;
+SampleCopyIterator ConstructDistributeSamples(SampleCopyIterator first, SampleCopyIterator last, SampleCopyIterator dest, VectorCopy::Tag)
 {
-    CopyTransformIter currentDest(dest);
-    for (; first != last; ++first, ++currentDest)
-        ::new (&*currentDest) CopyTransform(*first);
+    using port_00a89f70::CopyTransform;
+    SampleCopyIterator currentDest(dest);
+    for (; first.current != last.current; ++first.current, ++currentDest.current) {
+        const CopyTransform& source = *(const CopyTransform*)first.current;
+        ::new ((CopyTransform*)currentDest.current) CopyTransform(source);
+    }
     return currentDest;
 }
-}
+}}  // namespace EA::Swarm
 
 // @ 0x00a8a0a0
 namespace EA { namespace Swarm {
@@ -2509,13 +2501,12 @@ cDistributeSampleVector* cDistributeSampleVector::CopyInit(const cDistributeSamp
 {
     cDistributeSampleVector* self = this;
     ((VecDoAllocateFn_a8c480)VectorDoAllocate)(self, src.size(), &src.mAllocatorSlot);
-    struct Tag { Tag() {} };
-    struct It { cDistributeSample* p; It(cDistributeSample* p) : p(p) {} };
-    typedef void* (__cdecl *Fn)(void*, It, It, It, Tag);
-    Fn fn = (Fn)(void*)&port_00a89f70::UninitCopyDistributeSamples;
-    void* out;
-    fn(&out, It(src.mpBegin), It(src.mpEnd), It(self->mpBegin), Tag());
-    self->mpEnd = (cDistributeSample*)out;
+    VectorCopy::Tag tag;
+    SampleCopyIterator dest(self->mpBegin);
+    SampleCopyIterator last(src.mpEnd);
+    SampleCopyIterator first(src.mpBegin);
+    const SampleCopyIterator end = ConstructDistributeSamples(first, last, dest, tag);
+    self->mpEnd = end.current;
     return self;
 }
 }}  // namespace EA::Swarm
@@ -6305,6 +6296,15 @@ __declspec(noinline) void EA::Swarm::cDistributeEffect::ClearSamples(int keepDat
 }
 
 using migrated_00a8c850::cDistributeSample_s00a8c850;
+
+// @ 0x00a8cd10
+namespace EA { namespace Swarm {
+cDistributeSampleVector& cDistributeSampleVector::Assign(const cDistributeSampleVector& src)
+{
+    return VectorCopy::assign(*this, src, &cDistributeSampleVector::AllocateAndCopy,
+                              CopyDistributeSamples, ConstructDistributeSamples, operator delete[]);
+}
+}}  // namespace EA::Swarm
 
 // SampleVector at global scope so ?erase_all@SampleVector@@QAEXXZ keeps its retail name.
 struct SampleVector {
