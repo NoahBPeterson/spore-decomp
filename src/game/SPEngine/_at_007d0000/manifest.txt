@@ -30,3 +30,4 @@
 ../src/game/SPEngine/_at_007d0000.cpp  ?TestKey@@YAIPAXPBIPAIH@Z  007d4540  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  __unwindfunclet$?ListCommands@AutomateRunner@@QAEXXZ$0  012160b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_007d0000.cpp  ?SP_RunOfflineWorld@@YAHPAUWorldObject@@PAUSimObject@@HIMHPAMDPAX@Z  007dae20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_007d0000.cpp  __unwindfunclet$?SP_RunOfflineWorld@@YAHPAUWorldObject@@PAUSimObject@@HIMHPAMDPAX@Z$0  01216090  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

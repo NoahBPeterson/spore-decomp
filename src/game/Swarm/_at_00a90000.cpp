@@ -1042,8 +1042,6 @@ public:
 
 // ---- items of slice s00a9ce00 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float kMaxStep;                            // 0x01458c2c
-extern const float kTwo;                                // 0x01470f1c
-extern const float kOne;                                // 0x01485720
 struct Quat {
   float x, y, z, w;
 };
@@ -5097,120 +5095,161 @@ bool SwarmEmitter::SetParameter(int command, float* data, int count)
     return result;
 }
 
-// @ 0x00a9d640
-bool ParticleEmitter::FUN_00a9d640(cParticle_s00a9_ce00* p, float dt)
+// ---- what the full time step reads, beyond cMetaParticle
+struct cMetaParticleState : cMetaParticle {
+    char                pad028[0x44 - 0x28];
+    float               mSpin;              // +0x44
+    char                pad048[0x4c - 0x48];
+    EA::Swarm::cRWState mWalk0;             // +0x4c
+    EA::Swarm::cRWState mWalk1;             // +0x64
+    char                pad07c[0x80 - 0x7c];
+    Quat                mOrientation;       // +0x80
+};
+struct cMetaParticlesDescription_s00a9d640 {
+    char                   pad000[8];
+    EffectFlags            mFlags;          // +0x008
+    char                   pad010[0x144 - 0x10];
+    MoveVec3_s00a9b780     mWind;           // +0x144
+    char                   pad150[0x168 - 0x150];
+    float                  mDrag;           // +0x168
+    char                   pad16c[0x200 - 0x16c];
+    EA::Swarm::cRandomWalk mWalks[2];       // +0x200
+    char                   pad268[0x278 - 0x268];
+    float                  mAlignSpin;      // +0x278
+    float                  mSpinDrag;       // +0x27c
+    char                   pad280[0x28c - 0x280];
+    EA::Swarm::cAttractor  mAttractor;      // +0x28c
+    PathView               mPath;           // +0x2a8
+    char                   pad2b0[0x2bc - 0x2b0];
+    float                  mPathSpeed;      // +0x2bc
+};
+struct cMetaParticlesEffect_s00a9d640 {
+    char                                 pad000[0xc];
+    cMetaParticlesDescription_s00a9d640* mpDescription;        // +0x00c
+    char                                 pad010[0x30 - 0x10];
+    Xform_s00a9_ce00                     mTransform;           // +0x030
+    char                                 pad068[0xcc - 0x68];
+    MoveVec3_s00a9b780                   mAcceleration;        // +0x0cc
+    char                                 pad0d8[0x114 - 0xd8];
+    MoveVec3_s00a9b780                   mAttractor;           // +0x114
+    float                                mAttractorStrength;   // +0x120
+    char                                 pad124[0x194 - 0x124];
+    void*                                mpCollision;          // +0x194
+    char                                 pad198[0x218 - 0x198];
+    PathView                             mPath;                // +0x218
+};
+__forceinline MoveVec3_s00a9b780 operator-(const MoveVec3_s00a9b780& a, const MoveVec3_s00a9b780& b) { return MoveVec3_s00a9b780(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float Length(const MoveVec3_s00a9b780& v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+static __forceinline void AddTo(MoveVec3_s00a9b780& v, const MoveVec3_s00a9b780& o)
 {
-  p->mAge = p->mAge + dt;
-  if (p->mLife <= p->mAge)
+    const float x = v.x + o.x, y = v.y + o.y, z = v.z + o.z;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+// Counts a random walk's timer down; true when its next turn is due.
+static __forceinline bool Elapse(EA::Swarm::cRWState& walk, float dt)
+{
+    walk.mNextTime -= dt;
+    return walk.mNextTime < 0.0f;
+}
+// The vector turned by a unit quaternion.
+static __forceinline MoveVec3_s00a9b780 Rotated(const Quat& q, const MoveVec3_s00a9b780& v)
+{
+    const float x = q.x;
+    const float xx = x * x;
+    const float y = q.y;
+    const float yy = y * y;
+    const float z = q.z;
+    const float zz = z * z;
+    const float xy = y * x;
+    const float xz = z * x;
+    const float yz = z * y;
+    const float w = q.w;
+    const float wx = w * x;
+    const float wy = w * y;
+    const float wz = w * z;
+    return MoveVec3_s00a9b780(
+        ((xy - wz) * v.y + (wy + xz) * v.z) * 2.0f + (1.0f - (zz + yy) * 2.0f) * v.x,
+        ((wz + xy) * v.x + (yz - wx) * v.z) * 2.0f + (1.0f - (zz + xx) * 2.0f) * v.y,
+        ((xz - wy) * v.x + (wx + yz) * v.y) * 2.0f + (1.0f - (yy + xx) * 2.0f) * v.z);
+}
+// Turns the sprite with the change of direction: the same step as 0x00a9b120.
+static __forceinline void AlignSpin(const cMetaParticlesDescription_s00a9d640* desc, const MoveVec3_s00a9b780& before, const MoveVec3_s00a9b780& now, float dt, cMetaParticleState* p)
+{
+    float turn = now.y * before.x - now.x * before.y;
+    const float speed = Length(before);
+    if (speed > 0.0f)
+        turn /= speed;
+    p->mSpin -= desc->mSpinDrag * p->mSpin * dt;
+    p->mSpin -= desc->mAlignSpin * turn * dt;
+}
+
+// Moves one particle in steps of at most 1/15 s: path or velocity, random walks, wind, attractor, drag, collision and
+// sprite spin. False when the particle dies.
+// @ 0x00a9d640
+bool ParticleEmitter::FUN_00a9d640(cParticle_s00a9_ce00* particle, float dt)
+{
+    cMetaParticlesEffect_s00a9d640* const self = (cMetaParticlesEffect_s00a9d640*)this;
+    cMetaParticleState* const p = (cMetaParticleState*)particle;
+    p->mAge += dt;
+    if (p->IsExpired())
+        return false;
+
+    for (;;) {
+        const float step = Smaller(dt, kMaxStep);
+        const MoveVec3_s00a9b780 start(p->mPosition);
+        MoveVec3_s00a9b780 oldPosition(start);      // the collision test takes its address
+        const MoveVec3_s00a9b780 oldVelocity(p->mVelocity);
+
+        if (self->mpDescription->mFlags.test(25)) {
+            PathView& own = self->mPath;
+            HermiteStep((HState*)&p->mAge, step, (HKeyVec*)(!own.empty() ? &own : &self->mpDescription->mPath), self->mpDescription->mPathSpeed, (HXform*)&self->mTransform);
+        } else {
+            const MoveVec3_s00a9b780 move = oldVelocity * step;
+            p->mPosition.x = oldPosition.x + move.x;
+            p->mPosition.y = oldPosition.y + move.y;
+            p->mPosition.z = oldPosition.z + move.z;
+        }
+
+        MoveVec3_s00a9b780 force;
+        force = self->mAcceleration;
+        if (self->mpDescription->mFlags.test(20)) {
+            const bool turn0 = Elapse(p->mWalk0, step);
+            const bool turn1 = Elapse(p->mWalk1, step);
+            if (turn0)
+                p->mWalk0.Update(self->mpDescription->mWalks[0]);
+            p->mWalk0.AccumulateForce((Vector3*)&force);
+            if (turn1)
+                p->mWalk1.Update(self->mpDescription->mWalks[1]);
+            p->mWalk1.AccumulateForce((Vector3*)&force);
+        }
+        if (self->mpDescription->mFlags.test(34))
+            force = Rotated(p->mOrientation, force);
+        AddTo(force, self->mpDescription->mWind);
+
+        if (self->mpDescription->mFlags.test(23)) {
+            const MoveVec3_s00a9b780 offset = self->mAttractor - p->mPosition;
+            if (!EA::Swarm::ApplyAttractor(self->mpDescription->mAttractor, (const Vector3&)offset, self->mAttractorStrength, (Vector3*)&force))
+                break;
+        }
+
+        MoveVec3_s00a9b780& velocity = p->mVelocity;
+        velocity += force * step;
+        velocity *= 1.0f - self->mpDescription->mDrag * step;
+
+        if (self->mpDescription->mFlags.test(12) && !FUN_00a9b8d0(particle, (Vector3*)&oldPosition))
+            break;
+        if (self->mpCollision != 0 && !FUN_00a9bf20(particle, step))
+            break;
+
+        if (self->mpDescription->mAlignSpin != 0.0f)
+            AlignSpin(self->mpDescription, oldVelocity, p->mVelocity, step, p);
+        dt -= step;
+        if (!(dt > 0.0f))
+            return true;
+    }
     return false;
-
-  for (;;) {
-    const float* stepPtr = &kMaxStep;
-    if (!(dt > kMaxStep))
-      stepPtr = &dt;
-    float step = *stepPtr;
-
-    rw::math::fpu::Vector3Template<float, 0> pos = p->mPosition;
-    rw::math::fpu::Vector3Template<float, 0> vel = p->mVelocity;
-    cParticlesDescription_s00a9_ce00* d = this->mDesc;
-    unsigned char pathFlag = (unsigned char)(d->mFlags08 >> 25);
-
-    if (pathFlag & 1) {
-      PathView* path;
-      if (this->mPath.mpBegin != this->mPath.mpEnd)
-        path = &this->mPath;
-      else
-        path = &d->mPath2a8;
-      HermiteStep((HState *)&p->mAge, step, (HKeyVec *)path, d->mPathSpeed, (HXform *)&this->mXform30);
-    } else {
-      p->mPosition.x = pos.x + vel.x * step;
-      p->mPosition.y = pos.y + vel.y * step;
-      p->mPosition.z = pos.z + vel.z * step;
-    }
-
-    rw::math::fpu::Vector3Template<float, 0> accel = this->mAccel;
-    unsigned char timerFlag = (unsigned char)(this->mDesc->mFlags08 >> 20);
-    if (timerFlag & 1) {
-      float t0 = p->mState4c.mNextTime - step;
-      p->mState4c.mNextTime = t0;
-      float t1 = p->mState64.mNextTime - step;
-      p->mState64.mNextTime = t1;
-      bool reset0 = t0 < 0.0f;
-      bool reset1 = t1 < 0.0f;
-      if (reset0)
-        p->mState4c.Update(this->mDesc->mSubs[0]);
-      p->mState4c.AccumulateForce(&accel);
-      if (reset1)
-        p->mState64.Update(this->mDesc->mSubs[1]);
-      p->mState64.AccumulateForce(&accel);
-    }
-
-    d = this->mDesc;
-    unsigned char quatFlag = (unsigned char)(d->mFlags >> 2);
-    if (quatFlag & 1) {
-      float f7 = p->mOrientation.z;
-      float f8 = p->mOrientation.x;
-      float f10 = p->mOrientation.y;
-      float f11 = p->mOrientation.w;
-      float f6 = (f7 * f8 - f11 * f10) * accel.x;
-      float f9 = (f11 * f7 + f10 * f8) * accel.x;
-      accel.x = ((f10 * f8 - f11 * f7) * accel.y +
-                 (f11 * f10 + f7 * f8) * accel.z) * kTwo +
-                (kOne - (f7 * f7 + f10 * f10) * kTwo) * accel.x;
-      float local20 = (f9 + (f7 * f10 - f11 * f8) * accel.z) * kTwo +
-                      (kOne - (f7 * f7 + f8 * f8) * kTwo) * accel.y;
-      accel.z = (f6 + (f11 * f8 + f7 * f10) * accel.y) * kTwo +
-                (kOne - (f10 * f10 + f8 * f8) * kTwo) * accel.z;
-      accel.y = local20;
-    }
-
-    accel.y = d->mOffset144.y + accel.y;
-    accel.z = d->mOffset144.z + accel.z;
-    accel.x = d->mOffset144.x + accel.x;
-
-    unsigned char attractorFlag = (unsigned char)(d->mFlags08 >> 23);
-    if (attractorFlag & 1) {
-      rw::math::fpu::Vector3Template<float, 0> attractor;
-      attractor.x = this->mAttractor.x - p->mPosition.x;
-      attractor.y = this->mAttractor.y - p->mPosition.y;
-      attractor.z = this->mAttractor.z - p->mPosition.z;
-      if (!EA::Swarm::ApplyAttractor(d->mAttractor28c, attractor, this->mAttractorStrength, &accel))
-        break;
-    }
-
-    float vy = p->mVelocity.y + accel.y * step;
-    p->mVelocity.y = vy;
-    float vx = p->mVelocity.x + accel.x * step;
-    p->mVelocity.x = vx;
-    float vz = p->mVelocity.z + accel.z * step;
-    p->mVelocity.z = vz;
-    float drag = kOne - this->mDesc->mDrag168 * step;
-    p->mVelocity.x = vx * drag;
-    p->mVelocity.y = vy * drag;
-    p->mVelocity.z = vz * drag;
-
-    unsigned char collFlag = (unsigned char)(this->mDesc->mFlags08 >> 12);
-    if (((collFlag & 1) != 0 && !FUN_00a9b8d0(p, &pos)) ||
-        (this->mpCollisionObj != 0 && !FUN_00a9bf20(p, step)))
-      break;
-
-    d = this->mDesc;
-    float spin = d->mAlignSpin;
-    if (spin != 0.0f) {
-      float cross = p->mVelocity.y * vel.x - p->mVelocity.x * vel.y;
-      float len = (float)sqrt(vel.x * vel.x + (vel.y * vel.y + vel.z * vel.z));
-      if (0.0f < len)
-        cross = cross / len;
-      float s = p->mSpin - (d->mSpinDamping * p->mSpin) * step;
-      p->mSpin = s;
-      p->mSpin = s - (d->mAlignSpin * cross) * step;
-    }
-
-    dt -= step;
-    if (dt <= 0.0f)
-      return true;
-  }
-  return false;
 }
 
 // @ 0x00a9dc00

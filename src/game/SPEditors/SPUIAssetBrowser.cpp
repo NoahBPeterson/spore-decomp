@@ -44,6 +44,7 @@ void* __cdecl operator new(unsigned int n, int align, const char* name, void* al
 #include "EA/UTFWin/IModalWindowCallback.h"
 #include "EA/Allocator/GlobalOperators.h"
 #include "SP/Accessor.h"
+#include "SP/cTextureInstance.h"
 #include "EA/Messaging/Server.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/EditorAccessors.h"
@@ -102,10 +103,6 @@ struct cSPUIAssetGrid_s0065_35b0 {  // defined in SPEditors/SPUIAssetGrid.cpp
     void GridShutdown();  // 0x00654650
     void GridClear();  // 0x006543a0
 };
-namespace SP {
-struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
-    rw::graphics::Raster* GetRasterForRender();  // 0x0046f260
-}; }
 namespace SP {
 struct cPollinator_s0061_2270 {  // defined in SPEditors/SPPollinator.cpp
     void ProcessTransactionTick();  // 0x00612270
@@ -609,18 +606,56 @@ struct cAssetMetadata : ResObj {                       // Pollinator::cAssetMeta
 struct String16 {                                      // eastl::basic_string<wchar_t>, 16 bytes
     wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; uint32_t mAllocator;
 };
-struct ImgObj { void* mPixels; uint32_t flags; uint32_t mRefCount;
+// Pointer with an atomic reference count, here to a SP::cTextureInstance. cl must see the bodies: with declarations
+// only it assumes that the pointer's address escapes, and 0x00646370 then reads it again after each call.
+struct cAtomicRefObject {
+    char pad0[8];
+    volatile long mRefCount;
+    void AddRef() { _InterlockedIncrement((long*)&mRefCount); }
+    void Release()
+    {
+        _InterlockedDecrement((long*)&mRefCount);
+        if (_InterlockedExchangeAdd((long*)&mRefCount, 0) < 1)
+            _InterlockedIncrement((long*)&mRefCount);  // last reference: the object is pooled, not freed
+        else
+            _InterlockedExchangeAdd((long*)&mRefCount, 0);
+    }
 };
-struct ImgPtr {                                        // atomic refcounted pointer, count at +8
-    ImgObj* p;
-    ImgPtr(ImgObj* x);                                 // 0x005725b0
-    ImgPtr& operator=(ImgObj* x);                      // 0x00576650
-    ~ImgPtr();                                         // 0x00576620
+struct cAtomicRefPtr {
+    cAtomicRefObject* mpObject;
+    cAtomicRefPtr(cAtomicRefObject* p);
+    cAtomicRefPtr& operator=(cAtomicRefObject* p);
+    ~cAtomicRefPtr();
 };
+// @ 0x005725b0  (a visible copy; its row is with SPEditors/_at_00570000.cpp)
+inline __declspec(noinline) cAtomicRefPtr::cAtomicRefPtr(cAtomicRefObject* p) : mpObject(p)
+{
+    if (mpObject)
+        mpObject->AddRef();
+}
+// @ 0x00576650 ??4cAtomicRefPtr@@QAEAAU0@PAUcAtomicRefObject@@@Z  (a visible copy; its row is with SPEditors/SPAppModeEditorBase.cpp)
+inline __declspec(noinline) cAtomicRefPtr& cAtomicRefPtr::operator=(cAtomicRefObject* p)
+{
+    cAtomicRefObject* old = mpObject;
+    if (p != old) {
+        if (p)
+            p->AddRef();
+        mpObject = p;
+        if (old)
+            old->Release();
+    }
+    return *this;
+}
+// @ 0x00576620  (a visible copy; its row is with SPEditors/_at_00576140.cpp)
+inline __declspec(noinline) cAtomicRefPtr::~cAtomicRefPtr()
+{
+    if (mpObject)
+        mpObject->Release();
+}
 struct ThumbService {                                  // object returned by 0x0067dd60
     virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03();
     virtual void s04(); virtual void s05(); virtual void s06();
-    virtual ImgObj* LoadImage(Key k, int mode);        // +0x1c
+    virtual cAtomicRefObject* LoadImage(Key k, int mode);  // +0x1c
 };
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 struct cImportExport {                                 // SP::Thumbnail::cImportExport singleton
@@ -3421,13 +3456,11 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
         return false;
 
     {
-    ImgPtr img(((ThumbService*)SP::TextureManager())->LoadImage(pngKey, 2));
-    ImgObj* pImg = img.p;
-    _ReadWriteBarrier();
-    void* pixels = ((SP::cTextureInstance*)pImg)->GetRasterForRender();
-    if (pImg && pixels) {
+    cAtomicRefPtr img(((ThumbService*)SP::TextureManager())->LoadImage(pngKey, 2));
+    rw::graphics::Raster* pRaster = ((SP::cTextureInstance*)img.mpObject)->GetRasterForRender();
+    if (img.mpObject && pRaster) {
         bool bFlag = !IsBakeableType(key.type, false);
-        bThumb = ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->CreateExportThumb(spModel.mpObject, pixels, pSave, 0, bFlag);
+        bThumb = ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->CreateExportThumb(spModel.mpObject, pRaster, pSave, 0, bFlag);
     }
     img = 0;
     if (bThumb) {
@@ -3438,14 +3471,11 @@ extern "C" bool __stdcall CloneModelAsset(Key key, Key* pOutKey, int size, bool 
             pngKey.group = (pngKey.group & 0xffffff00) | ((i + 1) & 0xff);
             pngNew.group = (pngNew.group & 0xffffff00) | ((i + 1) & 0xff);
             bool opened = pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info);
-            _ReadWriteBarrier();
-            if (!opened) {
-                if (i != 0) continue;
+            if (!opened && i == 0) {
                 pngKey.group &= 0xffffff00;
-                bool opened2 = pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info);
-                _ReadWriteBarrier();
-                if (!opened2) continue;
+                opened = pPngDb->OpenRecord(pngKey, 0, 1, 6, false, &info);
             }
+            if (!opened) continue;
             if (info.compressedSize == (uint32_t)-1) continue;
             void* buf = g_pSPMemPool->LockedAlloc(info.compressedSize, 0, 0, 0, 0, 0);
             uint32_t n = FUN_008ddb00(pPngDb, &pngKey, buf, info.compressedSize, 1, 0);

@@ -36,3 +36,4 @@
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00668c80@@YAXPAUVec@@I@Z  00668c80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00668070@FeedItem@@QAEXXZ  00668070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedListItem.cpp  ?GetAssetList@FeedItem@@QAEXPAUVec@@@Z  00668d90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedListItem.cpp  ?FUN_00668550@FeedItem@@QAEXI@Z  00668550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -234,6 +234,184 @@ void sUpdateTileBackground(const unsigned int& effect, float alpha, int tilingGr
     }
 }
 
+}  // namespace SP
+
+#include "EA/AutoRefCount.h"
+#include "EA/Swarm/cTransform.h"
+#include "SP/cCellGlobals.h"
+
+namespace SP { void* GlobalsGet(void* retainedHandle); }                       // 0x00e4ce40
+struct GroundCoverTransform {
+    void TransformVectorByMatrix(float* v);                                    // 0x007cdee0
+};
+extern "C" cSPTransform CopyElem38(const cSPTransform& a, const cSPTransform& b) throw(...);  // 0x007d5590  a * b
+extern "C" void __cdecl FUN_00e84e40(const char* pFormat, ...) throw(...);     // 0x00e84e40  warning
+float FUN_00e50220(float t, float* cp);                                        // 0x00e50220  piecewise normalized curve
+
+// The transform of a cell effect at rest, and the play area.
+struct Matrix3_s00e6_db70;
+extern float gT_016b3c54[3];                          // 0x016b3c54
+extern Matrix3_s00e6_db70 gCellWorldOrient;           // 0x016b3c60
+struct cSPBoundingBox_s0137_d820;
+extern cSPBoundingBox_s0137_d820 gCellGameExtents;    // 0x016b3c88  a cSPBoundingBox, under the type its definition in SPCellGame.cpp has
+extern char* gCellUI;                                 // 0x016b3c0c  SP::cCellUI*
+
+// The effect map: effects that fade in and out with the zoom level.
+struct EffectMapEntry_s00e63560 {
+    enum tType { kMain, kBack, kMainPlaced, kBackPlaced, kScreen, kTileBackground };   // Placed: at the position the cell UI holds
+    union {
+        unsigned int mEffect;
+        const char* mpName;
+    };                      // +0x00
+    int mType;              // +0x04
+    float mAlphaCurve[4];   // +0x08
+    int mTilingGrid;        // +0x18
+};
+struct EffectMap_s00e63560 {
+    int mCount;
+    EffectMapEntry_s00e63560* mpEntries;
+};
+
+// Retail offsets of the cell game singletons.
+struct CellView_s00e63560 {
+    char pad_00[0x4c];
+    cSPVector3 mPosition;                                       // +0x4c
+};
+struct GameView_s00e63560 {
+    char pad_0000[0x1c];
+    cObjectPool mCells;                                         // +0x1c
+    char pad_0038[0x411c - 0x38];
+    unsigned int mPlayerCell;                                   // +0x411c
+    char pad_4120[0x514c - 0x4120];
+    float mZoomLevel;                                           // +0x514c
+};
+struct UIView_s00e63560 {
+    char pad_00[0x48];
+    cSPVector3 mPosition;                                       // +0x48
+};
+struct GfxView_s00e63560 {
+    char pad_00000[0x4c];
+    float mScale;                                               // +0x4c
+    char pad_00050[0x0c];
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mEffects[64];   // +0x5c  one for each entry of the effect map
+    char pad_0015c[0x161b4 - 0x15c];
+    SP::IEffectsT_s00628450* mpScreenEffects;                   // +0x161b4
+    char pad_161b8[4];
+    SP::IEffectsT_s00628450* mpBackEffects;                     // +0x161bc
+    char pad_161c0[8];
+    SP::IEffectsT_s00628450* mpMainEffects;                     // +0x161c8
+};
+static __forceinline GameView_s00e63560* CellGame() { return reinterpret_cast<GameView_s00e63560*>(gCellGame); }
+static __forceinline UIView_s00e63560* CellUI() { return reinterpret_cast<UIView_s00e63560*>(gCellUI); }
+static __forceinline const cSPBoundingBox& CellExtents() { return reinterpret_cast<const cSPBoundingBox&>(gCellGameExtents); }
+static __forceinline GfxView_s00e63560* CellGfx() { return reinterpret_cast<GfxView_s00e63560*>(gspCellGfx); }
+
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(*(const cSPVector3*)gT_016b3c54), mScale(1.0f)
+{
+    mRotation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&gCellWorldOrient);
+}
+
+namespace SP {
+
+// Per frame: starts, fades, places and stops the effects of the effect map for the current zoom level.
+// @ 0x00e63560
+void sUpdateEffectMap()
+{
+    using namespace rw::math::fpu;
+    cWorldRef globalsRef;
+    const cCellGlobals* const globals = (const cCellGlobals*)GlobalsGet(&globalsRef);
+    cWorldRef mapRef;
+    const EffectMap_s00e63560* const map = (const EffectMap_s00e63560*)FUN_00e4cc40((int)globals->effectMapEntry, &mapRef);
+
+    const float zoom = CellGame()->mZoomLevel;
+    for (int i = 0; i < map->mCount; ++i) {
+        EffectMapEntry_s00e63560& entry = map->mpEntries[i];
+        EA::Swarm::cIVisualEffect* effect = CellGfx()->mEffects[i];
+        float alpha = FUN_00e50220(zoom, entry.mAlphaCurve);
+        if (entry.mType == EffectMapEntry_s00e63560::kTileBackground) {
+            sUpdateTileBackground(entry.mEffect, alpha, entry.mTilingGrid);
+            continue;
+        }
+        if (effect && !effect->IsRunning()) {
+            CellGfx()->mEffects[i] = 0;
+            effect = 0;
+        }
+        if (alpha == 0.0f) {
+            if (effect) {
+                effect->Stop(EA::Swarm::cIVisualEffect::kHardTransition);
+                CellGfx()->mEffects[i] = 0;
+            }
+            continue;
+        }
+        if (!effect) {
+            IEffectsT_s00628450* world = 0;
+            switch (entry.mType) {
+            case EffectMapEntry_s00e63560::kMain:
+            case EffectMapEntry_s00e63560::kMainPlaced:
+                world = CellGfx()->mpMainEffects;
+                break;
+            case EffectMapEntry_s00e63560::kBack:
+            case EffectMapEntry_s00e63560::kBackPlaced:
+                world = CellGfx()->mpBackEffects;
+                break;
+            case EffectMapEntry_s00e63560::kScreen:
+                world = CellGfx()->mpScreenEffects;
+                break;
+            }
+            CreateEffectSafe(world, entry.mEffect, 0, (int)CellGfx()->mEffects[i].AsPPTypeParam());
+            effect = CellGfx()->mEffects[i];
+            if (!effect) {
+                FUN_00e84e40("couldn't start effect %s", entry.mpName);
+                return;
+            }
+            effect->Start(EA::Swarm::cIVisualEffect::kHardTransition);
+        }
+        effect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamTransparency, &alpha, 1);
+
+        cSPTransform source;
+        switch (entry.mType) {
+        case EffectMapEntry_s00e63560::kMainPlaced:
+        case EffectMapEntry_s00e63560::kBackPlaced: {
+            const float scale = 1.0f / CellGfx()->mScale;
+            const cSPVector3 position(CellUI()->mPosition.x * scale, CellUI()->mPosition.y * scale, CellUI()->mPosition.z * scale);
+            source.SetTranslation(position);
+            break;
+        }
+        }
+        effect->SetSourceTransform(*(const EA::Swarm::cTransform*)&source);
+
+        cSPTransform rigid;
+        switch (entry.mType) {
+        case EffectMapEntry_s00e63560::kMain:
+        case EffectMapEntry_s00e63560::kBack:
+        case EffectMapEntry_s00e63560::kMainPlaced:
+        case EffectMapEntry_s00e63560::kBackPlaced:
+        case EffectMapEntry_s00e63560::kScreen:
+            rigid.SetScale(CellGfx()->mScale);
+            break;
+        }
+        effect->SetRigidTransform(*(const EA::Swarm::cTransform*)&rigid);
+
+        const unsigned int playerCell = CellGame()->mPlayerCell;
+        cObjectPool& cells = CellGame()->mCells;
+        const CellView_s00e63560* const player = (const CellView_s00e63560*)cells.Get(playerCell);
+        if (player) {
+            cSPTransform placed = CopyElem38(rigid, source);
+            cSPVector3 location = player->mPosition;
+            const cSPVector3 center = (CellExtents().mMin + CellExtents().mMax) * 0.5f;
+            location.x -= center.x;
+            location.y -= center.y;
+            location.z -= center.z;
+            ((GroundCoverTransform*)&placed)->TransformVectorByMatrix(&location.x);
+            effect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamAttractorLocation, &location.x, 3);
+            static const float kFullIntensity = 1.0f;
+            effect->SetFloatParams(EA::Swarm::cIVisualEffect::kParamAttractorIntensity, &kFullIntensity, 1);
+        }
+    }
+}
+
 // Fills one grid block with the markers its layer's world has for the current level.
 // @ 0x00e7c6c0
 void GridPopulate(const cLevelGrid* grid, int a2)
