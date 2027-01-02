@@ -57,7 +57,7 @@ function: each is reviewed and merged by hand. Every function is credited the sa
 - Before trying new source shapes, look up the difference in [`docs/codegen.md`](docs/codegen.md). After six to eight
   levers without a match, move on. Code changes are merged only when they add a new byte-exact or proven-equivalent
   function (or, for phase 2, make matched code more readable without breaking any match); what you tried can go in
-  as a notes-only pull request (the function's `nonmatching.txt` line).
+  as a notes-only pull request (the function's `nonmatching.txt` line: which C++ you tried and what still differed).
 - No `goto`: the check fails any function a pull request adds or changes that still has one.
 - Combine your matches into one pull request, not one per function; `claim: 0x...` lines in its description claim them
   all while it is a draft (AGENTS.md, step 3).

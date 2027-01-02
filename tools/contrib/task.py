@@ -37,7 +37,9 @@ and the closed, unmerged pull requests titled with its address (one public GitHu
 --category WORD (with --list): only functions whose note starts with that word and a colon (regalloc, schedule, frame,
 inline, layout, data, other: why the function still differs, see AGENTS.md step 6). "cleanup" is the functions whose own
 bytes match already and only their exception cleanup differs, "equivalent" the ones proven equivalent or c2force-equivalent
-(an exact match still counts as a new one); --list shows a few of each first, in your own order.
+(an exact match still counts as a new one), "assembly" the ones whose note says that the original is, or looks like,
+hand-written assembly.
+--list shows each of these as a group of its own, apart from the other functions.
 
 Levels (--level): easy = source exists, at most 128 bytes, at most 8 differing bytes (or none recorded), at most 1 try;
 moderate = at most 512 bytes and 32 differing bytes, at most 3 tries (a function with no source yet: at most 128 bytes);
@@ -332,7 +334,7 @@ def tries():
 NOTE_PATHS = ("match/slices/*/nonmatching.txt", "match/slices/*/partial.txt",
               "src/game/**/nonmatching.txt", "src/game/**/partial.txt")
 # The first word of a note, when it is one of these followed by a colon, says why the function still differs (AGENTS.md).
-CATEGORIES = ("regalloc", "schedule", "frame", "inline", "layout", "data", "other", "cleanup", "equivalent")
+CATEGORIES = ("regalloc", "schedule", "frame", "inline", "layout", "data", "other", "cleanup", "equivalent", "assembly")
 CLEANUP_NOTE = "the function's own bytes match, but not its exception cleanup"   # the notes of #2653
 
 
@@ -383,6 +385,16 @@ def closed_attempts(va):
     except OSError:
         pass
     return out
+
+
+# What a note says when the original is hand-written assembly, or looks like it. Not "custom register ABI": that is
+# mostly cl's own convention for a function that only its own file calls.
+ASM_NOTE = re.compile(r"hand-?\s?(?:written|coded)? ?(?:asm|assembl|mmx)|(?<!without )(?<!no )inline (?:mmx )?_*(?:asm\b|assembl)|"
+                      r"separate \.asm file|asm transcription|EFLAGS probe", re.I)
+
+
+def is_assembly(reason):
+    return bool(ASM_NOTE.search(reason or ""))
 
 
 def category(reason):
@@ -635,6 +647,7 @@ def main():
         rows = [(s, v, d, eqd.get(v, w) if not w else w, n) for s, v, d, w, n in rows]
         if a.category:
             rows = [r for r in rows if (r[1] in eqv if a.category == "equivalent" else
+                                        is_assembly(r[4]) if a.category == "assembly" else
                                         category(r[4]) == a.category)]
         big = 1 << 30
         nd = lambda r: ndiff(r[2]) if ndiff(r[2]) is not None else big
@@ -669,28 +682,36 @@ def main():
             print("(claims.txt could not be read: functions in open pull requests are not hidden)")
         elif hidden and not a.show_claimed:
             print("(%d more are in open pull requests and hidden; --show-claimed lists them)" % hidden)
-        grouped = a.by == "own" and a.category is None
+        grouped = a.category is None
         near = [r for r in rows if category(r[4]) == "cleanup"] if grouped else []
-        same = [r for r in rows if r[1] in eqv and category(r[4]) != "cleanup"] if grouped else []
+        asm = [r for r in rows if is_assembly(r[4]) and category(r[4]) != "cleanup"] if grouped else []
+        hand = {r[1] for r in asm}
+        same = [r for r in rows if r[1] in eqv and r[1] not in hand and category(r[4]) != "cleanup"] if grouped else []
+        rows = [r for r in rows if r[1] not in hand]
         if near:
             rows = [r for r in rows if category(r[4]) != "cleanup"]
             print("\nNearly done: %d of them already have the original's code. Only their exception cleanup differs (what cl"
                   "\nwrites to destroy objects when an exception passes through): the type, destructor or order of an object is"
                   "\nnot the original's yet. %s" % (len(near), "All of them:" if len(near) <= 5 else
-                                                  "Five of yours (--category cleanup lists all):"))
+                                                  "Five of them (--category cleanup lists all):"))
             for size, va, _d, where, reason in near[:5]:
                 m = re.search(r"\(([^)]*)\)", reason)
                 c = cl.get(va) if cl else None
                 print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, m.group(1) if m else "", "  in #%d (%s)" % c[0][:2] if c else ""))
-        if same:
-            rows = [r for r in rows if r[1] not in eqv]
-            print("\nEquivalent: %d of them do exactly what the original does, but not in the same bytes. An exact match still"
-                  "\ncounts as a new one. %s" % (len(same), "All of them:" if len(same) <= 5 else
-                                                "Five of yours (--category equivalent lists all):"))
-            for size, va, _d, where, _r in same[:5]:
+        def show(group, title, category_word, kind):
+            print("\n%s %s" % (title, "All of them:" if len(group) <= 5 else "%s (--category %s lists all):" % (
+                "Five of yours" if a.by == "own" else "The first five", category_word)))
+            for size, va, _d, where, _r in group[:5]:
                 c = cl.get(va) if cl else None
-                print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, equivalent_kind(eqv[va]), "  in #%d (%s)" % c[0][:2] if c else ""))
-        if near or same:
+                print("  0x%08x  %6d bytes  %s  %s%s" % (va, size, where, kind(va), "  in #%d (%s)" % c[0][:2] if c else ""))
+
+        rows = [r for r in rows if r[1] not in {x[1] for x in same}]
+        show_same = lambda: show(same, "Equivalent: %d of them do exactly what the original does, but not in the same bytes. An exact"
+                                 " match still\ncounts as a new one." % len(same), "equivalent",
+                                 lambda va: equivalent_kind(eqv[va]))
+        if same and a.by == "own":
+            show_same()
+        if near or (same and a.by == "own"):
             print("\nThe other %d:" % len(rows))
         print("  %-10s  %-8s  %5s  %6s  %6s  %s" % ("function", "level", "tries", "differ", "size", "where / last note"))
         shp = shape_only()
@@ -709,6 +730,12 @@ def main():
                                                       (reason or "")[:70]))
         if len(rows) > a.limit:
             print("  ... and %d more (--limit %d shows all)" % (len(rows) - a.limit, len(rows)))
+        if same and a.by != "own":      # a sorted list starts with ordinary functions: smallest is not easiest here
+            show_same()
+        if asm:
+            show(asm, "Hand-written assembly: for %d more, the original is assembly, or looks like it. An assembly copy does not count:"\
+                 " only C++\n(compiler intrinsics are fine) does, and nobody has found it yet. Leave these for last." % len(asm),
+                 "assembly", lambda va: "equivalent already" if va in eqv else "")
         if grouped:
             print("\nAlso open: source that matches already but still reads like machine code. Many of those files are small:"
                   "\n  .venv/bin/python tools/contrib/task.py --phase2")
@@ -766,6 +793,9 @@ def main():
     st, note = status(ident, va)
     if gen and st != "byte-exact":
         st += "; but it already counts as byte-exact through a generated file, %s, so matching it here is not a new match" % gen[0]
+    if st != "byte-exact" and is_assembly(note):
+        print("assembly   the original is hand-written assembly, or looks like it. An assembly copy does not count, and a note that says\n"
+              "           one matches helps nobody: only C++ (intrinsics are fine) does. Unless you have an idea for that, pick another")
     if va in blocked():
         print("blocked    its source does not compile on a clean clone yet (%s); this needs a maintainer, pick another"
               % blocked()[va])
