@@ -12773,12 +12773,21 @@ __forceinline RegionVector4 GetVDirAndScale(const SP::cTerrainSphereDecal& decal
 __forceinline RegionVector4 GetTexturePlane(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mTexturePlane); }
 __forceinline RegionVector4 GetZeroUVLoc(const SP::cTerrainSphereDecal& decal) { return RegionVector4(decal.mZeroUVLoc, 1.0f); }
 struct RegionTransform : cSPTransform {
-  __forceinline void PreScaleBy(float s) { mScale *= s; mTranslation.x *= s; mTranslation.y *= s; mTranslation.z *= s; mFlags |= 1; mModificationCount++; }
+  __forceinline void PreScaleBy(const float& s) {
+    mScale *= s;
+    float* const translation = &mTranslation.x;
+    translation[0] *= s;
+    translation[1] *= s;
+    translation[2] *= s;
+    mFlags |= kHasScale;
+    mModificationCount++;
+  }
+  __forceinline void PreRotateBy(const RegionMatrix3& rotation) { ((XForm2*)this)->Apply((const float*)&rotation); }
   __forceinline void SetTranslation(RegionVector3 v) { (RegionVector3&)mTranslation = v; mFlags |= 4; mModificationCount++; }
 };
 // The manager's virtuals, with the rectangle id's two words where the calls push them separately.
-struct RegionColor { float r, g, b, a; RegionColor(float x, float y, float z, float w) : r(x), g(y), b(z), a(w) {} };
-struct RegionRect { int left, top, right, bottom; RegionRect(int l, int t, int r, int b) : left(l), top(t), right(r), bottom(b) {} };
+struct RegionColor { float r, g, b, a; };
+struct RegionRect { int left, top, right, bottom; };
 struct RegionRTTManager {
   virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
   struct Id { int page, alloc; };
@@ -12819,16 +12828,40 @@ void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
   viewer.Init(true);
   viewer.SetDepthRaster(0);
   SP::cTextureInstance* const texture = region->mpTexture.mpObject;
-  if (!(texture->mFlags & 1)) ((RegionTextureManager*)FUN_0067dd60())->Load(texture);
+  if (!(GetTexture(*region)->mFlags & 1)) ((RegionTextureManager*)FUN_0067dd60())->Load(texture);
   viewer.SetRaster(texture->mRaster);
-  { const RegionColor black(0.0f, 0.0f, 0.0f, 1.0f); viewer.SetClearColor((const cSPColorRGBA&)black); }
-  const RegionRect view(0, 0, 0x80, 0x80);
+  {
+    RegionColor black;
+    black.r = 0.0f;
+    black.g = 0.0f;
+    black.b = 0.0f;
+    black.a = 1.0f;
+    viewer.SetClearColor((const cSPColorRGBA&)black);
+  }
+  RegionRect view;
+  view.left = 0;
+  view.top = 0;
+  view.right = 0x80;
+  view.bottom = 0x80;
   viewer.SetViewport((const EA::RectT<int>&)view);
 
   SP::cTerrainSphereDecal* const decal = (SP::cTerrainSphereDecal*)((cTerrainSphere_s00fa_1bc0*)this)->NewDecal((uint32_t)GetTexture(*region), (const cSPTransform_s00fa_1bc0*)param, 0.0f);
   region->mDecal = decal->mRefCount;
   decal->mFlags |= 2;
-  decal->mType = EA::Swarm::kDecalTypeTerrain; const RegionVector4 u = GetUDirAndScale(*decal); const RegionVector4 v = GetVDirAndScale(*decal); const RegionVector4 plane = GetTexturePlane(*decal); const RegionVector4 zero = GetZeroUVLoc(*decal); const RegionMatrix3 axes(u.GetVector3(), v.GetVector3(), plane.GetVector3()); ((RegionTransform&)region->mDecalTrans).PreScaleBy(u.w); ((XForm2*)&region->mDecalTrans)->Apply((const float*)&axes); ((RegionTransform&)region->mDecalTrans).SetTranslation(zero.GetVector3());
+  decal->mType = EA::Swarm::kDecalTypeTerrain;
+  const RegionVector4 u = GetUDirAndScale(*decal);
+  const RegionVector4 v = GetVDirAndScale(*decal);
+  const RegionVector4 plane = GetTexturePlane(*decal);
+  const RegionVector4 zero = GetZeroUVLoc(*decal);
+  const RegionVector3 uDir = u.GetVector3();
+  const RegionVector3 vDir = v.GetVector3();
+  const RegionVector3 normal = plane.GetVector3();
+  const RegionMatrix3 axes(uDir, vDir, normal);
+  const RegionVector3 origin = zero.GetVector3();
+  RegionTransform& transform = (RegionTransform&)region->mDecalTrans;
+  transform.PreScaleBy(u.w);
+  transform.PreRotateBy(axes);
+  transform.SetTranslation(origin);
 
   const int lightCount = ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpEnd - ((RegionList<SP::cTerrainSphereLight*>&)mLights).mpBegin;
   for (int i = 0; i < lightCount; ++i) {
