@@ -420,7 +420,8 @@ static __declspec(noinline) void FUN_00e4def0(
             cellVel[cell].y *= scale;
             cellVel[cell].z *= scale;
             cellVelMag[cell] = Length(cellVel[cell]);
-            cellDens[cell] *= scale;
+            const float& density = cellDens[cell];
+            cellDens[cell] = scale * density;
         }
     }
 }
