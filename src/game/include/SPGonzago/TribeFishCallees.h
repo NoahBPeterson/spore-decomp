@@ -5,9 +5,11 @@
 #include "rw/math/fpu/VectorTemplates.h"
 
 struct Vec3;
+struct cSPVector3;
 
 struct cTribe_s00c9_47d0 {               // SPGonzago/SPTribe.cpp
     void SquirtFishingSplash(float radius);   // 0x00c94b50
+    void ShowFishingString(float amount, const cSPVector3* pos);   // 0x00c947d0
 };
 struct cSPCreatureCitizen_s00c2_5a50 {   // SPGonzago/SPCreatureCitizen.cpp
     void SetCurrentToolEffect(int tool, unsigned int index);   // 0x00c24f40

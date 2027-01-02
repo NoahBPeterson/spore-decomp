@@ -1,0 +1,136 @@
+{
+  "SP::CellSaveGame": {
+    "remove": [
+      "mHasGottenPartEver"
+    ],
+    "insert": [
+      {
+        "after": null,
+        "name": "mRetail004",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mRetail004",
+        "name": "mRetail008",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mRetail008",
+        "name": "mGameMode",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mFoodProgression",
+        "name": "mPlantFoodProgression",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mPlantFoodProgression",
+        "name": "mOverPlantFoodProgression",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mOverPlantFoodProgression",
+        "name": "mOverAnimalFoodProgression",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mOverAnimalFoodProgression",
+        "name": "mEvolutionPointsSpent",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mEvolutionPointsSpent",
+        "name": "mRetail030",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mPartCinematicPlayed",
+        "name": "mShowMateButton",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "after": "mShowMateButton",
+        "name": "mKillCount",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mKillCount",
+        "name": "mDeathCount",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mDeathCount",
+        "name": "gameTimeMS",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "gameTimeMS",
+        "name": "gameID",
+        "desc": "prim:short",
+        "size": 4
+      },
+      {
+        "after": "gameID",
+        "name": "difficulty",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "difficulty",
+        "name": "missions",
+        "desc": "arr:96:1:prim:uchar",
+        "size": 96
+      },
+      {
+        "after": "missions",
+        "name": "playerHasMoved",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "after": "playerHasMoved",
+        "name": "playerHasEaten",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "after": "playerHasEaten",
+        "name": "mFirstEditorEntry",
+        "desc": "prim:bool",
+        "size": 2
+      },
+      {
+        "after": "mFirstEditorEntry",
+        "name": "mNanites",
+        "desc": "prim:int",
+        "size": 4
+      },
+      {
+        "after": "mNanites",
+        "name": "mNanovirusActive",
+        "desc": "prim:bool",
+        "size": 1
+      },
+      {
+        "after": "mNanovirusActive",
+        "name": "mAddedStartTelemetry",
+        "desc": "prim:bool",
+        "size": 1
+      }
+    ],
+    "evidence": "retail layout from the attribute table the cell game registers for this class (the ADD rows in SPCellGame.cpp, built from retail's table): mGameMode +0x0c, mPlayerCreatureKey +0x10, mFoodProgression +0x1c, mPlantFoodProgression +0x20, mOverPlantFoodProgression +0x24, mOverAnimalFoodProgression +0x28, mEvolutionPointsSpent +0x2c, mUnlockedParts +0x34, mPartCinematicPlayed +0x68, mShowMateButton +0x69, mKillCount +0x6c, mDeathCount +0x70, gameTimeMS +0x74, gameID +0x78 (short), difficulty +0x7c, missions +0x80, playerHasMoved +0xe0, playerHasEaten +0xe1, mFirstEditorEntry +0xe2, mNanites +0xe4, mNanovirusActive +0xe8, mAddedStartTelemetry +0xe9; the names are the table's. The dev member mHasGottenPartEver has no retail row and is removed. Byte-exact users agree: 0x00e52c70 and the mission HUD update 0x00e52d80 read the flag at +0x69 and compare the progression at +0x1c with 1000, and 0x00e80ba0 sets the flag at +0xe9. The words at +0x04, +0x08 and +0x30 are not in the table; their names are made up. The missions block is kept as 96 raw bytes."
+  }
+}

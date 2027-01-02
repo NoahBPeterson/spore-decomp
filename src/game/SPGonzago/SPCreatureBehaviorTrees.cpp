@@ -68,6 +68,7 @@ struct Goal {  // defined in SPGonzago/_at_00ba0000.cpp
 };
 struct Simulator_cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
     void* GetTargetAsCreature();  // 0x00c0ee70
+    void* ApplyCombatTarget();  // 0x00c0ee90, the target when it is an animal
 };
 struct cSPCreatureBase_s00c1_bad0 {  // defined in SPGonzago/SPCreatureBase.cpp
     void MoveToPointAtSpeed(void*, Vec3f*, float, float);  // 0x00c1c1d0
@@ -3473,6 +3474,135 @@ bool __cdecl TribeFish_Tick(cSPCreatureBase* creature, int, int, int, int, Tribe
         break;
     }
     return true;
+}
+
+// @ 0x00d9dce0
+// A tribe member fishes for the animal it targets, to tame it: it takes food out of the tribe's store as a bundle,
+// carries the bundle to the animal and puts it on the ground in front of itself. Once the animal has taken the food
+// and the species relationship is 6, the animal joins the tribe's herd and the tribe member gets order 0x19 with it.
+extern "C" int GetTutorialToolPrice(void* properties, unsigned int id, int defaultValue);   // 0x004e1c30, any int property (as SPGonzago/ToolPositionCallees.h has it)
+#include "SP/cSpeciesArchetype.h"
+char __cdecl FUN_00db5e80(void* pAnimal, void* pTribe);                  // 0x00db5e80, SPGonzago/SPTribeBehaviorTrees.cpp
+struct Tribe;
+unsigned int __fastcall GetTribeDiet(Tribe* pSelf);                      // 0x00c8e990, SPGonzago/SPTribe.cpp
+struct cCreatureCitizen {  // defined in SPGonzago/SPCreatureCitizen.cpp
+    void* GiveOrder(void* pOrderInfo, void* pTarget, void* pParams);     // 0x00c275b0
+};
+struct cFeedStimulus {
+    u8           pad00[0x0c];
+    unsigned int mPoliticalID;                 // +0x0c
+};
+
+bool __cdecl TribeDomesticate_Tick(cSPCreatureBase* creature, int, int, int, int, TribeFish_memory_block* pMemory)
+{
+    SP::cSPCreatureCitizen* const citizen = (SP::cSPCreatureCitizen*)creature;
+    TribeFish_memory_block* const memory = pMemory;
+    cSPCreatureBase* const animal = (cSPCreatureBase*)((Simulator_cCreatureBase*)creature)->ApplyCombatTarget();
+    if (!BuildingTarget(animal))
+        return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x14);
+    bool tamed = false;   // set once the animal has joined the herd: the behaviour ends then
+    switch (memory->mState) {
+    case 0: {   // the cast: drop what it still carries
+        unsigned int event;
+        if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, 0, (int)memory->mAnimHandle, 0)) {
+            cFishBundle* const held = (cFishBundle*)((cFishCarrier*)creature)->GetBundle();
+            if (held)
+                ((void (__thiscall*)(SP::cBundleManager*, cFishBundle*, void*))FUN_00ac7de0)(SP::BundleManager(), held, ((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer());
+        }
+        if (creature->AnimationFinished(memory->mAnimHandle))
+            memory->mState = 1;
+        break;
+    }
+    case 1: {   // the catch: as much food as the animal's species asks for leaves the tribe's store
+        unsigned int event;
+        if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, 0, (int)memory->mAnimHandle, 0)) {
+            ((cSPCreatureCitizen_s00c2_5a50*)creature)->SetCurrentToolEffect(0, (unsigned int)-1);
+            int price = 5;
+            const SP::cSpeciesArchetype* const archetype = ((SP::cSPCreatureBase*)((Simulator_cCreatureBase*)creature)->ApplyCombatTarget())->GetArchetype();
+            if (archetype)
+                price = GetTutorialToolPrice(archetype->mpPropertyList, 0xeb69140e, price);
+            cCreatureCombatPart* const carrier = &creature->mCombatPart_34;
+            carrier->FUN_00cee330();
+            const float taken = ((COrder*)SP::BundleManager())->FUN_00ac7d10((float)price, (int)(SP::EngSub34*)((cFishTribe*)citizen->GetTribe()), 0);
+            if ((float)price > taken) {
+                // not enough: the food goes back into the store
+                ((COrder*)SP::BundleManager())->FUN_00ac7ab0(taken, (COrder*)(SP::EngSub34*)((cFishTribe*)citizen->GetTribe()), GetTribeDiet((Tribe*)citizen->GetTribe()));
+                return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x14);
+            }
+            ((cTribe_s00c9_47d0*)citizen->GetTribe())->ShowFishingString(-taken, &((SP::cLocomotiveObject*)&creature->mLoco_c0)->GetPosition());
+            ((COrder*)SP::BundleManager())->FUN_00ac7ab0((float)price, (COrder*)carrier, 6);
+        }
+        if (creature->AnimationFinished(memory->mAnimHandle)) {
+            const cSPVector3& targetPos = ((SP::cLocomotiveObject*)&((cSPCreatureBase*)((Simulator_cCreatureBase*)creature)->GetTargetAsCreature())->mLoco_c0)->GetPosition();
+            const cSPVector3& pos = ((SP::cLocomotiveObject*)&creature->mLoco_c0)->GetPosition();
+            const cSPVector3 toTarget = FishSub(targetPos, pos);
+            cSPVector3 facing;
+            SP::normalized_safe(&facing, &toTarget);
+            const float range = ((SP::cLocomotiveObject*)&creature->mLoco_c0)->SpatialSlot29() + ((SP::cLocomotiveObject*)&((cSPCreatureBase*)((Simulator_cCreatureBase*)creature)->GetTargetAsCreature())->mLoco_c0)->SpatialSlot29() + 1.0f;
+            creature->MoveToPointAndFacingAtSpeed(2, (const Vec3*)&targetPos, (const Vec3*)&facing, range, range);
+            memory->mState = 2;
+        }
+        break;
+    }
+    case 2:   // walking
+        if (creature->mLoco_c0.IsNearGoal()) {
+            memory->mAnimHandle = (void*)((CreatureBase*)creature)->PlayAnimation(0x5654df5, true, -1);
+            memory->mState = 3;
+        }
+        break;
+    case 3: {   // putting the bundle down in front of itself
+        unsigned int event;
+        if (((CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd(0xbfa50b5a, &event, 0, (int)memory->mAnimHandle, 0)) {
+            cFishBundle* const held = (cFishBundle*)((cFishCarrier*)creature)->GetBundle();
+            if (held) {
+                ((void (__thiscall*)(SP::cBundleManager*, cFishBundle*, void*))FUN_00ac7de0)(SP::BundleManager(), held, ((cGroundEditorRes_00ac79d0*)SP::BundleManager())->getContainer());
+                SP::cLocomotiveObject& loco = *(SP::cLocomotiveObject*)&creature->mLoco_c0;
+                const float reach = loco.SpatialSlot29() + 0.5f;
+                const cSPVector3 ahead = FishScale(loco.GetFacing(), reach);
+                const cSPVector3 from = FishAdd(loco.GetPosition(), ahead);
+                const cSPVector3 surface = SP::PlanetModel()->DirectionToSurfacePosition(from);
+                held->SetPosition(surface);
+                Quaternion orientation;
+                held->SetOrientation(*(const cSPQuaternion*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation(&orientation, (const Vec3*)&surface));
+                memory->mpBundle = held;
+            }
+        }
+        if (creature->AnimationFinished(memory->mAnimHandle)) {
+            cSPCreatureBase* const other = (cSPCreatureBase*)BuildingTarget(((Simulator_cCreatureBase*)creature)->ApplyCombatTarget());
+            if (!other)
+                return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x14);
+            cFeedStimulus* const stimulus = (cFeedStimulus*)((::Stimuli*)&other->mpTree_b4c->mStimuli_08)->Add(0, 0x200, 3.402823466e+38f, (StimulusTarget*)memory->mpBundle);
+            stimulus->mPoliticalID = citizen->GetPoliticalID();
+            memory->mState = 4;
+        }
+        break;
+    }
+    case 4: {   // once the animal has taken the food it joins the herd
+        if (animal->mpTree_b4c->mActive_1c8 & 0x20000000000ui64)
+            break;
+        if (((Goal*)SP::SpeciesRelationshipManager())->Resolve(&((SP::cSPCreatureBase*)animal)->mSpeciesKey, 0, 0) != 6)
+            return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x14);
+        if (!FUN_00db5e80(animal, citizen->GetTribe()))
+            return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x14);
+        cMemoryBlock* const block = creature->mpTree_b4c->mpBlock_600;
+        unsigned int i = 0;
+        if (i < block->mCount) {
+            cMemoryBlockSlot* slot = block->mSlots_20;
+            do {
+                if (slot->mbUsed)
+                    FUN_00da6270((cSPCreatureCitizen_s00da_5900*)slot->mpObject, 0x14);
+                ++slot;
+                ++i;
+            } while (i < block->mCount);
+        }
+        ((cCreatureCitizen*)creature)->GiveOrder((void*)0x19, animal, 0);
+        tamed = true;
+        break;
+    }
+    }
+    if (!tamed)
+        return true;
+    return FUN_00da6270((cSPCreatureCitizen_s00da_5900*)creature, 0x14);
 }
 
 // @ 0x00d9eb70

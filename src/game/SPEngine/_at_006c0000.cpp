@@ -1470,7 +1470,8 @@ __forceinline __m128 BakeSplat(float f) { return _mm_set_ps1(f); }
 __forceinline BakeMatrix BakeFromKey(const __m128* key)
 {
     BakeMatrix m;
-    const __m128 q = _mm_mul_ps(BakeSplat(1.41421354f), _mm_load_ps((const float*)key));
+    const __m128 w = key[1];
+    const __m128 q = _mm_mul_ps(BakeSplat(1.41421354f), key[0]);
     const __m128 d = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(_mm_setzero_ps(), q), q), BakeSplat(0.5f));
     const __m128 a = _mm_mul_ps(_mm_shuffle_ps(q, q, _MM_SHUFFLE(0, 0, 2, 1)), q);
     const __m128 b = _mm_mul_ps(_mm_shuffle_ps(q, q, _MM_SHUFFLE(3, 3, 3, 3)), _mm_shuffle_ps(q, q, _MM_SHUFFLE(0, 1, 0, 2)));
@@ -1480,7 +1481,6 @@ __forceinline BakeMatrix BakeFromKey(const __m128* key)
     const __m128 x = _mm_shuffle_ps(_mm_shuffle_ps(diag, sum, _MM_SHUFFLE(0, 0, 0, 1)), dif, _MM_SHUFFLE(0, 2, 2, 0));
     const __m128 y = _mm_shuffle_ps(_mm_shuffle_ps(dif, diag, _MM_SHUFFLE(0, 2, 0, 0)), sum, _MM_SHUFFLE(0, 1, 2, 0));
     const __m128 z = _mm_shuffle_ps(_mm_shuffle_ps(sum, dif, _MM_SHUFFLE(0, 1, 0, 2)), diag, _MM_SHUFFLE(0, 0, 2, 0));
-    const __m128 w = key[1];
     m.xAxis = x;
     m.yAxis = y;
     m.zAxis = z;
@@ -1515,19 +1515,25 @@ void AnimationBakeDriver(BakeContext* ctx, BakeFrameCtl* ctl, const float* xf)
     BakeMatrix bind[256];
     BakeMatrix stack[64];
 
+    cMultiBlender* const blender = (cMultiBlender*)ctl;
     BakePair* pair = ctx->pairs;
-    u32** const flags = ctx->flagsPtr;
     const u32 count = ctl->frameCount;
     BakePair* const pairEnd = pair + count;
+    u32** const flags = ctx->flagsPtr;
     int done = 0;
     BakeMatrix* top = &stack[1];
-    BakeMatrix cur = *(const BakeMatrix*)xf;
+    const __m128* const rows = (const __m128*)xf;
+    BakeMatrix cur;
+    cur.xAxis = rows[0];
+    cur.yAxis = rows[1];
+    cur.zAxis = rows[2];
+    cur.wAxis = rows[3];
 
     // the matrix of every frame's key, the last one first
     u32 n = count;
     while (n != 0) {
         --n;
-        bind[n] = BakeFromKey((const __m128*)((cMultiBlender*)ctl)->FrameAt(n));
+        bind[n] = BakeFromKey((const __m128*)blender->FrameAt(n));
     }
 
     for (u32 i = 0; i < count && !done; ++i) {

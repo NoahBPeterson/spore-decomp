@@ -919,7 +919,7 @@ struct TribeModeObj
 };
 struct EmpireObj
 {
-	Vec3 GetColor();                                  // 0x00c32cd0  (sret)
+	cSPColorRGB GetColor();                           // 0x00c32cd0  (sret)
 };
 struct PropObj
 {
@@ -5636,67 +5636,65 @@ u32 __cdecl FUN_00b677a0(u32 key)
 }
 
 // @ 0x00b677e0
-Vec3 FUN_00b677e0(Obj* o)
+cSPColorRGB FUN_00b677e0(Obj* o)
 {
-	Vec3 out;
-
 	if (SP::GetCurrentGameMode() == 0x1654c10)
 	{
 		switch ((int)FUN_00eec990(o))
 		{
 		case 2:
-			out.x = DAT_01687910[0]; out.y = DAT_01687910[1]; out.z = DAT_01687910[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_01687910);
 		case 3:
-			out.x = DAT_0168791c[0]; out.y = DAT_0168791c[1]; out.z = DAT_0168791c[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_0168791c);
 		case 4:
-			out.x = DAT_01687928[0]; out.y = DAT_01687928[1]; out.z = DAT_01687928[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_01687928);
 		case 5:
-			out.x = DAT_01687934[0]; out.y = DAT_01687934[1]; out.z = DAT_01687934[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_01687934);
 		default:
-			out.x = DAT_0156b008[0]; out.y = DAT_0156b008[1]; out.z = DAT_0156b008[2];
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)DAT_0156b008);
 		}
 	}
 
+	void* tribe = 0;   // the tribe that owns a hut or is the object itself; its identity colour is looked up once, below
 	switch (o->vt->type(o))
 	{
-	case 0x436f315:
-	case 0xee9b2232:
-	case 0x137e8e0:
-	case 0x1a55e4d:
-	case 0xff10521:
-	case 0x70704db:
-	case 0xecade42:
-	case 0x1007ae63:
+	case 0x436f315:  // cTurret
+	case 0xee9b2232:  // cCity
+	case 0x137e8e0:  // cVehicle
+	case 0x1a55e4d:  // cBuildingEntertainment
+	case 0xff10521:  // cBuildingHouse
+	case 0x70704db:  // cBuildingScenario
+	case 0xecade42:  // cBuildingIndustry
+	case 0x1007ae63:  // cBuildingCityHall
 		{
 			void* v = ((SP::cGameNounManager*)((void*)SP::NounManager()))->GetCivilizationById(o->vt->m4c(o));
 			if (v != 0)
-				return *(Vec3*)((char*)v + 0xc4);
+				return cSPColorRGB(*(const cSPColorRGB*)((char*)v + 0xc4));
 		}
 		break;
 
-	case 0x116d858:
+	// One more type returns the default colour here: retail's compare tree has sixteen keys, with one above
+	// cBuildingEntertainment and below cTurret whose compare is gone. Which one is not known: cPlanet's key is a guess.
+	case 0x3275872:
+		return cSPColorRGB(*(const cSPColorRGB*)DAT_0156b008);
+
+	case 0x116d858:  // cTribeTool
 		{
 			void* v = ((ObjC9d9e0*)FUN_00b18700(o))->Func_c9d9e0();
 			if (v != 0)
-				return *(const Vec3*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234));
+				return cSPColorRGB(SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234)));
 		}
 		break;
 
-	case 0xb033b403:
+	case 0xb033b403:  // cGameDataUFO
 		{
-			int id = o->vt->m4c(o);
-			EmpireObj* e = (EmpireObj*)((StarMgr*)SP::StarManager())->Func_ba9370(id);
+			EmpireObj* e = (EmpireObj*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(o->vt->m4c(o));
 			if (e != 0)
 				return e->GetColor();
 		}
 		break;
 
-	case 0xd0036e08:
+	case 0xd0036e08:  // cCreatureAnimal
 		if (FUN_00b18760(o) != 0)
 		{
 			if ((DAT_01687958 & 1) == 0)
@@ -5706,52 +5704,46 @@ Vec3 FUN_00b677e0(Obj* o)
 				DAT_01687950 = DAT_013f6b64;
 				DAT_01687954 = DAT_01464988;
 			}
-			out.x = DAT_0168794c; out.y = DAT_01687950; out.z = DAT_01687954;
-			return out;
+			return cSPColorRGB(*(const cSPColorRGB*)&DAT_0168794c);
 		}
 		break;
 
-	case 0xee02c7:
+	case 0xee02c7:  // cTribeHut
 		{
-			Obj* p = (Obj*)FUN_00b676e0((VObj*)o);
-			if (p != 0)
-			{
-				Obj* q = (Obj*)p->vt->m5c(p);
-				if (q != 0)
-					return *(const Vec3*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)q + 0x234));
-			}
+			Obj* hut = (Obj*)FUN_00b676e0((VObj*)o);
+			if (hut != 0)
+				tribe = (void*)hut->vt->m5c(hut);
 		}
 		break;
 
-	case 0x629baec:
+	case 0x629baec:  // cTribeFoodMat
 		{
 			void* v = (void*)*(int*)((char*)FUN_00b676c0(o) + 0x10c);
 			if (v != 0)
-				return *(const Vec3*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234));
+				return cSPColorRGB(SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234)));
 		}
 		break;
 
-	case 0x4f176642:
+	case 0x4f176642:  // cCreatureCitizen
 		{
 			Obj* p = (Obj*)FUN_00c0c380(o);
-			return *(Vec3*)p->vt->me0(p);
+			return cSPColorRGB(*(const cSPColorRGB*)p->vt->me0(p));
 		}
 
-	case 0x4f396a66:
-		{
-			void* v = FUN_00ac80d0_00ac80d0((VObj*)o, 0x18c6d19);
-			if (v != 0)
-				return *(const Vec3*)&SP::cSPIdentity::GetIDColor(*(int*)((char*)v + 0x234));
-		}
+	case 0x4f396a66:  // cTribe
+		tribe = FUN_00ac80d0_00ac80d0((VObj*)o, 0x18c6d19);
 		break;
 
 	default:
 		break;
 	}
 
-	out.x = DAT_0156b008[0]; out.y = DAT_0156b008[1]; out.z = DAT_0156b008[2];
-	return out;
+	if (tribe != 0)
+		return cSPColorRGB(SP::cSPIdentity::GetIDColor(*(int*)((char*)tribe + 0x234)));
+
+	return cSPColorRGB(*(const cSPColorRGB*)DAT_0156b008);
 }
+
 
 // @ 0x00b67b90
 int FUN_00b67b90(Obj* o)
