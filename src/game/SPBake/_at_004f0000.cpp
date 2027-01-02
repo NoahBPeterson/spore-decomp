@@ -766,12 +766,17 @@ ForceGrid* ForceGrid::Init(float cost)
     FUN_004f8580(cost);
     int v = FUN_004f8120();
     uint32_t count;
-    if (v >= 2)
+    // `if (0) {}` (probably a disabled check) emits nothing, but its label restarts the /Od register choice.
+    if (v >= 2) {
+        if (0) {}
         mpEval = (EvalFn)&ForceGrid::FUN_004f90a0;
-    else if (v == 1)
+    } else if (v == 1) {
+        if (0) {}
         mpEval = (EvalFn)&ForceGrid::FUN_004f9180;
-    else
+    } else {
+        if (0) {}
         mpEval = (EvalFn)&ForceGrid::FUN_004f8d80;
+    }
     g_bForceGridInit = 1;
     count = 2;
     mpGridBlock = (Vector3*)FUN_004f8750(count * 4 * 4, 0);
