@@ -1,1 +1,1 @@
-00612270  1420  ProcessTransactionTick complete: iterator/AutoRef register allocation and block layout of the 3 queue loops differ
+00612270  1420  ProcessTransactionTick complete: iterator/AutoRef register allocation and block layout of the 3 queue loops differ b72 lead (2027-01-02): 80.8% of retail's instructions are in order (557 of 572); working on value types, temporaries and local order.

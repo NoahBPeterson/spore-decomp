@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00d10f90 1438 SP::cCommunityEditor::EndObjectPlacement complete (all branches; same vtable slots, 2 fewer calls only from cl cross-jumping two identical snap-slot sequences); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast. Not exact: zero kept in ebx in the original, spill layout
+00d10f90 1438 SP::cCommunityEditor::EndObjectPlacement complete (all branches; same vtable slots, 2 fewer calls only from cl cross-jumping two identical snap-slot sequences); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast. Not exact: zero kept in ebx in the original, spill layout b72 lead (2027-01-02): 86.6% of retail's instructions are in order (600 of 622); working on value types, temporaries and local order.

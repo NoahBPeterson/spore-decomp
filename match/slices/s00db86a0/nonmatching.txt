@@ -1,1 +1,1 @@
-00db86a0  2197  complete group-follow update (repath, formation placement, per-member steering); frame layout/scheduling differ (0xbc vs 0x9c frame); equiv WEAK (13.5% coverage, 995 valid inputs)
+00db86a0  2197  complete group-follow update (repath, formation placement, per-member steering); frame layout/scheduling differ (0xbc vs 0x9c frame); equiv WEAK (13.5% coverage, 995 valid inputs) b72 lead (2027-01-02): 83.8% of retail's instructions are in order (662 of 660); working on value types, temporaries and local order.

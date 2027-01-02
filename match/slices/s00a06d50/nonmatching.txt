@@ -1,1 +1,1 @@
-00a06d50  2820  complete (call/vslot/constant sequence identical, all float-compare conditions equal); /O2 /arch:SSE /fp:fast, no /EHsc; register allocation and frame (0x184 vs 0x19c) differ
+00a06d50  2820  complete (call/vslot/constant sequence identical, all float-compare conditions equal); /O2 /arch:SSE /fp:fast, no /EHsc; register allocation and frame (0x184 vs 0x19c) differ b72 lead (2027-01-02): 84.0% of retail's instructions are in order (779 of 775); working on value types, temporaries and local order.

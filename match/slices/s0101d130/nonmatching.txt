@@ -1,2 +1,2 @@
 # va  diff-bytes  reason   (compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast, no /EHsc)
-0101d130  5626  complete planet-camera Update (all paths/calls); frame 0x334 vs 0x1f4 (local slot sharing), x87/SSE scheduling and store order differ
+0101d130  5626  complete planet-camera Update (all paths/calls); frame 0x334 vs 0x1f4 (local slot sharing), x87/SSE scheduling and store order differ b72 lead (2027-01-02): 92.6% of retail's instructions are in order (1568 of 1575); working on value types, temporaries and local order.
