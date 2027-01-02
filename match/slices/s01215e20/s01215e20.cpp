@@ -174,7 +174,7 @@ void Unwind_01215f30(Frame fp)
     Clean<T_73a820>(fp, -0x24);
 }
 
-// @ 0x01216090  (two destructor thunks, FuncInfo 0x01504068 and 0x01504094)
+// @ 0x01216090 (source in src/game/SPEngine/_at_007d0000.cpp)  (two destructor thunks, FuncInfo 0x01504068 and 0x01504094)
 void Unwind_01216090(Frame fp)
 {
     Clean<T_530670>(fp, -0xc0);

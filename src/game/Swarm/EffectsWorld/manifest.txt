@@ -37,3 +37,4 @@
 ../src/game/Swarm/EffectsWorld.cpp  ?ReleaseEffectInfo@cDistributeWorldExt_00a92d90@@QAEXPAVcVisualEffect@Swarm@EA@@@Z  00a71910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?init_1676bfc@@YAXXZ  01308d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/EffectsWorld.cpp  ?Clone@cEffectParamsOps@@QAEPAUcEffectParams@Swarm@EA@@PBU234@@Z  00a70df0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Swarm/EffectsWorld.cpp  ?UpdateVisualEffect@cDistributeWorldExt_00a92d90@@QAEXPAVcVisualEffect@Swarm@EA@@HH@Z  00a71a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
