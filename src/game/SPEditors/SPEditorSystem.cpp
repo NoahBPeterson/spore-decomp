@@ -23,6 +23,9 @@
 #include "SP/cDirectPropertyList.h"
 #include "SP/EditorBaseHelpers.h"
 #include "Spui/cUIHints.h"
+#include "EA/ResourceMan/Manager.h"
+#include "SP/cPollinator.h"
+void FUN_00676E40();
 extern wchar_t gEmptyString16[];
 namespace eastl { extern void* gpEmptyBucketArray[]; }
 class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
@@ -413,10 +416,9 @@ namespace SP {
 extern "C" void FUN_0061df30(void*) throw(...);         // 0x0061DF30
 }
 namespace SP {
-struct cEditorPlayModeMgr { virtual ~cEditorPlayModeMgr(); void Shutdown(); void Update(); };   // 0x00610F30 / 0x0060CEB0
 }
 namespace SP {
-extern "C" cEditorPlayModeMgr* Pollinator_0067cb30() throw(...); // 0x0067CB30
+extern "C" SP::cPollinator* Pollinator_0067cb30() throw(...); // 0x0067CB30
 }
 namespace SP {
 extern "C" void FUN_0067cc30(void*) throw(...);        // 0x0067CC30
@@ -1194,7 +1196,7 @@ bool SP::cEditorSystem_s005d_61b0::Shutdown()
         SP::FUN_0061df30(0);
         delete pCache;
     }
-    if (SP::cEditorPlayModeMgr* pPlayMode = SP::Pollinator_0067cb30()) {
+    if (SP::cPollinator* pPlayMode = SP::Pollinator_0067cb30()) {
         pPlayMode->Shutdown();
         delete pPlayMode;
         SP::FUN_0067cc30(0);
@@ -1911,15 +1913,7 @@ namespace SP {
 using ::FactoryObject_s004b_f430;
 using ::CreateEditorResourceFactory;
 inline void SetEditorResourceFactory(FactoryObject_s004b_f430* p) { SetSetting0(p); }  // 0x004010B0
-struct IResourceManager_s005d_7520 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16();
-    virtual bool RegisterFactory(bool bRegister, void* pFactory, uint32_t typeID);   // +0x44
-};
-IResourceManager_s005d_7520* GetManager();                            // EA::ResourceMan::GetManager 0x0067DCD0 (not the SP::ResourceManager wrapper)
+EA::ResourceMan::Manager* GetManager();                            // EA::ResourceMan::GetManager 0x0067DCD0 (not the SP::ResourceManager wrapper)
 } void FUN_006adc60(int a, int b);
 inline void InitEditorMemory(int a, int b) { FUN_006adc60(a, b); } namespace SP { using ::InitEditorMemory;                        // 0x006ADC60
 
@@ -1939,7 +1933,6 @@ struct cEditorModelCache_s005d_7520 {
 };
 inline void SetEditorModelCache(cEditorModelCache_s005d_7520* p) { FUN_0061df30(p); }   // 0x0061DF30
 
-void InitCSAMode();                        // 0x00676E40
 class ObjectTemplateDB_s0055_beb0 { public:
     virtual void v0();
     virtual void v1(); virtual void v2(); virtual void v3();
@@ -2157,7 +2150,7 @@ bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
 {
     FactoryObject_s004b_f430* pFactory = CreateEditorResourceFactory();
     if (pFactory && pFactory->IsValid()) {
-        GetManager()->RegisterFactory(true, pFactory, 0);
+        GetManager()->RegisterFactory(true, (EA::ResourceMan::Factory *)pFactory, 0);
         SetEditorResourceFactory(pFactory);
     }
 
@@ -2183,7 +2176,7 @@ bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
         delete pModelCache;
 
     if (!sAppProperties->mpBlock->mbCSAMode)
-        InitCSAMode();
+        FUN_00676E40();
 
     if (ObjectTemplateDB_s0055_beb0* pTemplateDB = (ObjectTemplateDB_s0055_beb0*)CreateObjectTemplateDB()) {
         SetObjectTemplateDB(pTemplateDB);

@@ -1309,10 +1309,6 @@ struct RefPtr_s00c6_a270 {
 
     RefPtr_s00c6_a270() : mp(0) {}
 };
-struct Member1f8_s00c6_a270 {
-    char pad00[0x20];
-    Member1f8_s00c6_a270();  // 0x00b63890
-};
 struct Base00a_s00c6_a270 { virtual void v00(); };
 struct Base00b_s00c6_a270 { virtual void v00(); };
 struct Base00_s00c6_a270 : Base00a_s00c6_a270, Base00b_s00c6_a270 {
@@ -1345,7 +1341,7 @@ struct Object_s00c6_a270 : Base00_s00c6_a270, Base34_s00c6_a270, Base108_s00c6_a
     bool m1ec;                      // +0x1ec
     int m1f0;                       // +0x1f0
     RefPtr_s00c6_a270 mpRef1f4;     // +0x1f4
-    Member1f8_s00c6_a270 m1f8;      // +0x1f8
+    SP::cGonzagoTimer m1f8;      // +0x1f8
     RefPtr_s00c6_a270 mpRef218;     // +0x218
     RefPtr_s00c6_a270 mpRef21c;     // +0x21c
     float m220;                     // +0x220
@@ -1630,17 +1626,11 @@ using SP::cVarListSerializer;
 using SP::cDataSerializerGeneric;
 typedef eastl::vector<SP::cField, eastl::sp_vector_allocator> tFieldVector;
 // SP::cGameData as cEgg stores it in retail: 0x34 bytes, with GetFieldValues the base implementation.
-class cGameData_m69a70 {
-  public:
-   int GetFieldValues(tFieldVector &fields);  // 0x00b18420
-  private:
-   unsigned char mGameData[0x34];
-};
 class cSpatialObject_m69a70 {
   private:
    unsigned char mSpatialObject[0xd4];
 };
-class cEgg_m69a70 : public cGameData_m69a70 {
+class cEgg_m69a70 : public SP::cGameData {
   public:
    int GetFieldValues(tFieldVector &fields);
   private:
@@ -1650,7 +1640,7 @@ class cEgg_m69a70 : public cGameData_m69a70 {
 // @ 0x00c69a70
 int cEgg_m69a70::GetFieldValues(tFieldVector &fields)
 {
-  int count = cGameData_m69a70::GetFieldValues(fields);
+  int count = SP::cGameData::GetFieldValues(fields);
   cVarListSerializer spatialSerializer(&mSpatialObject,
                                       reinterpret_cast<cDataSerializerGeneric *>(kSpatialObjectSerializerList),
                                       cVarListSerializer::kSignature);

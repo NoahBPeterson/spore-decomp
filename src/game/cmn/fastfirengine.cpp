@@ -7,6 +7,8 @@
 #include <string.h>
 #include <math.h>
 #include <xmmintrin.h>
+struct FftTable;
+int FFT_Setup(FftTable *);
 #pragma function(memset)
 
 // ---- items of slice s0114da70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -109,7 +111,6 @@ int FFT_Alloc(int n, char flag, FftPair* out);   // 0x0115e330
 namespace rw {
 namespace audio {
 namespace core {
-void FFT_Init(void* handle);
 }
 }
 }
@@ -246,7 +247,7 @@ int FastFirEngine::Configure(s32 channels, s32 blockSize, s32 a4, s32 a5, s32 a6
 
     if (!mpFft) {
         ::FFT_Alloc(sizeLog2, 0, (FftPair*)&mpFft);
-        FFT_Init(mpFft);
+        FFT_Setup((FftTable *)mpFft);
     }
 
     miField28 = a6;

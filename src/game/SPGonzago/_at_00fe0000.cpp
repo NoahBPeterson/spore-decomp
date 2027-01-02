@@ -577,9 +577,6 @@ struct cReqElem {
     u32    mField_34;                                    // +0x34
 
 };
-struct cBioFunctor {                                     // FUN_00fefe90 argument
-    void* FUN_00b8de30();                                // 0x00b8de30
-};
 struct IVt0 { virtual void slot0(); virtual void slot1(); };  // refcounted object vtable
 // ---- items of slice s00fef140 end
 
@@ -1632,7 +1629,7 @@ void FUN_00fefe70(u32 param1)
 void FUN_00fefe90(u32 param1, u32 param2, u32 param3)
 {
     u32 saved = param1;
-    void* r = ((cBioFunctor*)saved)->FUN_00b8de30();
+    void* r = ((SP::cPlanetRecord*)saved)->GetStarRecord();
     *(volatile u32*)&param1 = saved;
     FUN_00fefcd0((cStarRecordView*)r, (SP::cPlanetRecord**)&param1, (bool*)param2, (bool*)param3);
 }

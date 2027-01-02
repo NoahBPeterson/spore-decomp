@@ -12,6 +12,7 @@
 #include "SP/cMessageCommandDispatcher.h"
 #include "SP/cStringCommandGenerator.h"
 #include "eastl/map.h"
+int CompareI16(wchar_t const *, wchar_t const *, unsigned int);
 extern "C" void* const kRefCountBaseVtbl[];
 extern "C" const char kAppZoneName[];
 extern wchar_t gEmptyString16[];
@@ -1237,7 +1238,6 @@ struct NodeBase;
 }
 
 namespace port_0068a040 {
-int __cdecl Compare(const wchar_t* p1, const wchar_t* p2, unsigned n);
 }
 
 namespace port_0068a040 {
@@ -1268,7 +1268,7 @@ struct String {
         const int n1 = (int)(pEnd1 - pBegin1);
         const int n2 = (int)(pEnd2 - pBegin2);
         const int nMin = Min(n1, n2);
-        const int nCompare = Compare(pBegin1, pBegin2, (unsigned)nMin);
+        const int nCompare = CompareI16(pBegin1, pBegin2, (unsigned)nMin);
         return nCompare != 0 ? nCompare : (n1 < n2 ? -1 : (n1 > n2 ? 1 : 0));
     }
 };

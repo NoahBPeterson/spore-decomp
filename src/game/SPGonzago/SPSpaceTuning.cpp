@@ -10,6 +10,8 @@
 #include "SP/GonzagoSystems.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/Accessor.h"
+struct cShaderManager_s010414c0;
+void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0 *);
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Messaging { class IHandler; } }
 namespace EA { namespace Messaging { class Server; } }
@@ -324,7 +326,6 @@ struct ShaderMsgHandler {
 // ---- items of slice s010414c0 end
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
-void __fastcall RegisterShaderDataInfo(void* mgr);  // 0x010414c0 (stays in the slice: not this object's)
 
 // @ 0x010407d0
 int __thiscall cSpaceTuning::FUN_010407d0(void* param)
@@ -528,7 +529,7 @@ bool ShaderMsgHandler::OnMessage(int msg, void* obj)
     if (msg == 0xf62def) {
         uint32_t group = *(uint32_t*)((uint8_t*)obj + 0x10);
         if (group == 0xf0bf332c || group == 0x073a7400)
-            RegisterShaderDataInfo((void*)this);
+            RegisterShaderDataInfo((cShaderManager_s010414c0 *)((void*)this));
     }
     return false;
 }

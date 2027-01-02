@@ -90,6 +90,12 @@ using SP::cSPPaletteItem;
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SP/cDirectPropertyList.h"
+#include "SPGonzago/SpeciesPanelCallees.h"
+#include "SP/cPlayerViews.h"
+#include "EA/Locale/EALocale.h"
+namespace EA { namespace ResourceMan { class Key; }}
+void sort(EA::ResourceMan::Key *, EA::ResourceMan::Key *);
+namespace SP { void * GetActivePlanet(); }
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RectF {
@@ -222,10 +228,6 @@ virtual void Wd0();
 virtual void Wd4();
     virtual void SetParentd8(IWin* pParent);     // +0xd8
 };
-class cSPUIAnimator_s00e3_6150 : public IBase {
-public:
-    bool Empty();                                // 0x007f6340
-};
 class cEditor {
 public:
     uint8_t mPad000[0x284];                      // +0x000
@@ -279,7 +281,7 @@ public:
     float m_fThreshold450;                       // +0x450
     bool m_bFlag454;                             // +0x454
     uint8_t mPad455[0x3];                        // +0x455
-    cSPUIAnimator_s00e3_6150* m_pAnimator458;               // +0x458
+    cSPUIAnimator* m_pAnimator458;               // +0x458
     uint8_t mPad45c[0x4c];                       // +0x45c
     EA::Stopwatch_s00e3_6150 m_sw4a8;                       // +0x4a8
     float m_fThreshold4c0;                       // +0x4c0
@@ -1608,7 +1610,6 @@ public:
 // ---- items of slice s00e3cf60 end
 
 // ---- items of slice s00e3eca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* FUN_01021260();                                   // GetActivePlanet
 struct RBNodeBase {
     RBNodeBase* mpGreater;    // +0x00
     RBNodeBase* mpLess;       // +0x04
@@ -1666,7 +1667,6 @@ struct KeyVector {
     uint32_t* erase(uint32_t* pFirst, uint32_t* pLast) { return (uint32_t*)((Vec12*)this)->erase((T12*)pFirst, (T12*)pLast); }   // 0x0050f740
 };
 struct ModelSelector { void __thiscall Select(KeyVector* pKeys); };// 0x00acc800 (thiscall)
-void  FUN_004f6b70(uint32_t* pFirst, uint32_t* pLast);             // eastl::sort
 EA::ResourceMan::Key* unique(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);   // 0x004f6830 (eastl::unique)
 struct ResourceKey_s00e3_eca0 {
     uint32_t mType;           // +0x00
@@ -1841,19 +1841,12 @@ extern const float kTimelineF_0_3 = 0.3f;           // 0x01481cd0 = 0.3
 static const float kTimelineF_1 = 1.0f;             // 0x01485720 = 1.0
 extern const float kTimelineF_2 = 2.0f;             // 0x01470f1c = 2.0
 namespace EA {
-class Stopwatch_s00e4_3270 { public:
-    uint64_t mnStartTime;                  // +0x00
-    uint64_t mnTotalElapsedTime;           // +0x08
-    int mnUnits;                           // +0x10
-    float mfStopwatchCyclesToUnitsCoefficient;  // +0x14
-    Stopwatch_s00e4_3270(int units, bool bStartImmediately);  // 0x0093a560
-};
 }
 namespace EA {
-class LimitStopwatch_s00e4_3270 : public Stopwatch_s00e4_3270 { public:
+class LimitStopwatch_s00e4_3270 : public EA::Stopwatch { public:
     uint64_t mnEndTime;                    // +0x18
     LimitStopwatch_s00e4_3270(int units, uint32_t nLimit = 0, bool bStartImmediately = false)
-        : Stopwatch_s00e4_3270(units, false) { SetTimeLimit(nLimit, bStartImmediately); }
+        : EA::Stopwatch(units, false) { SetTimeLimit(nLimit, bStartImmediately); }
     void SetTimeLimit(uint32_t nLimit, bool bStartImmediately);  // 0x0093a480
 };
 }
@@ -2037,7 +2030,7 @@ public:
     uint32_t m078[4];                        // +0x078 (not initialised)
     EA::Point2DT<float> m088, m090, m098, m0a0;  // +0x088
     TimelinePointer m0a8;                    // +0x0a8
-    EA::Stopwatch_s00e4_3270 mStopwatch0b0;             // +0x0b0
+    EA::Stopwatch mStopwatch0b0;             // +0x0b0
     eastl::rbtree_s00e4_3270<uint32_t> mMap0c8;         // +0x0c8
     eastl::rbtree_s00e4_3270<uint32_t> mMap0e4;         // +0x0e4
     eastl::rbtree_s00e4_3270<uint32_t> mMap100;         // +0x100
@@ -2073,11 +2066,11 @@ public:
         m3ac, m3b0, m3b4, m3b8, m3bc, m3c0, m3c4;  // +0x374
     uint32_t m3c8, m3cc, m3d0, m3d4, m3d8, m3dc, m3e0, m3e4, m3e8, m3ec;  // +0x3c8
     TimelinePointer m3f0;                    // +0x3f0
-    EA::Stopwatch_s00e4_3270 mStopwatch3f8;             // +0x3f8
+    EA::Stopwatch mStopwatch3f8;             // +0x3f8
     float m410;                              // +0x410
-    EA::Stopwatch_s00e4_3270 mStopwatch418;             // +0x418
+    EA::Stopwatch mStopwatch418;             // +0x418
     float m430;                              // +0x430
-    EA::Stopwatch_s00e4_3270 mStopwatch438;             // +0x438
+    EA::Stopwatch mStopwatch438;             // +0x438
     float m450;                              // +0x450
     bool m454;                               // +0x454
     uint32_t m458;                           // +0x458
@@ -2092,17 +2085,17 @@ public:
     float m494, m498;                        // +0x494
     bool m49c;                               // +0x49c
     uint32_t m4a0;                           // +0x4a0
-    EA::Stopwatch_s00e4_3270 mStopwatch4a8;             // +0x4a8
+    EA::Stopwatch mStopwatch4a8;             // +0x4a8
     float m4c0;                              // +0x4c0
-    EA::Stopwatch_s00e4_3270 mStopwatch4c8;             // +0x4c8
+    EA::Stopwatch mStopwatch4c8;             // +0x4c8
     float m4e0, m4e4;                        // +0x4e0
     bool m4e8;                               // +0x4e8
-    EA::Stopwatch_s00e4_3270 mStopwatch4f0;             // +0x4f0
+    EA::Stopwatch mStopwatch4f0;             // +0x4f0
     bool m508;                               // +0x508
-    EA::Stopwatch_s00e4_3270 mStopwatch510;             // +0x510
+    EA::Stopwatch mStopwatch510;             // +0x510
     bool m528;                               // +0x528
-    EA::Stopwatch_s00e4_3270 mStopwatch530;             // +0x530
-    EA::Stopwatch_s00e4_3270 mStopwatch548;             // +0x548
+    EA::Stopwatch mStopwatch530;             // +0x530
+    EA::Stopwatch mStopwatch548;             // +0x548
     TimelineSub560 mSub560;                  // +0x560
     uint32_t m578;                           // +0x578
     uint32_t m57c;                           // +0x57c (not initialised)
@@ -2125,50 +2118,44 @@ struct TimelineHintSink {
 struct TimelineEntry {
     uint32_t m00, m04, m08;
 };
-struct ResourceKey_s00e4_3270 {
-    uint32_t mTypeID;                      // +0x00
-    uint32_t mInstanceID;                  // +0x04
-    uint32_t mGroupID;                     // +0x08
-};
-void SortKeys(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last);              // 0x004f6b70 (eastl::sort)
 struct KeyInsertVector;
 struct KeyVector_s00e4_3270 {
-    ResourceKey_s00e4_3270* mpBegin;                  // +0x00
-    ResourceKey_s00e4_3270* mpEnd;                    // +0x04
-    ResourceKey_s00e4_3270* mpCapacity;               // +0x08
+    EA::ResourceMan::Key* mpBegin;                  // +0x00
+    EA::ResourceMan::Key* mpEnd;                    // +0x04
+    EA::ResourceMan::Key* mpCapacity;               // +0x08
     int size() const { return (int)(mpEnd - mpBegin); }
-    ResourceKey_s00e4_3270* end() const { return mpEnd; }
+    EA::ResourceMan::Key* end() const { return mpEnd; }
     void reserve(int n);                   // 0x0041e4d0 (thiscall, pops 4)
-    void DoInsertKey(ResourceKey_s00e4_3270* position, const ResourceKey_s00e4_3270& key);   // 0x004e3e10
-    void push_back(const ResourceKey_s00e4_3270& key) {
+    void DoInsertKey(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& key);   // 0x004e3e10
+    void push_back(const EA::ResourceMan::Key& key) {
         if (mpEnd < mpCapacity)
-            ::new (mpEnd++) ResourceKey_s00e4_3270(key);
+            ::new (mpEnd++) EA::ResourceMan::Key(key);
         else
             DoInsertKey(mpEnd, key);
     }
-    void erase(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last);
+    void erase(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);
 };
-__forceinline void KeyVector_s00e4_3270::erase(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
+__forceinline void KeyVector_s00e4_3270::erase(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last)
 {
-    ResourceKey_s00e4_3270* pOldEnd = mpEnd;
-    ResourceKey_s00e4_3270* pTarget = first;
-    for (ResourceKey_s00e4_3270* pSource = last; pSource != pOldEnd; ++pSource)
+    EA::ResourceMan::Key* pOldEnd = mpEnd;
+    EA::ResourceMan::Key* pTarget = first;
+    for (EA::ResourceMan::Key* pSource = last; pSource != pOldEnd; ++pSource)
         *pTarget++ = *pSource;
-    ResourceKey_s00e4_3270* pNewEnd = pTarget;
-    for (ResourceKey_s00e4_3270* pIt = pNewEnd; pIt != mpEnd; ++pIt) {
+    EA::ResourceMan::Key* pNewEnd = pTarget;
+    for (EA::ResourceMan::Key* pIt = pNewEnd; pIt != mpEnd; ++pIt) {
         // ResourceKey is a POD: nothing to destroy.
     }
     mpEnd -= (last - first);
 }
 struct cSpeciesProfile_s00e4_3270 {
     uint8_t mPad00[0x504];                 // +0x000
-    ResourceKey_s00e4_3270 mModelKey;                 // +0x504
+    EA::ResourceMan::Key mModelKey;                 // +0x504
 };
 struct cGameNoun {
     uint8_t mPad00[0xa4];                  // +0x000
     cSpeciesProfile_s00e4_3270* mpProfile;            // +0x0a4
     bool HasProperty(uint32_t propertyID);              // 0x00bf2cb0 (thiscall, pops 4)
-    ResourceKey_s00e4_3270* GetModelTypeKey(uint32_t propertyID);  // 0x00bf9770 (thiscall, pops 4)
+    EA::ResourceMan::Key* GetModelTypeKey(uint32_t propertyID);  // 0x00bf9770 (thiscall, pops 4)
 };
 struct SpVectorAllocatorBase {
     void* mpAllocator;                     // +0x00
@@ -2185,7 +2172,7 @@ struct GameDataVector : SpVectorAllocatorBase {
 };
 struct cTerrainSphere_s00e4_3270 {
     uint8_t mPad00[0x1168];                // +0x0000
-    ResourceKey_s00e4_3270 mKey1168;                  // +0x1168
+    EA::ResourceMan::Key mKey1168;                  // +0x1168
 };
 class cGameNounManager_s00e4_3270 {
 public:
@@ -4549,7 +4536,6 @@ extern "C" unsigned char g_013f6b3c[];
 struct C_00677700_s00e3a730 { void FUN_00677700(unsigned int, unsigned int, unsigned int); };
 struct C_00677d90_s00e3a730 { void FUN_00677d90(unsigned int, unsigned int, unsigned int, unsigned int); };
 struct C_00677df0_s00e3a730 { void FUN_00677df0(unsigned int, unsigned int, unsigned int); };
-struct C_00c756e0_s00e3a730 { int FUN_00c756e0(unsigned int); };
 extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00e3a730
 Image* cBigEditorObject::GetTerrainImage(uint32_t key, bool bRecompute)
@@ -4561,7 +4547,7 @@ Image* cBigEditorObject::GetTerrainImage(uint32_t key, bool bRecompute)
     int t1011 = (int)((SP::cTerrainEditor*)(int)SP::NounManager())->GetCurrentTerrainSphere();
     int t1014 = 0;
     if (*(int*)((char*)this + 480) == 731352134) {
-        t1014 = (int)((C_00c756e0_s00e3a730*)t1011)->FUN_00c756e0(key);
+        t1014 = (int)((cPlayer*)t1011)->GetConsequenceTrait(key);
     } else {
         int t1022 = *(int*)((char*)*(int*)((char*)this + 392) - 4);
         if (t1022 != 0) {
@@ -5169,14 +5155,13 @@ void cSPUITimeline_s00e3_a990::HandleMessage(int arg1, int arg2, int arg3)
     }
 }
 
-struct C_007eb100_s00e3b5d0 { int FUN_007eb100(unsigned int); };
 // @ 0x00e3b5d0
 uint32_t cSPUITimeline_s00e3_a990::GetSelectedPaletteId()
 {
     int t1006;
     int t1002 = (int)this;
     if ((int)mnCachedPaletteId == 0) {
-        int t1007 = (int)((C_007eb100_s00e3b5d0*)(((int)OnlineSystem())))->FUN_007eb100(12);
+        int t1007 = (int)((SP::cTelemetry*)(((int)OnlineSystem())))->GetItems(12);
         if (t1007 != 0) {
             int t1010 = *(int*)t1007;
             int t1011 = t1007;
@@ -5815,7 +5800,6 @@ struct TimelineEntry_s00e3_caa0 {
   uint32_t mType;  // +0xe8
   void FUN_00e47460() { ((Timeline*)this)->FUN_00e47460(); }  // 0x00e47460
 };
-extern "C" void __cdecl SetNumberString(int64_t value, wchar_t* buf, int size);  // 0x00881ae0
 struct EntryVec_s00e3_caa0 {
   TimelineEntry_s00e3_caa0** mpBegin;
   TimelineEntry_s00e3_caa0** mpEnd;
@@ -5846,9 +5830,9 @@ void cSPUITimeline::UpdateMarkerTexts() {
     TimelineEntry_s00e3_caa0* e = mEntries[i];
     if (e && (e->mType == 0x976f6445 || e->mType == 0xb0ef13a6)) {
       int64_t t = ((SP::cSPUITimeline*)this)->GetTimelineTime(e);
-      SetNumberString(t, text, 0x40);
+      EA::Locale::SetNumberString(t, text, 0x40);
       mTimeText.Assign(text, text + WLen_s00e3_caa0(text));
-      SetNumberString(t - prev, text, 0x40);
+      EA::Locale::SetNumberString(t - prev, text, 0x40);
       mDeltaText.Assign(text, text + WLen_s00e3_caa0(text));
       e->FUN_00e47460();
       prev = t;
@@ -5940,9 +5924,6 @@ bool TimelineTokens_s00e3cbe0::FUN_00e3cbe0(const wchar_t* name, eastl::string16
 }
 
 // ---- items of slice s00e3ce60 (trade item key string) ----
-struct TextObject_s00e3_ce60 {
-  const wchar_t* GetText();  // 0x00414e10
-};
 struct IRefObject_s00e3_ce60 {
   virtual void AddRef();
   virtual void Release();
@@ -6008,8 +5989,8 @@ void cSPUITradeItemInfo::SetKeyString(ResourceKey* key, string16* str, int index
   slot->typeID = 0;
   IResourceManager_s00e3_ce60* mgr = (IResourceManager_s00e3_ce60*)SP::ResourceManager();
   if (mgr->GetResource(&k, (void**)ref.Reset(), 0, 0, 0, 0)) {
-    TextObject_s00e3_ce60* obj = ref.p ? (TextObject_s00e3_ce60*)ref.p->AsInterface(0x30bdee3) : 0;
-    const wchar_t* s = obj->GetText();
+    EditorObject* obj = ref.p ? (EditorObject*)ref.p->AsInterface(0x30bdee3) : 0;
+    const wchar_t* s = (const wchar_t *)obj->GetField78();
     const wchar_t* e = s;
     while (*e)
       ++e;
@@ -6118,13 +6099,13 @@ bool cSPUITradeItemInfo::Populate(cTradeSource_s00e3_cf60* source)
     FUN_00e39420(item, 0xd, (Vector3*)&keyD);
 
     wchar_t countText[64];
-    SetNumberString(source->mCount, countText, 64);
+    EA::Locale::SetNumberString(source->mCount, countText, 64);
     mTexts[15].AssignText(countText);
     wchar_t priceText[64];
-    SetNumberString(((SP::cSPUITimeline*)this)->FUN_00e37780(source), priceText, 64);
+    EA::Locale::SetNumberString(((SP::cSPUITimeline*)this)->FUN_00e37780(source), priceText, 64);
     mTexts[16].AssignText(priceText);
     wchar_t countD8Text[64];
-    SetNumberString(source->mCountD8, countD8Text, 64);
+    EA::Locale::SetNumberString(source->mCountD8, countD8Text, 64);
     mTexts[14].AssignText(countD8Text);
 
     SetKeyString(&key3, (string16*)&mTexts[0], 4);
@@ -6203,7 +6184,7 @@ bool cSPUITradeItemInfo::Populate(cTradeSource_s00e3_cf60* source)
         uint32_t value68 = item->mpRecord->mValue68;
         if (value68) {
             wchar_t valueText[64];
-            SetNumberString(value68, valueText, 64);
+            EA::Locale::SetNumberString(value68, valueText, 64);
             mTexts[13].FUN_005c3d90(valueText);
         }
 
@@ -6271,7 +6252,7 @@ bool cSPUITradeItemInfo::Populate(cTradeSource_s00e3_cf60* source)
         uint32_t value68 = item->mpRecord->mValue68;
         if (value68) {
             wchar_t valueText[64];
-            SetNumberString(value68, valueText, 64);
+            EA::Locale::SetNumberString(value68, valueText, 64);
             mTexts[13].FUN_005c3d90(valueText);
         }
 
@@ -6598,14 +6579,11 @@ struct il2c_vc4_s00e3e7f0 {
 };
 extern "C" unsigned char g_01667bac[];
 extern "C" unsigned char g_01667bae[];
-struct C_00414e10_s00e3e7f0 { int FUN_00414e10(); };
 struct C_0041df50_s00e3e7f0 { void FUN_0041df50(unsigned int, unsigned int); };
 struct C_005c3d90_s00e3e7f0 { void FUN_005c3d90(unsigned int); };
 struct C_005c65e0_s00e3e7f0 { int FUN_005c65e0(); };
-struct C_006b55c0_s00e3e7f0 { int FUN_006b55c0(); };
 struct C_008105b0_s00e3e7f0 { int FUN_008105b0(unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_00b6ec50(...);
-extern "C" int __cdecl FUN_01021300(...);
 // @ 0x00e3e7f0
 void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
 {
@@ -6630,7 +6608,7 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
             (v_l68[1]) = (int)g_01667bac;
             (v_l68[2]) = (int)g_01667bae;
             if (((int)((int (__thiscall*)(void*))&GetGameModeHash)(this)) == 766958291) {
-                int t1014 = (int)FUN_01021300();
+                int t1014 = (int)SP::GetPlayerEmpire();
                 if (t1014 != 0) {
                     int t1022 = (int)((int)&v_l68);
                     ((C_005c3d90_s00e3e7f0*)t1022)->FUN_005c3d90((unsigned int)(((int)(*(int*)(char*)((int)((C_005c65e0_s00e3e7f0*)t1014)->FUN_005c65e0())))));
@@ -6658,13 +6636,13 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
                     switch (((int)((int (__thiscall*)(void*))&GetGameModeHash)(this))) {
                       case -1540984053:
                       case -1386870772:
-                        t1064 = (int)((C_00414e10_s00e3e7f0*)t1058)->FUN_00414e10();
+                        t1064 = (int)((EditorObject*)t1058)->GetField78();
                         do {
                             break;
                           case -1095423797:
                             t1068 = (int)t1058;
                             t1072 = (int)((int)&v_l52);
-                            ((C_0041df50_s00e3e7f0*)t1072)->FUN_0041df50((unsigned int)(((C_00414e10_s00e3e7f0*)t1068)->FUN_00414e10()), (unsigned int)(((int)((int)&v_l85))));
+                            ((C_0041df50_s00e3e7f0*)t1072)->FUN_0041df50((unsigned int)(((EditorObject*)t1068)->GetField78()), (unsigned int)(((int)((int)&v_l85))));
                             FUN_00b6ec50((unsigned int)(((int)((int)&v_l52))), 87932145, 13, (unsigned int)(((int)((int)&v_l20))));
                             t1081 = (int)((int)&v_l52);
                             do {
@@ -6672,12 +6650,12 @@ void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
                               case -148921583:
                                 t1083 = (int)t1058;
                                 t1087 = (int)((int)&v_l36);
-                                ((C_0041df50_s00e3e7f0*)t1087)->FUN_0041df50((unsigned int)(((C_00414e10_s00e3e7f0*)t1083)->FUN_00414e10()), (unsigned int)(((int)((int)&v_l85))));
+                                ((C_0041df50_s00e3e7f0*)t1087)->FUN_0041df50((unsigned int)(((EditorObject*)t1083)->GetField78()), (unsigned int)(((int)((int)&v_l85))));
                                 FUN_00b6ec50((unsigned int)(((int)((int)&v_l36))), 87932145, 14, (unsigned int)(((int)((int)&v_l20))));
                                 t1081 = (int)((int)&v_l36);
                             } while (0);
                             ((WideStr*)t1081)->DeallocateSelf();
-                            t1064 = (int)((C_006b55c0_s00e3e7f0*)(int)((int)&v_l20))->FUN_006b55c0();
+                            t1064 = (int)((SP::cString*)(int)((int)&v_l20))->c_str();
                         } while (0);
                         ((C_005c3d90_s00e3e7f0*)(int)((int)&v_l68))->FUN_005c3d90(t1064);
                     }
@@ -6766,9 +6744,9 @@ template ModelBounds& MapIndex::Map<uint32_t, ModelBounds>::operator[](const uin
 // @ 0x00e3ede0
 void FUN_00e3ede0(KeyVector* pKeys)
 {
-    if (FUN_01021260() != 0) {
+    if (SP::GetActivePlanet() != 0) {
         ((ModelSelector*)SP::CastingManager())->Select(pKeys);
-        FUN_004f6b70(pKeys->begin(), pKeys->end());
+        sort((EA::ResourceMan::Key *)pKeys->begin(), (EA::ResourceMan::Key *)pKeys->end());
         uint32_t* pLast = (uint32_t*)::unique((EA::ResourceMan::Key*)pKeys->begin(), (EA::ResourceMan::Key*)pKeys->end());
         pKeys->erase(pLast, pKeys->end());
     }
@@ -8596,9 +8574,9 @@ __forceinline void AddOtherProfileKeys_00e4(KeyVector_s00e4_3270* keys, GameData
             keys->push_back(noun->mpProfile->mModelKey);
     }
 }
-__forceinline ResourceKey_s00e4_3270* UniqueKeys_00e4(ResourceKey_s00e4_3270* first, ResourceKey_s00e4_3270* last)
+__forceinline EA::ResourceMan::Key* UniqueKeys_00e4(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last)
 {
-    return (ResourceKey_s00e4_3270*)::unique((EA::ResourceMan::Key*)first, (EA::ResourceMan::Key*)last);
+    return (EA::ResourceMan::Key*)::unique((EA::ResourceMan::Key*)first, (EA::ResourceMan::Key*)last);
 }
 namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector();   // 0x00cd7d10
@@ -8612,7 +8590,7 @@ void CollectSpeciesModelKeys(KeyVector_s00e4_3270* keys)
     GameDataVector* nouns = static_cast<GameDataVector*>(pManager->GetGameDataVector(
         (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00accc30, (void*)FUN_00b1e500, (void*)0x01be418e));
     AddOtherProfileKeys_00e4(keys, nouns->mList);
-    SortKeys(keys->mpBegin, keys->mpEnd);
+    sort(keys->mpBegin, keys->mpEnd);
     keys->erase(UniqueKeys_00e4(keys->mpBegin, keys->mpEnd), keys->mpEnd);
 }
 
@@ -8666,7 +8644,7 @@ void CollectCivilizationModelKeys(KeyVector_s00e4_3270* keys)
         cTerrainSphere_s00e4_3270* pSphere = (cTerrainSphere_s00e4_3270*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
         keys->push_back(pSphere->mKey1168);
         KeyVector* kv = (KeyVector*)keys;
-        FUN_004f6b70(kv->begin(), kv->end());
+        sort((EA::ResourceMan::Key *)kv->begin(), (EA::ResourceMan::Key *)kv->end());
         uint32_t* pLast = (uint32_t*)::unique((EA::ResourceMan::Key*)kv->begin(), (EA::ResourceMan::Key*)kv->end());
         kv->erase(pLast, kv->end());
     }

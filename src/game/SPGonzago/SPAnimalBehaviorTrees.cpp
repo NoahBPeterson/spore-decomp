@@ -2802,12 +2802,6 @@ public:
     virtual void*    v0c();             // +0x0c
     virtual int32_t  v10();             // +0x10
 };
-class cProperty {
-public:
-    uint8_t  mPad00[0x12];              // +0x00
-    uint16_t mnType;                    // +0x12
-    float*   GetFloat();                // 0x0041ea70
-};
 class cPropertyHolder {
 public:
 virtual void* v00();
@@ -4925,7 +4919,7 @@ namespace SP {
 cGameState* GetGameState();                          // 0x00b3d4d0
 }
 namespace SP {
-__forceinline uint32_t GetGameModeID() { return GetCurrentGameMode(); }                            // 0x00b5b800
+__forceinline uint32_t GetGameModeID() { return SP::GetCurrentGameMode(); }                            // 0x00b5b800
 }
 namespace SP {
 
@@ -5102,11 +5096,7 @@ struct RelationshipManager {
 };
 struct cStarManager {
     int   LookupPlanetRecord(cPlanetRecord* r);                                // 0x00ba6dc0
-    __forceinline struct TradeInfo* GetTradeInfo() { return (struct TradeInfo*)((::cStarManager_s00ba_6490*)this)->GetTradeInfo(); }                                          // 0x00ba6490
-};
-struct TradeInfo {
-    bool  SystemHasTradeRouteWithPlayer(int star, StarRef* s);                 // 0x01037d30
-    float GetPlayerProgressOnTradeRoute(int star, StarRef* s);                 // 0x01037dd0
+    __forceinline SP::cSpaceTradeRouteManager* GetTradeInfo() { return (SP::cSpaceTradeRouteManager*)((::cStarManager_s00ba_6490*)this)->GetTradeInfo(); }                                          // 0x00ba6490
 };
 struct cSPSpaceEconomyTuning {
     int   CalcAttackRequestCost(int rec);                                      // 0x01030650
@@ -7168,10 +7158,10 @@ uint* __stdcall BuildPlanetFlags(uint* out, cEmpire* a, cEmpire* b, cPlanetRef* 
                         out[1] &= ~0x10u;
                 }
                 StarRef* st1 = a->mpStar;
-                if (((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->SystemHasTradeRouteWithPlayer((int)((SP::cPlanetRecord*)planet)->GetStarKey(), st1))
+                if (((SP::cSpaceTradeRouteManager*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->SystemHasTradeRouteWithPlayer((int)((SP::cPlanetRecord*)planet)->GetStarKey(), (unsigned int)st1))
                     out[3] |= 0x40000;
                 StarRef* st2 = a->mpStar;
-                float fTrade = ((TradeInfo*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->GetPlayerProgressOnTradeRoute((int)((SP::cPlanetRecord*)planet)->GetStarKey(), st2);
+                float fTrade = ((SP::cSpaceTradeRouteManager*)((::cStarManager_s00ba_6490*)::SP::StarManager())->GetTradeInfo())->GetPlayerProgressOnTradeRoute((int)((SP::cPlanetRecord*)planet)->GetStarKey(), (unsigned int)st2);
                 if (100.0f <= fTrade)
                     out[3] |= 0x80000;
             }
@@ -8143,16 +8133,14 @@ float IsC04590FlagSet(cEditorGameObject* p)
 }  // namespace SP
 
 extern "C" unsigned char g_01654c10[];
-extern "C" int __cdecl FUN_00b3d4d0(...);
-extern "C" int __cdecl FUN_00b5b800(...);
 // @ 0x00d7a3e0
 namespace SP {
 float IsPartyModeReady(cEditorGameObject* p)
 {
-    int t1004 = (int)FUN_00b3d4d0();
+    int t1004 = (int)SP::TribeRelationshipManager();
     int t1008 = *(int*)((char*)t1004 + 44);
     unsigned char t1009 = (unsigned char)(t1008 == 2);
-    if ((int)FUN_00b5b800() == (int)g_01654c10) {
+    if ((int)SP::GetCurrentGameMode() == (int)g_01654c10) {
         if (t1009 == 0) {
             if (t1008 != 1) {
                 return (float)((float)0);
@@ -8437,7 +8425,6 @@ struct il2c_vc0_s00d7aa50 {
     virtual void s45(); virtual void s46(); virtual void s47();
     virtual int s48(int, float, float);
 };
-struct C_00c0d560_s00d7aa50 { int FUN_00c0d560(unsigned int, float, float); };
 // @ 0x00d7aa50
 float __cdecl FUN_00d7aa50(CB* cb)
 {
@@ -8448,7 +8435,7 @@ float __cdecl FUN_00d7aa50(CB* cb)
         *(float*)&((*(float*)&cb)) = (float)(float)((float(__cdecl*)(...))&FUN_00d38a30)(1, t1002);
         float v_l4 = (float)(float)((float(__cdecl*)(...))&FUN_00d38a30)(2, t1002);
         int t1018 = ((int)((Simulator_cCreatureBase*)t1002)->GetTargetAsCreature());
-        t1005 = (int)((C_00c0d560_s00d7aa50*)t1002)->FUN_00c0d560(t1018, (float)((float)((*(float*)&cb))), (float)((float)0));
+        t1005 = (int)((SP::cSPCreatureBase*)t1002)->CanHear((const SP::cSPCreatureBase *)t1018, (float)((float)((*(float*)&cb))), (float)((float)0));
         if ((unsigned char)t1005 != (unsigned char)0 || (t1024 = t1002, t1005 = (int)((il2c_vc0_s00d7aa50*)t1024)->s48(t1018, (float)v_l4, (float)((float)0)), (unsigned char)t1005 != (unsigned char)0)) {
             return (float)((float)0);
         }
@@ -12989,7 +12976,6 @@ struct Creature {
     __forceinline bool FUN_00c0b7a0() { return ::FUN_00c0b7a0(this); }                                                   // 0xc0b7a0
 };
 
-unsigned __cdecl GetCurrentGameMode();
 
 __forceinline Vec3* normalized_safe(Vec3* out, const Vec3* in) { return (Vec3*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)in); }
 
@@ -13125,7 +13111,7 @@ bool __cdecl OFFER_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* a5
     if (r != 0 && st->tgt != 0 && st->tgtObj != 0 && r->kind == 6) {
         bool bb = (AT(unsigned, st->tgt, 0xb58) >> 9) & 1;
         float lim = 20.0f;
-        if (GetCurrentGameMode() == 0x1654c10) {
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
             lim = 5.0f;
             bb = false;
         }
@@ -13226,7 +13212,7 @@ bool __cdecl Tick_Interact(Creature* c, void* a2, void* a3, void* a4, void* a5, 
                 if (building) {
                     c->FUN_00c15d50(st->tgtObj, 1, 0);
                     if (((Sub120*)((char*)building + 0x120))->FUN_00bfc480()) {
-                        if (GetCurrentGameMode() == 0x1654c10)
+                        if (SP::GetCurrentGameMode() == 0x1654c10)
                             ((GameAsset*)AT(void*, gpGlobalUI, 0x78))->FUN_00f1aff0(building, item);
                         ::SP::NounManager()->RemoveNoun((::SP::cGameData*)item);
                         st->state = 2;
@@ -13373,7 +13359,7 @@ bool __cdecl RECEIVE_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* 
 bool __cdecl Tick_Stealth(Creature* c)
 {
     if (!((Manager*)::SP::TribeRelationshipManager())->FUN_00adb360(c ? (void*)&c->loco : 0)) {
-        if (GetCurrentGameMode() == 0x1654c10) {
+        if (SP::GetCurrentGameMode() == 0x1654c10) {
             unsigned fl = AT(unsigned, c, 0xb58);
             if (TestBit(fl, 8)) {
                 void* game = AT(void*, gpGlobalUI, 0x78);
@@ -13505,7 +13491,7 @@ bool __cdecl Tick_Wander(Creature* c)
         }
     }
     bool two = sv == 2;
-    bool ok = (GetCurrentGameMode() == 0x1654c10) ? (two || sv == 1) : two;
+    bool ok = (SP::GetCurrentGameMode() == 0x1654c10) ? (two || sv == 1) : two;
     return ok && m->b28 == 0 && !(m->b29 != 0 && c->IsAvatar());
 }
 
@@ -13855,8 +13841,8 @@ struct tAgentOrderData {
 static inline void ReadFloatProperty(cPropertyHolder* pHolder, uint32_t nKey, float& fValue)
 {
     void* pProperty;
-    if (pHolder != 0 && pHolder->GetValue(nKey, &pProperty) && ((cProperty*)pProperty)->mnType == 0xd)
-        fValue = *((cProperty*)pProperty)->GetFloat();
+    if (pHolder != 0 && pHolder->GetValue(nKey, &pProperty) && ((EA::Variant*)pProperty)->mTypeId == 0xd)
+        fValue = *((EA::Variant*)pProperty)->GetFloat();
 }
 // @ 0x00d85540
 void __cdecl FUN_00d85540(cSPCreatureBase_s00d8_4c50* pCreature)
@@ -13983,7 +13969,6 @@ bool __cdecl FUN_00d858a0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint3
 
 extern "C" unsigned char g_01654c10[];
 bool ParseHelper(SP::cPropertyList* list, uint32_t id, bool def);  // 0x0064f350
-extern "C" int __cdecl FUN_00b5b800(...);
 struct C_00c0b9d0_s00d85ad0 { void FUN_00c0b9d0(float); };
 // @ 0x00d85ad0
 namespace SP {
@@ -13996,7 +13981,7 @@ void __cdecl EatFood(Citizen* c, float amount, unsigned id, bool flag)
     if ((int)c != 0) {
         ((Simulator::cCreatureBase*)((C_00c0b9d0_s00d85ad0*)c))->ClampHunger((float)((((float)((SP::cSPCreatureBase*)c)->GetHunger()) + (float)amount)));
         if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)c + 2904) >> 9) & (unsigned char)1) != (unsigned char)0) {
-            if ((int)FUN_00b5b800() != (int)g_01654c10) {
+            if ((int)SP::GetCurrentGameMode() != (int)g_01654c10) {
                 ((SP::cCreatureModeStrategy_s00d3_c970*)(((int)CreatureModeStrategy())))->SignalCreatureEvent((unsigned int)(-748824381));
             }
             if (flag != 0) {
@@ -15859,7 +15844,6 @@ struct il2c_vc1_s00d88e50 {
 extern "C" unsigned char g_01601760[];
 struct C_00bc96a0_s00d88e50 { int FUN_00bc96a0(unsigned int, unsigned int); };
 struct C_00c12310_s00d88e50 { void FUN_00c12310(unsigned int, unsigned int, unsigned int); };
-struct C_00c13a30_s00d88e50 { void FUN_00c13a30(unsigned int); };
 // @ 0x00d88e50
 u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* node)
 {
@@ -15881,7 +15865,7 @@ u8 __cdecl FUN_00d88e50(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, AvatarNode* no
                     ((il2c_vc1_s00d88e50*)t1019)->s1();
                 }
             }
-            ((C_00c13a30_s00d88e50*)p1)->FUN_00c13a30(1);
+            ((SP::cSPCreatureBase*)p1)->Hover(1);
             ((cSPCreatureBase_s00c1_2310*)((C_00c12310_s00d88e50*)p1))->InterruptAnimation(1917730852, (int)(-1), (char)0);
             CircleTarget((const CircleState_s00d8_8c70*)node, (Creature_s00d8_8c70*)p1);
             return (u8)(true);
@@ -18682,7 +18666,7 @@ typedef void (cCreatureFactory::*ShowFn_s00d8e410)(bool show, void* value);
 bool FUN_00d8e410(SP::cSPCreatureBase* base, int, int, unsigned int flags, int, DeadState_s00d8e410* state, int, float dt)
 {
     Corpse_s00d8e410* const creature = (Corpse_s00d8e410*)base;
-    if (::SP::GetCurrentGameMode() == 0x1654c10) {
+    if (SP::GetCurrentGameMode() == 0x1654c10) {
         const char* const info = (const char*)((CreatureBase_s00c0_45a0*)creature)->Sub4750();
         if (!creature->mbE78 && info && info[2]) {
             state->mTimeLeft = FLT_MAX;
@@ -18728,8 +18712,8 @@ bool FUN_00d8e410(SP::cSPCreatureBase* base, int, int, unsigned int flags, int, 
 
     const bool onGround = creature->IsOnGround();
     const bool low = creature->mB84 < 1.0f;
-    const bool creatureGame = ::SP::GetCurrentGameMode() == ::SP::kCreatureMode;
-    const bool tribeGame = ::SP::GetCurrentGameMode() == ::SP::kTribeMode;
+    const bool creatureGame = SP::GetCurrentGameMode() == ::SP::kCreatureMode;
+    const bool tribeGame = SP::GetCurrentGameMode() == ::SP::kTribeMode;
     if ((!onGround || low || !creatureGame) && !state->mbStay) {
         state->mTimeLeft -= dt;
         if (!((unsigned char)(creature->mFlagsB58 >> 9) & 1) && !creature->mB50 && (low || state->mTimeLeft <= 0.0f)) {

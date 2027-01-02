@@ -34,7 +34,9 @@ using eastl::rbtree_node_base;
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/PropertyHelpers.h"
-namespace EA { namespace ResourceMan { struct Key; } } void SortKeys(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);
+namespace EA { namespace ResourceMan { class Key; }}
+void sort(EA::ResourceMan::Key *, EA::ResourceMan::Key *);
+namespace EA { namespace ResourceMan { struct Key; } } 
 extern const wchar_t kEmptyString16[];
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace SP {
@@ -2233,7 +2235,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
     for (unsigned i = 0; i < (unsigned)(d.mpEnd - d.mpBegin); ++i)
         AddPaletteItems(&d.mpBegin[i], &next, 0);
     FUN_004ea190(modelType, &next, param3);
-    SortKeys(next.begin(), next.end());
+    sort(next.begin(), next.end());
     ((::Vec12*)&next)->erase((T12*)(::unique(next.begin(), next.end())), (T12*)(next.end()));
     ScratchSlots<4>();
 
@@ -2255,7 +2257,7 @@ void FUN_004ea920(int modelType, int instance, int param3)
     for (unsigned it = 0, len = size.mpEnd - size.mpBegin; it < len; ++it)
         AddPaletteItems(&size.mpBegin[it], &n4, 1);
     AddSpecialPaints(modelType, &n4, param3);
-    SortKeys(n4.begin(), n4.end());
+    sort(n4.begin(), n4.end());
     ((::Vec12*)&n4)->erase((T12*)(::unique(n4.begin(), n4.end())), (T12*)(n4.end()));
     ScratchSlots<4>();
 

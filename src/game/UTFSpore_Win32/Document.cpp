@@ -19,6 +19,8 @@
 #include <wchar.h>
 #include <wctype.h>
 #include "cSPUILayeredObject.h"
+namespace EA { namespace XHTML { namespace Style { struct SymbolEntry; }}}
+namespace EA { namespace XHTML { namespace Style { EA::XHTML::Style::SymbolEntry const * * EqualRange(EA::XHTML::Style::SymbolEntry const * *, EA::XHTML::Style::SymbolEntry const *, EA::XHTML::Style::SymbolEntry const *, wchar_t const * const *); }}}
 struct P;
 namespace EA { namespace UTFWin { class IWindow; } }
 struct W008e3620 {  // defined in UTFSpore_Win32/MoreSmallFunctions.cpp
@@ -40,7 +42,7 @@ struct RCObj;
 extern "C" RCObj** FUN_00ac97a0(RCObj**, RCObj**, RCObj**) throw(...);  // 0x00ac97a0
 void* operator new[](unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
 namespace EA { namespace XHTML { namespace Style { struct SymbolEntry; } } }
-namespace EA { namespace XHTML { namespace Style { void EqualRange(EA::XHTML::Style::SymbolEntry const**, EA::XHTML::Style::SymbolEntry const*, EA::XHTML::Style::SymbolEntry const*, wchar_t const* const const*); } } }  // 0x008f3790
+namespace EA { namespace XHTML { namespace Style {  } } }  // 0x008f3790
 extern "C" void* Fn8e3fa0(void**, unsigned short*, unsigned short*) throw(...);  // 0x008e3fa0
 
 using EA::Allocator::StackAllocator;

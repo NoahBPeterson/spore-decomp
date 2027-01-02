@@ -15,6 +15,7 @@
 #include "SP/cString.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
+namespace EA { namespace StdC { unsigned __int64 StrtoU64(char const *, char * *, int); }}
 namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsigned int, int); } }  // 0x00932f30
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const*, wchar_t*); } }  // 0x00932220
@@ -1277,7 +1278,6 @@ struct cImportExportRetail : IHandlerBase {
   ~cImportExportRetail();
   unsigned char UpdateExportThumb(void* param_2);   // 0x005fb430
 };
-uint64_t FUN_0092d6f0(const char* s, char** end, int base);                       // 0x0092d6f0 (strtoull)
 extern "C" uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) throw(...);    // 0x004bbc70
 struct UIntVecOut { void push_back(const unsigned int& v); };
 struct Str8 { void resize(unsigned int n); };
@@ -3555,14 +3555,14 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
 
             buf.resize(16);
             ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
-            uint64_t v10 = FUN_0092d6f0(buf.mpBegin, 0, 16);
+            uint64_t v10 = EA::StdC::StrtoU64(buf.mpBegin, 0, 16);
             info.m10lo = (uint32_t)v10;
             info.m10hi = (uint32_t)(v10 >> 32);
 
             if (info.mVersion >= 6) {
                 buf.resize(16);
                 ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
-                uint64_t v18 = FUN_0092d6f0(buf.mpBegin, 0, 16);
+                uint64_t v18 = EA::StdC::StrtoU64(buf.mpBegin, 0, 16);
                 info.m18hi = (uint32_t)(v18 >> 32);
                 info.m18lo = (uint32_t)v18;
             } else {
@@ -3572,7 +3572,7 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
 
             buf.resize(16);
             ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
-            uint64_t v20 = FUN_0092d6f0(buf.mpBegin, 0, 16);
+            uint64_t v20 = EA::StdC::StrtoU64(buf.mpBegin, 0, 16);
             info.m20lo = (uint32_t)v20;
             info.m20hi = (uint32_t)(v20 >> 32);
 
@@ -3593,7 +3593,7 @@ bool cImportExportEmbedded::ReadImportInfo(const void* data, ImportRead::ImportI
             if (info.mVersion >= 2) {
                 buf.resize(16);
                 ok = ok && ImportRead::ReadBytes(pStream, buf.mpBegin, buf.size());
-                uint64_t v38 = FUN_0092d6f0(buf.mpBegin, 0, 16);
+                uint64_t v38 = EA::StdC::StrtoU64(buf.mpBegin, 0, 16);
                 info.m38hi = (uint32_t)(v38 >> 32);
                 info.m38lo = (uint32_t)v38;
             } else {

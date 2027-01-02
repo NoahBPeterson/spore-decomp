@@ -4,6 +4,12 @@
 #include "game/types.h"
 #include <setjmp.h>
 #include <string.h>
+struct EBSC;
+struct FontWideMetrics;
+struct blocClass;
+void GetFontWideSbitMetrics(blocClass *, EBSC *, unsigned short, unsigned short, FontWideMetrics *, FontWideMetrics *);
+struct T2KScaler;
+void T2K_WriteToExtHorLCDPixels(T2KScaler *, unsigned short);
 
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
@@ -34,7 +40,6 @@ void Add_GlyphClass(GlyphClass**, GlyphClass*, unsigned int, int, int);  // 0x00
 struct FontWideMetrics;
 struct sfntClass;
 struct Metrics;
-void GetFontWideSbitMetrics(void*, void*, int, int, FontWideMetrics*, FontWideMetrics*);  // 0x008c4f40
 int util_FixDiv(unsigned int, unsigned int);  // 0x008d16d0
 int util_EuclidianDistance(int, int);  // 0x008d17d0
 int util_FixMul(int, int);  // 0x008d1590
@@ -407,7 +412,6 @@ extern "C" void* GetT2NameProperty(void* t2, void* a, void* b);                 
 extern "C" void* GetPFRNameProperty(void* pfr, void* a, void* b);                              // 0x008b1980
 extern "C" int PFR_GetSbits(char* ctx, int key, unsigned int noLoad, unsigned int flags);   // 0x008b3440
 void FUN_008c39a0(int self, unsigned short mode);                                             // 0x008c39a0
-extern "C" void FUN_008c3580(char* p, unsigned v);                                             // 0x008c3580
 void FUN_008c3570(int self);                                                                   // 0x008c3570
 
 // Scales a glyph's coordinates from font units to pixels: by a shift, by a rounded division, or by a fixed-point factor.
@@ -1567,7 +1571,7 @@ extern "C" void T2K_RenderGlyph(char* p, int a2, int a3, int a4, unsigned a5, un
             ((void (*)(char*, void*))PTR(p, 0x40))(p, PTR(p, 0x44));
         unsigned short uVar4 = (unsigned short)(uVar3 & 0x1000);
         if (uVar4 == 0x1000 || (uVar3 & 0x2000) != 0)
-            FUN_008c3580(p, uVar3);
+            T2K_WriteToExtHorLCDPixels((T2KScaler *)p, uVar3);
         else if ((uVar3 & 0xc000) != 0)
             FUN_008c39a0((int)p, uVar3);
         if (uVar4 != 0x1000 && (uVar3 & 0xe000) == 0 && (uVar3 & 0x100) != 0)

@@ -28,10 +28,7 @@
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
 #include "Simulator/cSpatialObjectView.h"
-class cSpatialObjectView_s00e9_2ca0 {  // defined in SPSpatialObjectView.cpp
-public:
-    void HandleSimulationUpdate(int deltaTimeMS, int deltaTime);  // 0x00e92ca0
-};
+#include "SP/GonzagoAccessor.h"
 extern "C" void* gPropertyManager;
 extern "C" const char kAllocNameUI[];
 struct PickSrc {  // defined in SPGonzago/SPFruitManager.cpp
@@ -522,7 +519,6 @@ extern "C" char g_01460670[];              // vftable for cHitSphereView        
 extern "C" char g_01460920[];              // vftable for cSolarHitSphereView      0x01460920
 extern "C" char g_014867ac[];              // vftable for cInteractableObjectView  0x014867ac
 extern "C" u32 g_016c53b8;                 // hit-sphere resource handle          0x016c53b8
-void* __cdecl FUN_00b3d520(void*, void*);  // 0x00b3d520 (GonzagoModelWorld 2-arg)
 const u32 kKeyHitSphereView   = 0x02e71a5a;
 const u32 kKeySolarHitSphere  = 0x032f9777;
 const u32 kKeyInteractable2   = 0x02a8fe3c;
@@ -1423,7 +1419,7 @@ struct cHitSphereOwner {
 // @ 0x00e8ec30
 void cHitSphereView::HandleSimulationUpdate(int deltaTimeMS, int deltaTime)
 {
-    ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(deltaTimeMS, deltaTime);
+    ((Simulator::cSpatialObjectView*)this)->HandleSimulationUpdate(deltaTimeMS, deltaTime);
 
     SP::eGameMode mode = SP::GetCurrentGameMode();
     if (mode != SP::kSpaceMode && mode != SP::kCivMode) {
@@ -1579,7 +1575,7 @@ cHitSphereView* cHitSphereView::MakeView(void* gameData)
     }
     int t1019 = t1015 + 112;
     if (((int)((il2c_vc1_s00e8fc20*)t1019)->s43()) == 0) {
-        int t1031 = ((int)((int(__cdecl*)(...))&FUN_00b3d520)());
+        int t1031 = ((int)((int(__cdecl*)(...))&SP::GonzagoModelWorld)());
         int t1038 = ((int)((il2c_vc2_s00e8fc20*)t1031)->s3(48763760, (int)(((int)((int)(*(int*)(*(unsigned char(*)[1])&g_016c53b8))))), 16));
         if (t1038 != 0) {
             *(int*)((char*)t1038 + 64) += 1;
@@ -1768,7 +1764,7 @@ void cInteractableObjectView::Update(void* a, void* b)
 // @ 0x00e8ffa0
 void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
 {
-    ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(a, b);
+    ((Simulator::cSpatialObjectView*)this)->HandleSimulationUpdate(a, b);
     int mode = SP::GetCurrentGameMode();
     if (mode != 0x1654c04 && mode != 0x1654c05) {
         if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)&((SP::cSpatialObject*)mpObject)->GetPosition()) &&

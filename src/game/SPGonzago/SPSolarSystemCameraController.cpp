@@ -39,6 +39,9 @@ extern "C" char g_13ec458[];
 #include "SP/PropertyHelpers.h"
 #include "SP/LoadSaveHelp.h"
 #include "SPGonzago/SolarCamera.h"
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
+bool IsHostileToAll(void *);
 int GetUniverseContext();                           // 0x01021080
 struct cBounds;
 bool WaterClearance(cBounds *, float *);
@@ -855,7 +858,6 @@ extern "C" void* __cdecl GetSystemAT();                        // EA::Audio::Get
 void RecordEvent2(uint32_t a, uint32_t b);  // KillSetiEffects
 void  __cdecl FUN_01017fe0();                        // 0x01017fe0
 void* __cdecl FUN_010666a0();                        // 0x010666a0
-void* __cdecl FUN_0067cac0();                        // 0x0067cac0
 unsigned char __cdecl FUN_01044920();                // 0x01044920
 bool __cdecl TransitionFromSolarToGalaxy();  // TransitionFromSolarToGalaxy
 bool __cdecl FUN_01042450();                // 0x01042450
@@ -2406,7 +2408,7 @@ void UFO::b670(float param)
     float absAlt = fabs(alt);
 
     if (absAlt > 0.1f) {
-        void* q = FUN_0067cac0();
+        void* q = SP::HintManager();
         int* o = *(int**)((char*)q + 0x4c);
         if (o && o[2] == 0x1930f01e) {
             ((cUIHints*)E_s0101_aea0(q))->UnTriggerHint(0x1930f01e, 1);
@@ -2821,7 +2823,6 @@ class cPlanetModel { public:
 struct cPlanet;
 __forceinline cPlanet* cSPLivingUniverse_GetActivePlanet() { return static_cast<cPlanet*>(::SP::GetActivePlanet()); }  // 0x01021260
 extern "C" bool FUN_0102adf0(cPlanet* p) throw(...);                 // 0x0102adf0
-bool PlanetIsColonized(cPlanet* p);                 // 0x0102c600
 
 }} struct cAvatar_s00fe_6490 {
     bool IsOnPlanetSurface();                       // 0x00ff6550
@@ -3001,7 +3002,7 @@ void SP::cSPSpacePlanetCameraController::Update(uint32_t deltaTime, cViewer* vie
     targetHeight = GetReferenceHeight() + targetHeight;
 
     bool nearGroundPlanet = false;
-    if (FUN_0102adf0(cSPLivingUniverse_GetActivePlanet()) || PlanetIsColonized(cSPLivingUniverse_GetActivePlanet())) {
+    if (FUN_0102adf0(cSPLivingUniverse_GetActivePlanet()) || IsHostileToAll(cSPLivingUniverse_GetActivePlanet())) {
         nearGroundPlanet = true;
     }
 

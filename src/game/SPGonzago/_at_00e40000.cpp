@@ -48,6 +48,9 @@ using SP::cCameraManager;
 #include "SP/PropertyHelpers.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/EditorAccessors.h"
+#include "SPEditors/VerbIconTrayCallees.h"
+struct KeyVector_s00e4_3270;
+void CollectSpeciesModelKeys(KeyVector_s00e4_3270 *);
 namespace SPUIHelpers { float GetElapsedSeconds(); }   // 0x00805080
 extern "C" const char kAllocNameUI[];
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }
@@ -322,7 +325,6 @@ virtual void v07();
     virtual void QueryMatchingParts(TemplateKeyVector* pOut, int round, ConstraintNodeVector* pPending);
 };
 extern void* gObjectTemplateDB;                              // 0x015fcc74
-extern "C" void __cdecl CollectUpgradeHead(ConstraintVector* pSlots);      // 0x00e434a0
 extern "C" void __cdecl CollectUpgradeLimb(ConstraintVector* pSlots);      // 0x00e3ede0
 struct cUITimedTooltip { bool UpdateA(); bool UpdateB(); bool UpdateC(); };   // 0x00e36cd0, 0x00e36d30, 0x00e36d80
 struct Timeline_s00e3_7f90 { bool Step(); };                                  // 0x00e38c90
@@ -1896,14 +1898,14 @@ void EditorValidity::AddCellUpgradeParts(int cell)
 
     switch (cell) {
     case kCellUpgradeHead:
-        CollectUpgradeHead(&mUpgradeSlots);
+        CollectSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
         if (mUpgradeSlots.Count() < kMaxUpgradeParts)
             pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0xdfad9f51));
         rounds = 1;
         break;
 
     case kCellUpgradeHeadAlt:
-        CollectUpgradeHead(&mUpgradeSlots);
+        CollectSpeciesModelKeys((KeyVector_s00e4_3270 *)&mUpgradeSlots);
         if (mUpgradeSlots.Count() < kMaxUpgradeParts)
             pending.PushBack(Constraint(0x2dc9d1e, kEqualConstraint, 0x9ea3031a));
         rounds = 1;
@@ -2627,7 +2629,6 @@ struct il2c_vc8_s00e46600 {
     virtual int s14();
 };
 extern "C" int __cdecl FUN_006a0ae0(...);
-extern "C" int __cdecl FUN_00b3d410(...);
 // @ 0x00e46600
 void Timeline::FUN_00e46600(void* p2, int p3, u32 p4, u32 p5)
 {
@@ -2711,9 +2712,9 @@ void Timeline::FUN_00e46600(void* p2, int p3, u32 p4, u32 p5)
     if ((unsigned char)t1110 != (unsigned char)0 || (t1113 = (int)(*(int*)t1007), t1114 = (int)((int)&v_l20), t1115 = (int)GetPropertyAsText((void*)t1113, (uint32_t)(-714977750), (void*)t1114), (unsigned char)t1115 != (unsigned char)0)) {
         b109 = (unsigned char)((unsigned char)1);
     }
-    f74 = (float)(*(float*)((int)((EntryPanel_s00e3_f970*)((int)FUN_00b3d410()))->GetAnimVec2((Vec2_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this)));
-    f70 = (float)(*(float*)((char*)((int)((EntryPanel_s00e3_f970*)((int)FUN_00b3d410()))->GetAnimVec2((Vec2_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this)) + 4));
-    t1139 = (int)((EntryPanel_s00e3_f970*)((int)FUN_00b3d410()))->GetAnimVec4((Vec4_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this);
+    f74 = (float)(*(float*)((int)((EntryPanel_s00e3_f970*)((int)SP::Adjectives()))->GetAnimVec2((Vec2_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this)));
+    f70 = (float)(*(float*)((char*)((int)((EntryPanel_s00e3_f970*)((int)SP::Adjectives()))->GetAnimVec2((Vec2_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this)) + 4));
+    t1139 = (int)((EntryPanel_s00e3_f970*)((int)SP::Adjectives()))->GetAnimVec4((Vec4_s00e3_f970 *)((int)&v_l36), (IObj_s00e3_f970 *)this);
     f78 = (float)(*(float*)t1139);
     f7c = (float)(*(float*)((char*)t1139 + 4));
     f80 = (float)(*(float*)((char*)t1139 + 8));
@@ -3139,8 +3140,6 @@ struct C_006b5060_s00e47520 { void FUN_006b5060(); };
 struct C_006b5240_s00e47520 { int FUN_006b5240(); };
 extern "C" void __cdecl FUN_00808b20(...);
 struct C_00828740_s00e47520 { void FUN_00828740(); };
-struct C_00828c30_s00e47520 { void FUN_00828c30(unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d410(...);
 struct C_00e3cf60_s00e47520 { void FUN_00e3cf60(unsigned int); };
 // @ 0x00e47520
 void PL::FUN_00e47520(int flag, PL* t)
@@ -3168,7 +3167,7 @@ void PL::FUN_00e47520(int flag, PL* t)
                 int t1021 = (int)((cSPUITimeline_s00e4_5760*)t1004)->FUN_00e46140((void *)t1008);
                 unsigned char t1024 = (unsigned char)((unsigned char)t1021);
                 if (!(*(int*)((char*)t + 212) <= 1 || (t1025 = (int)((int)&v_l40), t1026 = (int)t, t1027 = (int)((cSPUITimeline_s00e4_5760*)t1026)->FUN_00e46180((void *)t1025), (unsigned char)t1027 == (unsigned char)0)) || t1024 != (unsigned char)0) {
-                    ((C_00e3cf60_s00e47520*)((int)FUN_00b3d410()))->FUN_00e3cf60((unsigned int)t);
+                    ((C_00e3cf60_s00e47520*)((int)SP::Adjectives()))->FUN_00e3cf60((unsigned int)t);
                     t1008 = (int)&v_l40;
                     t1004 = (int)((SP::cString*)t1008)->c_str();
                     t1021 = (int)&v_l56;
@@ -3181,7 +3180,7 @@ void PL::FUN_00e47520(int flag, PL* t)
                     ((PropVal_5a74d0*)t1004)->PropVal_5a74d0::PropVal_5a74d0(*(cWString const*)t1008);
                     t1021 = (int)&v_l20;
                     t1008 = t1002;
-                    ((C_00828c30_s00e47520*)t1008)->FUN_00828c30(101478072, t1021, 1, 0);
+                    ((cEntryMap*)t1008)->Set(101478072, (const Variant_s0082_8c30 *)t1021, 1, 0);
                     if ((unsigned char)((*(unsigned char*)&v_l20[4]) & 4) != 0) {
                         t1004 = (int)&v_l20;
                         ((EA::Variant*)t1004)->Destruct(false);

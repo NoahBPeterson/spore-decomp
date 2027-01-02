@@ -209,6 +209,7 @@ void* __cdecl mem_move(void* dst, const void* src, unsigned n);
 typedef RecordCmp Cmp4;
 #include "eastl/sort.h"   // the same comparator, as the quick sort helpers spell it
 #include "SP/MeshDataFunctions.h"
+int * CopyInts(int *, int *, int *);
 int* __cdecl median3(int* a, int* b, int* c, Cmp4 cmp);
 static inline void ea_del(void* p)
 {
@@ -1784,7 +1785,6 @@ Vec20& Vec20::assign(const Vec20& x)
 
 // eastl::vector<int>::operator= helpers (addresses are retail relocations)
 unsigned int* __cdecl FUN_00bc4030(const unsigned int* first, const unsigned int* last, unsigned int* dst);   // 0x00bc4030
-int* __cdecl FUN_007eb060(int first, int last, int* dst);                 // 0x007eb060
 
 // @ 0x00715250
 Vec4_s0071_4f20& Vec4_s0071_4f20::assign(const Vec4_s0071_4f20& x)
@@ -1798,7 +1798,7 @@ Vec4_s0071_4f20& Vec4_s0071_4f20::assign(const Vec4_s0071_4f20& x)
             mpCapacity = mpBegin + n;
         } else if (n > (unsigned)(mpEnd - mpBegin)) {
             FUN_00bc4030((const unsigned int*)x.mpBegin, (const unsigned int*)(x.mpBegin + (mpEnd - mpBegin)), (unsigned int*)mpBegin);
-            FUN_007eb060((int)(x.mpBegin + (mpEnd - mpBegin)), (int)x.mpEnd, mpEnd);
+            CopyInts((int *)((int)(x.mpBegin + (mpEnd - mpBegin))), (int *)((int)x.mpEnd), mpEnd);
         } else {
             FUN_00bc4030((const unsigned int*)x.mpBegin, (const unsigned int*)x.mpEnd, (unsigned int*)mpBegin);
         }

@@ -38,6 +38,7 @@ using SP::cGameData;
 #include "cSPVector3.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cPlanetRecord.h"
+#include "SP/cStarRecord.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 int GetUniverseContext();                           // 0x01021080
 namespace SP { void* GetUFOSimulator(); }
@@ -926,28 +927,24 @@ void __fastcall FUN_00c4e0f0(void* ecx_this, void* edx, u32 msg, void* arg)
     ((SP::ThisStubs*)self)->HandleMessage(msg, arg);
 }
 
-struct cNoun_s00c4_e280;
-struct cPlanetRec_s00c4_e280 {
-    cNoun_s00c4_e280* SortBanners();                      // 0x00b8de30 (thiscall)
-};
 struct TerraformingManager {
     bool has_unlocks(int planet);                          // 0x00bbe5c0 (thiscall)
 };
-extern "C" char __cdecl FUN_00fefe90(cPlanetRec_s00c4_e280* planet, int* a, int* b);   // 0x00fefe90
+extern "C" char __cdecl FUN_00fefe90(SP::cPlanetRecord* planet, int* a, int* b);   // 0x00fefe90
 struct cToolScore_s00c4_e280 {
     char pad000[0x130];
     u32  mFlags130;                                        // +0x130
     char pad134[0x1f4 - 0x134];
     char mbInvert1f4;                                      // +0x1f4
-    float FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3);
+    float FUN_00c4e280(SP::cPlanetRecord* planet, int a3);
 };
 // @ 0x00c4e280
-float cToolScore_s00c4_e280::FUN_00c4e280(cPlanetRec_s00c4_e280* planet, int a3)
+float cToolScore_s00c4_e280::FUN_00c4e280(SP::cPlanetRecord* planet, int a3)
 {
     float r = GetFactor_c44d00((MissionThing *)((int)planet), (const bool *)a3);
     if (0.0f >= r)
         return r;
-    cNoun_s00c4_e280* noun = planet->SortBanners();
+    SP::cStarRecord* noun = planet->GetStarRecord();
     if ((((SP::cSPEditorVerbIcon*)noun)->GetState() != 1 && ((C_00801920*)noun)->Get() != 0) ||
         ((SP::cGameNounManager*)noun)->GetAvatar() != (SP::cSPCreatureAnimal*)-1)
         return gNegOneF;
@@ -1003,7 +1000,6 @@ int __fastcall FUN_00c4e9a0(void* ecx_this, void* edx, int a)
     return result;
 }
 
-struct C_00b8de30_s00c4ea70 { unsigned int SortBanners(); };               // cPlanetRec method
 struct C_00c48d40_s00c4ea70 { void FUN_00c48d40(unsigned int); };  // cSPMission::GetUITitle
 
 // @ 0x00c4ea70
@@ -1084,7 +1080,7 @@ extern "C" void __fastcall FUN_00c4ea70(char* self, int edx_unused, int a4)
                         t1043 = (int)(t1003);
                         t1044 = (int)((SP::cSPMission*)(t1043))->GetTargetPlanet();
                         t1047 = (int)(*(int*)((char*)(t1044) + 316));
-                        t1048 = (int)((C_00b8de30_s00c4ea70*)(t1047))->SortBanners();
+                        t1048 = (int)((SP::cPlanetRecord*)(t1047))->GetStarRecord();
                     } else {
                         t1048 = (int)((int)0);
                     }

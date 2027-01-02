@@ -9,6 +9,9 @@
 #include "EA/UTFWinControls/IWinScrollbar.h"
 #include "EA/Stopwatch.h"
 #include "EA/UTFWin/RenderContext.h"
+namespace EA { namespace UTFWin { struct Canvas; }}
+namespace EA { namespace UTFWin { struct Image_s0095_d000; }}
+namespace EA { namespace UTFWin { namespace Drawing { void BltEdgeStretch(EA::UTFWin::Canvas *, float const *, float const *, EA::UTFWin::Image_s0095_d000 *, float const *, float, float); }}}
 struct WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
     void SerUpdate();  // 0x009614a0
     virtual bool OnRebuild(EA::UTFWin::RenderContext& rc);  // 0x00960310
@@ -62,8 +65,6 @@ struct RenderContext_s0098_2780 { Canvas* Begin2D(int); };
 namespace EA {
 namespace UTFWin {
 namespace Drawing {
-void __cdecl BltEdgeStretch(Canvas*, const float* rect, const float* edge, Image_s0098_2780* img,
-                            const float* uv, Vec2 scale);
 }
 }
 }
@@ -1181,7 +1182,7 @@ void ScrollbarDrawable::Paint(RenderContext_s0098_2780* rc, const float* r, cons
         if (img) {
             const float insetX = 0.5f / (float)img->width;
             const float insetY = 0.5f / (float)img->height;
-            ((StretchFunction)&Drawing::BltEdgeStretch)(c, r, Edges(0.0f, 0.0f, 1.0f, 1.0f), img,
+            ((StretchFunction)&EA::UTFWin::Drawing::BltEdgeStretch)(c, r, Edges(0.0f, 0.0f, 1.0f, 1.0f), img,
                                                         Edges(0.5f - insetX, 0.5f - insetY, insetX + 0.5f, insetY + 0.5f), Scale(1.0f, 1.0f));
         }
         break;
@@ -1189,7 +1190,7 @@ void ScrollbarDrawable::Paint(RenderContext_s0098_2780* rc, const float* r, cons
         if (img) {
             const float insetX = 0.5f / (float)img->width;
             const float insetY = 0.5f / (float)img->height;
-            ((StretchFunction)&Drawing::BltEdgeStretch)(c, r, Edges(0.0f, 0.0f, 1.0f, 1.0f), img,
+            ((StretchFunction)&EA::UTFWin::Drawing::BltEdgeStretch)(c, r, Edges(0.0f, 0.0f, 1.0f, 1.0f), img,
                                                         Edges(0.5f - insetX, 0.5f - insetY, insetX + 0.5f, insetY + 0.5f), Scale(1.0f, 1.0f));
         } else {
             c->SetColor(0xffaca899);
@@ -1211,7 +1212,7 @@ void ScrollbarDrawable::Paint(RenderContext_s0098_2780* rc, const float* r, cons
             if (info->part == 3) {
                 const float insetX = 0.5f / (float)img->width;
                 const float insetY = 0.5f / (float)img->height;
-                ((StretchFunction)&Drawing::BltEdgeStretch)(c, r, Edges(u0, 0.0f, u0 + 0.25f, 1.0f), img,
+                ((StretchFunction)&EA::UTFWin::Drawing::BltEdgeStretch)(c, r, Edges(u0, 0.0f, u0 + 0.25f, 1.0f), img,
                                                             Edges(0.5f - insetX, 0.5f - insetY, insetX + 0.5f, insetY + 0.5f), Scale(1.0f, 1.0f));
             } else {
                 const float source[4] = { u0, 0.0f, u0 + 0.25f, 1.0f };

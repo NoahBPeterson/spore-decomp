@@ -55,6 +55,8 @@ namespace SP { class cDirectPropertyList; }   // class key of sAppProperties
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
 #include "SP/cPropertyList.h"
 #include "SP/cSPCasual_Path.h"
+#include "hkReferencedObject.h"
+float WrapAngle(float, float);
 extern wchar_t gEmptyString16[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
@@ -456,7 +458,6 @@ __forceinline float Fn_0069b760(const V3& a, const V3& b, const float* c) {
                                reinterpret_cast<const rw::math::fpu::Vector3Template<float, 0>*>(&b),
                                reinterpret_cast<const rw::math::fpu::Vector3Template<float, 0>*>(c));
 }
-float Fn_009b3c10(float a, float b);
 template <class T> inline const T& MinRef(const T& a, const T& b) { return (b < a) ? b : a; }
 // ---- items of slice s00628d50 end
 
@@ -592,7 +593,6 @@ struct cSPPlayModeAnimation {
 class hkBool_s00ae_f610 { public: hkBool_s00ae_f610(bool b); char m_bool; };
 class hkRigidBody_s00ae_f610;
 class hkWorld_s00ae_f610 { public: hkBool_s00ae_f610 removeEntity(hkRigidBody_s00ae_f610* body); };   // 0x01083110
-struct HkWorldObject { void removeReference(); };
 // ---- items of slice s0062abd0 end
 
 // ---- items of slice s0062bb40 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1640,7 +1640,7 @@ float cSPPlayMode::FUN_00629bd0(CreatureStruct* s)
 {
   if (s) {
     float sa = s->angle;
-    float d = Fn_009b3c10(mMomCrouchChangeTime - sa, gAngleScale);
+    float d = WrapAngle(mMomCrouchChangeTime - sa, gAngleScale);
     float k = gA * gB;
     float m = fabsf(d) * gC;
     return MinRef(m, k);
@@ -1680,7 +1680,7 @@ void cSPPlayMode::FUN_00629c50()
     float v2;
     if (cs) {
       float sa = cs->angle;
-      float d = Fn_009b3c10(mMomCrouchChangeTime - sa, gAngleScale);
+      float d = WrapAngle(mMomCrouchChangeTime - sa, gAngleScale);
       v2 = MinRef(fabsf(d) * gC, gB * gA);
     } else {
       v2 = gOne;
@@ -2296,7 +2296,7 @@ void __fastcall FUN_0062b000(void* self)
     char* o = *(char**)(*(unsigned*)(s + 0x3694) + i * 4);
     int x = *(int*)(o + 8);
     ((hkWorld_s00ae_f610*)(char*)x)->removeEntity((hkRigidBody_s00ae_f610*)o);
-    ((HkWorldObject*)o)->removeReference();
+    ((hkReferencedObject*)o)->removeReference();
   }
   for (unsigned k = 0; k < (unsigned)m; ++k) {
     *(char* volatile*)(s + 0x3698) -= 4;
@@ -3302,7 +3302,6 @@ struct il2c_vc4 {
     virtual void s1();
 };
 
-struct C_0062c340 { void FUN_0062c340(); };
 
 // @ 0x0062c910
 extern "C" void __fastcall FUN_0062c910(char* self, int edx_unused)
@@ -3323,7 +3322,7 @@ extern "C" void __fastcall FUN_0062c910(char* self, int edx_unused)
     }
     if ((int)*(int*)((char*)(t1002) + 200) != t1005) {
         t1011 = (int)(t1002);
-        ((C_0062c340*)(t1011))->FUN_0062c340();
+        ((SP::cSPPlayMode*)(t1011))->Stop();
     }
     t1015 = (int)(*(int*)((char*)(t1002) + 204));
     ((il2c_vc1*)(t1015))->s2();

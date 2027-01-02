@@ -442,14 +442,11 @@ inline bool ReadUInt(SP::cPropertyList const* list, uint32_t id, uint32_t& value
     }
     return false;
 }
-struct cProperty {  // stand-in for the variant's bool accessor (0x0041e920)
-    bool* GetValueBool();
-};
 inline bool ReadBool(SP::cPropertyList const* list, uint32_t id, uint8_t& value)
 {
     EA::Variant const* prop;
     if (list && list->GetProperty(id, &prop) && prop->mTypeId == 1) {
-        value = (uint8_t)*((cProperty*)prop)->GetValueBool();
+        value = (uint8_t)*((EA::Variant*)prop)->GetBool();
         return true;
     }
     return false;

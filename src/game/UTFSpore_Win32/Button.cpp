@@ -25,6 +25,9 @@
 #include "EA/UTFWin/WindowNode.h"
 #include "EA/UTFWinControls/IButtonDrawable.h"
 #include "EA/UTFWinControls/IWinButton.h"
+namespace EA { namespace UTFWin { struct Canvas; }}
+namespace EA { namespace UTFWin { struct Image_s0095_d000; }}
+namespace EA { namespace UTFWin { namespace Drawing { void BltEdgeStretch(EA::UTFWin::Canvas *, float const *, float const *, EA::UTFWin::Image_s0095_d000 *, float const *, float, float); }}}
 extern "C" char vtbl_cEditorResource[];
 extern "C" void* kWinProcBaseVtbl[];
 namespace EA { namespace Allocator { class ICoreAllocator; } }
@@ -112,8 +115,6 @@ struct Draw2DOps {
 };
 
 namespace Drawing {
-void __cdecl BltEdgeStretch(Draw2DOps* g, const float* rect, const float* src, const Image* image,
-                            const float* uv, float sx, float sy);  // 0x0095d000
 }  // namespace Drawing
 
 // Retail Drawable vtable (EA/UTFWin/IDrawable.h carries IStdDrawable's slots instead of IDrawable's).

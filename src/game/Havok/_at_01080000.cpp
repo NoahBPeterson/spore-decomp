@@ -27,7 +27,6 @@ struct hkCollisionListener;
 #include "sse_helpers.h"
 #include "x87_helpers.h"
 extern unsigned long g_hkThreadMemoryTlsIndex;
-namespace hkMath { float atan2fApproximation(float, float); }
 class hkSbBool;
 class hkGenericConstraintDataScheme;
 class hkpContactMgrFactory;
@@ -52,6 +51,14 @@ namespace hkMath
 // ---- items of slice s01082350 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
 #include <intrin.h>   // __rdtsc
+#include "hkReferencedObject.h"
+namespace hkMath { float atan2fApproximation(float, float); }
+class hkConstraintQueryIn;
+struct hkConstraintQueryOut;
+void hkInitQueryOut(hkConstraintQueryIn &, int, int, hkConstraintQueryOut &);
+class hkWorld_s0109_f870m;
+struct hkConstraintInstance_s0109_f870m;
+hkConstraintInstance_s0109_f870m * hkWorldOperationUtil_addConstraintImmediately_f870m(hkWorld_s0109_f870m *, hkConstraintInstance_s0109_f870m *, int);
 extern "C" void* _AddressOfReturnAddress(void);
 #pragma intrinsic(__rdtsc)
 #pragma intrinsic(_AddressOfReturnAddress)
@@ -770,10 +777,6 @@ public:
     void* m_world;          // +0x08
 };
 class hkAction_s0108_a3f0 : public hkReferencedObject_s0108_a3f0 {};
-class hkWorldObject_s0108_a3f0 : public hkReferencedObject_s0108_a3f0 {
-public:
-    void removeReference();                                  // 0x109ae60
-};
 class hkWorld_s0108_a3f0;
 class hkConstraintInstance_s0108_a3f0 : public hkReferencedObject_s0108_a3f0 {
 public:
@@ -3317,12 +3320,7 @@ public:
     hkInt8_s0108_40e0   m_padb1[15];
 };
 
-class hkWorldObject_s0108_40e0 : public hkReferencedObject_s0108_40e0
-{
-public:
-    void removeReference();                 // 0x0109ae60
-};
-class hkEntity_s0108_40e0 : public hkWorldObject_s0108_40e0 {};
+class hkEntity_s0108_40e0 : public hkReferencedObject {};
 class hkRigidBody_s0108_40e0 : public hkEntity_s0108_40e0
 {
 public:
@@ -6767,7 +6765,7 @@ hkConstraintChainInstance::hkConstraintChainInstance( void* data )
 hkConstraintChainInstance::~hkConstraintChainInstance()
 {
     for ( int i = 0; i < m_chainedEntities.m_size; ++i )
-        ( (hkWorldObject_s0108_a3f0*)m_chainedEntities.m_data[ i ] )->removeReference();
+        ( (hkReferencedObject*)m_chainedEntities.m_data[ i ] )->removeReference();
 
     hkAction_s0108_a3f0* action = m_action;
     if ( action->m_memSizeAndFlags != 0 ) {
@@ -8164,7 +8162,6 @@ void hkMovingSurfaceConstraintData_c140::toiCollisionResponseEndCallback(const h
 struct hkVelocityAccumulator_c140;
 struct hkConstraintQueryIn_c140 { char m_pad[0x28]; hkVelocityAccumulator_c140* m_bodyA; };
 struct hkVelocityAccumulator_c140 { char m_pad[0x10]; hkVector4_c140 m_linearVelocity; };
-extern "C" void hkInitHeader(void* in, const void* schemaData, int sizeOfElement, void* out);
 extern "C" void hkAddVelocityBuildJacobian(const hkVector4_c140* velocity, void* in, void* out);
 struct hkSimpleContactConstraintBuildView_c140 { void FUN_010a3ed0(void* in, void* out); };  // 0x010a3ed0
 
@@ -8201,7 +8198,7 @@ static __forceinline void setNeg4(hkVector4_c140& self)
 // @ 0x0108cdb0
 void hkMovingSurfaceConstraintData_c140::buildJacobian(void* in, void* out)
 {
-    hkInitHeader(in, m_array38.m_data, 0x14, out);
+    hkInitQueryOut(*(hkConstraintQueryIn*)in, (int)m_array38.m_data, 0x14, *(hkConstraintQueryOut*)out);
 
     // the surface velocity in the contact plane, scaled and reversed
     hkSurfaceVelocity_c140 normal;
@@ -8571,7 +8568,6 @@ extern void __cdecl hkWorldCallbackUtil_fireContactPointAdded_d0b0(hkWorld_d0b0*
 extern void __cdecl hkEntityCallbackUtil_fireContactPointAddedInternal_d0b0(hkEntity_d0b0*, hkContactPointAddedEvent_d0b0&);
 extern void __cdecl hkWorldCallbackUtil_fireContactPointRemoved_d0b0(hkWorld_d0b0*, hkContactPointRemovedEvent_d0b0&);
 extern void __cdecl hkEntityCallbackUtil_fireContactPointRemovedInternal_d0b0(hkEntity_d0b0*, hkContactPointRemovedEvent_d0b0&);
-extern void __cdecl hkWorld_addConstraintCritical_d0b0(hkWorld_d0b0*, void*, int);
 extern void __cdecl hkWorld_removeConstraintCritical_d0b0(hkWorld_d0b0*, void*, int);
 class hkConstraintInstance_d0b0 { public:
     virtual ~hkConstraintInstance_d0b0();  // 0x0108bec0
@@ -8645,9 +8641,9 @@ uint16_t hkSimpleConstraintContactMgr_d0b0::addContactPoint(const hkCollidable_d
     if (m_contactConstraintData.m_properties.m_size == 0)
     {
         hkCriticalSection_d0b0* cs = m_world->m_criticalSection;
-        if (!cs) hkWorld_addConstraintCritical_d0b0(m_world, &m_constraint, 1);
+        if (!cs) hkWorldOperationUtil_addConstraintImmediately_f870m((hkWorld_s0109_f870m *)m_world, (hkConstraintInstance_s0109_f870m *)&m_constraint, 1);
         else {
-            cs->enter(); hkWorld_addConstraintCritical_d0b0(m_world, &m_constraint, 1);
+            cs->enter(); hkWorldOperationUtil_addConstraintImmediately_f870m((hkWorld_s0109_f870m *)m_world, (hkConstraintInstance_s0109_f870m *)&m_constraint, 1);
             m_world->m_criticalSection->leave();
         }
     }
@@ -10119,7 +10115,7 @@ void hkWorld_s00ae_f610::removePhantomBatch(hkPhantom_s0108_69e0* const* phantom
         tail.m_phantoms.m_data[index] = tail.m_phantoms.m_data[tail.m_phantoms.m_size];
         if (phantom->m_memSizeAndFlags == 0)
             phantom->deallocateInternalArrays();
-        ((hkWorldObject_s0108_a3f0*)phantom)->removeReference();
+        ((hkReferencedObject*)phantom)->removeReference();
     }
 
     hkUnlock_s01085e60(world);

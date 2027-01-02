@@ -9,6 +9,7 @@
 #include "EA/Messaging/Server.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/Camera.h"
+namespace rw { namespace core { namespace arena { void * ArenaTypeRegGetType(int); }}}
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 #pragma intrinsic(_ReadWriteBarrier)
@@ -62,7 +63,6 @@ struct ResMgr1 { char pad[0x80]; ArenaInner* m_inner; };
 struct ResourceHolder { char pad[0x1c]; ResMgr1* m_mgr; };
 struct cMultiBlender { char pad[0x14]; int m_count; unsigned char* FrameAt(unsigned int index); };   // 0x011fda50
 
-extern "C" void* ArenaTypeRegGetType(int type);    // 0x11e22c0
 
 struct SerializedArray {
     char pad[8];
@@ -216,13 +216,13 @@ int SerializeArray(int out, int* src) {
 
 // @ 0x007c56e0
 void RegFF0000C() {
-    void* t = ArenaTypeRegGetType(0xff0000);
+    void* t = rw::core::arena::ArenaTypeRegGetType(0xff0000);
     if (t) *(void**)((char*)t + 0xc) = (void*)&ResolveAllOne;
 }
 
 // @ 0x007c5700
 void RegFF0000() {
-    void* t = ArenaTypeRegGetType(0xff0000);
+    void* t = rw::core::arena::ArenaTypeRegGetType(0xff0000);
     if (t) {
         *(void**)((char*)t + 4) = (void*)&ResolveOne;
         *(void**)((char*)t + 8) = (void*)&ResolveOneToObject;
@@ -231,13 +231,13 @@ void RegFF0000() {
 
 // @ 0x007c5720
 void RegFF0001C() {
-    void* t = ArenaTypeRegGetType(0xff0001);
+    void* t = rw::core::arena::ArenaTypeRegGetType(0xff0001);
     if (t) *(void**)((char*)t + 0xc) = (void*)&ResolveManyToObject2;
 }
 
 // @ 0x007c5740
 void RegFF0001() {
-    void* t = ArenaTypeRegGetType(0xff0001);
+    void* t = rw::core::arena::ArenaTypeRegGetType(0xff0001);
     if (t) {
         *(void**)((char*)t + 4) = (void*)&ResolveMany;
         *(void**)((char*)t + 8) = (void*)&ResolveManyToObject;
@@ -270,7 +270,7 @@ int ResolveFF0002(void* obj, ResMgr1* mgr) {
 
 // @ 0x007c57c0
 void RegFF0002C() {
-    void* t = ArenaTypeRegGetType(0xff0002);
+    void* t = rw::core::arena::ArenaTypeRegGetType(0xff0002);
     if (t) *(void**)((char*)t + 0xc) = (void*)&ResolveFF0002;
 }
 

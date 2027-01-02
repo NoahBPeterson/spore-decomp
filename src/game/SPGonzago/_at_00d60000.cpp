@@ -301,10 +301,6 @@ virtual void v07c();
 
 // ---- items of slice s00d6dcc0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
-class cSPCreatureBase_s00d6_dcc0 {
-public:
-    bool Hover(bool enable); // 0x00c13a30
-};
 }
 // ---- items of slice s00d6dcc0 end
 
@@ -1206,7 +1202,7 @@ float FUN_00d6ca30()
 
 // @ 0x00d6dcc0
 namespace SP {
-void __cdecl FUN_00d6dcc0(cSPCreatureBase_s00d6_dcc0* creature)
+void __cdecl FUN_00d6dcc0(SP::cSPCreatureBase* creature)
 {
     creature->Hover(false);
 }

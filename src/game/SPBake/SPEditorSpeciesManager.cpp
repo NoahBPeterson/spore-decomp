@@ -69,6 +69,12 @@ namespace eastl {
 struct is_integral_false : public false_type { is_integral_false() {} };
 }
 #include "SP/EastlStandIns.h"
+#include "SP/cString.h"
+#include "SPCreatureAnim/GaitRecord.h"
+struct cSkinPaintTable;
+bool GetPaintUV(cSkinPaintTable *, unsigned int, float *, float *);
+void * StateCacheBegin(void *);
+namespace EA { namespace Process { bool OpenFile(wchar_t const *); }}
 struct ResKey;
 ResKey* InvalidEditorModelKey(ResKey*, unsigned int);  // 0x0068c700
 void* DoFreeNodes(void*, void*, void*);  // 0x004554f0
@@ -1296,7 +1302,6 @@ void  Format(WString16* s, const wchar_t* fmt, ...);           // 0x0041e050 (sp
 extern "C" void GetDirString(uint32_t id, WString16* out, int flag);      // 0x00688830
 WString16* ConvertToString16(WString16* out, const char* s, int n);   // EA::ConvertToString16 0x0093c5a0
 namespace EA { eastl::basic_string<char, eastl::allocator>* ConvertToString8(eastl::basic_string<char, eastl::allocator>* out, const eastl::basic_string<wchar_t, eastl::allocator>& s); }   // 0x0093c570
-void  OpenFile(const wchar_t* path);                         // EA::Process::OpenFile 0x00935e60
 namespace SP {
 struct cSpeciesCheat_s004d_b6e0 {
     uint32_t pad0;
@@ -2051,7 +2056,6 @@ struct fixed_vector_u8 {
 }
 using rw::graphics::VertexDescriptor;
 extern VertexDescriptor* gpActiveVertexDescriptor;   // 0x016F65A0
-void* LockVertexBuffer(uint32_t handle);             // 0x011FD7E0
 // ---- items of slice s004cd1b0 end
 
 // ---- items of slice s004ce310 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2863,7 +2867,7 @@ hashtable_s004c_d1b0::iterator hashtable_s004c_d1b0::find(const uint32_t& k)
 // @ 0x004cdd70
 int LockVertexRange(uint32_t handle, VertexRange* range)
 {
-    uint8_t* data = (uint8_t*)LockVertexBuffer(handle);
+    uint8_t* data = (uint8_t*)StateCacheBegin((void *)handle);
     if (data) {
         range->mpData = data;
         uint8_t stride = gpActiveVertexDescriptor->m_stride;
@@ -5298,8 +5302,6 @@ uint32_t GetCapLevel(SP::cSpeciesProfile* p, uint32_t cap);            // 0x004D
 int CountCap(SP::cSpeciesProfile* p, uint32_t cap);                    // 0x004D3640
 int GetCapBonus(SP::cSpeciesProfile* p, uint32_t cap);                 // 0x004D3570
 PartLayout* GetCapInfo(SP::cSpeciesProfile* p, uint32_t cap);          // 0x004D36A0
-float BlendAttackScore(float food, float social, float cute, float numCute,
-                       float eyeAvg, float footAvg, float grasperAvg);  // 0x004D3500
 
 namespace SP {
 struct cSpeciesProfile { private:
@@ -5737,7 +5739,7 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
     float avgEyeWeight = eyePtr->mScale / Max(num_cuteness_parts, 1.0f);
     float fAvgFoot = pFootCaps->mScale / Max(num_graspers, 1.0f);
     float graspAvgWeight = grasperData->mScale / Max(num_mouths, 1.0f);
-    attack_stat_score = SseClamp(BlendAttackScore(food_value, social_stat_score, cuteness_stat_score,
+    attack_stat_score = SseClamp(Blend(food_value, social_stat_score, cuteness_stat_score,
                                          num_cuteness_parts, avgEyeWeight, fAvgFoot, graspAvgWeight), 0.0f, 100.0f);
 
     // ---- rebuild the ability lists ----
@@ -6313,7 +6315,6 @@ inline void ReadPropertyUInt32(PropertyList* pList, uint32_t id, uint32_t& dst)
         dst = *((const EA::Variant*)prop)->GetUint32();
 }
 
-bool GetPropertyFloatRange(PropertyList* p, uint32_t id, float* pMin, float* pMax);
 bool GetPropertyVector3Range(PropertyList* p, uint32_t id, Vector3* pRange);
 float RandomInRange(const Vector2& range);
 
@@ -6575,12 +6576,12 @@ void cSPEditorSpeciesManager_s004dd060::ReloadTuning()
                     entry.mUInt_390 = archetypeProp->FindProperty(0xe6c38666)->Value<uint32_t>();
                     ::SP::GetPropertyAsVector2((PropertyList_s004d_2450*)archetypeProp.get(), 0x5459d34, (RwVector2*)&entry.mVec2_394);
 
-                    GetPropertyFloatRange(archetypeProp.get(), 0xfb40d940, &entry.mFloat_300, &entry.mFloat_304);
-                    GetPropertyFloatRange(archetypeProp.get(), 0x012499e3, &entry.mFloat_2f0, &entry.mFloat_2f4);
-                    GetPropertyFloatRange(archetypeProp.get(), 0xf51b95cb, &entry.mFloat_2f8, &entry.mFloat_2fc);
-                    GetPropertyFloatRange(archetypeProp.get(), 0x00d7e2d7, &entry.mFloat_2e8, &entry.mFloat_2ec);
-                    GetPropertyFloatRange(archetypeProp.get(), 0xebc9f3ba, &entry.mFloat_2d4, &entry.mFloat_2d8);
-                    GetPropertyFloatRange(archetypeProp.get(), 0x440a932b, &entry.mFloat_2e0, &entry.mFloat_2e4);
+                    GetPaintUV((cSkinPaintTable *)archetypeProp.get(), 0xfb40d940, &entry.mFloat_300, &entry.mFloat_304);
+                    GetPaintUV((cSkinPaintTable *)archetypeProp.get(), 0x012499e3, &entry.mFloat_2f0, &entry.mFloat_2f4);
+                    GetPaintUV((cSkinPaintTable *)archetypeProp.get(), 0xf51b95cb, &entry.mFloat_2f8, &entry.mFloat_2fc);
+                    GetPaintUV((cSkinPaintTable *)archetypeProp.get(), 0x00d7e2d7, &entry.mFloat_2e8, &entry.mFloat_2ec);
+                    GetPaintUV((cSkinPaintTable *)archetypeProp.get(), 0xebc9f3ba, &entry.mFloat_2d4, &entry.mFloat_2d8);
+                    GetPaintUV((cSkinPaintTable *)archetypeProp.get(), 0x440a932b, &entry.mFloat_2e0, &entry.mFloat_2e4);
 
                     GetPropertyVector3Range(archetypeProp.get(), 0xe0c5a5c2, entry.mRanges[0]);
                     GetPropertyVector3Range(archetypeProp.get(), 0x2379984f, entry.mRanges[1]);
@@ -6610,7 +6611,7 @@ void cSPEditorSpeciesManager_s004dd060::ReloadTuning()
                     GetPropertyVector3Range(archetypeProp.get(), 0x07ef4b84, entry.mRanges[4]);
 
                     float originMin, originMax;
-                    GetPropertyFloatRange(archetypeProp.get(), 0x5cd03ffa, &originMin, &originMax);
+                    GetPaintUV((cSkinPaintTable *)archetypeProp.get(), 0x5cd03ffa, &originMin, &originMax);
                     entry.mOriginDistances.resize(2);
                     ScratchSlots<7>();   // resize, not inlined
                     entry.mOriginDistances[0] = originMin;
@@ -7102,7 +7103,7 @@ void cSpeciesCheat_s004d_b6e0::Execute(EA::ArgScript::cArguments* pArguments)
         ScratchSlots<20>();
         outFile->Flush();
         outFile->Close();
-        OpenFile(filePath.b);
+        EA::Process::OpenFile(filePath.b);
     }
 }
 }  // namespace SP

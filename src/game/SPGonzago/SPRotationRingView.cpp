@@ -21,6 +21,7 @@ extern "C" char g_1486b1c[];
 #include "SP/Accessor.h"
 #include "SP/cIModelWorld.h"
 #include "SP/cIModelManager.h"
+int GetPropertyInt(unsigned int, unsigned int, unsigned int, int);
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { class cIModelWorld; }
 namespace SP { ::SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
@@ -181,7 +182,6 @@ uint32_t __cdecl SPIDFromName(const char* name);                        // 0x005
 
 Vector3* __cdecl GetPropertyV3a(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def); // 0x00e91410
 Vector3* __cdecl GetPropertyV3b(Vector3* out, uint32_t group, int a, uint32_t prop, Vector3 def); // 0x00e914f0
-int __cdecl GetPropertyI(uint32_t group, int a, uint32_t prop, int def);      // 0x00bda3b0
 
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromFacingAndUp(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>& facing, const rw::math::fpu::Vector3Template<float, 0>& up); }  // 0x0069b440
 struct cVec3; struct cQuat;
@@ -743,7 +743,7 @@ void cRotationRingView_s00e9_1ce0::HandleSimulationUpdate(int a, int b)
     (void)f0; (void)f1;
 
     float pct = GetRingAnimationPercentage(0);
-    int popMs = GetPropertyI(id("CommunityEditor"), 0, id("RotationHandlePopTimeMS"), 200);
+    int popMs = GetPropertyInt(id("CommunityEditor"), 0, id("RotationHandlePopTimeMS"), 200);
     double dd = pow_f((double)mLifeTimer, (double)popMs);
     float v = (float)(dd * (1.0 - 0.0) * pct + 0.0);
     void* gw2 = SP::GonzagoModelWorld();

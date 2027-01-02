@@ -477,14 +477,6 @@ class sp_ref_vector : public sp_vector_s005c_b060<EA::AutoRefCount_s005c_b060<T>
   void clear() { erase(this->mpBegin, this->mpEnd); }
 };
 }
-class cSPUILayout_s005c_b060 {
- public:
-  cSPUILayout_s005c_b060();                                                      // 0x00810000
-  virtual ~cSPUILayout_s005c_b060();
-  virtual int AddRef();
-  virtual int Release();
-  uint32_t mData[5];
-};
 class cCustomWindowBase {
  public:
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15)
@@ -639,7 +631,7 @@ class XPaletteUI : public IWinProc_s005c_b060, public EA::RefCountVTemplate_s005
   cCategoryInfo GetCategoryInfo();
   void ToggleExpanded();
 
-  AutoRefCount_s005c_b060<cSPUILayout_s005c_b060> mLayout;                           // +0xc
+  AutoRefCount_s005c_b060<cSPUILayout> mLayout;                           // +0xc
   IWindow_s005c_b060* mWinCategoryIcons;                                  // +0x10
   IWindow_s005c_b060* mLeftBackground;                                    // +0x14
   IWindow_s005c_b060* mRightBackground;                                   // +0x18
@@ -1006,7 +998,7 @@ void XPaletteUI::Init(cSPPalette_s005c_b060* palette, IWindow_s005c_b060* parent
 {
   mData = palette;
   mInfo = info;
-  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout_s005c_b060();
+  mLayout = new ("Editor", 0, 0, 0, 0) cSPUILayout();
   if (mLayout.Layout()->Init((const EA::ResourceMan::Key&)Key_s005c_b060(palette->mImageGroupID, 0x510a95b, 0x40464100), true,
                              0x5b598fa)) {
     mLayout.SetParentWin(parent, true, 0x5b598fa);

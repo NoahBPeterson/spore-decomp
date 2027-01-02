@@ -5513,7 +5513,6 @@ extern "C" void __cdecl FUN_00cd7d10(...);
 extern "C" void __cdecl FUN_00d3d420(...);
 extern "C" unsigned char g_018c43e8[];
 struct C_00b21340_s00bf6cb0 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
 // @ 0x00bf6cb0
 float AI::FUN_00bf6cb0(int param_2)
 {
@@ -5530,7 +5529,7 @@ float AI::FUN_00bf6cb0(int param_2)
       case 2:
       case 5:
       case 8:
-        t1008 = (int)FUN_00b3d300();
+        t1008 = (int)SP::NounManager();
         t1009 = (int)((C_00b21340_s00bf6cb0*)t1008)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00acdff0, (unsigned int)&FUN_00b1e500, (unsigned int)g_018c43e8);
         t1016 = t1009 + 4;
         t1019 = ((*(int*)((char*)t1016 + 4) - *(int*)t1016) >> 2) - (((*(int*)&mListEnd) - (int)mListBegin) >> 2);
@@ -5645,7 +5644,6 @@ void AI::FUN_00bf6ee0()
 extern "C" void FUN_00ae5ea0();                                   // 0x00ae5ea0
 extern "C" void FUN_00b1e500();                                   // 0x00b1e500
 struct R_s00bf6fa0 {
-    static int __cdecl FUN_00b3d300(...);
 };
 struct C_00b21340_s00bf6fa0 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
 // @ 0x00bf6fa0
@@ -5661,7 +5659,7 @@ float AI::FUN_00bf6fa0(u8_s00bf_6cb0 param_2)
             v_l4 = (float)(((float)(((float)t1011) + v_l4)));
         } while (t1007 != t1009);
     }
-    int t1016 = (int)R_s00bf6fa0::FUN_00b3d300();
+    int t1016 = (int)SP::NounManager();
     int t1020 = (int)((C_00b21340_s00bf6fa0*)t1016)->FUN_00b21340((unsigned int)((int)&CreateGameDataVector), (unsigned int)((int)&Fn_00d3d420), (unsigned int)((int)&FUN_00ae5ea0), (unsigned int)((int)&FUN_00b1e500), 67362652);
     int t1025 = t1020 + 4;
     int t1023 = *(int*)t1025;
@@ -5697,7 +5695,6 @@ struct ThPlan_s00bf70b0 {
 };
 
 struct R_s00bf70b0 {
-    static int __cdecl FUN_00b3d300(...);
     static int __cdecl FUN_00b3d350(...);
 };
 struct il2c_vc0_s00bf70b0 {
@@ -5714,7 +5711,7 @@ u8 AI::FUN_00bf70b0(u32 param_2)
 {
     int t1014, t17, t1024, t1032, t1039;
     bool t1050;
-    int t1009 = (int)R_s00bf70b0::FUN_00b3d300();
+    int t1009 = (int)SP::NounManager();
     int t1010 = (int)((C_00b21340_s00bf70b0*)t1009)->FUN_00b21340((unsigned int)((int)&CreateGameDataVector), (unsigned int)((int)&Fn_00d3d420), (unsigned int)((int)&FUN_00ae5ea0), (unsigned int)((int)&FUN_00b1e500), 67362652);
     int t1015 = t1010 + 4;
     int t1013 = *(int*)t1015;
@@ -6101,7 +6098,6 @@ struct il2c_vc4_s00bf8710 {
 };
 struct C_00a68fb0_s00bf8710 { __forceinline int FUN_00a68fb0(unsigned int n) { return ((EA::Random::RandomLinearCongruential*)this)->RandomUint32Uniform(n); } };
 struct C_00b21340_s00bf8710 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl Bf8710PlanetModel();  // 0x00b3d350
 struct C_00b88590_s00bf8710 { int FUN_00b88590(unsigned int); };
 struct C_00bf00a0_s00bf8710 { int FUN_00bf00a0(unsigned int); };
 struct C_00bfdf80_s00bf8710 { __forceinline int FUN_00bfdf80() { return (int)((cCommunity_s00bf_d9f0*)this)->GetNoun(); } };
@@ -6146,7 +6142,7 @@ extern "C" void __fastcall FUN_00bf8710(char* self, int edx_unused)
                 t1027 = (int)((il2c_vc0_s00bf8710*)(t1026))->s22();
                 if ((unsigned char)*(unsigned char*)((char*)(t1027) + 1367) == (unsigned char)0) {
                     t1033 = (int)((il2c_vc1_s00bf8710*)((t1023 + (int)(52))))->s11((int)((int)(-1)));
-                    t1040 = (int)((C_00b88590_s00bf8710*)(((int)Bf8710PlanetModel())))->FUN_00b88590((unsigned int)(t1033));
+                    t1040 = (int)((C_00b88590_s00bf8710*)(((int)SP::PlanetModel())))->FUN_00b88590((unsigned int)(t1033));
                     t1043 = (int)(t1125);
                     t1044 = (int)((C_00bf00a0_s00bf8710*)(t1043))->FUN_00bf00a0((unsigned int)(t1040));
                     if ((unsigned char)(t1044) != (unsigned char)0) {
@@ -7771,7 +7767,6 @@ struct il2c_vc0_s00bfe5d0 {
     virtual int s19();
 };
 struct C_00b183f0_s00bfe5d0 { bool FUN_00b183f0(unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
 // @ 0x00bfe5d0
 unsigned char cCommunity_s00bf_d9f0::Read(void* arg)
 {
@@ -7782,7 +7777,7 @@ unsigned char cCommunity_s00bf_d9f0::Read(void* arg)
     if (t1008 != 0) {
         if ((int)mD0 != 0) {
             int t1013 = (int)((il2c_vc0_s00bfe5d0*)this)->s19();
-            int t1021 = (int)((SP::cGameNounManager*)(((int)FUN_00b3d300())))->GetCivilizationById((unsigned int)t1013);
+            int t1021 = (int)((SP::cGameNounManager*)(((int)SP::NounManager())))->GetCivilizationById((unsigned int)t1013);
             do {
                 if (t1013 != (-1)) {
                     if (t1021 != 0) {
@@ -7964,7 +7959,6 @@ struct il2c_vc3_s00bfe900 {
     virtual int s11();
 };
 struct C_00b20c60_s00bfe900 { int FUN_00b20c60(unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
 struct C_00b3d350_s00bfe900 { int FUN_00b3d350(); };
 extern "C" int __cdecl FUN_00b3d350(...);
 struct C_00b7e3e0_s00bfe900 { int FUN_00b7e3e0(unsigned int); };
@@ -7999,7 +7993,7 @@ void cCommunity_s00bf_d9f0::SpawnAt(float* pos)
         v_l24[2] = *(int*)((char*)t1022 + 8);
     }
     if ((int)m1a4 == 0) {
-        t1031 = (int)FUN_00b3d300();
+        t1031 = (int)SP::NounManager();
         t1032 = (int)((C_00b20c60_s00bfe900*)t1031)->FUN_00b20c60((unsigned int)48704686);
         if (t1032 != 0) {
             t1041 = ((int)((il2c_vc0_s00bfe900*)t1032)->s3(48699994));

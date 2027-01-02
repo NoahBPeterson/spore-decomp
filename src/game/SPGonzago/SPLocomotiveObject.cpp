@@ -2348,31 +2348,25 @@ cSPVector3 Simulator_cCreatureBase::ExecuteSteeringFunctions()
     priority.mValue = 0;
     RwVector3 total;
     bool finished = false;
-    do {
-        int count, index;
-        do {
-            total = EvaluateForces(sd);
-            if (SP::GonzagoPhysics()->mPhysicsMode == 0 || !(0.1f > Length_c44080(total))) {
-                finished = true;
-                break;
+    while (!finished) {
+        total = EvaluateForces(sd);
+        if (SP::GonzagoPhysics()->mPhysicsMode == 0 || !(0.1f > Length_c44080(total))) {
+            finished = true;
+        } else if (sd.forces.empty()) {
+            const cSPVector3 slow(Scaled_c44080(((cSteeredObject*)this)->GetSteeringDirection(), 0.1f));
+            total.x = slow.x;
+            total.y = slow.y;
+            total.z = slow.z;
+            finished = true;
+        } else {
+            const int count = sd.forces.size();
+            if (sd.forces.RemoveFirst(priority, count) == count) {
+                if (priority.mValue != 0)
+                    return cSPVector3(total);
+                priority.mValue = 1;
             }
-            if (sd.forces.empty()) {
-                const cSPVector3 slow(Scaled_c44080(((cSteeredObject*)this)->GetSteeringDirection(), 0.1f));
-                total.x = slow.x;
-                total.y = slow.y;
-                total.z = slow.z;
-                finished = true;
-                break;
-            }
-            count = sd.forces.size();
-            index = sd.forces.RemoveFirst(priority, count);
-        } while (index != count);
-        if (!finished) {
-            if (priority.mValue != 0)
-                return cSPVector3(total);
-            priority.mValue = 1;
         }
-    } while (!finished);
+    }
     return cSPVector3(total.x, total.y, total.z);
 }
 

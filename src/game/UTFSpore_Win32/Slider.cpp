@@ -10,6 +10,9 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/IWindowMgr.h"
 #include "EA/UTFWin/CustomDrawable.h"
+namespace EA { namespace UTFWin { struct Canvas; }}
+namespace EA { namespace UTFWin { struct Image_s0095_d000; }}
+namespace EA { namespace UTFWin { namespace Drawing { void BltEdgeStretch(EA::UTFWin::Canvas *, float const *, float const *, EA::UTFWin::Image_s0095_d000 *, float const *, float, float); }}}
 inline EA::UTFWin::IDrawable::IDrawable() {}
 inline EA::UTFWin::ISerializable::ISerializable() {}
 inline EA::UTFWin::CustomDrawable::CustomDrawable() : mRefCount(0) {}
@@ -71,8 +74,6 @@ struct RenderContext_s0098_4a70 {
 namespace EA {
 namespace UTFWin {
 namespace Drawing {
-void __cdecl BltEdgeStretch(Graphics2D* g, const float* rect, const float* src, const Image_s0098_4a70* image,
-                            const float* uv, float sx, float sy);   // 0x95d000
 }
 }
 }
@@ -539,7 +540,7 @@ void __thiscall SliderDrawable::Paint(UTFWin::RenderContext_s0098_4a70* ctx, con
         if (img) {
             const float insetX = 0.5f / (float)img->mWidth;
             const float insetY = 0.5f / (float)img->mHeight;
-            ((StretchFunction)&Drawing::BltEdgeStretch)(g, rc, Area(0.0f, 0.0f, 1.0f, 1.0f), img,
+            ((StretchFunction)&EA::UTFWin::Drawing::BltEdgeStretch)(g, rc, Area(0.0f, 0.0f, 1.0f, 1.0f), img,
                                                         Area(0.5f - insetX, 0.5f - insetY, insetX + 0.5f, insetY + 0.5f), Scale(1.0f, 1.0f));
         } else {
             Area area;

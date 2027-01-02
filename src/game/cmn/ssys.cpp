@@ -4,6 +4,11 @@
 
 #include "game/types.h"
 #include "SP/cSPPaletteItem.h"
+namespace rw { namespace audio { namespace core { class PlugIn; }}}
+namespace rw { namespace audio { namespace core { class System; }}}
+namespace rw { namespace audio { namespace core { class Voice; }}}
+namespace rw { namespace audio { namespace core { struct PlugInConfig; }}}
+namespace rw { namespace audio { namespace core { rw::audio::core::Voice * Voice_ctor(unsigned char, int, rw::audio::core::PlugInConfig *, rw::audio::core::PlugIn * * *, rw::audio::core::System *); }}}
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }
 struct VoiceList {  // defined in cmn/system.cpp
     void* GetVoiceList();  // 0x0112ce00
@@ -13,7 +18,6 @@ int F_0113eda0(unsigned int*);  // 0x0113eda0
 
 // ---- items of slice s01132ad0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void*   g_voice;                   // 0x016e6260  Snd9 service voice
-extern int   __cdecl FUN_0112e720(int, int, void*, void*, void*);   // 0x0112e720
 extern "C" int   __cdecl FUN_011390a0(void) throw(...);               // 0x011390a0
 extern "C" int   __cdecl FUN_01138cf0(void) throw(...);               // 0x01138cf0
 extern int   __cdecl SNDSYSI_init(void);               // 0x0113f060
@@ -99,7 +103,7 @@ int __cdecl Snd9_System_Init(int param_1)
 		descs[1].f04 = u2;
 		descs[1].f08 = 6;
 
-		Voice* voice = (Voice*)FUN_0112e720(0, 2, descs, (void*)&plugIns, ((void*)rw::audio::core::gSystem));
+		Voice* voice = (Voice*)rw::audio::core::Voice_ctor(0, 2, (rw::audio::core::PlugInConfig *)descs, (rw::audio::core::PlugIn ***)((void*)&plugIns), (rw::audio::core::System *)(((void*)rw::audio::core::gSystem)));
 		g_voice = voice;
 		voice->mpName = "Snd9 Service";
 		((SndSysObj*)plugIns[1])->SetParam(0, param_1);

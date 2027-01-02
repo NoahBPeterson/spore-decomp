@@ -270,11 +270,6 @@ public:
     void reset();
 };
 extern cWorldMap gWorldMap;               // 0x0157ea18
-class cVector3
-{
-public:
-    float x, y, z;
-};
 class cPlanetModel;
 class cWorldOwner
 {
@@ -540,7 +535,7 @@ virtual void r1c() = 0;
 virtual void r20() = 0;
 virtual void r24() = 0;
 virtual void r28() = 0;
-    virtual cVector3* GetHerdPosition() = 0;               // +0x2c
+    virtual cSPVector3* GetHerdPosition() = 0;               // +0x2c
 virtual void r30() = 0;
 virtual void r34() = 0;
 virtual void r38() = 0;
@@ -598,7 +593,7 @@ public:
     cGonzagoTimer        mGrowthEventTimer;    // +0x30
     cShortString16       mStatusString;        // +0x50
     cTimerMap            mBabyGrowthTimers;    // +0x60
-    cSpVector<cVector3>  mHerdPoints;          // +0x7c
+    cSpVector<cSPVector3>  mHerdPoints;          // +0x7c
     uint32_t             mField88;             // +0x88
     uint32_t             mField8C;             // +0x8c
     uint32_t             mField90;             // +0x90
@@ -635,7 +630,7 @@ public:
 class cPlanetSphere
 {
 public:
-    void DirectionToSurfacePosition(cVector3* pOut, const cVector3* pDir);  // 0x00b815a0
+    void DirectionToSurfacePosition(cSPVector3* pOut, const cSPVector3* pDir);  // 0x00b815a0
 };
 class cTribe;
 void ValidateHerdLocationsForTribe(cTribe* pTribe);   // 0x00cc5850
@@ -867,10 +862,9 @@ public:
     GameDataVector* GetGameDataVector(GameDataFn a, GameDataFn b, GameDataFn c, GameDataFn d,
                                       uint32_t type);   // 0x00b21340 (ret 0x14)
 };
-class cPropertyList;
 namespace SP { bool GetPropertyAsUint32Array(const SP::cPropertyList* list, uint32_t id, uint32_t& count, uint32_t*& data); }  // 0x006a0840
-bool GetPropertyAsUint32Array(cPropertyList* l, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006a0840
-extern "C" cPropertyList* gPropertyList;                     // 0x01581288
+bool GetPropertyAsUint32Array(SP::cPropertyList* l, uint32_t id, int* pCount, uint32_t** ppData);  // 0x006a0840
+extern "C" SP::cPropertyList* gPropertyList;                     // 0x01581288
 struct cSettings { };         // 0x004df420 (thiscall, no args)
 struct cResourceDB
 {
@@ -895,7 +889,6 @@ virtual void v17();
 virtual void v18();
     virtual void Request(void* res, const void* key);   // +0x4c
 };
-cResourceDB* FUN_00401010();
 struct cObjectTemplateDB
 {
 virtual void v00();
@@ -974,10 +967,6 @@ static __forceinline cTribeModeStrategy_s00cc_5fe0* TribeModeStrategy()
     return (cTribeModeStrategy_s00cc_5fe0*)SP::TribeModeStrategy();
 }
 struct cTribeUI { };           // 0x00cc93b0 (ret 4)
-struct cEventLog
-{
-    void PostFeedbackEvent(uint32_t a, uint32_t b, const Vector3* pos, int c, int d, int e);   // 0x00dd8640 (ret 0x18)
-};
 struct ActionTargetArg
 {
     uint32_t data[12];
@@ -1217,6 +1206,9 @@ virtual void v11();
 struct TM { unsigned int F_cd4460(int id); };           // 0x00cd4460 (ret 4)
 typedef bool (TM::*HasTutorialOccurredFn)(int id);
 #include "SP/MissionMgr.h"
+#include "SP/cPropertyList.h"
+#include "cSPVector3.h"
+int GetSetting1();
 extern "C" void* TribeMissionManager() throw(...);                             // 0x00cd3440
 struct PropertyHolder;
 extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaultValue) throw(...);  // 0x004e1c30
@@ -1301,7 +1293,7 @@ void __declspec(noinline) cFeedbackTimerList::Broadcast()
         do {
             int t1011 = *(int*)((char*)(*(int*)&mppObjects) + t1007*4);
             if (t1011 != 0) {
-                int t1012 = (int)((int(__cdecl*)(...))&FUN_00401010)();
+                int t1012 = (int)((int(__cdecl*)(...))&GetSetting1)();
                 (*(unsigned short*)&v_l8[1]) = (unsigned short)(0);
                 (*(unsigned short*)((char*)&v_l8[0] + 6)) = (unsigned short)(4);
                 (v_l8[0]) = 101300067;
@@ -1529,7 +1521,7 @@ void __fastcall DestroyNpcTribeController_00cc5610(char* self)
     *(void**)self = g_014768f8;
     *(void**)(self + 8) = g_014768d4;
     ((cSpVector<void*>*)(self + 0xd0))->~cSpVector();      // mResourceObjects
-    ((cSpVector<cVector3>*)(self + 0x7c))->~cSpVector();   // mHerdPoints
+    ((cSpVector<cSPVector3>*)(self + 0x7c))->~cSpVector();   // mHerdPoints
     ((cTimerMap*)(self + 0x60))->~cTimerMap();
     wchar_t* pString = *(wchar_t**)(self + 0x50);          // mStatusString
     if ((int)((*(int*)(self + 0x58) - (int)pString) & ~1) > 2 && pString)
@@ -1642,7 +1634,7 @@ void __declspec(noinline) ValidateHerdLocationsForTribe(cTribe* pTribe)
         path->mVertices.Reserve(points.size());
         for (const HerdPoint *point = points.mpBegin, *end = points.mpEnd; point != end; ++point) {
             HerdPoint ground;
-            ((cPlanetSphere*)model)->DirectionToSurfacePosition((cVector3*)&ground, (const cVector3*)point);
+            ((cPlanetSphere*)model)->DirectionToSurfacePosition((cSPVector3*)&ground, (const cSPVector3*)point);
             DecalVertex vertex;
             vertex.mPosition = ground;
             vertex.mSize = 1.0f;
@@ -1677,9 +1669,9 @@ cNpcTribeController::cNpcTribeController()
     mBabyGrowthTimers.mColor = 0;
     mBabyGrowthTimers.mnSize = 0;
 
-    mHerdPoints.mpBegin = (cVector3*)mHerdInline;
-    mHerdPoints.mpEnd = (cVector3*)mHerdInline;
-    mHerdPoints.mpCapacity = (cVector3*)(mHerdInline + 0x3c);
+    mHerdPoints.mpBegin = (cSPVector3*)mHerdInline;
+    mHerdPoints.mpEnd = (cSPVector3*)mHerdInline;
+    mHerdPoints.mpCapacity = (cSPVector3*)(mHerdInline + 0x3c);
     mField90 = 0;
 
     mResourceObjects.mpBegin = (void**)mResourceInline;
@@ -2023,7 +2015,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
         selected = mTribeObjects[min_ref(last, mTribeObjects.size())];
         if (selected)
         {
-            cResourceDB* db = FUN_00401010();
+            cResourceDB* db = (cResourceDB *)GetSetting1();
             char* res = selected + 0x504;
             if (!db->Has(res, 0))
             {
@@ -2088,7 +2080,7 @@ void cNpcTribeController_s00cc_5fe0::DoTribeGrowthSim(int)
     {
         if (TribeModeStrategy()->GetUI())
         {
-            ((cEventLog*)SP::EventLog())->PostFeedbackEvent(0xd82d8a26, 0x182cd6ce, tribe->mSpatial.GetPosition(), 0, 1, 0);
+            ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0xd82d8a26, 0x182cd6ce, (const float *)tribe->mSpatial.GetPosition(), 0, 1, 0);
             if (nTribes == 1)
             {
                 cSubObj* model = tribe->GetModel();

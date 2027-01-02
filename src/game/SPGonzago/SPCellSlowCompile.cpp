@@ -31,6 +31,8 @@ namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0
 #include "SP/cResourceBase.h"
 #include "SP/cRuntimeCreatureBlock.h"
 #include "SPGonzago/CellCollisionParts.h"
+namespace SP { class cHintManager; }
+namespace SP { SP::cHintManager * HintManager(); }
 // 0x00423650: SPCinematicManager.cpp carries the byte-exact body of this wchar_t
 // specialization.  Emit it here as a COMDAT copy too so this file's call links.
 template <> __declspec(noinline) inline eastl::basic_string<wchar_t>&
@@ -164,7 +166,6 @@ namespace SP {
 extern "C" void* __cdecl Pollinator_0067cb30(uint32_t variantId, void* pAsset, int32_t low, int32_t high) throw(...);
 }
 namespace SP {
-void* __cdecl FUN_0067cac0();
 }
 namespace SP {
 struct cAssetVariantUpdater {
@@ -732,9 +733,9 @@ namespace SP {
 void __cdecl FUN_00e82be0(void* pAsset, bool enabled)
 {
     if (enabled)
-        ((::cUIHints*)FUN_0067cac0())->TriggerHint((unsigned int)(pAsset));
+        ((::cUIHints*)SP::HintManager())->TriggerHint((unsigned int)(pAsset));
     else
-        ((::cUIHints*)FUN_0067cac0())->UnTriggerHint((unsigned int)(pAsset), false);
+        ((::cUIHints*)SP::HintManager())->UnTriggerHint((unsigned int)(pAsset), false);
 }
 }  // namespace SP
 

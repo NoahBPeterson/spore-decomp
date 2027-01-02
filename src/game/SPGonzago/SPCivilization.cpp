@@ -664,7 +664,7 @@ extern char    DAT_0168cb0c[];      // &DAT_0168caf0[1]
 extern wchar_t gEmptyString16[];    // 0x01667bac
 typedef unsigned char    uint8;
 typedef unsigned int     uint32;
-extern "C" int    FUN_00b6e050() throw(...);                         // 0x00b6e050
+int FUN_00b6e050();                                                  // 0x00b6e050
 void*  FUN_01021370();                         // 0x01021370  GetPlayerHomePlanet
 extern "C" void*  FUN_00b26930() throw(...);                         // 0x00b26930
 extern "C" void   UninitCopyRefs_00829110(void* dst, void* first, void* last, void* a, void* b) throw(...);  // 0x00829110

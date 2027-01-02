@@ -77,9 +77,6 @@ struct cSpaceToolData_s0105_54c0__tools_s0104_bf40 {  // defined in SPGonzago/Sm
 struct cProjectileQuery_s0104_bf50 {  // defined in SPGonzago/SmallFunctions.cpp
     int FUN_0104bf50();  // 0x0104bf50
 };
-struct cSpatialObjectView_s00e9_2ca0 {  // defined in SPGonzago/SPSpatialObjectView.cpp
-    void HandleSimulationUpdate(int a, int b);  // 0x00e92ca0
-};
 struct cDefaultBeamProjectile_s00cb_3cf0 {  // defined in SPGonzago/SmallFunctions.cpp
     int* GetPoints();  // 0x00cb3cf0
 };
@@ -121,7 +118,7 @@ public:
     ~cSpatialObjectView();
     void SetObject(void* pObject);                  // 0x24
     int UpdateState();
-    __forceinline void HandleSimulationUpdate(int a, int b) { ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(a, b); }
+    __forceinline void HandleSimulationUpdate(int a, int b) { ((Simulator::cSpatialObjectView*)this)->HandleSimulationUpdate(a, b); }
     void CreateEffect(uint32_t id, int a);          // wrapper over the effect list
 
     uint8_t mPad04[0x10];           // 0x04
@@ -346,7 +343,7 @@ struct cSpatialObjectView_s00cc_3220 {
     __forceinline void BaseDtor() { ((Simulator::cSpatialObjectView*)this)->~cSpatialObjectView(); }                              // 0x00e92660
     __forceinline void HandleSimulationUpdate(u32 fbits, u32 p)                       // 0x00e92ca0
     {
-        ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate((int)fbits, (int)p);
+        ((Simulator::cSpatialObjectView*)this)->HandleSimulationUpdate((int)fbits, (int)p);
     }
 
     void* FUN_00cc36d0(u8 flag);                     // 0x00cc36d0
@@ -669,7 +666,7 @@ class cSpatialObjectView_s00cc_4270 { public:
 
     __forceinline void HandleSimulationUpdate(int unk, int deltaTime)   // 0x00e92ca0
     {
-        ((::cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(unk, deltaTime);
+        ((::Simulator::cSpatialObjectView*)this)->HandleSimulationUpdate(unk, deltaTime);
     }
 };
 }
@@ -1099,7 +1096,6 @@ struct il2c_vc2_s00cc3140 {
 };
 extern "C" unsigned char g_01460774[];
 extern "C" unsigned char g_01460b50[];
-struct C_00c8b130_s00cc3140 { void FUN_00c8b130(unsigned int, unsigned int, unsigned int); };
 // @ 0x00cc3140
 cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
 {
@@ -1114,7 +1110,7 @@ cSpatialObjectView* __stdcall cCulturalProjectileView::MakeView(void* pObject)
     }
     ((il2c_vc0_s00cc3140*)t1007)->s9((int)pObject);
     *(unsigned char*)((char*)t1007 + 52) = 0;
-    ((C_00c8b130_s00cc3140*)*(int*)((char*)t1007 + 12))->FUN_00c8b130(1288283177, 0, 0);
+    ((Simulator::cSpatialObject*)*(int*)((char*)t1007 + 12))->CreateAndStartEffect((void *)1288283177, 0, 0);
     ((Simulator::cSpatialObject*)*(int*)((char*)t1007 + 12))->F00(0, (float)((float)(1024.0f)));
     int t1028 = (int)((Simulator::cSpatialObject*)*(int*)((char*)t1007 + 12))->FindEntry(0);
     if (t1028 != 0) {
@@ -1194,7 +1190,6 @@ struct C_00b25f40_s00cc3380 { int FUN_00b25f40(unsigned int); };
 extern "C" int __cdecl FUN_00b3d300(...);
 struct C_00c888e0_s00cc3380 { int FUN_00c888e0(unsigned int); };
 struct C_00c88a00_s00cc3380 { void FUN_00c88a00(unsigned int, float); };
-struct C_00c8b130_s00cc3380 { void FUN_00c8b130(unsigned int, unsigned int, unsigned int); };
 struct C_00e92af0_s00cc3380 { void FUN_00e92af0(); };
 extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00cc3380
@@ -1215,13 +1210,13 @@ void* __stdcall cResourceProjectileView::MakeView(cSpatialObject* p)
             if (t1022 != 0) {
                 if ((unsigned char)((int)((FnC8E7C0_s00c8_e7c0*)t1022)->f()) != (unsigned char)0) {
                     t17 = (-112129885);
-                    ((C_00c8b130_s00cc3380*)(((int)(*(int*)((char*)t1007 + 12)))))->FUN_00c8b130(t17, 0, 0);
+                    ((Simulator::cSpatialObject*)(((int)(*(int*)((char*)t1007 + 12)))))->CreateAndStartEffect((void *)t17, 0, 0);
                     break;
                 }
             }
         }
         t17 = 1252887471;
-        ((C_00c8b130_s00cc3380*)(((int)(*(int*)((char*)t1007 + 12)))))->FUN_00c8b130(t17, 0, 0);
+        ((Simulator::cSpatialObject*)(((int)(*(int*)((char*)t1007 + 12)))))->CreateAndStartEffect((void *)t17, 0, 0);
     } while (0);
     ((Simulator::cSpatialObject*)((C_00c88a00_s00cc3380*)(((int)(*(int*)((char*)t1007 + 12))))))->F00(0, (float)((float)(1024.0f)));
     int t1038 = (int)((Simulator::cSpatialObject*)((C_00c888e0_s00cc3380*)(((int)(*(int*)((char*)t1007 + 12))))))->FindEntry(0);

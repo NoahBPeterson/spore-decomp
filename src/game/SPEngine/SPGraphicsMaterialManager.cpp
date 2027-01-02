@@ -27,6 +27,8 @@
 #include "SP/Accessor.h"
 #include "rw/graphics/ActiveState.h"
 #include "rw/math/fpu/VectorTemplates.h"
+namespace SP { class cTextureManager; }
+namespace SP { SP::cTextureManager * TextureManager(); }
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 // The real cFragmentShader::Release is the global one defined in SPEngine/SPGraphicsFragmentShader.cpp (0x006fd300);
 // the generated header only declares SP::cFragmentShader, so name the global class here for the Release casts below.
@@ -123,7 +125,6 @@ void* __cdecl PropertyManager(void);
 struct HtFind70f690 {
     void* find(void* out, const void* key);   // 0x0070f690
 };
-void* __cdecl GetImageFactory();
 void __cdecl D3D_FlushSomeStates(void);
 int __cdecl ResSize(void* p);
 void __cdecl ResCopy(void* dst, int n, void* out);
@@ -188,7 +189,6 @@ void __cdecl CopyBackwardIntrusive(void*, void*, void*);
 int __cdecl ReadInt32Stub(void*, void*, int, int);
 __forceinline void ReadInt32(void* stream, int* out, int count, int endian) { EA::IO::ReadInt32((EA::IO::IStream*)stream, out, count, endian); }   // 0x0093a780
 inline void ReadUInt16(void* stream, void* out, int count, int endian) { EA::IO::ReadUint16((EA::IO::IStream*)stream, (uint16_t*)out, count, endian); }  // 0x0093a700
-int __cdecl ReadExact(void* stream, void* buf, int size);
 void __cdecl ShaderAWrite(void*, int*);
 void __cdecl ShaderBWrite(void*, int*);
 void __cdecl MiscA(void*);
@@ -1564,7 +1564,7 @@ __declspec(noinline) bool ShaderState::Read(Stream* s, int a, int b)
     dispatchCb = (void*)SP_DirectShaderDispatchCallback;
     ByteVec buf;
     unsigned char op;
-    ReadExact(s, &op, 1);
+    EA::IO::ReadBytes((EA::IO::IStream *)s, &op, 1);
     while (op != 0xff) {
         int len;
         ReadInt32(s, &len, 1, 0);
@@ -1593,7 +1593,7 @@ __declspec(noinline) bool ShaderState::Read(Stream* s, int a, int b)
             ReadUInt16(s, &tabB[op].b[i].f3, 1, 0);
             ReadInt32(s, (int*)&tabB[op].b[i].f4, 1, 0);
         }
-        ReadExact(s, &op, 1);
+        EA::IO::ReadBytes((EA::IO::IStream *)s, &op, 1);
     }
     return true;
 }
@@ -3974,15 +3974,15 @@ bool MaterialManagerImpl::ReadExternalReferences(ResourceDatabaseStub* db)
     ReadInt32(stream, (int*)&version, 1, 0);
     if (version <= 0) {
         int exportIndex = 0;
-        ImageFactoryStub* const factory = (ImageFactoryStub*)GetImageFactory();
+        ImageFactoryStub* const factory = (ImageFactoryStub*)SP::TextureManager();
         uint32_t id;
         ReadInt32(stream, (int*)&id, 1, 0);
         while (id != 0xffffffff) {
             MaterialEntry* const entry = mMaterialsMap.operator_index(&id);
             entry->mnId = id;
-            ReadExact(stream, &entry->mnFlags, 1);
+            EA::IO::ReadBytes((EA::IO::IStream *)stream, &entry->mnFlags, 1);
             uint8_t textureCount;
-            ReadExact(stream, &textureCount, 1);
+            EA::IO::ReadBytes((EA::IO::IStream *)stream, &textureCount, 1);
             ((VecResize&)entry->mTextures).resize(textureCount);
             const int textures = textureCount;
             for (int i = 0; i < textures; ++i) {
