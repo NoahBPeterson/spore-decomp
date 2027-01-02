@@ -1,1 +1,0 @@
-00d8ed40 1 regalloc: c2force-equivalent in src/game; retail keeps the object count in memory, ours in ebx (priority 59), which gives the first creature key another register

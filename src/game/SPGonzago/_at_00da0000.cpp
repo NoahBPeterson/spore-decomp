@@ -802,8 +802,22 @@ inline float LengthSquared(const cSPVector3& v) { return v.x * v.x + v.y * v.y +
 inline float Length(const cSPVector3& v) { return sqrtf(LengthSquared(v)); }
 inline cSPVector3 Sum(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 inline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline Vector3 Scaled(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
-inline Vector3 Scaled(float f, const cSPVector3& v) { return cSPVector3(f * v.x, f * v.y, f * v.z); }
+inline Vector3 Scaled(const cSPVector3& v, float f)
+{
+    Vector3 result;
+    result.x = v.x * f;
+    result.y = v.y * f;
+    result.z = v.z * f;
+    return result;
+}
+inline Vector3 Scaled(float f, const cSPVector3& v)
+{
+    Vector3 result;
+    result.x = f * v.x;
+    result.y = f * v.y;
+    result.z = f * v.z;
+    return result;
+}
 inline cSPVector3 UnitVector(const cSPVector3& v) { return Scaled(v, 1.0f / sqrtf(LengthSquared(v))); }
 inline void SetTo(cVec3& r, const cVec3& v) { r.x = v.x; r.y = v.y; r.z = v.z; }
 inline cSPVector3 AsVector(const cVec3& v) { return cSPVector3(v.x, v.y, v.z); }

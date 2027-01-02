@@ -978,10 +978,9 @@ int StyleState::GetCounter(const wchar_t* name)
     StyleState* q = this;
     if (q) {
         StyleState* b = q->mpBase;
-        CounterMap::node** arr = b->mCounters.mpBucketArray;
-        CounterMap* m = &b->mCounters;
         _ReadWriteBarrier();
-        CounterMap::node* end = arr[m->mnBucketCount];
+        CounterMap* m = &b->mCounters;
+        CounterMap::node* end = m->mpBucketArray[m->mnBucketCount];
         do {
             CounterMap::iterator it = m->find(name);
             if (it.mpNode != end)

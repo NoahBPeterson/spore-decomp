@@ -870,17 +870,6 @@ struct JobBuffer_6af260 {                                                      /
     volatile long mRefCount;
     HeldRef_6af260 mRecord;                                                 // +0x08
     HeldRef_6af260 mStream;                                                 // +0x0c
-    __forceinline void SetRecord(Counted_6af260* p)
-    {
-        Counted_6af260* const old = mRecord.mp;
-        if (p != old) {
-            if (p)
-                p->AddRef();
-            mRecord.mp = p;
-            if (old)
-                old->Release();
-        }
-    }
     __forceinline void ClearStream()
     {
         Counted_6af260* const old = mStream.mp;
@@ -908,6 +897,18 @@ struct JobData_6af260 {
     void* mpContext;                                                           // +0x14
     struct { unsigned int mInstance, mType, mGroup; } mKey;                     // +0x18
     bool mbShared;                                                             // +0x24
+    __forceinline void SetRecord(Counted_6af260* p)
+    {
+        JobBuffer_6af260* const buffer = mpBuffer;
+        Counted_6af260* const old = mpBuffer->mRecord.mp;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            buffer->mRecord.mp = p;
+            if (old)
+                old->Release();
+        }
+    }
     __forceinline JobData_6af260()
     {
         mpVtbl0 = &vtbl_13f1ab0;
@@ -993,7 +994,7 @@ bool __stdcall FUN_006af260(ResourceStore_6af260* database, void** out, void* a3
     JobDataRef_6af260 data(new ("App/AsyncRequest/JobData", 0, 0, 0, 0) JobData_6af260);
     data.mp->mDatabase.Assign(database);
     ((HeldRef_6af260&)data.mp->mpBuffer).Assign((Counted_6af260*)new (EA::Allocator::ZoneObject::operator new(sizeof(JobBuffer_6af260), "App/AsyncRequest/Buffer", 0, 0, 0, 0)) JobBuffer_6af260);
-    data.mp->mpBuffer->SetRecord(record);
+    data.mp->SetRecord(record);
     data.mp->mpBuffer->ClearStream();
     data.mp->mpContext = context;
     data.mp->mKey.mInstance = key->mInstance;
