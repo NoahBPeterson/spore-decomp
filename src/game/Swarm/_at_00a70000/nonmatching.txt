@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00a7cb80 825 ClipSegmentToQuad: segment-vs-quad crossing test with a refracted exit point and four edge tests. Compiles; equivalence FAIL (stack pointer at return differs by 0x18, i.e. the __stdcall ret-immediate/argument count inferred here does not match the original's 0x18 return). Not byte-exact (951 vs 963 bytes): the local float buffer layout, the SubtractEdges call bridge and the four edge tests' x87/SSE mix diverge.
 00a787f0  0  other: restored from match/slices/s00a77c80/s00a77c80.cpp; flags: /O2 /MD /Gy /TP
