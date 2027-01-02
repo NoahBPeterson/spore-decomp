@@ -90,7 +90,7 @@ extern float g_15e9874;                                           // 0x015e9874,
 // The members are defined in _at_005b0000.cpp.
 struct Sd0 {
     void FUN_005b11e0(Vec3_005b11e0 point, Vec3_005b11e0 normal, bool b);
-    void FUN_005b1310(float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9);
+    void FUN_005b1310(Vec3_005b11e0 start, float startRadius, Vec3_005b11e0 end, float endRadius);
     void FUN_005b15e0(cSPEditorBlock* block, cSPEditorBlock* other);
     void FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, Vec3_005b11e0 position, Vec3_005b11e0 direction);
 };
@@ -98,7 +98,6 @@ struct Sd0 {
 // @ 0x005b1870
 void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, Vec3_005b11e0 position, Vec3_005b11e0 direction)
 {
-    typedef void (Sd0::*Capsule)(Vec3_005b11e0, float, Vec3_005b11e0, float);
     typedef SP::cSPEditorBlock_s004a_5970 SpineBlock;
 
     SP::cSPEditorModel* const spineModel = ((const SpineBlockView*)block)->mModel;
@@ -118,8 +117,8 @@ void Sd0::FUN_005b1870(cSPEditorBlock* block, cSPEditorBlock* other, Vec3_005b11
         const BoundingBoxF box = ((RetailEditorBlock*)spine[i])->GetBBox(0, false, false);
         const float radius = SP::EditorUtils::GetSkinRadius((SpineBlock*)spine[i]);
         const Vec3_005b11e0& center = (box.mMax + box.mMin) * 0.5f;
-        (this->*(Capsule)&Sd0::FUN_005b1310)(center, radius, Vec3_005b11e0(center.x, center.y, 200.0f), radius);
-        (this->*(Capsule)&Sd0::FUN_005b1310)(center, radius, Vec3_005b11e0(center.x, center.y, 0.0f), radius * 0.5f);
+        FUN_005b1310(center, radius, Vec3_005b11e0(center.x, center.y, 200.0f), radius);
+        FUN_005b1310(center, radius, Vec3_005b11e0(center.x, center.y, 0.0f), radius * 0.5f);
     }
 
     const Vec3_005b11e0& up = (const Vec3_005b11e0&)g_15e97f8;
