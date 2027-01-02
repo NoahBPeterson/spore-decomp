@@ -23,6 +23,15 @@ extern wchar_t gEmptyString16[];  // 0x01667bac
 #include "SP/cTribe.h"
 #include "SP/cVarListSerializer.h"
 #include "SP/Accessor.h"
+// ShowSelection (0x00ccece0) builds its transform in line from this object's own zero vector and identity matrix.
+// The two names are made up: retail has no symbols for them.
+#define SP_MATRIX3_COPY_BY_ASSIGN
+#include "cSPVector3.h"
+#include "cSPMatrix3.h"
+extern const cSPVector3 gSelectionOrigin;     // 0x0169b264, filled by this object's start-up code
+extern const cSPMatrix3 gSelectionIdentity;   // 0x0169b240, filled by this object's start-up code
+#define SP_TRANSFORM_INLINE_ORIGIN gSelectionOrigin
+#define SP_TRANSFORM_INLINE_IDENTITY gSelectionIdentity
 #include "cSPTransform.h"
 #include "SP/cTexturePreload.h"
 #include "SP/cViewer.h"
@@ -4295,26 +4304,6 @@ u32 cSPUITCCCursorStrategy::FUN_00cceca0(void* a, void* b)
 #include "EA/Swarm/cIEffectsManager.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/MathUtilities.h"
-// A rotation that is copied with Matrix33Template's Assign, as retail copies it here.
-struct SelectionMatrix : Matrix33 {
-    SelectionMatrix() {}
-    SelectionMatrix(const SelectionMatrix& other) { Assign(other); }
-};
-extern const cSPVector3 gSelectionOrigin;          // 0x0169b264, filled by this object's start-up code
-extern const SelectionMatrix gSelectionIdentity;   // 0x0169b240, filled by this object's start-up code
-// Flags, change count, translation, scale and rotation: the layout of cSPTransform, with the inline constructor retail uses here.
-struct SelectionTransform {
-    unsigned short mFlags;
-    unsigned short mModificationCount;
-    cSPVector3 mTranslation;
-    float mScale;
-    SelectionMatrix mRotation;
-
-    SelectionTransform() : mFlags(0), mModificationCount(0), mTranslation(gSelectionOrigin), mScale(1.0f), mRotation(gSelectionIdentity) {}
-    void SetTranslation(const cSPVector3& translation) { mTranslation = translation; mFlags |= 4; mModificationCount++; }
-    void SetRotation(const SelectionMatrix& rotation) { mRotation = rotation; mFlags |= 2; mModificationCount++; }
-    void SetScale(float scale) { mModificationCount++; mScale = scale; }
-};
 static __forceinline cSPVector3 ScaledVector(const cSPVector3& v, float scale)
 {
     rw::math::fpu::Vector3Template<float, 0> scaled;
@@ -4341,7 +4330,7 @@ extern "C" void ShowSelection(const cSPVector3& cursor, u32 id, u32 group, float
     {
         SP::cPlanetModel* planet = SP::PlanetModel();
         cSPVector3 position = planet->DirectionToSurfaceOrWaterPosition(cursor);
-        SelectionTransform transform;
+        cSPTransform transform;
         transform.SetTranslation(position);
         cSPVector3 up;
         if (alignToTerrain)
@@ -4353,7 +4342,7 @@ extern "C" void ShowSelection(const cSPVector3& cursor, u32 id, u32 group, float
             up = NormalizedVector(position);
         cSPVector3 facing;
         SP::FindOrthoVector(&facing, up);
-        SelectionMatrix rotation;
+        cSPMatrix3 rotation;
         SP::Matrix3FromFacingAndUp(&rotation, facing, up);
         transform.SetRotation(rotation);
         if (scale != 1.0f)
