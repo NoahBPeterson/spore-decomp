@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d727b0  1018  SP_FindNearestCell (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): our 1666-byte body (vs 1018) is an oversized reconstruction; nearest-cell search shape is wrong. equiv WEAK (239 valid, 13.7% coverage)

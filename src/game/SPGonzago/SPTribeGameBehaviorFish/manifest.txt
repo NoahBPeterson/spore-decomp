@@ -15,3 +15,4 @@
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ?SP_CastRay@@YAMPAUcSPVector3@SP@@0MM0@Z  00d72520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  @FUN_00d73100@16  00d73100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  ?Action@cTribeGameBehaviorFish_s00d7_4060@@QAEHXZ  00d74060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeGameBehaviorFish.cpp  _SP_FindNearestCell  00d727b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

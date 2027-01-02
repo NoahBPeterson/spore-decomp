@@ -497,7 +497,7 @@ IVec* FUN_00e398e0(unsigned int a, rw::math::fpu::Vector3Template<float, 0>* key
                         rw::math::fpu::Vector3Template<float, 0>* c,
                         unsigned int e, unsigned int f, unsigned int g);       // 0x00e398e0
 extern "C" void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index) throw(...);  // 0x00d72770
-extern "C" int   SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out) throw(...); // 0x00d727b0
+extern "C" bool  SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out) throw(...); // 0x00d727b0
 struct Citizen_s00dba630;
 int   FUN_00dba630(Citizen_s00dba630* a, int b);                                            // 0x00dba630
 struct cFishingHotSpot;                                                        // defined in SPGonzago/SPTribe.cpp
@@ -901,46 +901,45 @@ extern "C" void* SP_GetCellByIndex(SP::cSurfaceSampler* s, unsigned index) throw
     return 0;
 }
 
+static inline SP::cSPVector3 Minus_d727(const SP::cSPVector3& a, const SP::cSPVector3& b)
+{
+    return SP::cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static inline float LenSq_d727(const SP::cSPVector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+// The original sums the weighted squared length in another order (z, y, x, one term at a time)
+// than the plain one, so the two are separate helpers.
+static inline float LenSqAccum_d727(const SP::cSPVector3& v)
+{
+    float s = v.z * v.z;
+    s += v.y * v.y;
+    s += v.x * v.x;
+    return s;
+}
 // @ 0x00d727b0
-extern "C" int SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out) throw(...)
+extern "C" bool SP_FindNearestCell(SP::cSPVector3* a, SP::cSPVector3* b, SP::cSurfaceSampler* s, unsigned* out) throw(...)
 {
     *out = 0xffffffff;
-    unsigned count = (unsigned)s->mCells.size();
     float best = kFloatMax;
-    unsigned i = 0;
-    byte* base = s->mCells.mpBegin;
-    while (i + 4 <= count) {
-        for (int k = 0; k < 4; ++k) {
-            byte* c = base + (i + k) * 0x1c;
-            if (*c == 0) {
-                float* pt = (float*)(c + 4);
-                float* ht = (float*)(c + 0x10);
-                float bx = pt[0] - b->x, by = pt[1] - b->y, bz = pt[2] - b->z;
-                float ax = pt[0] - a->x, ay = pt[1] - a->y, az = pt[2] - a->z;
-                float d = ((bz * bz + by * by) + bx * bx) * 2.0f
-                        + ((ax * ax + az * az) + ay * ay);
-                (void)ht;
-                if (d < best) { *out = i + k; best = d; }
+    const unsigned count = (unsigned)s->mCells.size();
+    for (unsigned i = 0; i < count; ++i) {
+        const SP::Cell& cell = ((const SP::Cell*)s->mCells.mpBegin)[i];
+        if (!cell.mFlag) {
+            const SP::cSPVector3& point = cell.mPoint;
+            const float d = LenSq_d727(Minus_d727(point, *a)) + LenSqAccum_d727(Minus_d727(point, *b)) * kOneF;
+            if (d < best) {
+                best = d;
+                *out = i;
             }
         }
-        i += 4;
     }
-    while (i < count) {
-        byte* c = base + i * 0x1c;
-        if (*c == 0) {
-            float* pt = (float*)(c + 4);
-            float bx = pt[0] - b->x, by = pt[1] - b->y, bz = pt[2] - b->z;
-            float ax = pt[0] - a->x, ay = pt[1] - a->y, az = pt[2] - a->z;
-            float d = ((bz * bz + by * by) + bx * bx) * 2.0f
-                    + ((ax * ax + az * az) + ay * ay);
-            if (d < best) { *out = i; best = d; }
-        }
-        ++i;
+    if (*out != 0xffffffff) {
+        ((SP::Cell*)s->mCells.mpBegin)[*out].mFlag = 1;
+        return true;
     }
-    if (*out == 0xffffffff)
-        return 0xffffff00;
-    base[*out * 0x1c] = 1;
-    return 1;
+    return false;
 }
 
 // @ 0x00d72bb0
