@@ -1,0 +1,11 @@
+{
+  "SP::cSerializedEditorBlock": {
+    "decl_overrides": [
+      {
+        "decl": "cSerializedEditorBlock(SP::cSerializedEditorBlock const &)",
+        "replace": "#ifndef SP_BLOCK_IMPLICIT_COPY\n  cSerializedEditorBlock(SP::cSerializedEditorBlock const &);\n#endif",
+        "evidence": "opt-out: the copy constructor 0x004721e0 is the compiler's own memberwise copy. The unoptimized element loops 0x004c1d80 and 0x004c2400 reserve frame space for the locals of an inline copy constructor although they call it, so a file that instantiates them has to let the compiler generate it"
+      }
+    ]
+  }
+}

@@ -18,7 +18,9 @@ struct cSerializedEditorBlock {
     kMaxPaintRegions = 8,
     kMaxDeformHandles = 8,
   };
+#ifndef SP_BLOCK_IMPLICIT_COPY  // the compiler's own copy constructor is the same code; files that need it visible define this
   cSerializedEditorBlock(SP::cSerializedEditorBlock const &);            // 0x004721e0
+#endif
   cSerializedEditorBlock();                                              // dev only
 
  public:  // data (retail offsets)
