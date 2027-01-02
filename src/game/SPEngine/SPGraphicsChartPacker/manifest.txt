@@ -43,3 +43,4 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?BuildSpans@ChartSet@@QAE_NPAUCluster@@@Z  006e0030  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _QuickSortKeyGT  006dfa00  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  _QuickSortKeyLT  006dfa80  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?RectPackCharts@ChartSet@@QAE_NH@Z  006e04d0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
