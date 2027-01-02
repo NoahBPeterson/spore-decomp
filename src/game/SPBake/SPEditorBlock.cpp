@@ -202,7 +202,6 @@ class IMessageManager { public:
     void SetLink3e0(IMessageManager* p);        // 00438CC0
     void SetLink3e4(IMessageManager* p);        // 00438DF0
     ResKey3 GetKey(int type, int sub);                        // 00438F20
-    void SetFlag(int index, bool value);                     // 00435A10
     void SetLink(IMessageManager* p);           // 00435FD0
     int  GetCount();                                         // 0044F220
 };
@@ -1123,7 +1122,6 @@ public:
     bool SetMorphHandleWeight(int index, float weight, int arg3, bool updateChildren, bool updateSymmetric);
     void UpdateMorphs();                                   // 0x0043D420
     Vector3 GetSocketConnectorPosition();                  // 0x0043E080
-    void SetBooleanAttribute(int index, bool value);       // 0x00435A10
     void UpdateBoundingBox();                              // 0x0044D570
     void SyncTransform(bool b);                            // 0x00437400 (on a child block)
     void UpdateOthers(int index, bool b);                  // 0x00437310
@@ -1466,7 +1464,6 @@ struct cSPEditorBlock_s0043_f3a0 {
     void  F40520(float v, uint8_t b, int c);   // 00440520
     void  F3a5e0(int type, uint8_t a, uint8_t b, char c);  // 0043A5E0
     void  SetValid(bool valid, SkinMgr_s0043_f3a0* skin);       // 0043F6B0 0x0043f6b0
-    void  SetBooleanAttribute(int index, bool value);           // 0x00435a10
     __forceinline bool Paint();                                              // 0x0044c030
     BoundsBox GetBBox(int mode, bool a, bool b);   // 0x0044ae00
     bool  CanStayAtPosition(const BoundsVec3* pPos);   // 0043FC20
@@ -1774,7 +1771,6 @@ class cBlockF40b90 { public:
     void  SetUserOrientationHelper(Matrix3_s0044_0110 m);   // 004404F0
     void  F440110(float f);                      // 00440110
     void  SetUniformScale(float scale, bool b, bool force);   // 00440520
-    void  SetFlag(int a, int b);                // 00435A10
 };
 }
 
@@ -2779,7 +2775,6 @@ struct cSPEditorBlock_s0044_8380 {
     void SetPosition(const cSPVector3& pos, bool flag); // 0x00448e90
 
     // neighbours (defined in other slices)
-    void SetFlag(eBlockFlags flag, bool value);         // 0x00435a10
     void A_00448fa0(cSPVector3 pos, bool updatePhysics);    // 0x00448fa0
 };
 }
@@ -2990,7 +2985,6 @@ struct Blk_s0044_9ed0 {
     BBox A4aaa0(int mode);
     bool IsAncestorOrSelf(Blk_s0044_9ed0* other);
     int FUN_0044aa10(int i);
-    void SetBooleanAttribute(int a, int b);    // 0x00435a10
     __forceinline void RebuildPhysics();                      // 0x00452040
     __forceinline void Sub449d40(BBox* b);                    // 0x00449d40
     void Sub44b640(BBox* b);                    // 0x0044b640
@@ -3252,7 +3246,6 @@ struct RetailEditorBlock {
     float FUN_0043f3f0();
     __forceinline bool FUN_0044c030();
     __forceinline void RebuildPhysics();                          // 0x00452040
-    void SetBooleanAttribute(int id, bool v);       // 0x00435a10
     bool IsSymmetryLocked();                        // 0x00435c80
     V3P GetTrianglePickDirection(int i);                           // 0x00438120
     V3P GetTrianglePickOrigin(int i);                           // 0x004381e0
@@ -3325,7 +3318,6 @@ struct Blk_s0044_bcf0 {
     }
 
     bool FUN_0044c030();                          // 0x0044c030
-    void SetBooleanAttribute(int id, bool v);     // 0x00435a10
     bool IsSymmetryLocked();                      // 0x00435c80
     void Abcf0(bool a, bool b);
     int C050();  // 0x0044c050 (cSPEditorBlockPart::C050)
@@ -3532,7 +3524,6 @@ struct cSPEditorBlock {
 
     bool FUN_00435c80() const;                 // 0x00435c80 (out-of-line GetFlag(0x39))
 
-    void  SetFlag(int id, int value);          // 0x00435a10
     int   FUN_0044f220();                      // 0x0044f220 (receiver = socket connector)
     int   CalculateSymmetrySign();             // 0x0044f240
     int   FindSnapAxis(EditorVec3 v, float w);       // 0x0044d9e0
@@ -3589,7 +3580,6 @@ struct cSPEditorBlock_s0044_f420 {
     }
 
     __forceinline int CalculateSymmetrySign();                 // 0x0044f240
-    void SetFlag(int id, int value);              // 0x00435a10
     void FUN_0043f230(int self);      // 0x0043f230
     __forceinline void FUN_004388b0(cSPEditorBlock_s0044_f420* block) { ViewAs< ::SP::IMessageManager>(this)->Attach(ViewAs< SP::IMessageManager >(block)); }     // 0x004388b0
     void TrackerGetOffsetA(float* out, int one);  // 0x00438120
@@ -3772,7 +3762,6 @@ struct EditorBlockCloneSourceView {
 
     int  GetLimbType() const { return mLimbType; }
 
-    void SetBooleanAttribute(int index, bool value);                   // 0x00435a10
     bool IsSymmetricChildCandidate();                                   // 0x00435c80
     __forceinline void SetSymmetricBlock(EditorBlockCloneSourceView* block) { ViewAs< ::SP::IMessageManager>(this)->SetLink3e0(ViewAs< SP::IMessageManager >(block)); }                      // 0x00438cc0
     __forceinline void SetAsymmetricBlock(EditorBlockCloneSourceView* block) { ViewAs< ::SP::IMessageManager>(this)->SetLink3e4(ViewAs< SP::IMessageManager >(block)); }                     // 0x00438df0
@@ -4074,7 +4063,6 @@ public:
 
     bool HasParent() const { return mpParent != 0; }
     void Shutdown2();
-    void SetBooleanAttribute(int index, bool value); // 0x00435a10
     void RemoveChild(cSPEditorBlock_s0045_0f70* child);         // 0x00438b10
     void Sub_451ed0();                               // 0x00451ed0 (ReleasePhysics + clear +0x188)
     void Sub_453500(bool b);                         // 0x00453500
@@ -4890,7 +4878,6 @@ struct cSPEditorBlock_s0044_8fa0 {
     char pad6dc[0xdc8 - 0x6dc];
     bitset_s0044_8fa0<60> mFlags;                                             // +0xdc8
 
-    void SetBooleanAttribute(int index, bool value);               // 0x00435a10
     Vector3_s0044_8fa0 GetPosition();                                         // 0x00436210
     void ApplyOrientation(cSPMatrix3 m, bool flag);                   // 0x0044a0e0
     __forceinline int Sym_s00449420() { return *(int*)((char*)this + 992); }
@@ -5100,7 +5087,6 @@ struct Entity {
     Transform_s0043 GetWorldTransform_s0043();              // 0x004362A0
     Transform_s0043 GetLocalTransform_s0043();              // 0x00436380
     Transform_s0043 GetAccumulatedTransform_s0043();        // 0x004363D0
-    void SetFlag(int bit, bool value);            // 0x00435A10
     Transform_s0043Source* GetSource() const { Transform_s0043Source* s = mpSource; return s; }
     Counted* GetLink() const { Counted* l = mRefLink.mp; return l; }
     PropertyOwnerBase* GetProps() const { PropertyOwnerBase* p = mpProps; return p; }
@@ -5637,7 +5623,7 @@ __declspec(noinline) void IMessageManager::Attach(IMessageManager* e)
         }
         ScratchSlots<2>();
         e->SetLink(this);
-        if (((Bits_4388b0*)&e->bits)->test(11)) SetFlag(9, 1);
+        if (((Bits_4388b0*)&e->bits)->test(11)) ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
     }
     int count = ENTS.size();
     int i;
@@ -6840,7 +6826,7 @@ bool SnapBlock::SetMorphHandleWeight(int index, float weight, int arg3, bool upd
                 mpSocketConnectorModel->mTransform.SetOffset(mPosition + GetSocketConnectorPosition());
             }
             if (mBooleanAttributes.test(0xa))
-                SetBooleanAttribute(9, true);
+                ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
         }
 
         UpdateBoundingBox();
@@ -7440,12 +7426,12 @@ namespace SP {
 void cSPEditorBlock_s0043_f3a0::SetValid(bool valid, SkinMgr_s0043_f3a0* skin)
 {
     bool wasLinked = bits.test(1);
-    SetBooleanAttribute(1, valid == 0);
+    ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(1), valid == 0);
     if (valid != 0) {
         ViewAs<cSPEditorBlock_s0043_a460>(this)->SetUIState(kUIState0_s0043_a460, true, false, false);
         if (skin != 0 && bits.test(0xa))
             skin->SetDefaultMaterialToDetachedLimb(0xca9bb36f, this);
-        SetBooleanAttribute(0x25, true);
+        ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x25), true);
         if (wasLinked) {
             if (EditorEffects()->Find(this))
                 EditorEffects()->Remove(this);
@@ -7628,9 +7614,9 @@ __declspec(noinline) void cBlockF40b90::F440110(float f)
     if (f != mDefaultMouseOffset) {
         mDefaultMouseOffset = f;
         if (mBooleanAttributes.test(10))
-            SetFlag(9, 1);
+            ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
         if (link33c && link33c->mBooleanAttributes.test(11) && link33c->mBooleanAttributes.test(10))
-            link33c->SetFlag(9, 1);
+            ViewAs< ::SP::cSPEditorBlock>(link33c)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
         if (p3ec)
             p3ec->SetScale(mDefaultMouseOffset);
         bool a = F43ebc0();
@@ -7652,7 +7638,7 @@ __declspec(noinline) void cBlockF40b90::F40390(float f)
     float v = SseClamp(f, 0.0f, 1.0f);
     if (v != *(float*)((char*)this + 0x1D0)) {
         *(float*)((char*)this + 0x1D0) = v;
-        SetFlag(9, 1);
+        ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
     }
 }
 }  // namespace SP
@@ -7728,7 +7714,7 @@ void cBlockF40b90::SetUniformScale(float scale, bool b, bool force)
         if (mRotationBallHandle)
             mRotationBallHandle->Update();
         field_1A8 = true;
-        SetFlag(9, 1);
+        ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
     }
 }
 }  // namespace SP
@@ -9471,7 +9457,7 @@ void cSPEditorBlock_s0044_8380::SetPosition(const cSPVector3& pos, bool flag)
 void cSPEditorBlock_s0044_8fa0::A_00448fa0(Vector3_s0044_8fa0 pos, bool updatePhysics)
 {
     if (mPosition != pos)
-        SetBooleanAttribute(9, true);
+        ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
     mPosition = pos;
     if (mModel) {
         cMWModel* model = mModel;
@@ -9641,7 +9627,7 @@ void Blk_s0044_9ed0::A4a0e0(M3 orient, bool updatePhysics)
     mBaseOrientation = orient;
     M3 prod0;
     if (NotEqual(&mOrientation, ((M3*)CopyRangeRet((void*)(&prod0), (void*)(&mUserOrientation), (void*)(&mBaseOrientation)))))
-        SetBooleanAttribute(9, 1);
+        ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
     M3 prod1;
     mOrientation = *((M3*)CopyRangeRet((void*)(&prod1), (void*)(&mUserOrientation), (void*)(&mBaseOrientation)));
 
@@ -10009,7 +9995,7 @@ void RetailEditorBlock::Ba20(bool a, bool b)
     int n;
     if (mModel) {
         if (FUN_0044c030()) {
-            SetBooleanAttribute(9, true);
+            ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
             ((B*)&mModel->flags)->set(0, false);
             if (m3ec)
                 m3ec->Vfn30(1, 0);
@@ -10038,7 +10024,7 @@ void Blk_s0044_bcf0::Abcf0(bool a, bool b)
 {
     if (mModel) {
         if (!FUN_0044c030()) {
-            SetBooleanAttribute(9, true);
+            ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
             if (!(GetFlag(10) && GetFlag(11)))
                 mModel->flags.set(0, true);
             if (m3f0 && !GetFlag(5))
@@ -10866,13 +10852,13 @@ void cSPEditorBlock::RefreshLinkedFlag()
             b = true;
     }
     if (b) {
-        SetFlag(0x3a, 1);
+        ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x3a), true);
         cSPEditorBlock* saved = mpLinked;
         (ARC&)mpLinked = (cSPEditorBlock*)0;
         if (saved != 0)
             (ARC&)saved->mpLinked = (cSPEditorBlock*)0;
     } else {
-        SetFlag(0x3a, 0);
+        ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x3a), false);
         if (!GetFlag(0x39)) {
             (ARC&)mpLinked = (ARC&)mpLinkedAlt;
             if (((ARC&)mpLinked) != 0) {
@@ -11084,7 +11070,7 @@ __declspec(noinline) void cSPEditorBlock::SetScaleType(int type)
     if (GetFlag(0xb)) {
         if (GetFlag(0xa)) {
             mScaleType = type;
-            SetFlag(9, 1);
+            ViewAs< ::SP::cSPEditorBlock>(this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
         } else {
             mScaleType = 2;
         }
@@ -11243,7 +11229,7 @@ cSPEditorBlock_s0044_f420* cSPEditorBlock_s0044_f420::Split(int type)
                     else
                         ((ARC&)mSocket)->FUN_004388b0(blk);
                 }
-                blk->SetFlag(0xc, GetFlag(0xc));
+                ViewAs< ::SP::cSPEditorBlock>(blk)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xc), GetFlag(0xc));
                 if (type == 3) {
                     Vec3f_s0044_f420 a = this->TrackerGetOffsetA(1);
                     a[0] *= g_negOne;
@@ -11265,14 +11251,14 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
     if (type == 0 || type == 1) {
         EditorBlockCloneSourceView* block = new("Editor", 0, 0, 0, 0) EditorBlockCloneSourceView();
 
-        block->SetBooleanAttribute(0xb, mBooleanAttributes.test(0xb));
-        block->SetBooleanAttribute(0xa, mBooleanAttributes.test(0xa));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xb), mBooleanAttributes.test(0xb));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xa), mBooleanAttributes.test(0xa));
         if (mBooleanAttributes.test(0x39) && !mpAsymmetricRigblock.get()) {
             SetAsymmetricBlock(block);
             block->SetAsymmetricBlock(this);
         }
-        block->SetBooleanAttribute(0x39, mBooleanAttributes.test(0x39));
-        block->SetBooleanAttribute(0x3a, mBooleanAttributes.test(0x3a));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x39), mBooleanAttributes.test(0x39));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x3a), mBooleanAttributes.test(0x3a));
 
         if (type == 1) {
             block->SetUserOrientation(MirrorMatrix(mUserOrientation, 0));
@@ -11297,8 +11283,8 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
         }
         block->mIsClone = 1;
 
-        block->SetBooleanAttribute(0x33, mBooleanAttributes.test(0x33));
-        block->SetBooleanAttribute(0x23, mBooleanAttributes.test(0x23));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x33), mBooleanAttributes.test(0x33));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x23), mBooleanAttributes.test(0x23));
         block->mIsVisible = mIsVisible;
         block->SetPosition(mPosition, 0);
         block->mTriangleDirection = mTriangleDirection;
@@ -11330,17 +11316,17 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
         block->Sub_447030(1);
         reinterpret_cast< ::SP::cSPEditorBlock_s004a_c610*>(block)->F_43eae0(mMuscleScale);
 
-        block->SetBooleanAttribute(0, mBooleanAttributes.test(0));
-        block->SetBooleanAttribute(5, mBooleanAttributes.test(5));
-        block->SetBooleanAttribute(0xf, mBooleanAttributes.test(0xf));
-        block->SetBooleanAttribute(0x14, mBooleanAttributes.test(0x14));
-        block->SetBooleanAttribute(0x15, mBooleanAttributes.test(0x15));
-        block->SetBooleanAttribute(0xc, mBooleanAttributes.test(0xc));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0), mBooleanAttributes.test(0));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(5), mBooleanAttributes.test(5));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xf), mBooleanAttributes.test(0xf));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x14), mBooleanAttributes.test(0x14));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0x15), mBooleanAttributes.test(0x15));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xc), mBooleanAttributes.test(0xc));
         block->SetScaleType(GetLimbType());
-        block->SetBooleanAttribute(1, mBooleanAttributes.test(1));
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(1), mBooleanAttributes.test(1));
         if (mBooleanAttributes.test(0xd)) {
-            block->SetBooleanAttribute(0xd, 1);
-            block->SetBooleanAttribute(0xe, !mBooleanAttributes.test(0xe));
+            ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xd), true);
+            ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xe), !mBooleanAttributes.test(0xe));
         }
 
         int numHandles = block->mMorphHandles.size();
@@ -11353,7 +11339,7 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
 
         block->UpdateAfterClone();
         block->RebuildPhysics();
-        block->SetBooleanAttribute(9, 1);
+        ViewAs< ::SP::cSPEditorBlock>(block)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
         block->CopyPaintFrom(this);
         return block;
     } else if (mpEditorModel) {
@@ -11391,7 +11377,7 @@ EditorBlockCloneSourceView* EditorBlockCloneSourceView::CloneBlock(int type, Edi
             copies.push_back(AutoRefCount_s0044_f7c0<EditorBlockCloneSourceView>(copy));
             SP::ScratchSlots<2>();
             blockCopy->AddChild(copy);
-            copy->SetBooleanAttribute(0xc, children[i]->mBooleanAttributes.test(0xc));
+            ViewAs< ::SP::cSPEditorBlock>(copy)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xc), children[i]->mBooleanAttributes.test(0xc));
             children[i]->SetPosition(children[i]->mPosition, 1);
             children[i]->SetUserOrientation(children[i]->mUserOrientation);
             children[i]->SetOrientation(children[i]->mOrientation, 1);
@@ -11575,7 +11561,7 @@ void cSPEditorBlock_s0045_0f70::Shutdown2()
             mChildren[0]->mpHelper378->mField0 = 0;
             mChildren[0]->mpHelper378->mpObject = 0;
         }
-        mChildren[0]->SetBooleanAttribute(0xc, false);
+        ViewAs< ::SP::cSPEditorBlock>(mChildren[0])->SetFlag(::SP::cSPEditorBlock::eBlockFlags(0xc), false);
         RemoveChild(mChildren[0]);
     }
     if (HasParent())
