@@ -4615,16 +4615,7 @@ struct DatabasePackedFile : IPkgPrimary, IPkgSecondary {
     DatabasePackedFile(const wchar_t* path, IAlloc* alloc);                        // 0x008d9f80
     bool SetHoleUse(int mode, float f);                                          // 0x008d8530
 };
-struct MemoryStream {
-    uint32_t pad[9];
-    MemoryStream(void* a, void* b, const char* name);       // 0x0093c270
-    void AddRef();                                          // 0x0083f5d0
-    void SetSize(int n);                                    // 0x0093c370
-    bool SetPosition(int off, int type);                    // 0x0093c0c0
-    uint32_t GetSize();                                     // 0x00fc7e50
-    void* GetData();                                        // 0x0093ba70
-    ~MemoryStream();                                        // 0x0093bde0
-};
+typedef EA::IO::MemoryStream MemoryStream;
 struct PackagePtr {                                         // intrusive_ptr<DatabasePackedFile>
     DatabasePackedFile* mp;
     PackagePtr(DatabasePackedFile* p) : mp(p) { if (mp) mp->AddRef(); }
@@ -12258,10 +12249,10 @@ void* D::Destroy(unsigned flags)
 }
 
 // @ 0x0041aa40
-bool CollectAndDestroy(unsigned int a, unsigned int b)
+bool CollectAndDestroy(IRecordCounted* record, EA::IO::MemoryStream* stream)
 {
     Elem24VectorWithStorage v;
-    return v.Collect(a, b);
+    return v.Collect((unsigned int)record, (unsigned int)stream);
 }
 
 // Byte buffer for 0x0041aaa0: the slice (which declares no operator new[]) lowers new[]/delete[]
@@ -12469,10 +12460,10 @@ void DumpBlockDescriptions(int group, int instance)
     dirPath[0] = g_ResType0; dirPath[1] = g_ResType1; dirPath[2] = g_ResType2;
     dirPath[3] = g_ResType3; dirPath[4] = g_ResType4; dirPath[5] = g_ResType5;
 
-    MemoryStream haveList(0, 0, "UTF/MemoryStream");
+    MemoryStream haveList(static_cast<EA::IO::SharedPointer*>(0), 0, "UTF/MemoryStream");
     haveList.AddRef();
-    ((EA::IO::MemoryStream*)&haveList)->SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
-    ((EA::IO::MemoryStream*)&haveList)->SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 2.0f);
+    haveList.SetOption(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
+    haveList.SetOption(EA::IO::MemoryStream::kOptionResizeFactor, 2.0f);
 
     for (unsigned t = 0; t < 6; ++t) {
         kBlockListProperty.FreeRange();
@@ -12489,7 +12480,7 @@ void DumpBlockDescriptions(int group, int instance)
                 continue;
             filePath->Process(out.mp);
             haveList.SetSize(0);
-            haveList.SetPosition(0, 0);
+            haveList.SetPosition(0, EA::IO::kPositionTypeBegin);
             if (!CollectAndDestroy(out, &haveList))
                 continue;
             ResKeyRec key(kBlockListProperty.mpBegin[i], 0x5caa5e28, dirPath[t]);

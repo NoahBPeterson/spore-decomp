@@ -89,7 +89,7 @@
 ../src/game/SPBake/SPEditorBaker.cpp  ?Dispatch@Updater@@QAEXPAX@Z  00419ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ??0D@@QAE@XZ  0041a980  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Destroy@D@@UAEPAXI@Z  0041a9f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
-../src/game/SPBake/SPEditorBaker.cpp  ?CollectAndDestroy@@YA_NII@Z  0041aa40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
+../src/game/SPBake/SPEditorBaker.cpp  ?CollectAndDestroy@@YA_NPAUIRecordCounted@@PAVMemoryStream@IO@EA@@@Z  0041aa40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?Extend@BoundsBox@@QAEXABUBoundsVec3@@@Z  0041bd50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?MaxComponent@@YAMPBUBoundsVec3@@@Z  0041bf30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
 ../src/game/SPBake/SPEditorBaker.cpp  ?MaxVec@@YA?AUBoundsVec3@@ABU1@0@Z  0041bfb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oi /Isrc/game/include
