@@ -1,123 +1,26 @@
 SporeApp.exe's libjpeg 6a differs from IJG's release (found by byte-matching): jpeglib.h's jpeg_decompress_struct
-inserts 0x404 bytes and gains a trailing read_dht flag, the error manager's msg_parm is 80 bytes, read_markers sets
-read_dht after a DHT marker, jpeg_CreateDecompress clears it and jpeg_read_header installs the standard Huffman tables
-without one, jdatasrc reads through the engine's gread, and jcmarker writes an AVI1 APP0 block.
+inserts 0x404 bytes and gains a trailing read_dht flag, jpeg_compress_struct gains a trailing write_huff_tables flag,
+the error manager's msg_parm is 80 bytes, read_markers sets read_dht after a DHT marker, jpeg_CreateDecompress clears
+it and jpeg_read_header installs the standard Huffman tables without one, jdatasrc reads through the engine's gread
+and jdatadst writes through gwrite, output_message prints nothing, and jcmarker writes an AVI1 APP0 block and no
+Huffman tables for the frames of an AVI.
 tools/ci/setup_oss.sh applies this to a copy of the release in work/third_party/build/jpeg-6a-retail; the libjpeg slices #include from there.
 
---- a/jpeglib.h
-+++ b/jpeglib.h
-@@ -539,6 +539,15 @@
-   UINT8 Adobe_transform;	/* Color transform code from Adobe marker */
+--- a/jcapimin.c
++++ b/jcapimin.c
+@@ -66,6 +66,8 @@
+     cinfo->ac_huff_tbl_ptrs[i] = NULL;
+   }
  
-   boolean CCIR601_sampling;	/* TRUE=first samples are cosited */
++  cinfo->write_huff_tables = TRUE; /* retail addition */
 +
-+  /* ------------------------------------------------------------------------
-+   * Retail (SporeApp.exe) additions, inserted right here: a 1024-byte comment
-+   * buffer plus one 4-byte field, i.e. 0x404 bytes.  Everything from
-+   * max_h_samp_factor on is therefore shifted by +0x404 vs. stock IJG 6a
-+   * (sample_range_limit +0x544, unread_marker +0x5a0, marker +0x5b8).
-+   * ------------------------------------------------------------------------ */
-+  unsigned char retail_comment[1024];	/* +0x130 */
-+  int           retail_comment_flag;	/* +0x530 */
+   cinfo->input_gamma = 1.0;	/* in case application forgets */
  
-   /* Remaining fields are known throughout decompressor, but generally
-    * should not be touched by a surrounding application.
-@@ -602,6 +611,9 @@
-   struct jpeg_upsampler * upsample;
-   struct jpeg_color_deconverter * cconvert;
-   struct jpeg_color_quantizer * cquantize;
-+
-+  /* Retail trailer: set to TRUE by read_markers when a DHT marker is read. */
-+  boolean read_dht;		/* +0x5d0 */
- };
- 
- 
-@@ -624,7 +636,9 @@
-   JMETHOD(void, output_message, (j_common_ptr cinfo));
-   /* Format a message string for the most recent JPEG error or message */
-   JMETHOD(void, format_message, (j_common_ptr cinfo, char * buffer));
--#define JMSG_LENGTH_MAX  200	/* recommended size of format_message buffer */
-+#define JMSG_LENGTH_MAX  80	/* recommended size of format_message buffer */
-+/* Retail (SporeApp.exe) build: the error manager's msg_parm union is 80 bytes, so
-+ * trace_level sits at +0x68 and num_warnings at +0x6c.  Proven by byte-matching. */
-   /* Reset error state variables at start of a new image */
-   JMETHOD(void, reset_error_mgr, (j_common_ptr cinfo));
-   
---- a/jdmarker.c
-+++ b/jdmarker.c
-@@ -805,6 +805,7 @@
-     case M_DHT:
-       if (! get_dht(cinfo))
- 	return JPEG_SUSPENDED;
-+      cinfo->read_dht = TRUE;	/* retail addition: remember a Huffman table was seen */
-       break;
-       
-     case M_DQT:
---- a/jdapimin.c
-+++ b/jdapimin.c
-@@ -21,5 +21,10 @@
- #include "jpeglib.h"
- 
-+/* Retail patch: jcparam.c's std_huff_tables is a global in the retail link, so
-+ * jpeg_read_header can install the standard Huffman tables when the datastream
-+ * carried no DHT marker (0x008552d0). */
-+extern void std_huff_tables (j_common_ptr cinfo);
- 
-+
- /*
-  * Initialization of a JPEG decompression object.
-@@ -73,4 +78,7 @@
-   jinit_input_controller(cinfo);
- 
-+  /* Retail patch: clear the "a DHT marker was seen" flag. */
-+  cinfo->read_dht = FALSE;
-+
    /* OK, I'm ready */
-   cinfo->global_state = DSTATE_START;
-@@ -259,4 +267,8 @@
- 
-   retcode = jpeg_consume_input(cinfo);
-+
-+  /* Retail patch: without a DHT marker, build the standard Huffman tables. */
-+  if (! cinfo->read_dht)
-+    std_huff_tables((j_common_ptr) cinfo);
- 
-   switch (retcode) {
---- a/jdatasrc.c
-+++ b/jdatasrc.c
-@@ -20,5 +20,10 @@
- #include "jerror.h"
- 
-+/* ?gread@@YGHPAX0H@Z -- __stdcall int gread(void * stream, void * buffer, int size).
-+ * Retail patch: the source manager reads its JPEG bytes with this engine helper
-+ * (0x0087d4e0) instead of fread. */
-+extern int __stdcall gread (void * context, void * buffer, int size);
- 
-+
- /* Expanded data source object for stdio input */
- 
-@@ -93,5 +98,5 @@
-   size_t nbytes;
- 
--  nbytes = JFREAD(src->infile, src->buffer, INPUT_BUF_SIZE);
-+  nbytes = gread(src->infile, src->buffer, INPUT_BUF_SIZE);
- 
-   if (nbytes <= 0) {
 --- a/jcmarker.c
 +++ b/jcmarker.c
-@@ -94,4 +94,11 @@
-  */
- 
-+/* Spore patch: the AVI1-marker selector lives at +0x168 of jpeg_compress_struct,
-+ * past the end of the upstream 6a struct (sizeof == 0x168); it is set to 1 by
-+ * jpeg_CreateCompress and cleared by the AVI1 writer for video JPEGs.  Read as a
-+ * raw word so the field layout of the rest of the struct stays upstream's. */
-+#define AVI1_FLAG(cinfo)  (*(int *) ((char *) (cinfo) + 0x168))
-+
-+
- LOCAL(void)
- emit_byte (j_compress_ptr cinfo, int val)
-@@ -126,4 +133,16 @@
+@@ -125,6 +125,18 @@
+ }
  
  
 +/* Spore patch: upstream 6a has no 4-byte emitter; the binary does (0x00853320). */
@@ -134,7 +37,19 @@ tools/ci/setup_oss.sh applies this to a copy of the release in work/third_party/
 +
  /*
   * Routines to write specific marker types.
-@@ -374,4 +393,34 @@
+  */
+@@ -176,6 +188,9 @@
+   JHUFF_TBL * htbl;
+   int length, i;
+   
++  if (! cinfo->write_huff_tables) /* Spore patch: AVI frames use the standard tables */
++    return;
++
+   if (is_ac) {
+     htbl = cinfo->ac_huff_tbl_ptrs[index];
+     index += 0x10;		/* output index has AC bit set */
+@@ -373,6 +388,36 @@
+ 
  
  LOCAL(void)
 +emit_avi1_app0 (j_compress_ptr cinfo)
@@ -169,16 +84,243 @@ tools/ci/setup_oss.sh applies this to a copy of the release in work/third_party/
 +LOCAL(void)
  emit_adobe_app14 (j_compress_ptr cinfo)
  /* Emit an Adobe APP14 marker */
-@@ -461,6 +510,10 @@
+ {
+@@ -460,8 +505,12 @@
+ {
    emit_marker(cinfo, M_SOI);	/* first the SOI */
  
 -  if (cinfo->write_JFIF_header)	/* next an optional JFIF APP0 */
 -    emit_jfif_app0(cinfo);
 +  if (cinfo->write_JFIF_header) {	/* next an optional APP0 */
-+    if (AVI1_FLAG(cinfo))		/* Spore patch: AVI1 files get JFIF ... */
++    if (cinfo->write_huff_tables)	/* Spore patch: ordinary files get JFIF ... */
 +      emit_jfif_app0(cinfo);
 +    else
-+      emit_avi1_app0(cinfo);		/* ... others get the AVI1 block */
++      emit_avi1_app0(cinfo);		/* ... AVI frames the AVI1 block */
 +  }
    if (cinfo->write_Adobe_marker) /* next an optional Adobe APP14 */
      emit_adobe_app14(cinfo);
+ }
+--- a/jcparam.c
++++ b/jcparam.c
+@@ -159,11 +159,7 @@
+ }
+ 
+ 
+-LOCAL(void)
+-std_huff_tables (j_compress_ptr cinfo)
+-/* Set up the standard Huffman tables (cf. JPEG standard section K.3) */
+-/* IMPORTANT: these are only valid for 8-bit data precision! */
+-{
++/* Retail patch: the tables are shared by the two functions below (upstream has them inside the first). */
+   static const UINT8 bits_dc_luminance[17] =
+     { /* 0-base */ 0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0 };
+   static const UINT8 val_dc_luminance[] =
+@@ -224,6 +220,11 @@
+       0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8,
+       0xf9, 0xfa };
+   
++LOCAL(void)
++std_huff_tables (j_compress_ptr cinfo)
++/* Set up the standard Huffman tables (cf. JPEG standard section K.3) */
++/* IMPORTANT: these are only valid for 8-bit data precision! */
++{
+   add_huff_table(cinfo, &cinfo->dc_huff_tbl_ptrs[0],
+ 		 bits_dc_luminance, val_dc_luminance);
+   add_huff_table(cinfo, &cinfo->ac_huff_tbl_ptrs[0],
+@@ -231,6 +232,21 @@
+   add_huff_table(cinfo, &cinfo->dc_huff_tbl_ptrs[1],
+ 		 bits_dc_chrominance, val_dc_chrominance);
+   add_huff_table(cinfo, &cinfo->ac_huff_tbl_ptrs[1],
++		 bits_ac_chrominance, val_ac_chrominance);
++}
++
++
++GLOBAL(void)
++std_huff_tables_decompress (j_decompress_ptr cinfo)
++/* Retail addition (0x008552d0): the same for a decompressor, for datastreams without a DHT marker */
++{
++  add_huff_table((j_compress_ptr) cinfo, &cinfo->dc_huff_tbl_ptrs[0],
++		 bits_dc_luminance, val_dc_luminance);
++  add_huff_table((j_compress_ptr) cinfo, &cinfo->ac_huff_tbl_ptrs[0],
++		 bits_ac_luminance, val_ac_luminance);
++  add_huff_table((j_compress_ptr) cinfo, &cinfo->dc_huff_tbl_ptrs[1],
++		 bits_dc_chrominance, val_dc_chrominance);
++  add_huff_table((j_compress_ptr) cinfo, &cinfo->ac_huff_tbl_ptrs[1],
+ 		 bits_ac_chrominance, val_ac_chrominance);
+ }
+ 
+--- a/jdapimin.c
++++ b/jdapimin.c
+@@ -20,7 +20,11 @@
+ #include "jinclude.h"
+ #include "jpeglib.h"
+ 
++/* Retail patch: jpeg_read_header installs the standard Huffman tables when the datastream
++ * carried no DHT marker (jcparam.c, 0x008552d0). */
++extern void std_huff_tables_decompress (j_decompress_ptr cinfo);
+ 
++
+ /*
+  * Initialization of a JPEG decompression object.
+  * The error manager must already be set up (in case memory manager fails).
+@@ -72,6 +76,9 @@
+   /* And initialize the overall input controller. */
+   jinit_input_controller(cinfo);
+ 
++  /* Retail patch: clear the "a DHT marker was seen" flag. */
++  cinfo->read_dht = FALSE;
++
+   /* OK, I'm ready */
+   cinfo->global_state = DSTATE_START;
+ }
+@@ -258,6 +265,10 @@
+     ERREXIT1(cinfo, JERR_BAD_STATE, cinfo->global_state);
+ 
+   retcode = jpeg_consume_input(cinfo);
++
++  /* Retail patch: without a DHT marker, build the standard Huffman tables. */
++  if (! cinfo->read_dht)
++    std_huff_tables_decompress(cinfo);
+ 
+   switch (retcode) {
+   case JPEG_REACHED_SOS:
+--- a/jdatadst.c
++++ b/jdatadst.c
+@@ -19,7 +19,11 @@
+ #include "jpeglib.h"
+ #include "jerror.h"
+ 
++/* ?gwrite@@YGIPAX0I@Z -- retail patch: the destination manager writes its JPEG bytes with this
++ * engine helper (0x0087d510) instead of fwrite. */
++extern unsigned int __stdcall gwrite (void * context, void * buffer, unsigned int size);
+ 
++
+ /* Expanded data destination object for stdio output */
+ 
+ typedef struct {
+@@ -82,7 +86,7 @@
+ {
+   my_dest_ptr dest = (my_dest_ptr) cinfo->dest;
+ 
+-  if (JFWRITE(dest->outfile, dest->buffer, OUTPUT_BUF_SIZE) !=
++  if (gwrite(dest->outfile, dest->buffer, OUTPUT_BUF_SIZE) !=
+       (size_t) OUTPUT_BUF_SIZE)
+     ERREXIT(cinfo, JERR_FILE_WRITE);
+ 
+@@ -110,13 +114,9 @@
+ 
+   /* Write any data remaining in the buffer */
+   if (datacount > 0) {
+-    if (JFWRITE(dest->outfile, dest->buffer, datacount) != datacount)
++    if (gwrite(dest->outfile, dest->buffer, datacount) != datacount)
+       ERREXIT(cinfo, JERR_FILE_WRITE);
+   }
+-  fflush(dest->outfile);
+-  /* Make sure we wrote the output file OK */
+-  if (ferror(dest->outfile))
+-    ERREXIT(cinfo, JERR_FILE_WRITE);
+ }
+ 
+ 
+--- a/jdatasrc.c
++++ b/jdatasrc.c
+@@ -19,7 +19,12 @@
+ #include "jpeglib.h"
+ #include "jerror.h"
+ 
++/* ?gread@@YGHPAX0H@Z -- __stdcall int gread(void * stream, void * buffer, int size).
++ * Retail patch: the source manager reads its JPEG bytes with this engine helper
++ * (0x0087d4e0) instead of fread. */
++extern int __stdcall gread (void * context, void * buffer, int size);
+ 
++
+ /* Expanded data source object for stdio input */
+ 
+ typedef struct {
+@@ -92,7 +97,7 @@
+   my_src_ptr src = (my_src_ptr) cinfo->src;
+   size_t nbytes;
+ 
+-  nbytes = JFREAD(src->infile, src->buffer, INPUT_BUF_SIZE);
++  nbytes = gread(src->infile, src->buffer, INPUT_BUF_SIZE);
+ 
+   if (nbytes <= 0) {
+     if (src->start_of_file)	/* Treat empty input file as fatal error */
+--- a/jdmarker.c
++++ b/jdmarker.c
+@@ -805,6 +805,7 @@
+     case M_DHT:
+       if (! get_dht(cinfo))
+ 	return JPEG_SUSPENDED;
++      cinfo->read_dht = TRUE;	/* retail addition: remember a Huffman table was seen */
+       break;
+       
+     case M_DQT:
+--- a/jerror.c
++++ b/jerror.c
+@@ -79,13 +79,12 @@
+ METHODDEF(void)
+ output_message (j_common_ptr cinfo)
+ {
+-  char buffer[JMSG_LENGTH_MAX];
++  char buffer[200];		/* retail keeps upstream's JMSG_LENGTH_MAX here */
+ 
+   /* Create the message */
+   (*cinfo->err->format_message) (cinfo, buffer);
+ 
+-  /* Send it to stderr, adding a newline */
+-  fprintf(stderr, "%s\n", buffer);
++  /* Retail patch: nothing is printed. */
+ }
+ 
+ 
+--- a/jpeglib.h
++++ b/jpeglib.h
+@@ -386,6 +386,10 @@
+   struct jpeg_downsampler * downsample;
+   struct jpeg_forward_dct * fdct;
+   struct jpeg_entropy_encoder * entropy;
++
++  /* Retail trailer: TRUE writes ordinary JPEGs; cleared for the frames of an AVI, which get an
++   * "AVI1" APP0 marker and no Huffman tables.  sizeof(struct jpeg_compress_struct) is 0x170. */
++  boolean write_huff_tables;	/* +0x168 */
+ };
+ 
+ 
+@@ -540,6 +544,15 @@
+ 
+   boolean CCIR601_sampling;	/* TRUE=first samples are cosited */
+ 
++  /* ------------------------------------------------------------------------
++   * Retail (SporeApp.exe) additions, inserted right here: a 1024-byte comment
++   * buffer plus one 4-byte field, i.e. 0x404 bytes.  Everything from
++   * max_h_samp_factor on is therefore shifted by +0x404 vs. stock IJG 6a
++   * (sample_range_limit +0x544, unread_marker +0x5a0, marker +0x5b8).
++   * ------------------------------------------------------------------------ */
++  unsigned char retail_comment[1024];	/* +0x130 */
++  int           retail_comment_flag;	/* +0x530 */
++
+   /* Remaining fields are known throughout decompressor, but generally
+    * should not be touched by a surrounding application.
+    */
+@@ -602,6 +615,9 @@
+   struct jpeg_upsampler * upsample;
+   struct jpeg_color_deconverter * cconvert;
+   struct jpeg_color_quantizer * cquantize;
++
++  /* Retail trailer: set to TRUE by read_markers when a DHT marker is read. */
++  boolean read_dht;		/* +0x5d0 */
+ };
+ 
+ 
+@@ -624,7 +640,9 @@
+   JMETHOD(void, output_message, (j_common_ptr cinfo));
+   /* Format a message string for the most recent JPEG error or message */
+   JMETHOD(void, format_message, (j_common_ptr cinfo, char * buffer));
+-#define JMSG_LENGTH_MAX  200	/* recommended size of format_message buffer */
++#define JMSG_LENGTH_MAX  80	/* recommended size of format_message buffer */
++/* Retail (SporeApp.exe) build: the error manager's msg_parm union is 80 bytes, so
++ * trace_level sits at +0x68 and num_warnings at +0x6c.  Proven by byte-matching. */
+   /* Reset error state variables at start of a new image */
+   JMETHOD(void, reset_error_mgr, (j_common_ptr cinfo));
+   

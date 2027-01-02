@@ -144,11 +144,15 @@ def main():
             n = p[1][9:]
             libnames[int(p[0], 16)] = next((x for x in (n, "_" + n, "__" + n) if x in crt), None)
 
-    libva = {}                  # a published library's own function names -> where retail has them
+    libva, twice = {}, set()    # a published library's own function names -> where retail has them
     for line in open(os.path.join(ROOT, "symbols", "lib_names.txt")):
         p = line.split()
         if len(p) >= 2 and "::" in p[1] and not p[1].startswith(("lib_crt", "lib_cblock")):
-            libva.setdefault("_" + p[1].split("::", 1)[1], int(p[0], 16))
+            n = "_" + p[1].split("::", 1)[1]
+            twice |= {n} & set(libva)
+            libva[n] = int(p[0], 16)
+    for n in twice:             # static functions of two source files: the name alone does not say which
+        del libva[n]
     ems = {}
     for f in sorted(glob.glob(os.path.join(W, "emit", "*.pickle"))):
         for e in pickle.load(open(f, "rb")):

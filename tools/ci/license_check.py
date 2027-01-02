@@ -18,8 +18,8 @@ GPL-2.0. Decision 2026-11-20:
              (tools/site/modules.json). The workflow fails on them unless a maintainer has put the `oss-reviewed` label
              on the pull request, after checking that each wrapper only #includes the published file from work/.
 Decision 2027-01-02:
-  --handwritten  fails a pull request that adds a row or a note for a function symbols/lib_names.txt places in OpenSSL
-             when its source is a version written here (decompiled or retyped) instead of a wrapper that only
+  --handwritten  fails a pull request that adds a row or a note for a function symbols/lib_names.txt places in OpenSSL,
+             libpng, zlib or libjpeg (PUBLISHED below) when its source is a version written here (decompiled or retyped) instead of a wrapper that only
              #includes the published file. The function is not Spore's, the library's license applies to it, and the
              link takes it from the published source, so the pull request takes it out. No label overrides it. A
              function that already has such a version on the base branch may move; deleting it is always allowed.
@@ -44,10 +44,12 @@ NOTICE = re.compile(
 MANIFEST = re.compile(r"(^|/)manifest\.txt$")
 ROWS = re.compile(r"(^|/)(manifest|equivalent)\.txt$")
 NOTES = re.compile(r"(^|/)(nonmatching|partial)\.txt$")
-PUBLISHED = {"lib_openssl": "OpenSSL 0.9.8g"}   # --handwritten's libraries.  The others' entries in lib_names.txt include
-                                                # tiny functions of Spore's own with the same bytes: sort those out first
-BLOCK = (0x01170000, 0x011e2000)        # where the linker put OpenSSL: a tiny function elsewhere with the same bytes is
-                                        # the game's own
+# --handwritten's libraries: lib_names.txt's prefix -> (name, where the linker put it).  A tiny function elsewhere with
+# the same bytes is the game's own.  Each of these builds from its published source (tools/ci/setup_oss.sh) to retail's
+# bytes.  EAText and EAIO are not here: the published version builds only a part of what the game has.
+JPG, SSL = (0x00850000, 0x0087cd00), (0x01170000, 0x011e2000)
+PUBLISHED = {"lib_openssl": ("OpenSSL 0.9.8g", SSL), "lib_png": ("libpng 1.2.25", JPG),
+             "lib_zlib": ("zlib 1.2.3", JPG), "lib_jpeg": ("libjpeg 6a", JPG)}
 
 
 def added_lines(base, head):
@@ -82,8 +84,11 @@ def published(root=ROOT):
     for line in open(os.path.join(root, "symbols", "lib_names.txt"), encoding="utf-8"):
         p = line.split("#", 1)[0].split()
         lib, _, name = p[1].partition("::") if len(p) > 1 else ("", "", "")
-        if lib in PUBLISHED and BLOCK[0] <= int(p[0], 16) < BLOCK[1]:
-            out[int(p[0], 16)] = (PUBLISHED[lib], "" if name.startswith("FUN_") else name)
+        if lib not in PUBLISHED:
+            continue
+        title, (lo, hi) = PUBLISHED[lib]
+        if lo <= int(p[0], 16) < hi:
+            out[int(p[0], 16)] = (title, "" if name.startswith("FUN_") else name)
     return out
 
 
