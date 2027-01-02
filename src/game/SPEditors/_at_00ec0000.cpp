@@ -962,11 +962,12 @@ __forceinline void* __cdecl operator new[](unsigned int size, const char* name, 
 
 namespace SP {
 
-struct Vec3 {
-    float x, y, z;
+typedef rw::math::fpu::Vector3Template<float, 0> VectorBase;
+struct Vec3 : VectorBase {
     Vec3() {}
-    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vec3(const Vec3& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3(float ax, float ay, float az) { x = ax; y = ay; z = az; }
+    Vec3(const Vec3& o) { x = o.x; y = o.y; z = o.z; }
+    Vec3(const VectorBase& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct Box { Vec3 lo, hi; };
 template <int N, class B> struct VPad : VPad<N - 1, B> { virtual void vpad(VPad<N, B>*) {} };
@@ -1255,6 +1256,9 @@ __forceinline Vec3 Subtract(const Vec3& a, const Vec3& b)
     const float z = a.z - b.z;
     return Vec3(x, y, z);
 }
+__forceinline Vec3 UnitVector(const Vec3& v) { return Scaled(v, 1.0f / LengthT(v)); }
+__forceinline VectorBase OffsetFrom(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline void Assign(Vec3& v, const Vec3& from) { v.x = from.x; v.y = from.y; v.z = from.z; }
 // The slot of the first animation that carries one of the two pick-up keys.
 __forceinline bool FindPickUpSlot(const cAnimationSlots* pSlots, int& found)
 {
@@ -1310,23 +1314,19 @@ bool FUN_00ec1830(cSPCreatureBase* pCreature, int, uint32_t, int nFlags, float, 
     const Vec3* pPosition = loco->GetPosition();
     const float distance = LengthP(*pPosition);
     {
-        const Vec3& moved = Scaled(Scaled(targetPosition, 1.0f / LengthT(targetPosition)), distance);
-        targetPosition.x = moved.x;
-        targetPosition.y = moved.y;
-        targetPosition.z = moved.z;
+        const Vec3 direction = UnitVector(targetPosition);
+        Assign(targetPosition, Scaled(direction, distance));
     }
     switch (st->mState) {
     case 0: {
         const float speed = loco->GetRadius() + targetRadius;
         {
             const Vec3* pFrom = loco->GetPosition();
-            float x = targetPosition.x, y = targetPosition.y, z = targetPosition.z;
-            x -= pFrom->x;
-            y -= pFrom->y;
-            z -= pFrom->z;
-            const Vec3 toTarget(x, y, z);
-            Vec3 buffer;
-            c->MoveToPointAndFacingAtSpeed(2, &targetPosition, normalized_safe(&buffer, &toTarget), speed, speed);
+            {
+                const Vec3 toTarget = OffsetFrom(targetPosition, *pFrom);
+                Vec3 buffer;
+                c->MoveToPointAndFacingAtSpeed(2, &targetPosition, normalized_safe(&buffer, &toTarget), speed, speed);
+            }
         }
         if (loco->IsNearGoal()) {
             Vec3 point = g_zeroVec;

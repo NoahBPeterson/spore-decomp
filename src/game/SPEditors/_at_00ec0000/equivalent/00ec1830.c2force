@@ -1,6 +1,0 @@
-# 0x00ec1830: c2's choices that make cl 15.00 build retail's bytes from _at_00ec0000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-swap ?FUN_00ec1830@SP@@YA_NPAVcSPCreatureBase@1@HIHMPAUcPickUpState@1@@Z 163
-order ?FUN_00ec1830@SP@@YA_NPAVcSPCreatureBase@1@HIHMPAUcPickUpState@1@@Z 8 15 < 11 < 13 < 16 < 12
-reg ?FUN_00ec1830@SP@@YA_NPAVcSPCreatureBase@1@HIHMPAUcPickUpState@1@@Z local981 xmm1
-reg ?FUN_00ec1830@SP@@YA_NPAVcSPCreatureBase@1@HIHMPAUcPickUpState@1@@Z local982 xmm2
