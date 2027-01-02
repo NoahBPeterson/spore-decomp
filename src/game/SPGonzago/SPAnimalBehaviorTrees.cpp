@@ -60,6 +60,27 @@ using SP::cCity;
 
 // The zero vector the behaviour trees copy as their default position and direction (.x/.y/.z are read as floats too).
 cSPVector3 gVectorZero;   // 0x0169f03c
+// Tuning values and animation event ids of this module (retail starting values; 0 = set at start-up).
+float gCloseRange = 10.0f;   // 0x01582e08
+float gPosseMaxFollowDist = 50.0f;   // 0x01582e0c
+uint32_t gValue01582e24 = 1000;   // 0x01582e24
+float gAllyRange = 10.0f;   // 0x01582ebc
+float gRange01582ec0 = 20.0f;   // 0x01582ec0
+uint32_t gAllyLimit = 4;   // 0x01582ee8
+float gPetInteractionRadius = 50.0f;   // 0x01582f90
+float gPosseHoverDist = 10.0f;   // 0x01582fc0
+float gPosseFoodSearchAngle = 0.7853982f;   // 0x01590bd8
+uint32_t gThrowAnimEvent = 0x81d12704;   // 0x01590c2c
+uint32_t gAttackDropAnimEvent = 0x81d12704;   // 0x01590c30
+int gAnimEvent01590c34 = 0x81d12704;   // 0x01590c34
+int gAnimEvent01590c38 = 0x21c287c7;   // 0x01590c38
+uint32_t gAnimEvent01590c3c = 0xa221b6e5;   // 0x01590c3c
+void* gAnimEvent01590c40 = (void*)0xf66b6808;   // 0x01590c40
+int gDropItemAnimEvent = 0x81d12704;   // 0x01590c44
+float gPosseIdleChance;   // 0x01687a14
+float gRepairRate;   // 0x01687a24
+float gAttackRoarDelay;   // 0x01687a34
+unsigned char gAvatarIdleSuppressed;   // 0x0169e381
 #include "SP/cILocomotion.h"
 using SP::cILocomotion;
 #include "SP/cPropertyList.h"
@@ -598,8 +619,6 @@ struct St {
 // ---- items of slice s00d7a5c0 end
 
 // ---- items of slice s00d7b550 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float    g_fRepairRate;  // 0x01687a24 resting repair multiplier
-extern uint32_t g_nGameTime;    // 0x01582e24 game clock, milliseconds
 
 class cPosseSimulator;
 
@@ -1347,8 +1366,6 @@ float g_fCelebrateMaxScale = 0.75f;                     // 0x01590c14
 float g_fHeldPanicSpeed = 5.0f;
 float g_fChaseTimerStart = 30.0f;
 float g_fZero = 0.0f;
-extern float g_1582e0c;                               // 0x01582e0c  50.0
-extern float g_1582e08;                               // 0x01582e08  10.0
 extern float gCombatHealthThreshold;  // Combat health threshold from LoadCreatureGameplayTuning
 uint32_t FUN_00efe5c0();                        // 0x00efe5c0
 
@@ -1658,7 +1675,6 @@ struct cCombatantList {
 
 // ---- items of slice s00d7e290 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float DAT_01572070;
-extern float DAT_01582ec0;
 #pragma pack(push, 1)
 #pragma pack(pop)
 struct B00 { virtual void a00() {} };
@@ -2016,7 +2032,6 @@ struct ThrowState {
 namespace SP {
 }
 namespace SP {
-extern uint32_t g_throwEvent;                               // 0x1590c2c
 }
 namespace SP {
 
@@ -2258,10 +2273,8 @@ namespace SP {
 namespace SP {
 }
 namespace SP {
-extern uint32_t g_AttackDropEvent;                                // 0x1590c30
 }
 namespace SP {
-extern float g_AttackRoarDelay;                                   // 0x1687a34
 }
 namespace SP {
 inline bool TestBit(uint32_t v, uint32_t n) { return (v >> n) & 1; }
@@ -2594,13 +2607,10 @@ extern char g_GameModeCreature;                                  // 0x1654c10
 namespace SP {
 }
 namespace SP {
-extern float g_PosseMaxFollowDist;                               // 0x1582e0c
 }
 namespace SP {
-extern float g_PosseHoverDist;                                   // 0x1582fc0
 }
 namespace SP {
-extern float g_PosseIdleChance;                                  // 0x1687a14
 }
 namespace SP {
 }
@@ -2667,7 +2677,6 @@ struct S1 { int state; int target; };
 // ---- items of slice s00d84c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_kZero;       // 0x01485378 (name used by a claimed function body)
 extern float g_kQuarter;    // 0x013eb8a0 (name used by a claimed function body)
-extern uint32_t g_1590c3c;  // 0x01590c3c animation event key handed to WaitForAnimEventOrEnd
 
 __forceinline int32_t FUN_008e7f80(void* pCombatant) { return ((::SP::cCombatant*)pCombatant)->GetDamageState(); }
 class cBehaviorTree_s00d8_4c50 {
@@ -3287,7 +3296,6 @@ public:
 // ---- items of slice s00d85ad0 end
 
 // ---- items of slice s00d86a30 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g1590c40;
 typedef signed int s32_s00d8_6a30;
 typedef float f32;
 #define VT(p) (*(void***)(p))
@@ -9079,7 +9087,7 @@ bool __cdecl FUN_00d7ba00(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
 // @ 0x00d7ba20
 bool __cdecl FUN_00d7ba20(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, tAnimCtx* pCtx, uint32_t, float fRate)
 {    if (pCreature->mbFB8)
-        pCreature->mCombatant.PartialRepair(pCreature->mCombatant.v58() * g_fRepairRate * fRate);
+        pCreature->mCombatant.PartialRepair(pCreature->mCombatant.v58() * ::gRepairRate * fRate);
 
     switch (pCtx->mn00)
     {
@@ -9280,7 +9288,7 @@ bool __cdecl FUN_00d7bef0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
         return true;
     if (pStim != 0)
     {
-        float fElapsed = g_nGameTime;
+        float fElapsed = ::gValue01582e24;
         if (!(pStim->mf08 < 10.0f - fElapsed * 0.001f))
             return true;
     }
@@ -9971,7 +9979,7 @@ bool FUN_00d7d020(cCreatureBase* pCreature)
         float fDistanceSq = vDelta.mz * vDelta.mz;
         fDistanceSq += vDelta.mx * vDelta.mx;
         fDistanceSq += vDelta.my * vDelta.my;
-        if (!(fDistanceSq >= g_1582e0c * g_1582e0c)) {
+        if (!(fDistanceSq >= ::gPosseMaxFollowDist * ::gPosseMaxFollowDist)) {
             const float* pVelocity = pAvatar->mLocomotive.GetVelocity();
             float fVx = pVelocity[0];
             float fVy = pVelocity[1];
@@ -9983,7 +9991,7 @@ bool FUN_00d7d020(cCreatureBase* pCreature)
             fDot += fVx * vDelta.mx;
             fDot += fVy * vDelta.my;
             bool bApproaching = fSpeedSq > 0.5f && fDot > 0.0f;
-            bool bClose = fDistanceSq < g_1582e08 * g_1582e08;
+            bool bClose = fDistanceSq < ::gCloseRange * ::gCloseRange;
             if (!bApproaching || bClose)
                 return true;
         }
@@ -10279,7 +10287,6 @@ float __cdecl FUN_00d7d910(int* pCreature)
 
 // ---- items of slice s00d7d370 begin (byte-exact lifter source) ----
 namespace SP {
-extern float g_petInteractionRadius;                       // 0x01582f90
 struct cStimuliTarget_s00d7_d980 { __forceinline void FUN_00d997e0() { StimuliAny(this); } };            // 0x00d997e0
 struct cCreatureTimeStamp_s00d7_d980 { __forceinline int FUN_00c0ee60() { return (int)((::SP::cSPCreatureBase*)this)->GetTargetObject(); } };         // 0x00c0ee60
 struct cCreatureLocative_s00d7_d980 { uint8_t pad00[0xc0]; IPositionVtbl mPositionable; };
@@ -10306,7 +10313,7 @@ float __cdecl FUN_00d7d980(cCreatureBase_s00d7_d370* pCreature, int mode, int ar
         void* pObject = ((cNounMgrObj_s00d7_d980*)((void*)::SP::NounManager()))->FUN_00989360();
         if (pObject) {
             float* pOther = (float*)((cTuningObj_s00d7_d980*)pObject)->FUN_00c6acc0();
-            if ((*(cPetOffset_s00d7_d980*)pSelf - *(cPetOffset_s00d7_d980*)pOther).LengthSquared() < g_petInteractionRadius * g_petInteractionRadius) {
+            if ((*(cPetOffset_s00d7_d980*)pSelf - *(cPetOffset_s00d7_d980*)pOther).LengthSquared() < ::gPetInteractionRadius * ::gPetInteractionRadius) {
                 uint32_t id = (uint32_t)((::Stimuli*)((char*)*(int**)((char*)pCreature + 0xb4c) + 8))->Find(0x400, 0);
                 char* pAnim = (char*)::WatchMemoryBlock((::cStimulusContext*)id);
                 if (!pAnim || !((cHeldPet_s00d7_d980*)pAnim)->TestFlag(9)) {
@@ -10531,7 +10538,6 @@ struct cNounMgr_s00d7df80 { cCreature_s00d7df80* GetAvatar(); };          // 0x0
 
 
 
-extern float g_1582e08;                               // 0x01582e08
 struct behavior_stimuli_s00d7df80 { u32 m0; cHandle_s00d7df80* mpTarget; __forceinline void GetAny() { StimuliAny(this); } };   // 0x00d997e0
 
 // @ 0x00d7df80
@@ -10552,7 +10558,7 @@ float FUN_00d7df80(cCreature_s00d7df80* self, int, int, int, behavior_stimuli_s0
         float s = dz * dz;
         s += dx * dx;
         s += dy * dy;
-        bool near = s < g_1582e08 * g_1582e08;
+        bool near = s < ::gCloseRange * ::gCloseRange;
         if (animal && !animal->mbBusy && FUN_00d7d020((::cCreatureBase*)self) && near) {
             if (stim)
                 stim->GetAny();
@@ -10573,7 +10579,7 @@ bool __cdecl FUN_00d7e090(cCreatureBase_s00d7_d370* pCreature)
     float dx = pAvatar->x - pPosition->x;
     float dy = pAvatar->y - pPosition->y;
     float dz = pAvatar->z - pPosition->z;
-    if (dz * dz + dy * dy + dx * dx < g_PosseMaxFollowDist * g_PosseMaxFollowDist)
+    if (dz * dz + dy * dy + dx * dx < ::gPosseMaxFollowDist * ::gPosseMaxFollowDist)
         return true;
     return false;
 }
@@ -10701,7 +10707,7 @@ float FUN_00d7e340(cGameObj* a1, void* a2, void* a3, void* a4, cOutRec* a5, uint
             void* slot = ((::Stimuli*)&av->mpB4c->mStimuli)->Find(0x400, 0);
             if (slot != 0)
             {
-                float radius2 = DAT_01582ec0 * DAT_01582ec0;
+                float radius2 = ::gRange01582ec0 * ::gRange01582ec0;
                 Vector3* ref = (Vector3*)((cSelf*)((cSelf*)av)->FUN_00c04590())->FUN_00c6acc0();
 
                 Vector3* p1 = ((cVtV2cP*)&self->mC0)->v2c();
@@ -11298,7 +11304,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
         break;
     case 2: {
         float evt;
-        char released = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(g_throwEvent, (unsigned int*)&evt, ThrowAnimID(st), 0, 1);
+        char released = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(::gThrowAnimEvent, (unsigned int*)&evt, ThrowAnimID(st), 0, 1);
         if (!st->mbDone && released) {
             FUN_00f20ba0(::FUN_00ad2670(*(::VObj* const*)&target), c);
             ((::cSPCreatureBase_s00c1_5310*)c)->FUN_00c15d50((unsigned int)target.mpObject, 0, 0);
@@ -11446,7 +11452,7 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
         mem->mChaseDistance = Max(mem->mChaseDistance, minRange);
 
         if (mem->mDropItems) {
-            if (creature->WaitForAnimEventOrEnd(g_AttackDropEvent, &pMemory, -1, 0, 1)
+            if (creature->WaitForAnimEventOrEnd(::gAttackDropAnimEvent, &pMemory, -1, 0, 1)
                 || creature->AnimationFinished(0x3a74a0b))
                 creature->FUN_00c19940(1);
             if (creature->AnimationFinished(0x3a74a0b)) {
@@ -11470,7 +11476,7 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
         }
 
         if (mem->mAttackRoar && creature->mNoAttackTimer <= 0.0f) {
-            if (creature->mAttackTimer.GetElapsedTime() * 0.001f > g_AttackRoarDelay) {
+            if (creature->mAttackTimer.GetElapsedTime() * 0.001f > ::gAttackRoarDelay) {
                 if (creature->AnimationFinished(0x2481df9)) {
                     mem->mAttackRoar = false;
                     creature->FUN_00c14750(0);
@@ -12138,8 +12144,6 @@ bool __cdecl FUN_00d81b60(cSPCreatureBase_s00d8_1940* owner, u32, u32, u32 flags
   return true;
 }
 
-extern "C" char g_147c040[];   // 0x0147c040
-extern "C" char g_147c048[];   // 0x0147c048
 
 // ---- items of slice s00d81f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace s00d81f40 {
@@ -12218,7 +12222,7 @@ LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 on
     cNearNoun_s00d8_1940* noun = c->Get();
     if (noun->UnbrokenEggsInNest()) {
       result = (LOUNGE_Node*)((VignetteList*)::GetOrderManager())->Insert(
-          (const char*)0x4472a59, noun->mWorld_110, 0x18eb45e, (int)g_147c048);
+          (const char*)0x4472a59, noun->mWorld_110, 0x18eb45e, (int)"Guard");
     } else {
       if (noun->mCount_10c > 0)
         result = (LOUNGE_Node*)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x4472a59, FUN_00d7b290, c);
@@ -12239,7 +12243,7 @@ LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 on
           u32 n = SseRoundToInt(groupSize);
           n = MaxRef(n, 1u);
           result = (LOUNGE_Node*)((VignetteList*)::GetOrderManager())->Insert(
-              (const char*)0x439e33e, n, 0x18eb45e, (int)g_147c040);
+              (const char*)0x439e33e, n, 0x18eb45e, (int)"Lounge");
         }
       }
     }
@@ -12247,7 +12251,6 @@ LOUNGE_Node* __cdecl FindGuardOrLoungeGroup(cSPCreatureBase_s00d8_1940* c, u8 on
   return result;
 }
 
-extern "C" char g_147c050[];   // 0x0147c050
 extern const Quaternion g_169f0e0;   // 0x0169f0e0
 __forceinline void SetVector_s00d8_21a0(::rw::math::fpu::Vector3Template<float, 0>& v, const Vec3Pod& other) { v.x = other.x; v.y = other.y; v.z = other.z; }
 // Virtual slots of the locomotion interface: 0x5c facing, 0x74 radius, 0xec stop
@@ -12317,7 +12320,7 @@ void __cdecl SP_LOUNGE_VIGNETTE_Activate(cSPCreatureBase_s00d8_1940* c, u32, u32
     }
 
     const int numCreatures = def->mField_04;
-    node = (LOUNGE_Node*)((VignetteList*)::GetOrderManager())->Insert((const char*)0x564c368, numCreatures, 0x18eb45e, (int)g_147c050);
+    node = (LOUNGE_Node*)((VignetteList*)::GetOrderManager())->Insert((const char*)0x564c368, numCreatures, 0x18eb45e, (int)"LoungeVignette");
     LOUNGE_HandleTimer* vignette = &node->mHandleTimer;
     new (vignette) HandleTimer_s00d8_21a0;
     vignette->mHandle = ((::SimClass*)::SP::CinematicManager())->CreateEntryCopy((const ::Sub*)def, (const ::V3_s00bc_6360*)&pos, (const ::V3_s00bc_6360*)&facing);
@@ -12373,7 +12376,7 @@ bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, in
     Loco_s00d8_24a0* aloco = &avatar->mLoco;
     const Vec3Pod* avatarPos = aloco->GetPosition();
     float far2 = kOffsetBase * 2.0f;
-    float farDist = Min(far2, g_PosseMaxFollowDist) + 1.0f;
+    float farDist = Min(far2, ::gPosseMaxFollowDist) + 1.0f;
 
     const Vec3Pod& av = aloco->GetVelocity();
     if (av.x * av.x + av.y * av.y + av.z * av.z > 0.1f) {
@@ -12492,7 +12495,7 @@ bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, in
                 float k = FUN_00c29530(avatarPos, &aloco->GetVelocity(), hoverSpeed);
                 float speed;
                 if (hoverSpeed > 0.0f)
-                    speed = g_PosseHoverDist;
+                    speed = ::gPosseHoverDist;
                 else
                     speed = sqrtf((lat.z * lat.z + lat.y * lat.y) + lat.x * lat.x);
                 float off = Clamp_s00d8_24a0(speed * k, 2.0f, 10.0f);
@@ -12528,7 +12531,7 @@ bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, in
             return true;
         if (!self->mbFlying)
             return true;
-        if (g_PosseIdleChance > self->m5a8.GetHealthPointPercent() * 100.0f && self->AnimationFinished(0xd1dce195u)) {
+        if (::gPosseIdleChance > self->m5a8.GetHealthPointPercent() * 100.0f && self->AnimationFinished(0xd1dce195u)) {
             self->InterruptAnimation(0xd1dce195u, -1, 0);
             return true;
         }
@@ -12939,8 +12942,6 @@ struct Creature {
 
 __forceinline Vec3* normalized_safe(Vec3* out, const Vec3* in) { return (Vec3*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)in); }
 
-extern int g_Handle1590c34;                                 // 0x1590c34
-extern int g_Handle1590c38;                                 // 0x1590c38
 
 struct MC { __forceinline Vec3* FUN_00c6acc0() { return (Vec3*)NounPositionOf(this); } };
 
@@ -12979,7 +12980,7 @@ bool __cdecl Tick_AnimEvent(Creature* creature, void* a2, void* a3, void* a4, vo
     }
     case 1: {
         unsigned int event;
-        char ended = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(g_Handle1590c34, &event, 0x3a74a08, 0, 1);
+        char ended = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(::gAnimEvent01590c34, &event, 0x3a74a08, 0, 1);
         if (st->done == 0 && ended) {
             if (st->handle != 0) {
                 c->FUN_00c15d50(st->handle, 0, 0);
@@ -13262,7 +13263,7 @@ bool __cdecl RECEIVE_ITEM_Tick(Creature* c, void* a2, void* a3, void* a4, void* 
         }
         case 1: {
             int eventData;
-            char ev = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(g_Handle1590c38, (unsigned int*)&eventData, st->flag ? 0x4f7caf0 : 0x39e4c77, 0, 1);
+            char ev = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(::gAnimEvent01590c38, (unsigned int*)&eventData, st->flag ? 0x4f7caf0 : 0x39e4c77, 0, 1);
             if (st->done == 0) {
                 if ((ev || c->AnimationFinished2(st->handle)) && st->tgt->FUN_00c15d50(st->tgtObj.get(), 0, 0) &&
                     c->FUN_00c159c0(st->tgtObj.get(), 0, 1))
@@ -13559,7 +13560,7 @@ bool __cdecl FUN_00d84dc0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint3
 {
     bool bResult = !pCreature->IsAnimFinished(pCtx->mn00);
     int32_t nEvent = 0;
-    if (!pCtx->mb04 && pCreature->WaitForAnimEventOrEnd(g_1590c3c, &nEvent, -1, 0, 1)) {
+    if (!pCtx->mb04 && pCreature->WaitForAnimEventOrEnd(::gAnimEvent01590c3c, &nEvent, -1, 0, 1)) {
         pCtx->mb04 = true;
         ::SP::cSpatialObject* pBitten = (::SP::cSpatialObject*)pCreature->FUN_00c0f8a0(pCtx->mn08);
         if (pBitten) {
@@ -14604,7 +14605,7 @@ bool FUN_00d86a30(cCreature* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, 
             case 1:
             {
                 unsigned int slot;
-                if (((::CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd((int)g1590c40, &slot, state->m4.u, 0, 1) ||
+                if (((::CreatureBase_s00c1_4350*)creature)->WaitForAnimEventOrEnd((int)::gAnimEvent01590c40, &slot, state->m4.u, 0, 1) ||
                     ((bool (__thiscall*)(void*, int))&::FUN_00c12400)(creature, state->mC.u))
                 {
                     ((::SP::cInteractiveOrnament*)ornament)->SetNextDestructedState();
@@ -15911,7 +15912,6 @@ static inline cSPVector3 VectorRotated(const cSPVector3& v, const Quaternion& q)
                       2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (yy + xx)) * v.z);
 }
 
-extern float gPosseFoodSearchAngle;                              // 0x01590bd8, 45 degrees in radians
 static __forceinline double ClampStopDistance(double x, double lo, double hi) { return x >= hi ? hi : (lo > x ? lo : x); }
 
 // A creature of the avatar's posse, with the stimuli its behavior tree collects.
@@ -18440,7 +18440,6 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 }
 
 // ---- supporting types for 0x00d8e190 ----
-extern int gDropItemAnimEvent;                           // 0x01590c44
 struct DecorateNestCreature : SP::cSPCreatureBase_s00d8_9430 {
     __forceinline void* const& GetNeighbours() const { return *(void* const*)((const char*)this + 0x1124); }
     __forceinline int* FindSlotByCombatant(int combatant, unsigned int* index) { return (int*)((::Simulator_cCreatureBase*)this)->FindSlotByCombatant(combatant, index); }   // 0x00c0fa10
@@ -18983,8 +18982,6 @@ void __cdecl FUN_00d8f170(cCreature_s00d8_e8d0* c, u32 a2, u32 a3, u32 a4, u32 a
         ((void(__fastcall*)(void*))(*(void***)st->mp10)[1])(st->mp10);
 }
 
-extern const float g_fAllyRange;                   // 0x01582ebc  10.0
-extern const uint32_t g_nAllyLimit;                // 0x01582ee8  4
 struct cNounManager { void* GetItemID(); };                           // 0x00b1f9c0, the list of creatures
 struct V4 { void push_back(void** pValue); };                         // 0x00c072f0
 // The help stimulus an ally sends out, and what the decision reads of the creatures around it.
@@ -19066,7 +19063,7 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(void* pCreature, u32, u32, u32 nFlags
                 break;
             if (!((::Simulator::cCreatureBase*)self)->CheckTargetB(enemy))
                 break;
-            if (!(::ComputeBodyDistance((::cSpatialObject*)(AllyLoco*)enemy, (::cSpatialObject*)(AllyLoco*)self, 1) < g_fAllyRange))
+            if (!(::ComputeBodyDistance((::cSpatialObject*)(AllyLoco*)enemy, (::cSpatialObject*)(AllyLoco*)self, 1) < ::gAllyRange))
                 break;
         }
 
@@ -19078,7 +19075,7 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(void* pCreature, u32, u32, u32 nFlags
                 AllyCreature* other = *it;
                 void* candidate = other;
                 if (!((::CCM_s00c0_ddb0*)self)->e8d0((int)other, 4) &&
-                    ::ComputeBodyDistance((::cSpatialObject*)(AllyLoco*)self, (::cSpatialObject*)(AllyLoco*)other, 1) < g_fAllyRange)
+                    ::ComputeBodyDistance((::cSpatialObject*)(AllyLoco*)self, (::cSpatialObject*)(AllyLoco*)other, 1) < ::gAllyRange)
                     ((V4*)&candidates)->push_back(&candidate);
             }
             if (candidates.mpBegin != candidates.mpEnd) {
@@ -19096,7 +19093,7 @@ float __cdecl SP_ALLY_IN_NEED_FIGHT_Decide(void* pCreature, u32, u32, u32 nFlags
             query.mpTarget = enemy;
             query.mpSelf = self;
             int order = (int)((::cAgentOrderManager*)::GetOrderManager())->FindNode(0x60995fc, (bool (*)(void*, void*))&::RingNodeMatches, &query);
-            uint32_t limit = g_nAllyLimit;   // how many may already fight the target
+            uint32_t limit = ::gAllyLimit;   // how many may already fight the target
             if ((bool)((self->mnFlags >> 8) & 1))
                 limit = 0x20;
             else if (((const ::SP::cSPCreatureBase*)self)->GetArchetype() != 0)
