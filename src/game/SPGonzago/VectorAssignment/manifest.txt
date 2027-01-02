@@ -1,0 +1,4 @@
+../src/game/SPGonzago/VectorAssignment.cpp  ??0?$RecordVector@URecord12@@@@QAE@ABU0@@Z  00b84ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/VectorAssignment.cpp  ??4?$RecordVector@UQuad16@@@@QAEAAU0@ABU0@@Z  00bc3f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/VectorAssignment.cpp  ??4?$RecordVector@URecord32@@@@QAEAAU0@ABU0@@Z  00c06b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/VectorAssignment.cpp  ??4?$RecordVector@UEffectRecord16@@@@QAEAAU0@ABU0@@Z  00f63570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
