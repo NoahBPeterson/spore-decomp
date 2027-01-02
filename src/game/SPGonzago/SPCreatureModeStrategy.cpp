@@ -92,6 +92,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "Spui/cUIHints.h"
 #include "EA/Hash/HashString.h"
 #include "SP/cCombatant.h"
+#include "nSPCreatureAnim/creature_instance_data.h"
 #include "EA/Trace/ILogReporter.h"
 #include "eastl/vector.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -2141,7 +2142,7 @@ extern "C" void* __cdecl   GetSystemAT() throw(...);            // 0x00a206f0
 extern "C" cDramaManagerStub* __cdecl DramaManagerInstance() throw(...);         // 0x00d51660 (drama manager singleton)
 void  __cdecl   FUN_00594ee0();                    // 0x00594ee0
 extern "C" void* __cdecl   GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
-struct cPlanetStub { void** FUN_00c707e0(); };            // 0x00c707e0 (cPlanet::GetName, this in ecx)
+struct cPlanetStub { __forceinline void** FUN_00c707e0() { return (void**)&((SP::cPlanet*)this)->GetName(); } };   // 0x00c707e0
 __forceinline cPlanetStub* FUN_01021260() { return (cPlanetStub*)::SP::GetActivePlanet(); }  // 0x01021260
 struct cGonzagoSubsystemBase { void* mpVtable; void* mpRefCountVtable; void ctor(); __forceinline void dtor() { ((::cGonzagoSubsystem*)this)->~cGonzagoSubsystem(); } };   // 0x00b5b960 / 0x00b5b9a0
 struct cGonzagoTimerBase     { void ctor(); __forceinline void dtor() { ((::SP::cGonzagoTimer*)this)->::SP::cGonzagoTimer::~cGonzagoTimer(); } };   // 0x00b63890 / 0x00b638b0
@@ -3191,7 +3192,7 @@ struct cTriggerMap {                            // eastl::hash_map<u32, cTrigger
         return cTriggerIterator(mpBuckets[mnBucketCount], mpBuckets + mnBucketCount);
     }
 };
-bool GetPropertyAsUint32Array(const SP::cPropertyList* prop, u32 key, i32& count, u32*& array); // 0x006a0840
+namespace SP { bool GetPropertyAsUint32Array(const cPropertyList* prop, unsigned int key, unsigned int& count, unsigned int*& array); }  // 0x006a0840
 __forceinline Ht64Owner* SP_NounManager_s00d4_7630() { return (Ht64Owner*)::SP::NounManager(); }  // 0x00b3d300
 struct cCreatureTriggerSystem {
     u8        pad_00[8];                        // +0x00
@@ -3858,7 +3859,7 @@ struct ObjIterator {
 };
 struct cHerd_s00d4_1a70 { void* GetLeader(); };                                    // 0x00c6acc0
 
-double GetTime();                                                       // 0x00c0e480
+__forceinline double GetTime() { return ::SP::cSPCreatureBase::GetTime(); }   // 0x00c0e480
 class cCreatureModeStrategy_s00d4_1a70 {
 public:
     uint32_t pad00[0x24 / 4];
@@ -6068,7 +6069,7 @@ struct cPickedCreatureAnim {          // cSPCreatureBase::mAnimCreature
 };
 static __forceinline cPickedCreatureAnim* CreatureAnim(SP::cSPCreatureBase* pCreature) { return (cPickedCreatureAnim*)pCreature->mAnimCreature.get(); }
 struct cCreatureBody_s00d3a0d0 {
-    void HitBody(uint32_t nId, const float* pVec, int32_t a, int32_t b, float f); // 0x009bb680
+    __forceinline void HitBody(uint32_t nId, const float* pVec, int32_t a, int32_t b, float f) { ((nSPCreatureAnim::creature_instance_data*)this)->HitBody(nId, *(const checkerlib::vector_3*)pVec, a, b != 0, f); } // 0x009bb680
 };
 #define g_pModeInstance ::SP::g_CreatureModeStrategy
 static uint32_t NounType_s00d3a0d0(void* p) { return ((cNoun_s00d3a0d0*)p)->GetType(); }
@@ -13713,7 +13714,7 @@ cTriggerRec* cCreatureTriggerSystem::GetTrigger(u32 eventType, cTriggerOwner* ow
         if (owner->mpObj_28 != 0) {
             cNounRecord* noun = (cNounRecord*)nounManager->FUN_00b21000((int)owner->GetNounType(), (int)owner->mpObj_28);
             if (noun != 0 && noun->mpProperties != 0)
-                GetPropertyAsUint32Array(noun->mpProperties, 0x3d03b03, count, ids);
+                SP::GetPropertyAsUint32Array(noun->mpProperties, 0x3d03b03, (u32&)count, ids);
         }
         if (ids != 0 && count > 0) {
             EA::AutoRefCount<SP::cPropertyList> properties;
