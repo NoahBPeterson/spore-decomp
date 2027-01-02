@@ -216,13 +216,13 @@ struct Rotation : Quaternion {
     Rotation(float ax, float ay, float az, float aw) { x = ax; y = ay; z = az; w = aw; }
     Rotation(const Rotation& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
 };
-static __forceinline Rotation Multiply(Rotation a, Rotation b)
+static __forceinline Rotation Multiply(const Rotation& a, const Rotation& b)
 {
     const float x = b.x * a.w + b.w * a.x - b.y * a.z + b.z * a.y;
     const float y = a.y * b.w + a.z * b.x + b.y * a.w - b.z * a.x;
     const float z = a.z * b.w - a.y * b.x + b.y * a.x + b.z * a.w;
     const float w = b.w * a.w - a.x * b.x - a.y * b.y - b.z * a.z;
-    return Rotation(Rotation(x, y, z, w));
+    return Rotation(x, y, z, w);
 }
 static __forceinline Rotation operator*(const Rotation& a, const Rotation& b) { return Rotation(Multiply(a, b)); }
 static __forceinline void SetRotation(Quaternion& out, const Rotation& q)
@@ -379,7 +379,8 @@ static __declspec(noinline) void __stdcall FUN_009add80(const Quaternion* parent
 {
     const NodeData_009afda0* const data = node->mpData;
     SetRotation(*rotation, (const Rotation&)*parentQuat * (const Rotation&)data->mRestRotation);
-    SetVector(*position, JointedPosition(data, pose->mpRoot->mBodyScale, parentPos, parentQuat, *rotation));
+    const float scale = pose->mpRoot->mBodyScale;
+    SetVector(*position, JointedPosition(data, scale, parentPos, parentQuat, *rotation));
 }
 
 // @ 0x009ae590  poses the bones that hang on `index` again after their parent moved.

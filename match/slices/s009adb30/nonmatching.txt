@@ -1,1 +1,0 @@
-009add80 539 complete FUN_009add80; quaternion/vector transform composition (checkerlib::QuaternionVectorTransform x2) writing 4-float (esi) and 3-float (edi) outputs; extra args in ecx/eax/esi/edi; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (original reads eax at entry, custom register ABI); not byte-exact
