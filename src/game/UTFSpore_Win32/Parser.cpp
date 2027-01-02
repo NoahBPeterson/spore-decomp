@@ -268,7 +268,7 @@ struct cString8 : public basic_string<char, allocator> {
     void RangeInitialize(unsigned n);                                // 0x00475ab0
     cString8& append(const char* first, const char* last);           // 0x00455d60
     __forceinline cString8& append(const char* p) { return append(p, p + strlen(p)); }
-    cString8& assign(const char* first, const char* last);           // 0x00454cb0
+    __declspec(noalias) cString8& assign(const char* first, const char* last);           // 0x00454cb0
     __forceinline cString8& operator=(const char* p) { return assign(p, p + strlen(p)); }
     void push_back(char c);                                          // 0x005306c0
     static int CompareRange(const char* pBegin1, const char* pEnd1,
@@ -283,7 +283,7 @@ struct cString8 : public basic_string<char, allocator> {
     int  comparei(unsigned pos, unsigned n, const char* s) const;     // 0x008417c0
     int  comparei(const char* s) const;                               // 0x005f79e0
     int  find(const char* p, unsigned pos) const;                    // 0x00841d00
-    unsigned find(char c, unsigned pos) const;                       // 0x00607580
+    __declspec(noalias) unsigned find(char c, unsigned pos) const;                       // 0x00607580
     int  find_last_of(const char* p, unsigned pos) const;            // 0x0091bec0
     void erase(unsigned position, unsigned n);                       // 0x0061e200
     void clearContents();                                            // 0x00478930
@@ -2807,40 +2807,36 @@ int cParser::ParseEnd(bool bUnwind)
 void cParser::InstantiateMacro(const char* name, cArguments* args)
 {
     EA::ArgScript::MakeCaseInsensitive(name, &mLCName);
-    const char* nameEnd = name + CharStrlen(name);
-    MacroHashtable& t = mMacroDefinitions;
-    MacroHashIterator it;
-    {
-        cString8 key(name, nameEnd);
-        it = t.find(key);
-    }
-    if (it.mpNode == t.mpBucketArray[t.mnBucketCount])
+    const MacroHashIterator it = mMacroDefinitions.findReadOnly(cString8(name, 0));
+    if (!(it != mMacroDefinitions.end()))
         throw cError("Unknown definition: '%s'", name);
-    EA::ArgScript::cMacroDefinition* m = it.mpNode->mValue.second.mpObject;
-    if (m->mParams.NumArguments() != args->NumArguments())
+    EA::ArgScript::cMacroDefinition* const macro = it.mpNode->mValue.second.mpObject;
+    if (macro->mParams.NumArguments() != args->NumArguments())
         throw cError("Wrong number of arguments");
-    cString8 line;
-    cMacroLine* end = m->mMacroBody.mpEnd;
-    for (cMacroLine* p = m->mMacroBody.mpBegin; p != end; ++p) {
-        int lineNo = p->line;
-        int relLine = lineNo - m->mStartLine;
-        const char* s = m->mMacroText.mpBegin + p->offset;
-        const char* e = s + CharStrlen(s);
-        line.assign(s, e);
-        SubstituteParameters(&m->mParams, args, &line);
-        if (m->mStartLine) {
-            if (&m->mPath != &mCurrentPath)
-                mCurrentPath.assign(m->mPath.mpBegin, m->mPath.mpEnd);
-            mCurrentLine = lineNo;
+
+    cString8 command;
+    int lineNumber;
+    int relativeLine;
+    try {
+        const cMacroLine* const end = macro->mMacroBody.mpEnd;
+        for (const cMacroLine* line = macro->mMacroBody.mpBegin; line != end; ++line) {
+            lineNumber = line->line;
+            relativeLine = lineNumber - macro->mStartLine;
+            const char* const macroText = macro->mMacroText.mpBegin;
+            const char* const text = macroText + line->offset;
+            command.assign(text, text + strlen(text));
+            SubstituteParameters(&macro->mParams, args, &command);
+            if (macro->mStartLine) {
+                mCurrentPath = macro->mPath;
+                mCurrentLine = lineNumber;
+            }
+            ParseCommand(command.mpBegin);
         }
-        try {
-            ParseCommand(line.mpBegin);
-        } catch (cError& err) {
-            if (m->mStartLine)
-                throw cError("\n%s(%d): %s\n      in definition '%s', line %d",
-                             m->mPath.mpBegin, lineNo, err.mMessage.mpBegin, name, relLine);
-            throw cError("%s\n  in definition '%s', line %d", err.mMessage.mpBegin, name, relLine);
-        }
+    } catch (const cError& error) {
+        if (macro->mStartLine)
+            throw cError("\n%s(%d): %s\n      in definition '%s', line %d",
+                         macro->mPath.mpBegin, lineNumber, error.mMessage.mpBegin, name, relativeLine);
+        throw cError("%s\n  in definition '%s', line %d", error.mMessage.mpBegin, name, relativeLine);
     }
 }
 

@@ -3094,6 +3094,11 @@ static __forceinline cSPVector3 NormalizedXZY(const cSPVector3& v)
     const float scale = 1.0f / sqrtf(LengthSquaredXZY(v) + 1e-8f);
     return Scale(v, scale);
 }
+static __forceinline cSPVector3 NormalizedZYX(const cSPVector3& v)
+{
+    const float scale = 1.0f / sqrtf(LengthSquaredZYX(v) + 1e-8f);
+    return Scale(v, scale);
+}
 static __forceinline void Assign(cSPVector3& out, const cSPVector3& v)
 {
     out.x = v.x;
@@ -3111,13 +3116,15 @@ bool __cdecl ReactToEditorObject_Tick(cSPCreatureCitizen* citizen, float deltaTi
     if (distance < 0.1f) {
         // Inside the object: step out to its edge, but not past the city walls.
         cSPVector3 direction;
-        Assign(direction, NormalizedXZY(Difference(position, center)));
+        const cSPVector3 outward(position.x - center.x, position.y - center.y, position.z - center.z);
+        Assign(direction, NormalizedXZY(outward));
         const float reach = citizen->SpatialSlot29() + radius;
         cSPVector3 target = Add(Scale(direction, reach), center);
 
         const float cityDistance =
             Length(Difference(target, ((CircleCity*)citizen->GetCity())->GetPoliticalCenter()));
-        const float wallRadius = ((CircleCity*)citizen->GetCity())->GetWalls()->mRadius_258;
+        CityWalls* walls = ((CircleCity*)citizen->GetCity())->GetWalls();
+        const float wallRadius = walls->mRadius_258;
         if (cityDistance > wallRadius) {
             const float excess = cityDistance - wallRadius;
             cSPVector3 inward;
@@ -3129,25 +3136,23 @@ bool __cdecl ReactToEditorObject_Tick(cSPCreatureCitizen* citizen, float deltaTi
         citizen->SetPosition(target);
     }
 
-    if (radius * 0.2f > distance) {
+    const float fleeDistance = radius * 0.2f;
+    if (fleeDistance > distance) {
         const cSPVector3 away(position.x - center.x, position.y - center.y, position.z - center.z);
-        const float scale = 1.0f / sqrtf(LengthSquaredZYX(away) + 1e-8f);
-        const cSPVector3 direction(scale * away.x, away.y * scale, away.z * scale);
+        const cSPVector3 direction = NormalizedZYX(away);
         const cSPVector3 flee = Add(Scale(direction, 7.0f), position);
         const cSPVector3 goal = SP::PlanetModel()->DirectionToSurfacePosition(flee);
-        if (citizen->mpVisualizer->mDraggedObjectSpeed < 20.0f) {
+        const float speed = citizen->mpVisualizer->mDraggedObjectSpeed;
+        if (speed < 20.0f) {
             citizen->MoveToPointAtSpeed(cSPCreatureBase::kStandardSpeed, goal, 1.0f, g_f1470f1c);
             citizen->SetSprinting(distance < 0.5f);
             MOPS(citizen)->InterruptAnimation(0x2481db0, 0xffffffff, 0);
-            return true;
+        } else {
+            citizen->MoveToPointAtSpeed(cSPCreatureBase::kStandardSpeed, goal, 1.0f, g_f1470f1c);
+            citizen->SetSprinting(true);
+            MOPS(citizen)->InterruptAnimation(0x2481dc8, 0xffffffff, 0);
         }
-        citizen->MoveToPointAtSpeed(cSPCreatureBase::kStandardSpeed, goal, 1.0f, g_f1470f1c);
-        citizen->SetSprinting(true);
-        MOPS(citizen)->InterruptAnimation(0x2481dc8, 0xffffffff, 0);
-        return true;
-    }
-
-    if (citizen->IsNearGoal()) {
+    } else if (citizen->IsNearGoal()) {
         cSPVector3 toCenter;
         Assign(toCenter, Difference(center, position));
         Vector3 unit;
@@ -3156,9 +3161,9 @@ bool __cdecl ReactToEditorObject_Tick(cSPCreatureCitizen* citizen, float deltaTi
             citizen->SetSprinting(false);
             citizen->MoveToPointAndFacingAtSpeed(cSPCreatureBase::kStandardSpeed, position, *(const cSPVector3*)&unit,
                                                  1.0f, g_f1470f1c);
-            return true;
+        } else {
+            MOPS(citizen)->PlayAnimation(0x2481de3, 1, 0xffffffff);
         }
-        MOPS(citizen)->PlayAnimation(0x2481de3, 1, 0xffffffff);
     }
     return true;
     }

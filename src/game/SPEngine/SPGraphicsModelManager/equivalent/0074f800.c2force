@@ -1,6 +1,6 @@
 # 0x0074f800: c2's choices that make cl 15.00 build retail's bytes from SPGraphicsModelManager.cpp (tools/c2force/c2force.py)
 # c2force-format 1
-corder ?DrawLayer@cModelWorld_s0074_f200@@QAEX_NPAUDrawList@@IPAXPAUCamera@@@Z _material$ < _changed$37923 < $T57724 < $T57845 < $T57841 < $T57837 < $T57833 < _distance$37916 < _count$ < _variant$
+corder ?DrawLayer@cModelWorld_s0074_f200@@QAEX_NPAUDrawList@@IPAXPAUCamera@@@Z _material$ < _changed$38064 < $T57909 < $T58030 < $T58026 < $T58022 < $T58018 < _distance$38057 < _count$ < _variant$
 spill ?DrawLayer@cModelWorld_s0074_f200@@QAEX_NPAUDrawList@@IPAXPAUCamera@@@Z bAlpha#2
 reg ?DrawLayer@cModelWorld_s0074_f200@@QAEX_NPAUDrawList@@IPAXPAUCamera@@@Z local835 xmm4
 order ?DrawLayer@cModelWorld_s0074_f200@@QAEX_NPAUDrawList@@IPAXPAUCamera@@@Z 39 1 < 4 < 6 < 14 < 15 < 16 < 13 < 17 < 18 < 19

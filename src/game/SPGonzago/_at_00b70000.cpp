@@ -726,7 +726,7 @@ struct Hashtable2 {
     int mPad;                 // +0x00
     int* mBegin;              // +0x04
     int mCount;               // +0x08
-    int* Find(int* out, unsigned int* key);   // 0xb746a0
+    __declspec(noalias) int* Find(int* out, unsigned int* key);   // 0xb746a0
     HashNode2* FindNode(HashNode2** bucket, unsigned int* key);
     HashNode2* EndNode();
 };
@@ -1112,7 +1112,7 @@ struct TableEntry {      // 0x24 bytes
     u32 pad0;
     u32 idA;             // +0x04
     u32 idB;             // +0x08
-    u32 pad0c;
+    u32 idC;             // +0x0c
     float s0, s1, s2;    // +0x10..
     u32 val;             // +0x1c
     u32 flags;           // +0x20
@@ -6466,207 +6466,106 @@ __declspec(noinline) void __fastcall FUN_00b781d0(void* param_1)
 }
 
 // @ 0x00b783b0
-u8 Sim_s00b7_7db0::FUN_00b783b0(u32 param_2, float* param_3)
+// Handles the messages about plants and obstacles on the planet. Returns true for the ones that add or remove them.
+// Views of the objects the planet's plant and obstacle messages carry.
+struct ModelPlacement { u32 pad[3]; Vec3 mPosition; };                       // +0x0c: where the model stands
+struct GameModeChange { u32 pad[4]; u32 mDifficulty; u32 pad14; u32 mMode; }; // +0x10, +0x18
+struct ModeSettings { u32 pad[2]; u32 mMode; u32 pad0c; u32 mDifficulty; };   // +0x08, +0x10
+struct PlantTable {
+    TableEntry* mpBegin;
+    TableEntry* mpEnd;
+    __forceinline int size() const { return mpEnd - mpBegin; }
+    __forceinline TableEntry& operator[](u32 i) { return mpBegin[i]; }
+};
+struct TerrainMgr { int Fn2(); };                                            // 0x00b1de80, SPGonzago/_at_00b1d870.cpp
+extern "C" unsigned int g_1464fe0;                                           // key of the models to refresh
+static __forceinline bool IsFlagSet(u32 flags, int bit) { return (flags >> bit) & 1; }
+
+u8 Sim_s00b7_7db0::FUN_00b783b0(u32 message, float* data)
 {
-  void* pwVar3 = (void*)param_2;
-  if ((u32)param_2 < 0x31018ba) {
-    if (param_2 != 0x31018b9) {
-      if ((u32)param_2 < 0x25630b8) {
-        if (param_2 != 0x25630b7) {
-          if (param_2 == 0xf62def) {
-            float fVar9 = param_3[4];
-            float fVar1 = param_3[6];
-            void* iVar5 = SP::GameModeManager();
-            if (iVar5 != 0) {
-              u32 gm = (u32)SP::GetCurrentGameMode();
-              switch (gm) {
-                case 0x1654c01: case 0x1654c02: case 0x1654c04:
-                case 0x1654c05: case 0x1654c06: case 0x1654c08: {
-                  SP::GameModeManager();
-                  void* p = FUN_00b1de80();
-                  if (p != 0 && PF_s00b7_7db0(p, 8) == fVar1 && PF_s00b7_7db0(p, 0x10) == fVar9) {
-                    u32 m = (u32)SP::GetCurrentGameMode();
-                    FUN_00b72640(m);
-                    return 0;
-                  }
-                }
-              }
+    bool handled = false;
+    switch (message) {
+    case 0x182c582: {
+        // The models moved: take each one's position from its placement again.
+        HtRange range;
+        ((Hashtable2*)&mAltBeg)->Find((int*)&range, &g_1464fe0);
+        const HtNode* const end = range.last.node;
+        HtIter it = range.first;
+        while (it.node != end) {
+            Obj* const model = it.node->obj;
+            if (model) {
+                const ModelPlacement* const placement = (const ModelPlacement*)model->mpA;
+                if (placement)
+                    model->mPos = placement->mPosition;
             }
-          } else if (param_2 == 0x0182c582) {
-            float local[4];
-            FUN_00b746a0(&local[0], (void*)0x01464fe0);
-            float* local_8 = &local[0];
-            if (local[0] != local[2]) {
-              do {
-                int iVar5 = *(int*)(local_8 + 2);
-                if (iVar5 != 0) {
-                  int iVar7 = PI((void*)iVar5, 0x70);
-                  if (iVar7 != 0) {
-                    PI((void*)iVar5, 0x38) = PI((void*)iVar7, 0xc);
-                    PI((void*)iVar5, 0x3c) = PI((void*)iVar7, 0x10);
-                    PI((void*)iVar5, 0x40) = PI((void*)iVar7, 0x14);
-                  }
-                }
-                FUN_00b72d80(&local[0], 0);
-              } while (local_8 != &local[2]);
-              return 0;
+            HtIter previous;
+            ((HIt*)&it)->advance((HIt*)&previous, 0);
+        }
+        break;
+    }
+    case 0xf62def: {
+        const GameModeChange* const change = (const GameModeChange*)data;
+        const u32 difficulty = change->mDifficulty, mode = change->mMode;
+        if (SP::GameModeManager()) {
+            switch ((u32)SP::GetCurrentGameMode()) {
+            case 0x1654c01: case 0x1654c02: case 0x1654c04: case 0x1654c05: case 0x1654c06: case 0x1654c08: {
+                const ModeSettings* const settings = (const ModeSettings*)((TerrainMgr*)SP::GameModeManager())->Fn2();
+                if (settings && settings->mMode == mode && settings->mDifficulty == difficulty)
+                    ((cModeTuning*)this)->UpdateFromGameMode((void*)SP::GetCurrentGameMode());
             }
-          }
-          return 0;
+            }
         }
-      } else if (param_2 != 0x2e9977e) {
-        return 0;
-      }
+        break;
     }
-LAB_00b78500:
-    if (((PU(this, 0x20) & 1) != 0) &&
-        ((param_2 != 0x2e9977e) || (((PU(this, 0x20) >> 1) & 1) != 0))) {
-      if (param_3[2] != 0.0f) {
-        ((Spawner*)this)->Spawn((SpawnReq*)param_3, param_2);
-        return 1;
-      }
-      ((Spawner*)this)->Unspawn((SpawnReq*)param_3, param_2);
+    case 0x25630b7: case 0x31018b9: case 0x477c00d: case 0x2e9977e: {
+        SpawnReq* const request = (SpawnReq*)data;
+        const u32 flags = mFlags;
+        if (!IsFlagSet(flags, 0) || (message == 0x2e9977e && !IsFlagSet(flags, 1))) {
+            handled = true;
+            break;
+        }
+        if (request->elems)
+            ((Spawner*)this)->Spawn(request, message);
+        else
+            ((Spawner*)this)->Unspawn(request, message);
+        handled = true;
+        break;
     }
-    return 1;
-  }
-  if (param_2 != 0x32f76e7) {
-    if (param_2 == 0x477c00d) goto LAB_00b78500;
-    if (param_2 != 0x4d80d9e) return 0;
-  }
-  float local_8 = param_3[2];
-  if (local_8 == 0.0f) return 0;
-  float fVar9 = param_3[6];
-  float local_18 = param_3[0];
-  u8 cVar4 = SP::sAppProperties->BoolProp(0x4233e37);
-  if (cVar4 == 0) return 0;
-  float* param_3b = 0;
-  float local_24 = 0.0f;
-  void* param_2b = 0;
-  void* tm = SP::GamePlantManager();
-  int iVar5 = PI(tm, 0x17c);
-  u32 uVar2 = (PI(tm, 0x180) - iVar5) / 0x24;
-  u32 uVar11 = 0;
-  if (3 < (int)uVar2) {
-    int iVar7 = ((uVar2 - 4) >> 2) + 1;
-    float* pfVar10 = (float*)(iVar5 + 0xc);
-    float* pfVar8 = (float*)(iVar5 + 0x30);
-    uVar11 = iVar7 * 4;
-    do {
-      if (pwVar3 == (void*)0x32f76e7) {
-        if (pfVar10[-1] == fVar9) {
-LAB_00b78630:
-          param_3b = (float*)(uintptr_t)*(u32*)&pfVar10[1];
-          local_24 = pfVar10[2];
-          param_2b = (void*)(uintptr_t)*(u32*)&pfVar10[3];
-LAB_00b78651:
-          if (pwVar3 == (void*)0x32f76e7) goto LAB_00b78659;
-          if (pwVar3 == (void*)0x4d80d9e) goto LAB_00b78668;
-          goto LAB_00b7868d;
+    case 0x32f76e7: case 0x4d80d9e: {
+        SpawnReq* const request = (SpawnReq*)data;
+        Elem* const elems = request->elems;
+        if (elems) {
+            const u32 id = request->id;
+            const u32 count = request->count;
+            if (SP::sAppProperties->BoolProp(0x4233e37)) {
+                // The last table entry for this plant gives the radii to mark on the planet.
+                float nearScale = 0.0f, farScale = 0.0f, minMode = 0.0f;
+                PlantTable& plants = *(PlantTable*)&((TableMgr*)SP::GamePlantManager())->tabBegin;
+                for (u32 i = 0; i < (u32)plants.size(); ++i) {
+                    const TableEntry& entry = plants[i];
+                    if ((message == 0x32f76e7 && entry.idB == id) || (message == 0x4d80d9e && entry.idC == id)) {
+                        nearScale = entry.s0;
+                        farScale = entry.s1;
+                        minMode = entry.s2;
+                    }
+                }
+                cPlanetModel_s00b8_32d0* const planet = (cPlanetModel_s00b8_32d0*)SP::PlanetModel();
+                if (nearScale > 0.0f) {
+                    for (u32 i = 0; i < count; ++i) {
+                        const Vec3 pos(elems[i].pos);
+                        const float scale = elems[i].scale;
+                        planet->FUN_00b83c40(&pos.x, scale * nearScale + sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z) * 0.00390625f,
+                                             0x10000000, 0);
+                        if (minMode >= ModeRadiusScale())
+                            planet->FUN_00b83c40(&pos.x, scale * farScale, 0x20000000, 0);
+                    }
+                }
+            }
         }
-LAB_00b78659:
-        if (pfVar8[-1] == fVar9) goto LAB_00b7866c;
-LAB_00b78695:
-        if (pfVar8[8] != fVar9) {
-LAB_00b786d2: {
-          float fVar1 = pfVar8[0x11];
-          if (fVar1 == fVar9) {
-            param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[0x13];
-            local_24 = pfVar8[0x14];
-            param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[0x15];
-          }
-          goto done;
-        }
-        }
-LAB_00b786a9:
-        param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[10];
-        local_24 = pfVar8[0xb];
-        param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[0xc];
-LAB_00b786ca:
-        if (pwVar3 == (void*)0x32f76e7) goto LAB_00b786d2;
-        if (pwVar3 == (void*)0x4d80d9e) {
-          float fVar1 = pfVar8[0x12];
-          if (fVar1 == fVar9) {
-            param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[0x13];
-            local_24 = pfVar8[0x14];
-            param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[0x15];
-          }
-        }
-      } else {
-        if (pwVar3 != (void*)0x4d80d9e) goto LAB_00b78651;
-        if (*pfVar10 == fVar9) goto LAB_00b78630;
-LAB_00b78668:
-        if (*pfVar8 == fVar9) {
-LAB_00b7866c:
-          param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[1];
-          local_24 = pfVar8[2];
-          param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[3];
-LAB_00b7868d:
-          if (pwVar3 == (void*)0x32f76e7) goto LAB_00b78695;
-          if (pwVar3 == (void*)0x4d80d9e) goto LAB_00b786a4;
-          goto LAB_00b786ca;
-        }
-LAB_00b786a4:
-        if (pfVar8[9] == fVar9) goto LAB_00b786a9;
-        {
-          float fVar1 = pfVar8[0x12];
-          if (fVar1 == fVar9) {
-            param_3b = (float*)(uintptr_t)*(u32*)&pfVar8[0x13];
-            local_24 = pfVar8[0x14];
-            param_2b = (void*)(uintptr_t)*(u32*)&pfVar8[0x15];
-          }
-        }
-      }
-done:
-      pfVar10 += 0x24;
-      pfVar8 += 0x24;
-      iVar7 = iVar7 - 1;
-    } while (iVar7 != 0);
-  }
-  if (uVar11 < uVar2) {
-    float* pfVar10 = (float*)(iVar5 + 0xc + uVar11 * 0x24);
-    int iVar5b = uVar2 - uVar11;
-    do {
-      if (pwVar3 == (void*)0x32f76e7) {
-        float fVar1 = pfVar10[-1];
-        if (fVar1 == fVar9) {
-          param_3b = (float*)(uintptr_t)*(u32*)&pfVar10[1];
-          local_24 = pfVar10[2];
-          param_2b = (void*)(uintptr_t)*(u32*)&pfVar10[3];
-        }
-      } else if (pwVar3 == (void*)0x4d80d9e) {
-        float fVar1 = *pfVar10;
-        if (fVar1 == fVar9) {
-          param_3b = (float*)(uintptr_t)*(u32*)&pfVar10[1];
-          local_24 = pfVar10[2];
-          param_2b = (void*)(uintptr_t)*(u32*)&pfVar10[3];
-        }
-      }
-      pfVar10 += 9;
-      iVar5b = iVar5b - 1;
-    } while (iVar5b != 0);
-  }
-  SP::PlanetModel();
-  if ((float)(uintptr_t)param_3b <= 0.0f) return 0;
-  if (local_18 == 0.0f) return 0;
-  float* pfVar10 = (float*)((int)local_8 + 0xc);
-  float fVar9b = local_18;
-  do {
-    float l18 = pfVar10[-2];
-    float l14 = pfVar10[-1];
-    float l10 = pfVar10[0];
-    float l8 = pfVar10[1];
-    FUN_00b83c40(&l18,
-                 l8 * (float)(uintptr_t)param_3b +
-                 (float)sqrt((double)((l10 * l10 + l14 * l14) + l18 * l18)) * 0.00390625f,
-                 0x10000000, 0);
-    float fVar12 = ModeRadiusScale();
-    if (fVar12 <= (float)(uintptr_t)param_2b) {
-      FUN_00b83c40(&l18, l8 * local_24, 0x20000000, 0);
+        break;
     }
-    pfVar10 += 0x13;
-    fVar9b = (float)((int)fVar9b - 1);
-  } while (fVar9b != 0.0f);
-  return 0;
+    }
+    return handled;
 }
 
 // @ 0x00b78860

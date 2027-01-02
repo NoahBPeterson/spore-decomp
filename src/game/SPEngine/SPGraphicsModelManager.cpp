@@ -1429,19 +1429,26 @@ struct cCookie {
   uint8_t mFlagCC;       // +0xcc
   __forceinline bool UpdatePickMesh(float* box) { return ((SP::cModelInstanceRetail*)this)->UpdatePickMesh(box); }   // 0x007434b0
   bool QueryAllocator(void** a, void** b, void** c, void** d, void** e, void** f, void** g);   // 0x0073b980
+  // EA::RefCountTemplate<int>::Release as retail inlines it: the count is held at 1 while the object is deleted.
+  int Release() {
+    int* const count = &mRefCount;
+    const int old = *count;
+    _ReadWriteBarrier();
+    const int left = old - 1;
+    *count = left;
+    if (left == 0) {
+      *count = 1;
+      DeletingDtor(1);
+    }
+    return left;
+  }
+  const struct BoxWords& Box() const { return *(const struct BoxWords*)mV0; }   // +0xa8 mBoundingBox
 };
 struct CookieRef {
   cCookie* p;
   CookieRef() : p(0) {}
   ~CookieRef() {
-    if (p) {
-      int n = p->mRefCount - 1;
-      p->mRefCount = n;
-      if (n == 0) {
-        p->mRefCount = 1;
-        p->DeletingDtor(1);
-      }
-    }
+    if (p) p->Release();
   }
   CookieRef& FUN_00609ea0(const CookieRef& o);   // 0x00609ea0 AutoRefCount<cCookie>::operator=
 };
@@ -1481,7 +1488,10 @@ struct cModelNode {
   char pad130[0x138 - 0x130];
   uint32_t mCreateFlags;    // +0x138
   cModelNode(cModelWorld_s0074_d4b0* world);   // 0x00746e50
+  void* operator new(size_t, void* p) { return p; }   // constructed in a chunk of gModelNodeAlloc
+  void operator delete(void*, void*);                 // 0x00c2e4e0 (empty; called when the constructor throws)
   void* Obj() { return (char*)this + 8; }
+  struct BoxWords& Box() { return *(struct BoxWords*)mBoxMin; }               // +0x78 mBoundingBox
   // mCookie (+0x9c) starts an array of model instances, indexed by kind (4 = mCookie2).
   SP::cModelInstanceRetail* Instance(int kind) const { return (SP::cModelInstanceRetail*)(&mCookie)[kind]; }
 };
@@ -1492,6 +1502,17 @@ struct cFixedAlloc {          // EA::Allocator fixed pool at 0x0162ed08
   void** mpFree;              // +0x10 (0x0162ed18) head of the free list
   bool AddCore(int a, int b); // 0x00926650
   void* Alloc();              // 0x004fde40
+  // Alloc() as retail inlines it at one of its two uses in CreateModel: pop the free list, growing it while it is empty.
+  __forceinline void* Malloc() {
+    do {
+      void** const chunk = mpFree;
+      if (chunk) {
+        mpFree = (void**)*chunk;
+        return chunk;
+      }
+    } while (AddCore(0, 0));
+    return 0;
+  }
 };
 extern cFixedAlloc gModelNodeAlloc;
 struct PtrVec {
@@ -1564,6 +1585,16 @@ struct cModelWorld_s0074_d4b0 {
   cModelNode* ListAEnd() { return (cModelNode*)&mListA_next; }
   cModelNode* ListBEnd() { return (cModelNode*)&mListB_next; }
 };
+// A bounding box as retail copies it here: two vectors, each moved as three words, the upper corner first.
+struct VectorWords { int x, y, z; };
+struct BoxWords { VectorWords mLower, mUpper; };
+// Bits of a model's flag word as CreateModel sets them. Retail's numbers are three above the development build's
+// SP::cMWModel::tFlags from kFlagLoaded on (11 and 12 there), so the names here are read off that enum, not taken from it.
+enum { kNodeVisible = 0, kNodeLoaded = 14, kNodeInWorld = 15 };
+// The members of SP::cMWModelInternal that CreateModel uses through their real types.
+__forceinline eastl::bitset<32>& NodeFlags(cModelNode* n) { return (eastl::bitset<32>&)n->mFlags; }                    // mFlags
+inline EA::AutoRefCount<cCookie>& NodeInstance(cModelNode* n) { return *(EA::AutoRefCount<cCookie>*)&n->mCookie; }     // mModelInstance[0]
+inline EA::AutoRefCount<CtrlObj>& NodeAnim(cModelNode* n) { return *(EA::AutoRefCount<CtrlObj>*)&n->mB4; }             // mAnimData[0]
 static inline void ListPushBack(cModelNode* s, cModelNode* n) {
   n->mpPrev = s->mpPrev;
   n->mpNext = s;
@@ -7438,89 +7469,64 @@ bool SP::cModelWorld::HandleMessage(unsigned int messageID, void* message)
 }
 
 // @ 0x0074d4b0
-void* cModelWorld_s0074_d4b0::CreateModel(uint32_t a, uint32_t b, uint32_t flags)
+void* cModelWorld_s0074_d4b0::CreateModel(uint32_t instanceID, uint32_t groupID, uint32_t flags)
 {
   PropRef props;
   IPropMgr* pm = PropertyManager();
   props.reset();
-  if (pm->GetPropertyList(a, b, &props.p)) {
-    void* mem;
-    for (;;) {
-      if (gModelNodeAlloc.mpFree) {
-        mem = gModelNodeAlloc.mpFree;
-        gModelNodeAlloc.mpFree = (void**)*gModelNodeAlloc.mpFree;
-        break;
-      }
-      if (!gModelNodeAlloc.AddCore(0, 0)) {
-        mem = 0;
-        break;
-      }
-    }
-    cModelNode* n = mem ? new (mem) cModelNode(this) : 0;
+  if (pm->GetPropertyList(instanceID, groupID, &props.p)) {
+    cModelNode* n = new (gModelNodeAlloc.Malloc()) cModelNode(this);
     uint32_t secondary = flags & 0x80000000;
     if (!secondary) {
       ListPushBack(ListAEnd(), n);
-      n->mFlags |= 0x8000;
+      NodeFlags(n).set(kNodeInWorld);
     } else {
       ListPushBack(ListBEnd(), n);
-      n->mFlags |= 1;
     }
+    NodeFlags(n).set(kNodeVisible);
     n->mCreateFlags = flags;
-    // AutoRefCount assignment: n->mProps = props
-    IRefObj* np = props.p;
-    IRefObj* old = n->mProps;
-    if (np != old) {
-      if (np) np->AddRef();
-      n->mProps = np;
-      if (old) old->Release();
-    }
+    *(EA::AutoRefCount<IRefObj>*)&n->mProps = props.p;                       // mPropertyList = props
     mCount894 += 1;
     if (flags & 0x10) {
-      n->mFlags |= 0x4000;
+      NodeFlags(n).set(kNodeLoaded);
       UpdateFromPropList(props.p, n, flags, 0);
     } else {
       if (!secondary) mCount898 += 1;
-      ScheduleForLoad(n, props.p, a, b);
+      ScheduleForLoad(n, props.p, instanceID, groupID);
     }
     n->mFlags12c = n->mFlags;
     return n->Obj();
   }
 
-  if (!mbFallback) return 0;
-
-  CookieRef res;
-  uint32_t lod = flags & 1;
-  if (!CreateModelInstance(a, b, &res, lod)) {
-    if (((cGlobalA*)SP::sAppProperties)->sub->f94 == 0) return 0;
-    if (!CreateModelInstance(0x1565205f, 0xd94352ed, &res, lod)) return 0;
+  if (mbFallback) {
+    CookieRef res;
+    uint32_t lod = flags & 1;
+    // no property list: the asset itself, or the placeholder model when the asset is missing
+    bool created = CreateModelInstance(instanceID, groupID, &res, lod);
+    if (!created && ((cGlobalA*)SP::sAppProperties)->sub->f94 != 0)
+      created = CreateModelInstance(0x1565205f, 0xd94352ed, &res, lod);
+    if (created) {
+      cModelNode* n = new (gModelNodeAlloc.Alloc()) cModelNode(this);
+      ListPushBack(ListAEnd(), n);
+      mCount894 += 1;
+      mCount898 += 1;
+      NodeFlags(n).set(kNodeVisible);
+      NodeFlags(n).set(kNodeInWorld);
+      n->mCreateFlags = flags;
+      ((CookieRef*)&n->mCookie)->FUN_00609ea0(res);                            // mModelInstance[0] = res
+      n->mRadius = res.p->mScale;
+      const BoxWords& box = res.p->Box();
+      n->Box().mUpper = box.mUpper;
+      n->Box().mLower = box.mLower;
+      FUN_007453d0(((AutoRef*)&n->mB4)->Release(), NodeInstance(n).get(), flags);
+      reinterpret_cast<CtrlHolder*>(NodeInstance(n).get())->SetController(NodeAnim(n).get());
+      n->mFlagCC = 0;
+      NodeFlags(n).set(kNodeLoaded);
+      n->mFlags12c = n->mFlags;
+      return n->Obj();
+    }
   }
-  void* mem = gModelNodeAlloc.Alloc();
-  cModelNode* n = mem ? new (mem) cModelNode(this) : 0;
-  ListPushBack(ListAEnd(), n);
-  mCount894 += 1;
-  mCount898 += 1;
-  n->mFlags |= 1;
-  n->mFlags |= 0x8000;
-  n->mCreateFlags = flags;
-  {
-    // n->mCookie = res (AutoRefCount<cCookie>::operator=)
-    ((CookieRef*)&n->mCookie)->FUN_00609ea0(res);
-  }
-  cCookie* ck = res.p;
-  n->mRadius = ck->mScale;
-  n->mBoxMax[0] = ck->mV1[0];
-  n->mBoxMax[1] = ck->mV1[1];
-  n->mBoxMax[2] = ck->mV1[2];
-  n->mBoxMin[0] = ck->mV0[0];
-  n->mBoxMin[1] = ck->mV0[1];
-  n->mBoxMin[2] = ck->mV0[2];
-  FUN_007453d0(n->mB4.FUN_007454f0(), n->mCookie, flags);
-  uint32_t v = n->mB4.first;
-  ((CtrlHolder*)n->mCookie)->SetController((CtrlObj*)v);
-  n->mFlagCC = 0;
-  n->mFlags |= 0x4000;
-  n->mFlags12c = n->mFlags;
-  return n->Obj();
+  return 0;
 }
 
 // @ 0x0074d870

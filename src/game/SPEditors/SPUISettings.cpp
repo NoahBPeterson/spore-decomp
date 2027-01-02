@@ -4592,7 +4592,17 @@ struct MsgServer14 {
   virtual void vt14(uint32_t id, int a, int b);          // +0x14 Post
 };
 
+// Puts the localized text of one option into the description line and shows it.
+__forceinline void ShowDescription(InitWin14* desc, uint32_t textId)
+{
+  SP::cString text(0xad7b2086, textId, 0);
+  desc->vt80(text.c_str());
+  desc->vt7c(1, true);
+}
+
 // @ 0x006002d0
+// The toggle button stores its state; a click on one of the option rows shows the controls and the
+// description that belong to it.
 bool cLastTab::DoMessage(uint32_t unused, UIMsg14* pMsg)
 {
   if (pMsg->mId == 0x287259f6) {
@@ -4608,120 +4618,126 @@ bool cLastTab::DoMessage(uint32_t unused, UIMsg14* pMsg)
     ((MsgServer14*)SP::MessageServer())->vt14(0x679c40d, 0, 0);
     return true;
   }
-  if (pMsg->mId != 10) return false;
-  if (pMsg->mSub != 1) return false;
-  if (!pMsg->mpSource) return false;
+  if (pMsg->mId == 10 && pMsg->mSub == 1 && pMsg->mpSource) {
+    bool bValue = SP::ConfigManagerAs<ConfigManagerStub14>()->vt30(mConfigID) != 0;
+    LayoutFindTab* layout = &mLayout;
+    InitWin14* k1 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab3, 1);
+    InitWin14* k2 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab4, 1);
+    InitWin14* k3 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab5, 1);
+    InitWin14* k4 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab6, 1);
+    InitWin14* k5 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab7, 1);
+    InitWin14* k6 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab8, 1);
+    InitWin14* k7 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab9, 1);
+    InitWin14* k8 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0aba, 1);
+    InitWin14* k9 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0abb, 1);
+    InitWin14* k10 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0abc, 1);
+    InitWin14* k11 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0abe, 1);
+    InitWin14* desc = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0abd, 1);
+    k1->vt7c(1, false);
+    k2->vt7c(1, false);
+    k3->vt7c(1, false);
+    k4->vt7c(1, false);
+    k5->vt7c(1, false);
+    k6->vt7c(1, false);
+    k7->vt7c(1, false);
+    k8->vt7c(1, false);
+    k9->vt7c(1, false);
+    k10->vt7c(1, false);
+    k11->vt7c(1, false);
+    desc->vt7c(1, false);
 
-  bool bValue = SP::ConfigManagerAs<ConfigManagerStub14>()->vt30(mConfigID) != 0;
-  LayoutFindTab* layout = &mLayout;
-  InitWin14* k1 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab3, 1);
-  InitWin14* k2 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab4, 1);
-  InitWin14* k3 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab5, 1);
-  InitWin14* k4 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab6, 1);
-  InitWin14* k5 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab7, 1);
-  InitWin14* k6 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab8, 1);
-  InitWin14* k7 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0ab9, 1);
-  InitWin14* k8 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0aba, 1);
-  InitWin14* k9 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0abb, 1);
-  InitWin14* k10 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0abc, 1);
-  InitWin14* k11 = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0abe, 1);
-  InitWin14* desc = (InitWin14*)((cSPUILayout*)layout)->FindWindowByID(0x67a0abd, 1);
-  k1->vt7c(1, false);
-  k2->vt7c(1, false);
-  k3->vt7c(1, false);
-  k4->vt7c(1, false);
-  k5->vt7c(1, false);
-  k6->vt7c(1, false);
-  k7->vt7c(1, false);
-  k8->vt7c(1, false);
-  k9->vt7c(1, false);
-  k10->vt7c(1, false);
-  k11->vt7c(1, false);
-  desc->vt7c(1, false);
-
-  uint32_t textId;
-  switch (pMsg->mpSource->vt1c()) {
-  case 0x67a0a6d:
-    k2->vt7c(1, true);
-    k11->vt7c(1, true);
-    k4->vt7c(1, true);
-    k9->vt7c(1, true);
-    textId = 0x90a50aa;
-    break;
-  case 0x67a0a6e:
-    k1->vt7c(1, true);
-    k7->vt7c(1, true);
-    textId = 0x90a50a6;
-    break;
-  case 0x67a0a6f:
-    k1->vt7c(1, true);
-    k6->vt7c(1, true);
-    textId = 0x90a50a5;
-    break;
-  case 0x67a0a70:
-    k1->vt7c(1, true);
-    k5->vt7c(1, true);
-    textId = 0x90a50a2;
-    break;
-  case 0x67a0a71:
-    k1->vt7c(1, true);
-    k5->vt7c(1, true);
-    textId = 0x90a50a3;
-    break;
-  case 0x67a0a72:
-    k1->vt7c(1, true);
-    k6->vt7c(1, true);
-    textId = 0x90a50a4;
-    break;
-  case 0x67a0a73:
-  case 0x67a0a76:
-    if (bValue) {
-      k10->vt7c(1, true);
-      k8->vt7c(1, true);
-      textId = 0x90a50a1;
-    } else {
-      k9->vt7c(1, true);
-      k10->vt7c(1, true);
+    switch (pMsg->mpSource->vt1c()) {
+    case 0x67a0a6d:
+      k2->vt7c(1, true);
+      k11->vt7c(1, true);
       k4->vt7c(1, true);
       k9->vt7c(1, true);
-      textId = 0x90a50a8;
-    }
-    break;
-  case 0x67a0a74:
-    if (bValue) {
-      k1->vt7c(1, true);
-      k6->vt7c(1, true);
-      textId = 0x90a50a5;
-    } else {
-      k1->vt7c(1, true);
-      k5->vt7c(1, true);
-      k6->vt7c(1, true);
-      textId = SP::sAppProperties->BoolProp(0x61b67b6) ? 0x90a50ab : 0x90a50a7;
-    }
-    break;
-  case 0x67a0a75:
-    k1->vt7c(1, true);
-    k5->vt7c(1, true);
-    textId = 0x90a50a3;
-    break;
-  case 0x67a0a77:
-    if (bValue) {
-      k1->vt7c(1, true);
-      k6->vt7c(1, true);
-      textId = 0x90a50a5;
-    } else {
+      ShowDescription(desc, 0x90a50aa);
+      break;
+    case 0x67a0a6e:
       k1->vt7c(1, true);
       k7->vt7c(1, true);
-      textId = 0x90a50ac;
+      ShowDescription(desc, 0x90a50a6);
+      break;
+    case 0x67a0a6f:
+      k1->vt7c(1, true);
+      k6->vt7c(1, true);
+      ShowDescription(desc, 0x90a50a5);
+      break;
+    case 0x67a0a70:
+      k1->vt7c(1, true);
+      k5->vt7c(1, true);
+      ShowDescription(desc, 0x90a50a2);
+      break;
+    case 0x67a0a71:
+      k1->vt7c(1, true);
+      k5->vt7c(1, true);
+      ShowDescription(desc, 0x90a50a3);
+      break;
+    case 0x67a0a72:
+      k1->vt7c(1, true);
+      k6->vt7c(1, true);
+      ShowDescription(desc, 0x90a50a4);
+      break;
+    case 0x67a0a74:
+      if (bValue) {
+        k1->vt7c(1, true);
+        k6->vt7c(1, true);
+        ShowDescription(desc, 0x90a50a5);
+      } else {
+        k1->vt7c(1, true);
+        k5->vt7c(1, true);
+        k6->vt7c(1, true);
+        ShowDescription(desc, SP::sAppProperties->BoolProp(0x61b67b6) ? 0x90a50ab : 0x90a50a7);
+      }
+      break;
+    case 0x67a0a75:
+      k1->vt7c(1, true);
+      k5->vt7c(1, true);
+      ShowDescription(desc, 0x90a50a3);
+      break;
+    case 0x67a0a73:
+      if (bValue) {
+        k3->vt7c(1, true);
+        k8->vt7c(1, true);
+        ShowDescription(desc, 0x90a50a1);
+      } else {
+        k2->vt7c(1, true);
+        k10->vt7c(1, true);
+        k4->vt7c(1, true);
+        k9->vt7c(1, true);
+        ShowDescription(desc, 0x90a50a8);
+      }
+      break;
+    case 0x67a0a76:
+      if (bValue) {
+        k3->vt7c(1, true);
+        k8->vt7c(1, true);
+        ShowDescription(desc, 0x90a50a1);
+      } else {
+        k2->vt7c(1, true);
+        k10->vt7c(1, true);
+        k4->vt7c(1, true);
+        k9->vt7c(1, true);
+        ShowDescription(desc, 0x90a50a8);
+      }
+      break;
+    case 0x67a0a77:
+      if (bValue) {
+        k1->vt7c(1, true);
+        k6->vt7c(1, true);
+        ShowDescription(desc, 0x90a50a5);
+      } else {
+        k1->vt7c(1, true);
+        k7->vt7c(1, true);
+        ShowDescription(desc, 0x90a50ac);
+      }
+      break;
+    default:
+      k1->vt7c(1, true);
+      break;
     }
-    break;
-  default:
-    k1->vt7c(1, true);
-    return false;
   }
-  SP::cString text(0xad7b2086, textId, 0);
-  desc->vt80(text.c_str());
-  desc->vt7c(1, true);
   return false;
 }
 
