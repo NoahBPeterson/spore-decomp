@@ -15599,6 +15599,7 @@ struct ExpelPoint_s00e76540 {
     ExpelPoint_s00e76540(const ExpelPoint_s00e76540& v) : x(v.x), y(v.y), z(v.z) {}
     ExpelPoint_s00e76540& operator=(const ExpelPoint_s00e76540& v) { x = v.x; y = v.y; z = v.z; return *this; }
 };
+// The products go through a named vector: building the result from them directly gives other registers.
 static __forceinline ExpelPoint_s00e76540 operator*(const ExpelPoint_s00e76540& v, float s)
 {
     Vector3 scaled;

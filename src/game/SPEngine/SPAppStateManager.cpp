@@ -104,7 +104,6 @@ extern void* gVtbl_13ef094;
 extern void* gVtbl_1413628;
 extern void* gVtbl_1413614;
 extern void* gVtbl_1413610;
-extern void* gVtbl_154df28;
 extern "C" char vtbl_UI_BehaviorMessage[]; // 0x013eb90c
 extern "C" char vtbl_SlotMessage[];     // 0x013eb844
 

@@ -535,11 +535,6 @@ __forceinline void ResetStopwatch(EA::Stopwatch& timer)
     timer.mnTotalElapsedTime = 0;
 }
 
-__forceinline const char* PathCStr(const eastl::string8& path)
-{
-    return path.mpBegin;
-}
-
 // @ 0x0083f790
 bool __fastcall FileParser_ParseFiles(cFileParser* self)
 {
@@ -559,7 +554,7 @@ bool __fastcall FileParser_ParseFiles(cFileParser* self)
             }
             FPInputFileSpec* spec = &self->mSpecs.mpBegin[i];
             try {
-                self->mParser.mp->ParseFile(PathCStr(spec->mPath));
+                self->mParser.mp->ParseFile(spec->mPath.c_str());
             } catch (...) {
                 if (spec->mFlags & 1)
                     failed = true;

@@ -398,7 +398,6 @@ struct MsgList {
         };
     };
 
-    MsgList() {}
     MsgList(const MsgList& x) : mAnchor() {
         mAllocator = x.mAllocator;
         mAnchor.mpNext = &mAnchor;
@@ -480,7 +479,6 @@ struct ModalWindowList {
     EA::Allocator::ICoreAllocator* mAlloc;          // +0x08
     uint32_t mAllocFlags;                           // +0x0c
 
-    ModalWindowList() {}
     explicit ModalWindowList(EA::Allocator::ICoreAllocator* pAllocator)
         : mAnchor(), mAlloc(pAllocator), mAllocFlags(0) {
         mAnchor.mpNext = &mAnchor;

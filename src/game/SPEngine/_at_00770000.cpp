@@ -625,6 +625,7 @@ void SetKeyKind(ResKey3* key, int kind, int flags);           // 0x0068c6d0
 struct EABlockCookie { int users; };                          // EAAllocate keeps its owner count just before a block
 inline bool EABlockInUse(void* block) { return ((EABlockCookie*)block)[-1].users != 0; }
 typedef rw::math::fpu::Matrix33Template<float, 0> Matrix3;
+// Declared nothrow in this file only: the constructor at 0x00776730 has no exception state for this call.
 template <> __declspec(nothrow) Matrix3& Matrix3::Assign(const Matrix3& m);   // 0x0041cb40
 static inline void AssignMatrix(Matrix3& dst, const Matrix3& src) throw() { dst.Assign(src); }
 struct TransformPose {
