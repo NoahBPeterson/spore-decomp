@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00f88090  -1  FaceTangentBasis: complete; face>5 is UB (original reads uninitialised locals) matched with a volatile xyz[3]; size/regs differ (equiv PASS, 100% coverage)
+00f88090 366 regalloc: FaceTangentBasis rewritten with small vector helpers (size 740 vs 720, frame 0x24 vs 0xc). Left: the normalized vector is kept in extra stack slots, other xmm registers. Returning the vector by value gives 716 bytes and the original frame but loses the exact match of the caller 0x00f922b0; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

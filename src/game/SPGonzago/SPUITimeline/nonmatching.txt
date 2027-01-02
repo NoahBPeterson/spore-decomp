@@ -1,4 +1,4 @@
 # va  diff-bytes  reason
-00e37be0 380 FUN_00e37be0: size 418 vs 393; equiv WEAK (228 valid, coverage 25.2% < 60%), 0 mismatches
+00e37be0 223 scheduling: size 389 vs 393. Left: where edi is cleared (before the virtual call here, after it in the original), ebx/edx swapped for the vector begin and the element in the search loop, and two float loads before the last call; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 
 00e3f970  1445  EntryPanel::Refresh complete (list walk + entry creation, reverse layout loop with Interp::Run, current-entry/range update; 47 calls = original, size 1669 vs 1695); regalloc, frame 0x5c vs 0x54, x87 float copy (mFa0) vs movss; flags /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast

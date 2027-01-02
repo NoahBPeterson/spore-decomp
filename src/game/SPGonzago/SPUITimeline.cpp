@@ -3191,65 +3191,80 @@ double SP::cSPUITimeline::FUN_00e37b40(TimelineNode* n, float a, int b)
     return f74 + a + 5.0f;
 }
 
+// The parts of a window that the marker needs.
+struct TimelineArea {
+    float left, top, right, bottom;
+    TimelineArea() {}
+    TimelineArea(const TimelineArea& o) { left = o.left; top = o.top; right = o.right; bottom = o.bottom; }
+};
+struct MarkerPoint {
+    float x, y;
+    MarkerPoint(float px, float py) { x = px; y = py; }
+    MarkerPoint() {}
+    MarkerPoint(const MarkerPoint& o) { x = o.x; y = o.y; }
+};
+struct TimelineWindow {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06();
+    virtual void v07(); virtual void v08(); virtual void v09(); virtual void v0a(); virtual void v0b(); virtual void v0c(); virtual void v0d();
+    virtual const TimelineArea& GetArea();                       // +0x38
+    virtual void v0f(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v1a(); virtual void v1b();
+    virtual void SetLocation(float x, float y);                  // +0x70
+    virtual void v1d(); virtual void v1e(); virtual void v1f(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v2a();
+    virtual void v2b(); virtual void v2c(); virtual void v2d(); virtual void v2e(); virtual void v2f();
+    virtual MarkerPoint ToParent(MarkerPoint point);         // +0xc0
+};
+
+struct MarkerNodes {
+    TimelineNode** mpBegin; TimelineNode** mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    TimelineNode*& operator[](uint32_t i) { return mpBegin[i]; }
+};
 // @ 0x00e37be0
+// Places the marker window at the last node that is shown, kept between the two ends of the timeline.
 void SP::cSPUITimeline::FUN_00e37be0()
 {
-    IWindow* w3c = mpWin3c;
-    float lx = 0.0f, lz = 0.0f;
-    if (w3c != 0) {
-        Rect* r = (Rect*)((const Rect* (__thiscall*)(void*))(*(void***)w3c)[0x38 / 4])(w3c);
-        lx = r->left;
-        lz = r->right;
-    }
-
-    IWindow* w60 = mpWin60;
-    if (w60 == 0 || mnState1c8 == 0 || mb371 != 0)
+    TimelineWindow* const frame = (TimelineWindow*)mpWin3c;
+    const TimelineArea area = frame ? frame->GetArea() : TimelineArea();
+    if (!mpWin60 || !mnState1c8 || mb371)
         return;
 
-    Rect* r60 = (Rect*)((const Rect* (__thiscall*)(void*))(*(void***)w60)[0x38 / 4])(w60);
-    float f1 = r60->right;
-    float f2 = r60->left;
+    TimelineNode* last = 0;
+    const TimelineArea& marker = ((TimelineWindow*)mpWin60)->GetArea();
+    const float width = marker.right - marker.left;
 
-    int n = (int)(mpNodesEnd - mpNodesBegin);
-    TimelineNode* found = 0;
-    if (n >= 2) {
-        for (int i = n - 2; i >= 0; --i) {
-            TimelineNode* node = mpNodesBegin[i];
-            if (node->fF0 != 0) {
-                found = node;
+    if ((*(MarkerNodes*)&mpNodesBegin).size() >= 2) {
+        for (int i = (*(MarkerNodes*)&mpNodesBegin).size() - 2; i >= 0; --i) {
+            if ((*(MarkerNodes*)&mpNodesBegin)[i]->fF0 != 0) {
+                last = (*(MarkerNodes*)&mpNodesBegin)[i];
                 break;
             }
         }
     }
 
-    float f9 = 0.0f;
-    if (found != 0 && found->p1c != 0) {
-        Point pt;
-        pt.x = found->fF8 + found->m74.f;
-        pt.y = found->fFC;
-        typedef Point (__thiscall* PFn)(void*, Point);
-        Point res = ((PFn)(*(void***)found->p1c)[0xc0 / 4])(found->p1c, pt);
-        f9 = res.x;
+    float x = 0.0f;
+    if (last) {
+        TimelineWindow* const window = (TimelineWindow*)last->p1c;
+        if (window) {
+            const float offset = last->m74.f;
+            MarkerPoint point;
+            point.x = last->fF8 + offset;
+            point.y = last->fFC;
+            x = window->ToParent(point).x;
+        }
     }
 
-    float f84 = mf84;
-    float f78 = mf78;
-    float f80 = mf80;
     mb248 = 0;
-
-    typedef void (__thiscall* Fn)(void*, float, float);
-    Fn fn = (Fn)(*(void***)w60)[0x70 / 4];
-
-    if (f9 < f78) {
-        fn(w60, f80, f84);
+    TimelineWindow* const window = (TimelineWindow*)mpWin60;
+    if (mf78 > x) {
+        window->SetLocation(mf80, mf84);
         mb248 = 1;
-        return;
+    } else if (x >= area.right - area.left) {
+        window->SetLocation(mf80 + width, mf84);
+    } else {
+        window->SetLocation(x - mf78 + mf80, mf84);
     }
-    if ((lz - lx) <= f9) {
-        fn(w60, f80 + (f1 - f2), f84);
-        return;
-    }
-    fn(w60, f80 + (f9 - f78), f84);
 }
 
 // @ 0x00e37d70
