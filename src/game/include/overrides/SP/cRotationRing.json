@@ -1,0 +1,16 @@
+{
+  "SP::cRotationRing": {
+    "decl_overrides": [
+      {
+        "decl": "virtual EA::ResourceMan::Key & GetModelKey()",
+        "replace": "// virtual EA::ResourceMan::Key & GetModelKey(); // inherited from SP::cSpatialObject",
+        "evidence": "retail vtable 0x0147a200 has SP::cGameData's 21 slots, then SetSpatialObject at +0x54 and GetSpatialObject at +0x58, where 0x00d15440 (byte-exact) calls it. With this declaration the class gets one more slot in front of them and the call compiles to +0x5c"
+      },
+      {
+        "decl": "virtual void AddDebugInfo(eastl::basic_string<char, eastl::allocator> *)",
+        "replace": "// virtual void AddDebugInfo(eastl::basic_string<char, eastl::allocator> *); // inherited from SP::cSpatialObject",
+        "evidence": "retail vtable 0x0147a200: GetSpatialObject is at +0x58 (called there by 0x00d15440, byte-exact), so no slot of this class stands in front of SetSpatialObject at +0x54"
+      }
+    ]
+  }
+}

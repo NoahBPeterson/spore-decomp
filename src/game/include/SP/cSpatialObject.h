@@ -67,7 +67,7 @@ class cSpatialObject {
   virtual bool HasValidModelKey();                                       // slot 36, 0x00ad27e0
   virtual void SetModelKey(EA::ResourceMan::Key const &);                // slot 37, 0x00c88810
   virtual EA::ResourceMan::Key & GetModelKey();                          // slot 38, 0x00ad27f0
-  virtual void SpatialSlot39();                                          // slot 39, 0x00c893b0, retail-only slot
+  virtual bool SpatialSlot39();                                          // slot 39, 0x00c893b0, retail-only slot
   virtual bool LoadModel(SP::cIModelWorld *);                            // slot 40, 0x00c8a550
   virtual void UnloadModel();                                            // slot 41, 0x00c898f0
   virtual void SetModel(SP::cMWModel *, SP::cIModelWorld *);             // slot 42, 0x00c89890
