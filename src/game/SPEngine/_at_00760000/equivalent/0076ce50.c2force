@@ -1,5 +1,0 @@
-# 0x0076ce50: c2's choices that make cl 15.00 build retail's bytes from _at_00760000.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-reg ?Capture@TileCapture@@QAEXHHPAPAUCapViewer@@I@Z local525 ebx
-scratch ?Capture@TileCapture@@QAEXHHPAPAUCapViewer@@I@Z t1370 eax
-scratch ?Capture@TileCapture@@QAEXHHPAPAUCapViewer@@I@Z t1166 edx

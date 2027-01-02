@@ -56,3 +56,4 @@
 ../src/game/SPEngine/_at_00760000.cpp  ??0Resource_0076b660@@QAE@XZ  0076b660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?LoadRecords@@YG_NPAXPAURecordOwner_s68650@@H@Z  00768650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?TakeSnapshot@cRTTCapture@@QAE_NPBDIIH_N11@Z  0076bc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?Capture@TileCapture@@QAEXHHPAPAVcViewer@SP@@I@Z  0076ce50  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include

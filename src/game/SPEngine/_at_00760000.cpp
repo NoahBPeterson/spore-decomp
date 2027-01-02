@@ -1020,10 +1020,6 @@ template <class T> struct ARef {
     ~ARef() { if (mp) mp->Release(); }
     T* operator->() const { return mp; }
 };
-struct CapViewer {
-    bool Copy(CapViewer* src, int a, int b);               // 0x007c50b0 (ret 0xc)
-    __forceinline void SetRaster(const void* key, int n) { ((SP::cViewer*)this)->SetRenderTarget(*(const SP::cRenderTargetRectID*)key, n != 0); }   // 0x007c4be0
-};
 struct CapTarget { PV2 PV virtual void Process(int a, int b, void* s, uint32_t c); };   // +0x0c
 struct EffectsMgr { PV8 PV8 virtual void SetXY(float a, float b); };                     // +0x40
 static __forceinline EffectsMgr* __cdecl EffectsManager() { return (EffectsMgr*)::SP::EffectsManager(); }
@@ -1090,8 +1086,8 @@ struct TileCapture {
     CapTarget* mTarget0;     // +0x0c
     CapTarget* mTarget1;     // +0x10
     CapTarget* mTarget2;     // +0x14
-    CapViewer* mViewer;      // +0x18
-    uint32_t   mRaster[2];   // +0x1c
+    SP::cViewer* mViewer;      // +0x18
+    SP::cRenderTargetRectID mRaster;   // +0x1c
     bool       mSized;       // +0x24
     uint32_t   mTiles;       // +0x28
     int        mW;           // +0x2c
@@ -1103,9 +1099,9 @@ struct TileCapture {
     JobObj*    mJob;         // +0x13c
 
     void SetSize(int h, int w) { mW = w; mH = h; }
-    void Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4);
+    void Capture(int a1, int a2, SP::cViewer** pViewer, uint32_t a4);
 };
-struct ViewState { CapViewer* viewer; int z0, z1, z2; };
+struct ViewState { SP::cViewer* viewer; int z0, z1, z2; };
 #define RENDER_PASS()                                                                 \
     {                                                                                 \
         ViewState vs;                                                                 \
@@ -3170,12 +3166,12 @@ void SnapshotWrap::Update(int unused)
 }
 
 // @ 0x0076ce50
-void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
+void TileCapture::Capture(int a1, int a2, SP::cViewer** pViewer, uint32_t a4)
 {
     CapTarget* t0 = mTarget0;
     if (t0 == 0)
         return;
-    mViewer->Copy(*pViewer, 1, 0);
+    mViewer->Copy(*pViewer, true, false);
     DrvBA22* const rawMsg = new("App", 0, 0, 0, 0) DrvBA22();
     ARef<DrvBA22> msg(rawMsg);
     msg->Set(0, (uint32_t)*pViewer);
@@ -3186,9 +3182,11 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
         ((RasterMgr*)GraphicsSystem_0067dda0())->GetInfo(q[0], q[1], &u0, &v0, &wid, &hei);
         PixFormat* fmt = ((RasterMgr*)GraphicsSystem_0067dda0())->GetFormat(q[0], q[1]);
         const uint32_t bytes = fmt->mBits >> 3;
-        const uint32_t total = wid * hei * bytes;
+        const uint32_t pitch = wid * bytes;
+        const uint32_t total = pitch * hei;
         const uint32_t size = mTiles * mTiles * total;
-        SetSize(mTiles * hei, mTiles * wid);
+        mW = wid * mTiles;
+        mH = hei * mTiles;
         uint8_t* big = new("Graphics", 0, 0, 0, 0) uint8_t[size];
         uint8_t* tile = new("Graphics", 0, 0, 0, 0) uint8_t[total];
         for (uint32_t j = 0; j < mTiles; j++) {
@@ -3197,14 +3195,14 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
                 GetDevInfo()->GetPair(q);
                 int u1, v1, wid1, hei1;
                 ((RasterMgr*)GraphicsSystem_0067dda0())->GetInfo(q[0], q[1], &u1, &v1, &wid1, &hei1);
-                mViewer->SetRaster(q, 1);
+                mViewer->SetRenderTarget(*(const SP::cRenderTargetRectID*)q, true);
                 float fw, fh;
-                ((SP::cViewer*)mViewer)->GetViewWindow(&fw, &fh);
+                mViewer->GetViewWindow(&fw, &fh);
                 fw *= g_f1470f1c;
                 fh *= g_f1470f1c;
-                ((SP::cViewer*)mViewer)->SetViewOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
-                                   (fh * (float)i) / (float)(mTiles * hei1));
-                ((SP::cViewer*)mViewer)->Clear(7);
+                mViewer->SetViewOffset(-((fw * (float)j) / (float)(mTiles * wid1)),
+                                       (fh * (float)i) / (float)(mTiles * hei1));
+                mViewer->Clear(7);
                 RENDER_PASS()
                 if (mDirect) {
                     uint32_t pr[2] = { 0xffffffff, 0xffffffff };
@@ -3258,16 +3256,18 @@ void TileCapture::Capture(int a1, int a2, CapViewer** pViewer, uint32_t a4)
             }
             svc->Create(&mJob);
             mJob->SetFunction((void (__cdecl*)())UpdateViaManager, 0);
-            mJob->mF18 = 4;
-            mJob->FUN_0068f9b0(rawDaf);
+            SP::cJob* scheduled = (SP::cJob*)mJob;
+            scheduled->mThreadAffinity = 4;
+            JobObj* pending = mJob;
+            pending->FUN_0068f9b0(rawDaf);
             ((SP::cJob*)mJob)->Resume();
         } else {
             operator delete(big);
         }
         operator delete(tile);
     } else {
-        mViewer->SetRaster(mRaster, 1);
-        ((SP::cViewer*)mViewer)->Clear(7);
+        mViewer->SetRenderTarget(mRaster, true);
+        mViewer->Clear(7);
         RENDER_PASS()
     }
 }
