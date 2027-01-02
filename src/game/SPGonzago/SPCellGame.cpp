@@ -13801,7 +13801,7 @@ static __forceinline const float& LargerTime(const float& a, const float& b) { r
 
 // Attaches the cell that was hit to the attacker's part and starts the attack.
 // @ 0x00e725c0
-static __declspec(noinline) bool FUN_00e725c0(int* self, int* other, int kind)
+static __declspec(noinline) bool FUN_00e725c0(int* other, int* self, int kind)
 {
     if (*(char*)((char*)self + 0x179) != 0) return true;
     if (*(char*)((char*)self + 0x17b) != 0) return false;
@@ -13854,7 +13854,7 @@ static __declspec(noinline) bool FUN_00e725c0(int* self, int* other, int kind)
 }
 
 // @ 0x00e727e0
-static __declspec(noinline) bool FUN_00e727e0(cCell* target, cCell* source, int part)
+static __declspec(noinline) bool FUN_00e727e0(cCell* source, cCell* target, int part)
 {
     if (target->mFlag179)
         return true;
@@ -17912,6 +17912,23 @@ void FUN_00e70b20(cCell* source, cCell* target, int part, const cSPVector3* dir,
 void FUN_00e72360(int* source, int* target, int part, const cSPVector3* pos, const cSPVector3* dir, int kind, float dt);   // 0x00e72360
 namespace SP { void sPoke_Start(cCell* source, cCell* target, int part, const cSPVector3* pos, const cSPVector3* dir, float dt); }   // 0x00e777a0
 
+// Vector3Template<float, 0> with the constructors, assignment and operators this function inlines, and the
+// cSPVector3 built from it.
+struct Vector_s00e7e7f0 {
+    float x, y, z;
+    Vector_s00e7e7f0() {}
+    Vector_s00e7e7f0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Vector_s00e7e7f0(const Vector_s00e7e7f0& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector_s00e7e7f0& operator=(const Vector_s00e7e7f0& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    Vector_s00e7e7f0 operator-(const Vector_s00e7e7f0& b) const { return Vector_s00e7e7f0(x - b.x, y - b.y, z - b.z); }
+};
+static inline Vector_s00e7e7f0 operator-(const Vector_s00e7e7f0& v) { return Vector_s00e7e7f0(-v.x, -v.y, -v.z); }
+static inline Vector_s00e7e7f0 operator*(const Vector_s00e7e7f0& v, float s) { return Vector_s00e7e7f0(v.x * s, v.y * s, v.z * s); }
+static inline void operator+=(Vector_s00e7e7f0& a, const Vector_s00e7e7f0& b) { a.x += b.x; a.y += b.y; a.z += b.z; }
+struct SporeVector_s00e7e7f0 : Vector_s00e7e7f0 {
+    SporeVector_s00e7e7f0(const Vector_s00e7e7f0& v) : Vector_s00e7e7f0(v) {}
+};
+
 // Ends a reaction that lets the cells bounce off each other.
 static __forceinline void RepelCells(const SP::cCollisionResult* hit, float dt)
 {
@@ -17923,8 +17940,8 @@ static __forceinline void JoustCells(const SP::cCollisionResult* hit, cCell* sou
 {
     if (!FUN_00e57460_s00e7_b0a0(source, target)) {
         FUN_00e70a90(source, hit->sourcePartIndex, kind, &hit->dir, dt);
-        cSPVector3 opposite(-hit->dir.x, -hit->dir.y, -hit->dir.z);
-        FUN_00e70a90(target, hit->targetPartIndex, kind, &opposite, dt);
+        Vector_s00e7e7f0 opposite = -(const Vector_s00e7e7f0&)hit->dir;
+        FUN_00e70a90(target, hit->targetPartIndex, kind, (const cSPVector3*)&opposite, dt);
     }
 }
 
@@ -17954,21 +17971,17 @@ void SP::sExecuteCollisionResult(const SP::cCollisionResult* hit, float dt)
     case 2: {
         const float& smallest = target->mMass < source->mMass ? target->mMass : source->mMass;
         const float mass = smallest;
-        {
-            const cSPVector3 push = hit->dir * 3.0f * mass;
-            source->mGoalVelocity.x -= push.x;
-            source->mGoalVelocity.y -= push.y;
-            source->mGoalVelocity.z -= push.z;
-        }
-        {
-            const cSPVector3 push = hit->dir * 3.0f * mass;
-            target->mGoalVelocity.x += push.x;
-            target->mGoalVelocity.y += push.y;
-            target->mGoalVelocity.z += push.z;
-        }
+        const Vector_s00e7e7f0& dir = (const Vector_s00e7e7f0&)hit->dir;
+        Vector_s00e7e7f0& sourceVelocity = (Vector_s00e7e7f0&)source->mGoalVelocity;
+        Vector_s00e7e7f0& targetVelocity = (Vector_s00e7e7f0&)target->mGoalVelocity;
+        sourceVelocity = sourceVelocity - dir * 3.0f * mass;
+        targetVelocity += dir * 3.0f * mass;
         RepelCells(hit, dt);
         break;
     }
+    case 1:
+        RepelCells(hit, dt);
+        break;
     case 3:
         FUN_00e791a0(target, source, dt);
         RepelCells(hit, dt);
@@ -17979,7 +17992,6 @@ void SP::sExecuteCollisionResult(const SP::cCollisionResult* hit, float dt)
         break;
     case 15:
         JoustCells(hit, source, target, 0x26, dt);
-    case 1:
         RepelCells(hit, dt);
         break;
     case 14:
@@ -17999,11 +18011,11 @@ void SP::sExecuteCollisionResult(const SP::cCollisionResult* hit, float dt)
             RepelCells(hit, dt);
         break;
     case 13:
-        if (!FUN_00e725c0(&target->mHandle, &source->mHandle, hit->sourcePartIndex))
+        if (!FUN_00e725c0(&source->mHandle, &target->mHandle, hit->sourcePartIndex))
             RepelCells(hit, dt);
         break;
     case 12:
-        if (!FUN_00e727e0(target, source, hit->sourcePartIndex))
+        if (!FUN_00e727e0(source, target, hit->sourcePartIndex))
             RepelCells(hit, dt);
         break;
     case 9: {
@@ -18077,7 +18089,7 @@ void SP::sExecuteCollisionResult(const SP::cCollisionResult* hit, float dt)
         int now = gspCellGame->mpSerializableData->mTime;
         if (target->mLastDischargeTime + 2000 < now) {
             target->mLastDischargeTime = now;
-            cSPVector3 opposite(-hit->dir.x, -hit->dir.y, -hit->dir.z);
+            SporeVector_s00e7e7f0 opposite = -(const Vector_s00e7e7f0&)hit->dir;
             SP::sDamage_Start((cCell*)source, (cCell*)target, &opposite, 3, 1, dt);
         }
         break;

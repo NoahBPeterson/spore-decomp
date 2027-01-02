@@ -46,7 +46,7 @@ public:
 
     void Interpolate(uint64_t ms);                                         // 0x0101a330
     void Update(uint32_t ms, cViewer* viewer);                             // 0x0101c080
-    // Where the eye is when the camera looks at focus from direction.
+    // The point the camera looks at from direction away, so that focus stays in view (SolarCameraTarget.cpp).
     rw::math::fpu::Vector3Template<float, 0> FUN_010180e0(cSPVector3 focus,
                                                           rw::math::fpu::Vector3Template<float, 0> direction, int zero);
 
@@ -60,7 +60,7 @@ public:
     float mPhiOffset;        // +0x80  what the player added to the angle that belongs to the distance
     char pad84[0x88 - 0x84];
     int mState;              // +0x88  what the camera does, SolarCameraUpdate.cpp names the values
-    char pad8c[0x98 - 0x8c];
+    cSPVector3 mCenter;      // +0x8c  what the camera turns to when it zooms out
     rw::math::fpu::Vector3Template<float, 0> mFocus;          // +0x98  what the camera looks at
     rw::math::fpu::Vector3Template<float, 0> mFocusVelocity;  // +0xa4
     float mPreviousZoom;     // +0xb0

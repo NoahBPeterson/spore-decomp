@@ -158,8 +158,7 @@ static int CountInterSections(T2KInterSectType* p, long lo, long hi, int count)
 }
 
 // @ 0x008c8f00
-static int IsStub(long y, long maxIndex, T2KInterSectType** edgeHead, T2KInterSectType** otherEdgeHead,
-                  long x1, long x2, long minIndex)
+static int IsStub(T2KInterSectType** edgeHead, T2KInterSectType** otherEdgeHead, long x1, long x2, long y, long minIndex, long maxIndex)
 {
     long yUp = y + 1;
     long yDown = y - 1;
@@ -194,14 +193,16 @@ static int IsStub(long y, long maxIndex, T2KInterSectType** edgeHead, T2KInterSe
     return 0;
 }
 
-static __inline uint8 MixGrey(int a, int d)
-{
-    int wd = 63 - d;
-    int wa = 63 - a;
-    wd = (63 * 63 + 1) - wd * wd;
-    wa = (63 * 63 + 1) - wa * wa;
-    return (uint8)((a * wa + d * wd) / (wa + wd));
-}
+// mixes the coverage src into the pixel dst, weighted towards the larger of the two; needs a local 'a'
+#define MIX_GREY(dst, src) \
+    { \
+        a = (dst); \
+        int wd = 63 - (src); \
+        int wa = 63 - a; \
+        wd = (63 * 63 + 1) - wd * wd; \
+        wa = (63 * 63 + 1) - wa * wa; \
+        (dst) = (uint8)((a * wa + (src) * wd) / (wa + wd)); \
+    }
 
 // @ 0x008c7960
 static __declspec(noinline) void FreeAllNodes(tsiScanConv* t)
@@ -969,36 +970,41 @@ tsiScanConv* tsi_NewScanConv(tsiMemObject* mem, short numberOfContours, short* s
     return t;
 }
 
+// Turns the sorted edge lists (one per row, and one per column for grey scale and dropout control) into
+// the bitmap: grey coverage in 0..126 with horizontal and vertical passes, or a mono fill with dropout control.
 // @ 0x008c9000
 void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMemoryPtr funcptr, void* theCache, int bitRange255, uint8* remapBits, int emboldenDir)
 {
     (void)xWeightIsOne;
     unsigned char greyScaleLevel = t->greyScaleLevel;
-    long xmin, xmax, ymin, ymax;
-    long left, right, top, bottom, width, height, rowBytes, N;
+    long left, top, xmax, ymax;
+    long right, bottom, width, height, rowBytes, N;
     long xmid, ymid;
-    long y, x;
+    long y; // the scan line; a row, or a column in the vertical passes
     uint8* baseAddr;
+    int winding;
 
     if (t->scanBBoxIsComputed == 0)
         ComputeScanBBox(t);
 
-    xmin = t->xminSC;
+    left = t->xminSC;
     if (emboldenDir == 1)
-        xmin -= 64;
+        left -= 64;
     xmax = t->xmaxSC;
-    ymin = t->yminSC;
+    top = t->yminSC;
     ymax = t->ymaxSC;
     if (emboldenDir == 2)
-        ymin -= 64;
-    xmid = (xmax + xmin) >> 1;
-    ymid = (ymax + ymin) >> 1;
+        top -= 64;
+    xmid = (xmax + left) >> 1;
+    ymid = (ymax + top) >> 1;
 
     t->fTop26Dot6 = ymax + 64;
-    t->fLeft26Dot6 = xmin;
+    t->fLeft26Dot6 = left;
     t->right = right = (xmax + 64) >> 6;
-    t->left = left = xmin >> 6;
-    t->top = top = ymin >> 6;
+    left >>= 6;
+    t->left = left;
+    top >>= 6;
+    t->top = top;
     t->bottom = bottom = (ymax + 64) >> 6;
     width = right - left;
     height = bottom - top;
@@ -1035,101 +1041,99 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
 
     if (greyScaleLevel > 0) {
         long heightM1 = height - 1;
-        uint8* rowPtr = baseAddr + (heightM1 - t->minYIndex + top) * rowBytes - left;
+        y = t->minYIndex;
+        uint8* rowPtr = baseAddr + (heightM1 - y + top) * rowBytes - left;
 
         // horizontal coverage
-        for (y = t->minYIndex; y <= t->maxYIndex; y++, rowPtr -= rowBytes) {
+        for (; y <= t->maxYIndex; y++, rowPtr -= rowBytes) {
             T2KInterSectType* p = t->yEdgeHead[y];
             if (p == 0)
                 continue;
             T2KInterSectType* q = p->next;
-            int winding = 0;
-            for (;;) {
-                long c1 = p->coordinate25Dot6_flag1;
-                long c2 = q->coordinate25Dot6_flag1;
-                winding += ((c2 & 1) + (c1 & 1)) * 2 - 2;
+            winding = 0;
+            do {
+                long x1 = p->coordinate25Dot6_flag1;
+                long x2 = q->coordinate25Dot6_flag1;
+                winding += ((x2 & 1) + (x1 & 1)) * 2 - 2;
                 while (winding != 0) {
                     q = q->next;
-                    c2 = q->coordinate25Dot6_flag1;
-                    winding += (c2 & 1) * 2 - 1;
+                    x2 = q->coordinate25Dot6_flag1;
+                    winding += (x2 & 1) * 2 - 1;
                 }
-                long x1 = c1 >> 1;
-                long x2 = c2 >> 1;
-                long ix1 = x1 >> 6;
-                long ix2 = x2 >> 6;
-                if (ix1 == ix2) {
-                    rowPtr[ix1] += (uint8)(((x2 & 63) - (x1 & 63)) * 2);
+                x1 >>= 1;
+                x2 >>= 1;
+                long f1 = x1;
+                long f2 = x2;
+                x1 >>= 6;
+                x2 >>= 6;
+                if (x1 == x2) {
+                    rowPtr[x1] += (uint8)(((f2 & 63) - (f1 & 63)) * 2);
                 } else {
-                    rowPtr[ix1] += (uint8)((63 - (x1 & 63)) * 2);
-                    ix1++;
-                    if (ix1 < ix2 && ((long)(rowPtr + ix1) & 1)) {
-                        rowPtr[ix1] = 126;
-                        ix1++;
+                    rowPtr[x1] += (uint8)((63 - (f1 & 63)) * 2);
+                    x1++;
+                    if (x1 < x2 && ((long)(rowPtr + x1) & 1)) {
+                        rowPtr[x1] = 126;
+                        x1++;
                     }
-                    for (; ix1 < ix2; ix1 += 2)
-                        *(unsigned short*)(rowPtr + ix1) = 0x7e7e;
-                    rowPtr[ix2] = (uint8)((x2 & 63) * 2);
+                    for (; x1 < x2; x1 += 2)
+                        *(unsigned short*)(rowPtr + x1) = 0x7e7e;
+                    rowPtr[x2] = (uint8)((f2 & 63) * 2);
                 }
                 p = q->next;
-                if (p == 0)
-                    break;
-                q = p->next;
-                if (q == 0)
-                    break;
-            }
+            } while (p != 0 && (q = p->next) != 0);
         }
 
         // vertical coverage
-        long col = t->minXIndex - left;
-        for (x = t->minXIndex; x <= t->maxXIndex; x++, col++) {
-            T2KInterSectType* p = t->xEdgeHead[x];
+        uint8 a; // for MIX_GREY
+        for (y = t->minXIndex; y <= t->maxXIndex; y++) {
+            long col = y - left;
             uint8* pending = 0;
             uint8 acc = 0;
+            T2KInterSectType* p = t->xEdgeHead[y];
             if (p == 0)
                 continue;
             T2KInterSectType* q = p->next;
-            int winding = 0;
-            for (;;) {
-                long c1 = p->coordinate25Dot6_flag1;
-                long c2 = q->coordinate25Dot6_flag1;
-                winding += ((c2 & 1) + (c1 & 1)) * 2 - 2;
+            winding = 0;
+            do {
+                long y1 = p->coordinate25Dot6_flag1;
+                long y2 = q->coordinate25Dot6_flag1;
+                winding += ((y2 & 1) + (y1 & 1)) * 2 - 2;
                 while (winding != 0) {
                     q = q->next;
-                    c2 = q->coordinate25Dot6_flag1;
-                    winding += (c2 & 1) * 2 - 1;
+                    y2 = q->coordinate25Dot6_flag1;
+                    winding += (y2 & 1) * 2 - 1;
                 }
-                long y1 = c1 >> 1;
-                long y2 = c2 >> 1;
-                long iy1 = y1 >> 6;
-                long iy2 = y2 >> 6;
-                long off = (heightM1 - iy1 + top) * rowBytes + col;
+                y1 >>= 1;
+                y2 >>= 1;
+                long f1 = y1;
+                long f2 = y2;
+                y1 >>= 6;
+                y2 >>= 6;
+                long off = (heightM1 - y1 + top) * rowBytes + col;
                 if (pending != 0 && pending != baseAddr + off) {
-                    *pending = MixGrey(*pending, acc);
+                    MIX_GREY(*pending, acc);
                     acc = 0;
                 }
-                if (iy1 == iy2) {
-                    acc += (uint8)(((y2 & 63) - (y1 & 63)) * 2);
+                if (y1 == y2) {
+                    acc += (uint8)(((f2 & 63) - (f1 & 63)) * 2);
                     pending = baseAddr + off;
                 } else {
-                    acc += (uint8)((63 - (y1 & 63)) * 2);
-                    baseAddr[off] = MixGrey(baseAddr[off], acc);
-                    pending = baseAddr + (heightM1 - iy2 + top) * rowBytes + col;
-                    acc = (uint8)((y2 & 63) * 2);
+                    acc += (uint8)((63 - (f1 & 63)) * 2);
+                    MIX_GREY(baseAddr[off], acc);
+                    acc = (uint8)((f2 & 63) * 2);
+                    pending = baseAddr + (heightM1 - y2 + top) * rowBytes + col;
                 }
                 p = q->next;
-                if (p == 0)
-                    break;
-                q = p->next;
-                if (q == 0)
-                    break;
-            }
+            } while (p != 0 && (q = p->next) != 0);
             if (pending != 0)
-                *pending = MixGrey(*pending, acc);
+                MIX_GREY(*pending, acc);
         }
 
         if (bitRange255) {
-            for (long i = 0; i < N; i++)
-                baseAddr[i] = (uint8)((baseAddr[i] << 1) + (baseAddr[i] >> 5));
+            for (long i = 0; i < N; i++) {
+                int pixel = baseAddr[i];
+                baseAddr[i] = (uint8)((pixel << 1) + (pixel >> 5));
+            }
         } else if (remapBits != 0) {
             for (long i = 0; i < N; i++)
                 baseAddr[i] = remapBits[baseAddr[i]];
@@ -1139,36 +1143,36 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
 
     // mono fill
     {
-        uint8* rowPtr = baseAddr + (height - t->maxYIndex + top - 1) * rowBytes;
-        for (y = t->maxYIndex; y >= t->minYIndex; y--, rowPtr += rowBytes) {
+        y = t->maxYIndex;
+        uint8* rowPtr = baseAddr + (height - y + top - 1) * rowBytes;
+        for (; y >= t->minYIndex; y--, rowPtr += rowBytes) {
             T2KInterSectType* p = t->yEdgeHead[y];
             if (p == 0)
                 continue;
             T2KInterSectType* q = p->next;
-            int winding = 0;
-            for (;;) {
-                long c1 = p->coordinate25Dot6_flag1;
-                long c2 = q->coordinate25Dot6_flag1;
-                winding += ((c2 & 1) + (c1 & 1)) * 2 - 2;
+            winding = 0;
+            do {
+                long ix1 = p->coordinate25Dot6_flag1;
+                long ix2 = q->coordinate25Dot6_flag1;
+                winding += ((ix2 & 1) + (ix1 & 1)) * 2 - 2;
                 while (winding != 0) {
                     q = q->next;
-                    c2 = q->coordinate25Dot6_flag1;
-                    winding += (c2 & 1) * 2 - 1;
+                    ix2 = q->coordinate25Dot6_flag1;
+                    winding += (ix2 & 1) * 2 - 1;
                 }
-                long ix1 = (c1 + 62) >> 7;
-                long ix2 = (c2 + 64) >> 7;
+                ix1 = (ix1 + 62) >> 7;
+                ix2 = (ix2 + 64) >> 7;
                 if (ix1 < ix2) {
                     ix1 -= left;
                     ix2 += -1 - left;
                     long b1 = ix1 >> 3;
                     long b2 = ix2 >> 3;
-                    uint8 mask = (uint8)(0xff >> (ix1 & 7));
                     if (b1 == b2) {
-                        rowPtr[b1] |= mask & (uint8)(0xff80 >> (ix2 & 7));
+                        rowPtr[b1] |= (uint8)(0xff >> (ix1 & 7)) & (uint8)(0xff80 >> (ix2 & 7));
                     } else {
-                        rowPtr[b1] |= mask;
+                        rowPtr[b1] |= (uint8)(0xff >> (ix1 & 7));
                         b1++;
-                        if (b1 < b2 && ((long)(rowPtr + b1) & 1)) {
+                        if ((long)(rowPtr + b1) & 1) {
                             rowPtr[b1] = 0xff;
                             b1++;
                         }
@@ -1178,69 +1182,58 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
                     }
                 }
                 p = q->next;
-                if (p == 0)
-                    break;
-                q = p->next;
-                if (q == 0)
-                    break;
-            }
+            } while (p != 0 && (q = p->next) != 0);
         }
     }
 
     // x dropout control: horizontal spans narrower than a pixel that set no pixel
     if (t->xDropOutControl) {
         int weDidDropouts = 0;
-        long rowOff = (height - t->minYIndex + top - 1) * rowBytes;
-        long rowStep = -rowBytes;
-        for (y = t->minYIndex; y <= t->maxYIndex; y++, rowOff += rowStep) {
+        for (y = t->minYIndex; y <= t->maxYIndex; y++) {
             T2KInterSectType* p = t->yEdgeHead[y];
             T2KInterSectType* q;
             if (p == 0 || (q = p->next) == 0)
                 continue;
-            int winding = 0;
-            for (;;) {
-                long c1 = p->coordinate25Dot6_flag1;
-                long c2 = q->coordinate25Dot6_flag1;
-                winding += ((c2 & 1) + (c1 & 1)) * 2 - 2;
+            winding = 0;
+            do {
+                long x1 = p->coordinate25Dot6_flag1;
+                long x2 = q->coordinate25Dot6_flag1;
+                winding += ((x2 & 1) + (x1 & 1)) * 2 - 2;
                 while (winding != 0) {
                     q = q->next;
-                    c2 = q->coordinate25Dot6_flag1;
-                    winding += (c2 & 1) * 2 - 1;
+                    x2 = q->coordinate25Dot6_flag1;
+                    winding += (x2 & 1) * 2 - 1;
                 }
-                long x2 = c2 >> 1;
-                long x1 = c1 >> 1;
+                x1 >>= 1;
+                x2 >>= 1;
                 if (x2 - x1 < 64) {
                     long i1 = ((x2 + x1 - 64) >> 7) - left;
-                    long i2 = i1 + 1;
+                    x2 = i1 + 1;
                     if (i1 < 0)
                         i1 = 0;
-                    if (i2 >= width)
-                        i2 = width - 1;
-                    if (!(baseAddr[(i1 >> 3) + rowOff] & (0x80 >> (i1 & 7))) &&
-                        !(baseAddr[(i2 >> 3) + rowOff] & (0x80 >> (i2 & 7)))) {
-                        long xa = c1 >> 1;
-                        long xb = q->coordinate25Dot6_flag1 >> 1;
+                    if (x2 >= width)
+                        x2 = width - 1;
+                    if (!(baseAddr[(height - y + top - 1) * rowBytes + (i1 >> 3)] & (uint8)(0x80 >> (i1 & 7))) &&
+                        !(baseAddr[(height - y + top - 1) * rowBytes + (x2 >> 3)] & (uint8)(0x80 >> (x2 & 7)))) {
+                        long xa = p->coordinate25Dot6_flag1 >> 1;
+                        x2 = q->coordinate25Dot6_flag1 >> 1;
                         if (t->includeStubs ||
-                            !IsStub(y, bottom, t->yEdgeHead, t->xEdgeHead, (xa - 32) >> 6, (xb + 32) >> 6, top)) {
+                            !IsStub(t->yEdgeHead, t->xEdgeHead, (xa - 32) >> 6, (x2 + 32) >> 6, y, top, bottom)) {
                             if (t->smartDropout) {
                                 if (xa > xmid)
-                                    xa = (xa + xb - 2) >> 1;
+                                    xa = xa + x2 - 2;
                                 else
-                                    xa = (xa + xb + 1) >> 1;
+                                    xa = xa + x2 + 1;
+                                xa >>= 1;
                             }
                             xa = (xa >> 6) - left;
-                            baseAddr[(xa >> 3) + rowOff] |= (uint8)(0x80 >> (xa & 7));
+                            baseAddr[(height - y + top - 1) * rowBytes + (xa >> 3)] |= (uint8)(0x80 >> (xa & 7));
                             weDidDropouts = 1;
                         }
                     }
                 }
                 p = q->next;
-                if (p == 0)
-                    break;
-                q = p->next;
-                if (q == 0)
-                    break;
-            }
+            } while (p != 0 && (q = p->next) != 0);
         }
         t->weDidXDropouts |= weDidDropouts;
     }
@@ -1248,56 +1241,51 @@ void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMem
     // y dropout control: vertical spans shorter than a pixel that set no pixel
     if (t->yDropOutControl) {
         int weDidDropouts = 0;
-        long col = t->minXIndex - left;
-        for (x = t->minXIndex; x <= t->maxXIndex; x++, col++) {
-            T2KInterSectType* p = t->xEdgeHead[x];
+        for (y = t->minXIndex; y <= t->maxXIndex; y++) {
+            long col = y - left;
+            T2KInterSectType* p = t->xEdgeHead[y];
             T2KInterSectType* q;
             if (p == 0 || (q = p->next) == 0)
                 continue;
-            int winding = 0;
-            for (;;) {
-                long c1 = p->coordinate25Dot6_flag1;
-                long c2 = q->coordinate25Dot6_flag1;
-                winding += ((c2 & 1) + (c1 & 1)) * 2 - 2;
+            winding = 0;
+            do {
+                long y1 = p->coordinate25Dot6_flag1;
+                long y2 = q->coordinate25Dot6_flag1;
+                winding += ((y2 & 1) + (y1 & 1)) * 2 - 2;
                 while (winding != 0) {
                     q = q->next;
-                    c2 = q->coordinate25Dot6_flag1;
-                    winding += (c2 & 1) * 2 - 1;
+                    y2 = q->coordinate25Dot6_flag1;
+                    winding += (y2 & 1) * 2 - 1;
                 }
-                long y2 = c2 >> 1;
-                long y1 = c1 >> 1;
+                y1 >>= 1;
+                y2 >>= 1;
                 if (y2 - y1 < 64) {
                     long i1 = (y2 + y1 - 64) >> 7;
-                    long i2 = i1 + 1;
+                    y2 = i1 + 1;
                     if (i1 < top)
                         i1 = top;
-                    if (i2 >= bottom)
-                        i2 = bottom - 1;
-                    uint8 bit = (uint8)(0x80 >> (col & 7));
-                    if (!(baseAddr[(height - i1 + top - 1) * rowBytes + (col >> 3)] & bit) &&
-                        !(baseAddr[(height - i2 + top - 1) * rowBytes + (col >> 3)] & bit)) {
-                        long yb = q->coordinate25Dot6_flag1 >> 1;
-                        long ya = c1 >> 1;
+                    if (y2 >= bottom)
+                        y2 = bottom - 1;
+                    if (!(baseAddr[(height - i1 + top - 1) * rowBytes + (col >> 3)] & (uint8)(0x80 >> (col & 7))) &&
+                        !(baseAddr[(height - y2 + top - 1) * rowBytes + (col >> 3)] & (uint8)(0x80 >> (col & 7)))) {
+                        long ya = p->coordinate25Dot6_flag1 >> 1;
+                        y2 = q->coordinate25Dot6_flag1 >> 1;
                         if (t->includeStubs ||
-                            !IsStub(x, right, t->xEdgeHead, t->yEdgeHead, (ya - 32) >> 6, (yb + 32) >> 6, left)) {
+                            !IsStub(t->xEdgeHead, t->yEdgeHead, (ya - 32) >> 6, (y2 + 32) >> 6, col + left, left, right)) {
                             if (t->smartDropout) {
                                 if (ya > ymid)
-                                    ya = (ya + yb - 2) >> 1;
+                                    ya = (ya + y2 - 2) >> 1;
                                 else
-                                    ya = (ya + yb + 1) >> 1;
+                                    ya = (ya + y2 + 1) >> 1;
                             }
-                            baseAddr[(height - (ya >> 6) + top - 1) * rowBytes + (col >> 3)] |= bit;
+                            uint8* byteP = baseAddr + ((height - (ya >> 6) + top - 1) * rowBytes + (col >> 3));
+                            *byteP |= (uint8)(0x80 >> (col & 7));
                             weDidDropouts = 1;
                         }
                     }
                 }
                 p = q->next;
-                if (p == 0)
-                    break;
-                q = p->next;
-                if (q == 0)
-                    break;
-            }
+            } while (p != 0 && (q = p->next) != 0);
         }
         t->weDidYDropouts |= weDidDropouts;
     }

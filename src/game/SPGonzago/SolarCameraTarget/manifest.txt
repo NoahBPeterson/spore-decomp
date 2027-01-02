@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/SolarCameraTarget.cpp  ?FUN_010180e0@cSPCameraControllerSolarSystem@SP@@QAE?AV?$Vector3Template@M$0A@@fpu@math@rw@@UcSPVector3@@V3456@H@Z  010180e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-008c0760 4015 complete port of Ghidra decompile (raw-offset macros, no struct layout); fixed: GetSfntClassGlyphIndex takes 2 args and FUN_008cefe0 always 5 (the original pushes the last three before the index call), and scalePoints (eax/edi register convention at 0x008bfc70) is now a local out-of-line helper instead of a wrongly-declared cdecl call; difftest WEAK (20% coverage: tsi_Error longjmps on most inputs)
+008c0760 3955 regalloc: same blocks, calls and instructions as the original except for the register choice; pointCount gets its register before glyph (priority 620 against 602), so ebp/ebx are swapped, and the zero constant keeps one register instead of being split, which also shifts the frame slots

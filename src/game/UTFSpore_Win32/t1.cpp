@@ -52,7 +52,7 @@ int   Tell_InputStream(void*);                                      // 0x008cc5b
 void  PrimeT2KInputStream(void*);                                   // 0x008cc0b0
 
 int   ATOFixed(const uint8*, int);                                  // 0x008b6a70
-int   backwardsATOI(const uint8* p);                                // 0x008b6b50
+int16 backwardsATOI(const uint8* p);                                // 0x008b6b50
 char* tsi_T1Find(T1Class* blob, const char* needle, int start, int limit); // 0x008b6e90
 void* tsi_T1GetGlyphByIndex(T1Class* t, uint16 idx, int16* outX, int16* outW, int p5, int p6); // 0x008b8230
 }
@@ -759,183 +759,21 @@ void Type1BuildChar(T1Class* t, uint8* data, int len, int depth, T1Outline* out,
 
     while (pos < len) {
         int op = data[pos++];
-        if (op >= 0x20) {
-            int v;
-            if (op < 0xf7) {
-                v = op - 0x8b;
-            } else if (op < 0xfb) {
-                v = op * 0x100 - 0xf694 + data[pos];
-                pos += 1;
-            } else if (op < 0xff) {
-                v = (0xfa94 - op * 0x100) - data[pos];
-                pos += 1;
-            } else {
-                v = (data[pos] << 24) | (data[pos + 1] << 16) | (data[pos + 2] << 8) | data[pos + 3];
-                pos += 4;
-            }
-            if (t->sp < 0x20) {
-                t->stack[t->sp] = v;
-                t->sp++;
-            }
-            continue;
-        }
-        switch (op) {
-        case 1: // hstem
-            if (out) {
-                if (out->capYPts <= out->cntYPts + 2) {
-                    out->capYPts += 0x14;
-                    out->yPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yPts, out->capYPts * 2));
-                    out->capYAll += 0x14;
-                    out->yAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yAll, out->capYAll * 2));
-                }
-                out->yPts[out->cntYPts] = (int16)t->stack[0];
-                out->yPts[out->cntYPts] += (int16)t->sby;
-                out->yAll[out->cntYPts] = t->glyph->contour;
-                out->cntYPts++;
-                out->yPts[out->cntYPts] = out->yPts[out->cntYPts - 1] + (int16)t->stack[1];
-                out->yAll[out->cntYPts] = t->glyph->contour;
-                if (out->yPts[out->cntYPts] < out->yPts[out->cntYPts - 1]) {
-                    int16 tmp = out->yPts[out->cntYPts - 1];
-                    out->yPts[out->cntYPts - 1] = out->yPts[out->cntYPts];
-                    out->yPts[out->cntYPts] = tmp;
-                }
-                out->cntYPts++;
-            }
-            t->sp = 0;
-            break;
-        case 3: // vstem
-            if (out) {
-                if (out->capXPts <= out->cntXPts + 2) {
-                    out->capXPts += 0x14;
-                    out->xPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xPts, out->capXPts * 2));
-                    out->capXAll += 0x14;
-                    out->xAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xAll, out->capXAll * 2));
-                }
-                out->xPts[out->cntXPts] = (int16)t->stack[0];
-                out->xPts[out->cntXPts] += (int16)t->sbx;
-                out->xAll[out->cntXPts] = t->glyph->contour;
-                out->cntXPts++;
-                out->xPts[out->cntXPts] = out->xPts[out->cntXPts - 1] + (int16)t->stack[1];
-                out->xAll[out->cntXPts] = t->glyph->contour;
-                if (out->xPts[out->cntXPts] < out->xPts[out->cntXPts - 1]) {
-                    int16 tmp = out->xPts[out->cntXPts - 1];
-                    out->xPts[out->cntXPts - 1] = out->xPts[out->cntXPts];
-                    out->xPts[out->cntXPts] = tmp;
-                }
-                out->cntXPts++;
-            }
-            t->sp = 0;
-            break;
-        case 4: // vmoveto
-            y += t->stack[0];
-            t->sp = 0;
-            if (t->inFlex == 0) glyph_CloseContour(t->glyph);
-            glyph_AddPoint(t->glyph, x, y, 1);
-            break;
-        case 5: // rlineto
-            glyph_StartLine(t->glyph, x, y);
-            x += t->stack[0];
-            y += t->stack[1];
-            glyph_AddPoint(t->glyph, x, y, 1);
-            t->sp = 0;
-            break;
-        case 6: // hlineto
-            glyph_StartLine(t->glyph, x, y);
-            x += t->stack[0];
-            glyph_AddPoint(t->glyph, x, y, 1);
-            t->sp = 0;
-            break;
-        case 7: // vlineto
-            glyph_StartLine(t->glyph, x, y);
-            y += t->stack[0];
-            glyph_AddPoint(t->glyph, x, y, 1);
-            t->sp = 0;
-            break;
-        case 8: // rrcurveto
-            glyph_StartLine(t->glyph, x, y);
-            {
-                int dy = t->stack[1];
-                int dx = t->stack[0];
-                glyph_AddPoint(t->glyph, x + dx, y + dy, 0);
-                y = y + dy + t->stack[3];
-                x = x + dx + t->stack[2];
-                glyph_AddPoint(t->glyph, x, y, 0);
-                x += t->stack[4];
-                y += t->stack[5];
-                glyph_AddPoint(t->glyph, x, y, 1);
-            }
-            t->sp = 0;
-            break;
-        case 9: // closepath
-            glyph_CloseContour(t->glyph);
-            t->sp = 0;
-            break;
-        case 10: // callsubr
-            t->sp--;
-            {
-                int idx = t->stack[t->sp];
-                if (idx >= 0 && idx < t->numSubrs) {
-                    uint8** pp = &t->subrs[idx];
-                    int n = (int16)backwardsATOI(*pp - 5);
-                    if (n - t->charBase > 0 && depth < 10) {
-                        t->curX = x;
-                        t->curY = y;
-                        Type1BuildChar(t, *pp + t->charBase, n - t->charBase, depth + 1, out, flexLimit);
-                        x = t->curX;
-                        y = t->curY;
+        if (op < 0x20) {
+            switch (op) {
+            case 1: // hstem
+                if (out) {
+                    if (out->cntYPts + 2 >= out->capYPts) {
+                        out->capYPts += 0x14;
+                        out->yPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yPts, out->capYPts * 2));
+                        out->capYAll += 0x14;
+                        out->yAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yAll, out->capYAll * 2));
                     }
-                }
-            }
-            break;
-        case 0xb: // return
-            t->curY = y;
-            t->curX = x;
-            return;
-        case 0xc: { // escape
-            int sub = data[pos];
-            pos += 1;
-            switch (sub) {
-            case 0: // dotsection
-                t->sp = 0;
-                break;
-            case 1: // vstem3
-                if (!out) { t->sp = 0; break; }
-                if (out->capXPts <= out->cntXPts + 6) {
-                    out->capXPts += 0x14;
-                    out->xPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xPts, out->capXPts * 2));
-                    out->capXAll += 0x14;
-                    out->xAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xAll, out->capXAll * 2));
-                }
-                for (int i = 0; i < 3; i++) {
-                    out->xPts[out->cntXPts] = (int16)t->stack[i * 2];
-                    out->xPts[out->cntXPts] += (int16)t->sbx;
-                    out->xAll[out->cntXPts] = t->glyph->contour;
-                    out->cntXPts++;
-                    out->xPts[out->cntXPts] = out->xPts[out->cntXPts - 1] + (int16)t->stack[i * 2 + 1];
-                    out->xAll[out->cntXPts] = t->glyph->contour;
-                    if (out->xPts[out->cntXPts] < out->xPts[out->cntXPts - 1]) {
-                        int16 tmp = out->xPts[out->cntXPts - 1];
-                        out->xPts[out->cntXPts - 1] = out->xPts[out->cntXPts];
-                        out->xPts[out->cntXPts] = tmp;
-                    }
-                    out->cntXPts++;
-                }
-                t->sp = 0;
-                break;
-            case 2: // hstem3
-                if (!out) { t->sp = 0; break; }
-                if (out->capYPts <= out->cntYPts + 6) {
-                    out->capYPts += 0x14;
-                    out->yPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yPts, out->capYPts * 2));
-                    out->capYAll += 0x14;
-                    out->yAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yAll, out->capYAll * 2));
-                }
-                for (int i = 0; i < 3; i++) {
-                    out->yPts[out->cntYPts] = (int16)t->stack[i * 2];
+                    out->yPts[out->cntYPts] = (int16)t->stack[0];
                     out->yPts[out->cntYPts] += (int16)t->sby;
                     out->yAll[out->cntYPts] = t->glyph->contour;
                     out->cntYPts++;
-                    out->yPts[out->cntYPts] = out->yPts[out->cntYPts - 1] + (int16)t->stack[i * 2 + 1];
+                    out->yPts[out->cntYPts] = out->yPts[out->cntYPts - 1] + (int16)t->stack[1];
                     out->yAll[out->cntYPts] = t->glyph->contour;
                     if (out->yPts[out->cntYPts] < out->yPts[out->cntYPts - 1]) {
                         int16 tmp = out->yPts[out->cntYPts - 1];
@@ -946,246 +784,382 @@ void Type1BuildChar(T1Class* t, uint8* data, int len, int depth, T1Outline* out,
                 }
                 t->sp = 0;
                 break;
-            case 6: { // seac
-                int adx = t->stack[1];
-                int ady = t->stack[2];
-                GlyphClass* savedGlyph = t->glyph;
-                int accentIdx = tsi_T1GetGlyphIndexFromAdobeCode(t, (int16)t->stack[4]) & 0xffff;
-                int baseIdx = tsi_T1GetGlyphIndexFromAdobeCode(t, (int16)t->stack[3]) & 0xffff;
-                int off = 0;
-                int16 dummy[2];
-                void* g;
-                if (accentIdx < t->numGlyphs &&
-                    (g = tsi_T1GetGlyphByIndex(t, (uint16)accentIdx, dummy, reinterpret_cast<int16*>(&depth), 0, -1)) != 0) {
-                    off = t->sbx;
-                    Delete_GlyphClass(static_cast<GlyphClass*>(g));
+            case 3: // vstem
+                if (out) {
+                    if (out->cntXPts + 2 >= out->capXPts) {
+                        out->capXPts += 0x14;
+                        out->xPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xPts, out->capXPts * 2));
+                        out->capXAll += 0x14;
+                        out->xAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xAll, out->capXAll * 2));
+                    }
+                    out->xPts[out->cntXPts] = (int16)t->stack[0];
+                    out->xPts[out->cntXPts] += (int16)t->sbx;
+                    out->xAll[out->cntXPts] = t->glyph->contour;
+                    out->cntXPts++;
+                    out->xPts[out->cntXPts] = out->xPts[out->cntXPts - 1] + (int16)t->stack[1];
+                    out->xAll[out->cntXPts] = t->glyph->contour;
+                    if (out->xPts[out->cntXPts] < out->xPts[out->cntXPts - 1]) {
+                        int16 tmp = out->xPts[out->cntXPts - 1];
+                        out->xPts[out->cntXPts - 1] = out->xPts[out->cntXPts];
+                        out->xPts[out->cntXPts] = tmp;
+                    }
+                    out->cntXPts++;
                 }
-                if (baseIdx < t->numGlyphs &&
-                    (g = tsi_T1GetGlyphByIndex(t, (uint16)baseIdx, dummy, reinterpret_cast<int16*>(&depth), 0, -1)) != 0) {
-                    off = off - x;
-                    Delete_GlyphClass(static_cast<GlyphClass*>(g));
-                }
-                t->glyph = savedGlyph;
-                savedGlyph->compCap = 0x40;
-                int16* buf = static_cast<int16*>(tsi_AllocMem(t->mem, 0x80));
-                savedGlyph->compCount = 0;
-                savedGlyph->compData = buf;
-                buf[0] = 0x27;
-                savedGlyph->compCount++;
-                savedGlyph->compData[savedGlyph->compCount] = (int16)baseIdx;
-                savedGlyph->compCount++;
-                savedGlyph->compData[savedGlyph->compCount] = 0;
-                savedGlyph->compCount++;
-                savedGlyph->compData[savedGlyph->compCount] = 0;
-                savedGlyph->compCount++;
-                savedGlyph->compData[savedGlyph->compCount] = 7;
-                savedGlyph->compCount++;
-                savedGlyph->compData[savedGlyph->compCount] = (int16)accentIdx;
-                savedGlyph->compCount++;
-                savedGlyph->compData[savedGlyph->compCount] = (int16)adx - (int16)off;
-                savedGlyph->compCount++;
-                savedGlyph->compData[savedGlyph->compCount] = (int16)ady;
-                savedGlyph->compCount++;
-                savedGlyph->compFlag = -1;
                 t->sp = 0;
                 break;
-            }
-            case 7: // sbw
-                x = t->stack[0];
-                y = t->stack[1];
-                t->sbx = x;
-                t->sby = y;
-                t->wx = t->stack[2];
-                t->wy = t->stack[3];
+            case 4: // vmoveto
+                y += t->stack[0];
+                t->sp = 0;
+                if (t->inFlex == 0) glyph_CloseContour(t->glyph);
+                glyph_AddPoint(t->glyph, x, y, 1);
+                break;
+            case 5: // rlineto
+                glyph_StartLine(t->glyph, x, y);
+                x += t->stack[0];
+                y += t->stack[1];
+                glyph_AddPoint(t->glyph, x, y, 1);
                 t->sp = 0;
                 break;
-            case 0xc: { // div
-                int s = t->sp;
-                t->stack[s - 2] = t->stack[s - 2] / t->stack[s - 1];
+            case 6: // hlineto
+                glyph_StartLine(t->glyph, x, y);
+                x += t->stack[0];
+                glyph_AddPoint(t->glyph, x, y, 1);
+                t->sp = 0;
+                break;
+            case 7: // vlineto
+                glyph_StartLine(t->glyph, x, y);
+                y += t->stack[0];
+                glyph_AddPoint(t->glyph, x, y, 1);
+                t->sp = 0;
+                break;
+            case 8: // rrcurveto
+                glyph_StartLine(t->glyph, x, y);
+                x += t->stack[0];
+                y += t->stack[1];
+                glyph_AddPoint(t->glyph, x, y, 0);
+                x += t->stack[2];
+                y += t->stack[3];
+                glyph_AddPoint(t->glyph, x, y, 0);
+                x += t->stack[4];
+                y += t->stack[5];
+                glyph_AddPoint(t->glyph, x, y, 1);
+                t->sp = 0;
+                break;
+            case 9: // closepath
+                glyph_CloseContour(t->glyph);
+                t->sp = 0;
+                break;
+            case 10: { // callsubr
                 t->sp--;
+                int idx = t->stack[t->sp];
+                if (idx >= 0 && idx < t->numSubrs) {
+                    int n = backwardsATOI(t->subrs[idx] - 5) - t->charBase;
+                    if (n > 0 && depth < 10) {
+                        t->curX = x;
+                        t->curY = y;
+                        Type1BuildChar(t, t->subrs[idx] + t->charBase, n, depth + 1, out, flexLimit);
+                        x = t->curX;
+                        y = t->curY;
+                    }
+                }
                 break;
             }
-            case 0x10: { // callothersubr
-                t->sp--;
-                int16 s0 = t->sp;
-                int othr = t->stack[s0];
-                int16 s1 = s0 - 1;
-                t->sp = s1;
-                int nargs = t->stack[s1];
-                switch (othr) {
-                case 0: { // end flex
-                    t->inFlex = 0;
-                    t->sp = s0 - 3;
-                    if (out) {
-                        GlyphClass* g = t->glyph;
-                        int n = g->contour;
-                        int16* arr;
-                        if (g->xPts[n - 1] == g->xPts[n - 7]) {
-                            arr = g->xPts;
-                        } else {
-                            if (g->yPts[n - 1] != g->yPts[n - 7]) break;
-                            arr = g->yPts;
-                        }
-                        flexLimit = (arr[n - 1] - arr[n - 4]) * flexLimit;
-                        if (flexLimit < 0) flexLimit = -flexLimit;
-                        if (flexLimit < t->stack[0] * 10) {
-                            GlyphClass* g2 = t->glyph;
-                            int nn = g2->contour;
-                            int px = g2->xPts[nn - 1];
-                            int py = g2->yPts[nn - 1];
-                            g2->contour -= 6;
-                            glyph_AddPoint(t->glyph, px, py, 1);
-                        }
-                    }
-                    break;
-                }
-                case 1: // begin flex
-                    t->inFlex = 1;
-                    t->flexCount = 0;
-                    glyph_StartLine(t->glyph, x, y);
-                    break;
-                case 2: // flex point
-                    if (t->inFlex) {
-                        switch (t->flexCount) {
-                        case 1: case 4:
-                            glyph_AddPoint(t->glyph, x, y, 0);
-                            t->flexCount++;
-                            break;
-                        case 2: case 5:
-                            glyph_AddPoint(t->glyph, x, y, 0);
-                            t->flexCount++;
-                            break;
-                        case 3: case 6:
-                            glyph_AddPoint(t->glyph, x, y, 1);
-                            // fallthrough
-                        default:
-                            t->flexCount++;
-                        }
-                    }
-                    break;
-                case 3: { // hint replacement
-                    int16 c;
-                    if (out &&
-                        ((c = t->glyph->contour, c == out->yAll[out->cntYPts - 1]) ||
-                         c == out->xAll[out->cntXPts - 1])) {
-                        int i = out->cntXPts - 1;
-                        if (out->xAll[i] == c) {
-                            while (i >= 1) {
-                                int j = i;
-                                i--;
-                                if (out->xAll[j - 1] != t->glyph->contour) break;
-                            }
-                        }
-                        out->cntXPts = (i < 1) ? 0 : (int16)(i + 1);
-
-                        i = out->cntYPts - 1;
-                        if (out->yAll[out->cntYPts - 1] == t->glyph->contour) {
-                            while (i >= 1) {
-                                int j = i;
-                                i--;
-                                if (out->yAll[j - 1] != t->glyph->contour) break;
-                            }
-                        }
-                        out->cntYPts = (i < 1) ? 0 : (int16)(i + 1);
-                    }
-                    t->sp = t->sp - (int16)nargs;
-                    break;
-                }
-                default:
-                    t->sp = s1 - (int16)nargs;
-                    break;
-                case 0xc: case 0xd:
+            case 0xb: // return
+                t->curX = x;
+                t->curY = y;
+                return;
+            case 0xc: // escape
+                op = data[pos++];
+                switch (op) {
+                case 0: // dotsection
                     t->sp = 0;
                     break;
-                case 0xe: case 0xf: case 0x10: case 0x11: case 0x12: {
-                    int n = (othr == 0x12) ? 6 : (othr - 0xd);
-                    int16 sp2 = s1 - (int16)t->numMasters * (int16)n;
-                    t->sp = sp2;
-                    int* src = &t->stack[n + sp2];
-                    for (int k = n; k > 0; k--) {
-                        int acc = t->stack[t->sp];
-                        int* w = &t->weightVector[1];
-                        for (int i = 1; i < t->numMasters; i++) {
-                            acc += util_FixMul(*src, *w);
-                            src++;
-                            w++;
+                case 1: // vstem3
+                    if (out) {
+                        if (out->cntXPts + 6 >= out->capXPts) {
+                            out->capXPts += 0x14;
+                            out->xPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xPts, out->capXPts * 2));
+                            out->capXAll += 0x14;
+                            out->xAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->xAll, out->capXAll * 2));
                         }
-                        t->stack[t->sp] = acc;
-                        t->sp++;
+                        for (int i = 0; i < 3; i++) {
+                            out->xPts[out->cntXPts] = (int16)t->stack[i * 2];
+                            out->xPts[out->cntXPts] += (int16)t->sbx;
+                            out->xAll[out->cntXPts] = t->glyph->contour;
+                            out->cntXPts++;
+                            out->xPts[out->cntXPts] = out->xPts[out->cntXPts - 1] + (int16)t->stack[i * 2 + 1];
+                            out->xAll[out->cntXPts] = t->glyph->contour;
+                            if (out->xPts[out->cntXPts] < out->xPts[out->cntXPts - 1]) {
+                                int16 tmp = out->xPts[out->cntXPts - 1];
+                                out->xPts[out->cntXPts - 1] = out->xPts[out->cntXPts];
+                                out->xPts[out->cntXPts] = tmp;
+                            }
+                            out->cntXPts++;
+                        }
                     }
-                    t->sp = t->sp - (int16)n;
+                    t->sp = 0;
+                    break;
+                case 2: // hstem3
+                    if (out) {
+                        if (out->cntYPts + 6 >= out->capYPts) {
+                            out->capYPts += 0x14;
+                            out->yPts = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yPts, out->capYPts * 2));
+                            out->capYAll += 0x14;
+                            out->yAll = static_cast<int16*>(tsi_ReAllocMem(out->mem, out->yAll, out->capYAll * 2));
+                        }
+                        for (int i = 0; i < 3; i++) {
+                            out->yPts[out->cntYPts] = (int16)t->stack[i * 2];
+                            out->yPts[out->cntYPts] += (int16)t->sby;
+                            out->yAll[out->cntYPts] = t->glyph->contour;
+                            out->cntYPts++;
+                            out->yPts[out->cntYPts] = out->yPts[out->cntYPts - 1] + (int16)t->stack[i * 2 + 1];
+                            out->yAll[out->cntYPts] = t->glyph->contour;
+                            if (out->yPts[out->cntYPts] < out->yPts[out->cntYPts - 1]) {
+                                int16 tmp = out->yPts[out->cntYPts - 1];
+                                out->yPts[out->cntYPts - 1] = out->yPts[out->cntYPts];
+                                out->yPts[out->cntYPts] = tmp;
+                            }
+                            out->cntYPts++;
+                        }
+                    }
+                    t->sp = 0;
+                    break;
+                case 6: { // seac
+                    int adx = t->stack[1];
+                    int ady = t->stack[2];
+                    GlyphClass* savedGlyph = t->glyph;
+                    uint16 accentIdx = (uint16)tsi_T1GetGlyphIndexFromAdobeCode(t, (int16)t->stack[4]);
+                    uint16 baseIdx = (uint16)tsi_T1GetGlyphIndexFromAdobeCode(t, (int16)t->stack[3]);
+                    int off = 0;
+                    int16 aWidth, aHeight;
+                    GlyphClass* g;
+                    if (accentIdx < t->numGlyphs) {
+                        g = static_cast<GlyphClass*>(tsi_T1GetGlyphByIndex(t, accentIdx, &aWidth, &aHeight, 0, -1));
+                        if (g) {
+                            off = t->sbx;
+                            Delete_GlyphClass(g);
+                        }
+                    }
+                    if (baseIdx < t->numGlyphs) {
+                        g = static_cast<GlyphClass*>(tsi_T1GetGlyphByIndex(t, baseIdx, &aWidth, &aHeight, 0, -1));
+                        if (g) {
+                            off -= x;
+                            Delete_GlyphClass(g);
+                        }
+                    }
+                    t->glyph = savedGlyph;
+                    savedGlyph->compCap = 64;
+                    savedGlyph->compData = static_cast<int16*>(tsi_AllocMem(t->mem, savedGlyph->compCap * sizeof(int16)));
+                    savedGlyph->compCount = 0;
+                    savedGlyph->compData[savedGlyph->compCount] = 0x27;
+                    savedGlyph->compCount++;
+                    savedGlyph->compData[savedGlyph->compCount] = baseIdx;
+                    savedGlyph->compCount++;
+                    savedGlyph->compData[savedGlyph->compCount] = 0;
+                    savedGlyph->compCount++;
+                    savedGlyph->compData[savedGlyph->compCount] = 0;
+                    savedGlyph->compCount++;
+                    savedGlyph->compData[savedGlyph->compCount] = 7;
+                    savedGlyph->compCount++;
+                    savedGlyph->compData[savedGlyph->compCount] = accentIdx;
+                    savedGlyph->compCount++;
+                    savedGlyph->compData[savedGlyph->compCount] = (int16)(adx - off);
+                    savedGlyph->compCount++;
+                    savedGlyph->compData[savedGlyph->compCount] = (int16)ady;
+                    savedGlyph->compCount++;
+                    savedGlyph->compFlag = -1;
+                    t->sp = 0;
                     break;
                 }
+                case 7: // sbw
+                    x = t->stack[0];
+                    y = t->stack[1];
+                    t->sbx = x;
+                    t->sby = y;
+                    t->wx = t->stack[2];
+                    t->wy = t->stack[3];
+                    t->sp = 0;
+                    break;
+                case 0xc: // div
+                    t->stack[t->sp - 2] = t->stack[t->sp - 2] / t->stack[t->sp - 1];
+                    t->sp--;
+                    break;
+                case 0x10: { // callothersubr
+                    t->sp--;
+                    int othr = t->stack[t->sp];
+                    t->sp--;
+                    int nargs = t->stack[t->sp];
+                    switch (othr) {
+                    case 0: // end flex
+                        t->inFlex = 0;
+                        t->sp -= 2;
+                        if (out) {
+                            if (t->glyph->xPts[t->glyph->contour - 1] == t->glyph->xPts[t->glyph->contour - 7]) {
+                                flexLimit = (t->glyph->xPts[t->glyph->contour - 1] - t->glyph->xPts[t->glyph->contour - 4]) * flexLimit;
+                            } else if (t->glyph->yPts[t->glyph->contour - 1] == t->glyph->yPts[t->glyph->contour - 7]) {
+                                flexLimit = (t->glyph->yPts[t->glyph->contour - 1] - t->glyph->yPts[t->glyph->contour - 4]) * flexLimit;
+                            } else {
+                                break;
+                            }
+                            int minHeight = t->stack[0] * 10;
+                            if (flexLimit < 0) flexLimit = -flexLimit;
+                            if (flexLimit < minHeight) {
+                                int px = t->glyph->xPts[t->glyph->contour - 1];
+                                int py = t->glyph->yPts[t->glyph->contour - 1];
+                                t->glyph->contour -= 6;
+                                glyph_AddPoint(t->glyph, px, py, 1);
+                            }
+                        }
+                        break;
+                    case 1: // begin flex
+                        t->inFlex = 1;
+                        t->flexCount = 0;
+                        glyph_StartLine(t->glyph, x, y);
+                        break;
+                    case 2: // flex point
+                        if (t->inFlex) {
+                            switch (t->flexCount) {
+                            case 1:
+                                glyph_AddPoint(t->glyph, x, y, 0);
+                                break;
+                            case 2:
+                                glyph_AddPoint(t->glyph, x, y, 0);
+                                break;
+                            case 3:
+                                glyph_AddPoint(t->glyph, x, y, 1);
+                                break;
+                            case 4:
+                                glyph_AddPoint(t->glyph, x, y, 0);
+                                break;
+                            case 5:
+                                glyph_AddPoint(t->glyph, x, y, 0);
+                                break;
+                            case 6:
+                                glyph_AddPoint(t->glyph, x, y, 1);
+                                break;
+                            }
+                            t->flexCount++;
+                        }
+                        break;
+                    case 3: // hint replacement
+                        if (out) {
+                            if (t->glyph->contour == out->yAll[out->cntYPts - 1] ||
+                                t->glyph->contour == out->xAll[out->cntXPts - 1]) {
+                                int i = out->cntXPts - 1;
+                                while (out->xAll[i] == t->glyph->contour && i > 0) i--;
+                                if (i > 0) out->cntXPts = (int16)(i + 1);
+                                else out->cntXPts = 0;
+
+                                i = out->cntYPts - 1;
+                                while (out->yAll[i] == t->glyph->contour && i > 0) i--;
+                                if (i > 0) out->cntYPts = (int16)(i + 1);
+                                else out->cntYPts = 0;
+                            }
+                        }
+                        t->sp -= nargs;
+                        break;
+                    case 0xc: case 0xd:
+                        t->sp = 0;
+                        break;
+                    case 0xe: case 0xf: case 0x10: case 0x11: case 0x12: { // multiple master blend
+                        int n = othr == 0x12 ? 6 : othr - 0xd;
+                        t->sp -= t->numMasters * n;
+                        int* src = &t->stack[t->sp + n];
+                        for (int k = 0; k < n; k++) {
+                            int acc = t->stack[t->sp];
+                            for (int i = 1; i < t->numMasters; i++) {
+                                acc += util_FixMul(*src++, t->weightVector[i]);
+                            }
+                            t->stack[t->sp] = acc;
+                            t->sp++;
+                        }
+                        t->sp -= n;
+                        break;
+                    }
+                    default:
+                        t->sp -= nargs;
+                        break;
+                    }
+                    if (t->sp < 0) t->sp = 0;
+                    break;
                 }
-                if (t->sp < 0) t->sp = 0;
+                case 0x11: // pop
+                    t->sp++;
+                    break;
+                case 0x21: // setcurrentpoint
+                    glyph_StartLine(t->glyph, x, y);
+                    t->sp = 0;
+                    break;
+                }
                 break;
-            }
-            case 0x11: // pop
-                t->sp++;
+            case 0xd: // hsbw
+                x = t->stack[0];
+                y = 0;
+                t->sbx = x;
+                t->sby = y;
+                t->wx = t->stack[1];
+                t->wy = 0;
+                t->sp = 0;
                 break;
-            case 0x21: // setcurrentpoint
+            case 0xe: // endchar
+                t->sp = 0;
+                break;
+            case 0x15: // rmoveto
+                x += t->stack[0];
+                y += t->stack[1];
+                t->sp = 0;
+                if (t->inFlex == 0) glyph_CloseContour(t->glyph);
+                break;
+            case 0x16: // hmoveto
+                x += t->stack[0];
+                t->sp = 0;
+                if (t->inFlex == 0) glyph_CloseContour(t->glyph);
+                glyph_AddPoint(t->glyph, x, y, 1);
+                break;
+            case 0x1e: // vhcurveto
                 glyph_StartLine(t->glyph, x, y);
+                y += t->stack[0];
+                glyph_AddPoint(t->glyph, x, y, 0);
+                x += t->stack[1];
+                y += t->stack[2];
+                glyph_AddPoint(t->glyph, x, y, 0);
+                x += t->stack[3];
+                glyph_AddPoint(t->glyph, x, y, 1);
+                t->sp = 0;
+                break;
+            case 0x1f: // hvcurveto
+                glyph_StartLine(t->glyph, x, y);
+                x += t->stack[0];
+                glyph_AddPoint(t->glyph, x, y, 0);
+                x += t->stack[1];
+                y += t->stack[2];
+                glyph_AddPoint(t->glyph, x, y, 0);
+                y += t->stack[3];
+                glyph_AddPoint(t->glyph, x, y, 1);
                 t->sp = 0;
                 break;
             }
-            break;
-        }
-        case 0xd: // hsbw
-            x = t->stack[0];
-            y = 0;
-            t->sbx = x;
-            t->sby = 0;
-            t->wx = t->stack[1];
-            t->wy = 0;
-            t->sp = 0;
-            break;
-        case 0xe: // endchar
-            t->sp = 0;
-            break;
-        case 0x15: // rmoveto
-            x += t->stack[0];
-            y += t->stack[1];
-            t->sp = 0;
-            if (t->inFlex == 0) glyph_CloseContour(t->glyph);
-            break;
-        case 0x16: // hmoveto
-            x += t->stack[0];
-            t->sp = 0;
-            if (t->inFlex == 0) glyph_CloseContour(t->glyph);
-            glyph_AddPoint(t->glyph, x, y, 1);
-            break;
-        case 0x1e: // vhcurveto
-            glyph_StartLine(t->glyph, x, y);
-            {
-                int d = t->stack[0];
-                glyph_AddPoint(t->glyph, x, y + d, 0);
-                y = y + d + t->stack[2];
-                int d2 = t->stack[1];
-                glyph_AddPoint(t->glyph, x + d2, y, 0);
-                x = x + d2 + t->stack[3];
-                glyph_AddPoint(t->glyph, x, y, 1);
+        } else {
+            int v;
+            if (op <= 0xf6) {
+                v = op - 0x8b;
+            } else if (op <= 0xfa) {
+                int w = data[pos++];
+                v = (op - 247) * 256 + w + 108;
+            } else if (op <= 0xfe) {
+                int w = data[pos++];
+                v = -((op - 251) * 256) - w - 108;
+            } else {
+                v = data[pos++];
+                v = (v << 8) | data[pos++];
+                v = (v << 8) | data[pos++];
+                v = (v << 8) | data[pos++];
             }
-            t->sp = 0;
-            break;
-        case 0x1f: // hvcurveto
-            glyph_StartLine(t->glyph, x, y);
-            {
-                int d = t->stack[0];
-                glyph_AddPoint(t->glyph, x + d, y, 0);
-                int e = t->stack[2];
-                x = x + d + t->stack[1];
-                glyph_AddPoint(t->glyph, x, y + e, 0);
-                y = y + e + t->stack[3];
-                glyph_AddPoint(t->glyph, x, y, 1);
-            }
-            t->sp = 0;
-            break;
-        default:
-            break;
+            if (t->sp < 0x20) t->stack[t->sp++] = v;
         }
     }
-    t->curY = y;
     t->curX = x;
+    t->curY = y;
 }
 
 // @ 0x008b81a0

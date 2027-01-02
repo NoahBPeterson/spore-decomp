@@ -102,9 +102,6 @@ struct StrokeState {
     short* ptsB;                    // +0x18
 };
 extern "C" void* tsi_ReAllocMem(tsiMemObject* mem, void* p, int bytes);      // 0x008d1330
-static __declspec(noinline) int IsIntersection(short x1, short y1, short x2, short y2,
-                                               short x3, short y3, short x4, short y4,
-                                               short* ox, short* oy);
 // ---- items of slice s008c9000 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
@@ -172,49 +169,49 @@ static __declspec(noinline) int FUN_008c9c40(int dy, int dx)
     est = (sq / est + est + 1) >> 1;
     return (sq / est + est + 1) >> 1;
 }
-static __declspec(noinline) int FUN_008c9ca0(short x1, short y1, short x2, short y2, short x3, short y3,
-                                                short x4, short y4, short* ox, short* oy)   // @ 0x008c9ca0
+// Intersection of the segments (x1,y1)-(x2,y2) and (x3,y3)-(x4,y4) in *ox, *oy, or the midpoint of the middle points when
+// they are parallel. Returns 1 when the intersection lies on both segments.
+// @ 0x008c9ca0
+static __declspec(noinline) int IsIntersection(short x1, short y1, short x2, short y2, short x3, short y3,
+                                               short x4, short y4, short* ox, short* oy)
 {
     int result = 0;
-    int dx34 = x4 - x3;
-    int dy34 = y4 - y3;
     int dx12 = x2 - x1;
     int dy12 = y2 - y1;
+    int dx34 = x4 - x3;
+    int dy34 = y4 - y3;
+    int baseX = x3, baseY = y3;
     int p1 = dx34 * dy12;
     int p2 = dy34 * dx12;
     int det = p1 - p2;
-    if (det == 0) {
+    if (det != 0) {
+        int t = util_FixDiv((y3 - y1) * dx12 - (x3 - x1) * dy12, det);
+        if (t >= 0 && t <= 0x10000 && p2 - p1 != 0) {
+            int u = util_FixDiv((y1 - y3) * dx34 - (x1 - x3) * dy34, p2 - p1);
+            if (u >= 0 && u <= 0x10000)
+                result = 1;
+        }
+        *ox = (short)(baseX + ((util_FixMul(dx34 * 4, t) + 2) >> 2));
+        *oy = (short)(baseY + ((util_FixMul(dy34 * 4, t) + 2) >> 2));
+    } else {
         *ox = (short)((x2 + x3) / 2);
-        *oy = (short)((y2 + y4) / 2);
-        return result;
+        *oy = (short)((y2 + y3) / 2);
     }
-    unsigned t = util_FixDiv((y3 - y1) * dx12 - (x3 - x1) * dy12, det);
-    if (t <= 0x10000 && p2 - p1 != 0) {
-        unsigned u = util_FixDiv((y1 - y3) * dx34 - (x1 - x3) * dy34, p2 - p1);
-        result = u <= 0x10000 ? 1 : 0;
-    }
-    *ox = (short)(x3 + ((util_FixMul(dx34 * 4, t) + 2) >> 2));
-    *oy = (short)(y3 + ((util_FixMul(dy34 * 4, t) + 2) >> 2));
     return result;
 }
-static __inline int ApproxLen(int a, int b)
+static __inline int ApproxLen(int ax, int ay, int bx, int by)
 {
-    if (a < 0)
-        a = -a;
-    if (b < 0)
-        b = -b;
-    if (a < b)
-        return (a >> 1) + b;
-    return (b >> 1) + a;
+    int dy = by - ay;
+    int dx = bx - ax;
+    if (dy < 0)
+        dy = -dy;
+    if (dx < 0)
+        dx = -dx;
+    if (dx > dy)
+        return (dy >> 1) + dx;
+    return (dx >> 1) + dy;
 }
-static __inline int ScaleTo(int w8, int v, int len)
-{
-    int half = len >> 1;
-    if (v < 0)
-        return -((half - w8 * v) / len);
-    return (w8 * v + half) / len;
-}
-typedef void (*AddPointFn)(StrokeState_s008c_9e00*, int, int, int);
+typedef void (*AddPointFn)(StrokeState_s008c_9e00*, short, short, short);
 // ---- items of slice s008c9e00 end
 
 // ---- items of slice s008c9e00_g7 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -392,8 +389,6 @@ extern "C" uint32 Tell_InputStream(InputStream* in) throw(...);                 
 extern "C" int32 FF_SLOC_MapIndexToOffset(void* sloc, InputStream* in, int32 index); // 0x008cdec0
 extern "C" GlyphClass* New_EmptyGlyph(tsiMemObject_s008c_aba0* mem, int a, int b, int c, int d) throw(...); // 0x008b0480
 extern void Delete_GlyphClass(GlyphClass* g);                                // 0x008b0280
-extern void lineJoin(StrokeState_s008c_aba0* st, int joinType, int x0, int y0, int x1, int y1,
-                     int outer, int index, int x2, int y2, int w);
 extern "C" void Delete_InputStream(InputStream* in, int* errCode);            // 0x008cc5d0
 #define T2K_ERR_TRANS_FAIL 10024
 static __inline uint8 ReadUnsignedByteSlow(InputStream* in)
@@ -445,67 +440,59 @@ __declspec(noinline) void addPointB(StrokeState* st, short x, short y, short on)
     p[2] = on;
 }
 
-// @ 0x008c9ca0
-static int IsIntersection(short x1, short y1, short x2, short y2, short x3, short y3, short x4, short y4, short* ox, short* oy)
-{
-    int result = 0;
-    int dx34 = x4 - x3;
-    int dy34 = y4 - y3;
-    int dx12 = x2 - x1;
-    int dy12 = y2 - y1;
-    int p1 = dx34 * dy12;
-    int p2 = dy34 * dx12;
-    int det = p1 - p2;
-    if (det == 0) {
-        *ox = (short)((x2 + x3) / 2);
-        *oy = (short)((y2 + y3) / 2);
-        return result;
+// Scales the vector (vx, vy) to the length w: first with a fixed-point factor, then a correction step in 1/8 units.
+// Uses the locals d (length), s (factor), w and w2.
+#define SCALE_TO(vx, vy) \
+    { \
+        d = FUN_008c9c40(2 * (vx), 2 * (vy)); \
+        if (d != 0) \
+            s = util_FixDiv(w2, d); \
+        else \
+            s = 0x10000; \
+        vx = util_FixMul(vx, s); \
+        vy = util_FixMul(vy, s); \
+        d = FUN_008c9c40(8 * (vx), 8 * (vy)); \
+        if (d > 0) { \
+            int w8 = w * 8; \
+            if (vx >= 0) \
+                vx = (w8 * vx + (d >> 1)) / d; \
+            else \
+                vx = -(((d >> 1) - w8 * vx) / d); \
+            if (vy >= 0) \
+                vy = (w8 * vy + (d >> 1)) / d; \
+            else \
+                vy = -(((d >> 1) - w8 * vy) / d); \
+        } \
     }
-    unsigned t = util_FixDiv((y3 - y1) * dx12 - (x3 - x1) * dy12, det);
-    if (t <= 0x10000 && p2 - p1 != 0) {
-        unsigned u = util_FixDiv((y1 - y3) * dx34 - (x1 - x3) * dy34, p2 - p1);
-        result = u <= 0x10000 ? 1 : 0;
-    }
-    *ox = (short)(x3 + ((util_FixMul(dx34 * 4, t) + 2) >> 2));
-    *oy = (short)(y3 + ((util_FixMul(dy34 * 4, t) + 2) >> 2));
-    return result;
-}
 
+// Adds the corner (x1, y1) between the strokes from (x0, y0) and to (x2, y2) to both outline sides, w away from it.
+// joinType: 0 = miter (beveled when the point lies further than 2 * w away), 1 = round, 2 = bevel.
 // @ 0x008c9e00
-void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, int y1, int outer, int index, int x2, int y2, int w)
+static void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, int y1, int onCurve, int index,
+                     int x2, int y2, int w)
 {
     int w2 = w * 2;
+    int len1 = ApproxLen(x0, y0, x1, y1);
+    int len2 = ApproxLen(x1, y1, x2, y2);
     int dy1 = y1 - y0;
     int dx1 = x1 - x0;
-    int len1 = ApproxLen(dy1, dx1);
     int dy2 = y2 - y1;
     int dx2 = x2 - x1;
-    int len2 = ApproxLen(dy2, dx2);
     int cross = dy2 * dx1 - dx2 * dy1;
     int acr = cross;
     if (acr < 0)
         acr = -acr;
-    int dot = dx2 * dx1 + dy2 * dy1;
     int lenProd = len2 * len1;
-    int s, o1x, o1y, o2x, o2y;
+    int dot = dx2 * dx1 + dy2 * dy1;
+    int s, d, o1x, o1y, o2x, o2y;
 
-    if ((acr < (lenProd >> 3) && 0 < dot) || (outer == 0 && acr < (lenProd >> 2) && dot < 0)) {
-        // nearly straight (or a hairpin turn on the inner side): a plain bevel across the corner
-        int d = FUN_008c9c40(2 * (y0 - y2), 2 * (x2 - x0));
-        if (d == 0)
-            s = 0x10000;
-        else
-            s = util_FixDiv(w2, d);
-        int ny = util_FixMul(y0 - y2, s);
-        int nx = util_FixMul(x2 - x0, s);
-        int dd = FUN_008c9c40(8 * ny, 8 * nx);
-        if (0 < dd) {
-            int w8 = w * 8;
-            ny = ScaleTo(w8, ny, dd);
-            nx = ScaleTo(w8, nx, dd);
-        }
-        addPointA((StrokeState*)st, x1 + ny, nx + y1, outer);
-        addPointB((StrokeState*)st, x1 - ny, y1 - nx, outer);
+    if ((acr < (lenProd >> 3) && dot > 0) || (onCurve == 0 && acr < (lenProd >> 2) && dot < 0)) {
+        // nearly straight, or an off-curve point folding back: one offset point per side is enough
+        o1x = y0 - y2;
+        o1y = x2 - x0;
+        SCALE_TO(o1x, o1y);
+        addPointA((StrokeState*)st, x1 + o1x, y1 + o1y, onCurve);
+        addPointB((StrokeState*)st, x1 - o1x, y1 - o1y, onCurve);
         return;
     }
 
@@ -513,115 +500,82 @@ void lineJoin(StrokeState_s008c_9e00* st, int joinType, int x0, int y0, int x1, 
         o1x = st->offX;
         o1y = st->offY;
     } else {
-        int d = FUN_008c9c40(2 * (y0 - y1), 2 * dx1);
-        if (d == 0)
-            s = 0x10000;
-        else
-            s = util_FixDiv(w2, d);
-        o1x = util_FixMul(y0 - y1, s);
-        o1y = util_FixMul(dx1, s);
-        int dd = FUN_008c9c40(8 * o1x, 8 * o1y);
-        if (0 < dd) {
-            int w8 = w * 8;
-            o1x = ScaleTo(w8, o1x, dd);
-            o1y = ScaleTo(w8, o1y, dd);
-        }
+        o1x = y0 - y1;
+        o1y = dx1;
+        SCALE_TO(o1x, o1y);
     }
-    {
-        int d = FUN_008c9c40(2 * (y1 - y2), 2 * dx2);
-        if (d == 0)
-            s = 0x10000;
-        else
-            s = util_FixDiv(w2, d);
-        o2x = util_FixMul(y1 - y2, s);
-        o2y = util_FixMul(dx2, s);
-        int dd = FUN_008c9c40(8 * o2x, 8 * o2y);
-        if (0 < dd) {
-            int w8 = w * 8;
-            o2x = ScaleTo(w8, o2x, dd);
-            o2y = ScaleTo(w8, o2y, dd);
-        }
-    }
-    st->lastIndex = index + 1;
+    o2x = y1 - y2;
+    o2y = dx2;
+    SCALE_TO(o2x, o2y);
     st->offX = o2x;
     st->offY = o2y;
+    st->lastIndex = index + 1;
 
-    uint32_t ixA, iyA, ixB, iyB;
-    int hitA = FUN_008c9ca0(x0 + o1x, y0 + o1y, x1 + o1x, y1 + o1y, x1 + o2x, y1 + o2y,
-                              x2 + o2x, y2 + o2y, (short*)&ixA, (short*)&iyA);
-    int bx1 = x1 - o2x;
-    int by1 = y1 - o1y;
-    int by2 = y1 - o2y;
-    int bx0 = x1 - o1x;
-    int hitB = FUN_008c9ca0(x0 - o1x, y0 - o1y, bx0, by1, bx1, by2, x2 - o2x, y2 - o2y,
-                              (short*)&ixB, (short*)&iyB);
+    short ixA, iyA, ixB, iyB;
+    int hitA = IsIntersection(x0 + o1x, y0 + o1y, x1 + o1x, y1 + o1y, x1 + o2x, y1 + o2y, x2 + o2x, y2 + o2y, &ixA, &iyA);
+    int hitB = IsIntersection(x0 - o1x, y0 - o1y, x1 - o1x, y1 - o1y, x1 - o2x, y1 - o2y, x2 - o2x, y2 - o2y, &ixB, &iyB);
 
-    uint32_t px, py;
+    short px, py;
     AddPointFn add;
     if (cross > 0) {
-        px = ixB & 0xffff;
-        py = iyB & 0xffff;
-        if (hitA == 0 && outer != 0) {
-            FUN_008c9b70(st, x1 + o1x, y1 + o1y, outer, x1 + o2x, y1 + o2y, outer);
-        } else {
-            addPointA((StrokeState*)st, ixA, iyA, outer);
-        }
-        add = (AddPointFn)addPointB;
-        o2y = -o2y;
-        o2x = -o2x;
-        o1y = -o1y;
+        px = ixB;
+        py = iyB;
         o1x = -o1x;
+        o1y = -o1y;
+        o2x = -o2x;
+        o2y = -o2y;
+        if (hitA == 0 && onCurve != 0)
+            FUN_008c9b70(st, x1 - o1x, y1 - o1y, onCurve, x1 - o2x, y1 - o2y, onCurve);
+        else
+            addPointA((StrokeState*)st, ixA, iyA, onCurve);
+        add = (AddPointFn)addPointB;
     } else {
-        px = ixA & 0xffff;
-        py = iyA & 0xffff;
-        if (hitB == 0 && outer != 0) {
-            addPointB((StrokeState*)st, bx0, by1, outer);
-            addPointB((StrokeState*)st, bx1, by2, outer);
+        px = ixA;
+        py = iyA;
+        if (hitB == 0 && onCurve != 0) {
+            addPointB((StrokeState*)st, x1 - o1x, y1 - o1y, onCurve);
+            addPointB((StrokeState*)st, x1 - o2x, y1 - o2y, onCurve);
         } else {
-            addPointB((StrokeState*)st, ixB, iyB, outer);
+            addPointB((StrokeState*)st, ixB, iyB, onCurve);
         }
         add = (AddPointFn)addPointA;
     }
 
-    if (joinType == 0 || outer == 0) {
-        int d = FUN_008c9c40((short)px - x1, (short)py - y1);
-        if (d <= w2 || outer == 0) {
-            add(st, px, py, outer);
-            return;
-        }
-    } else {
+    if (joinType != 0 && onCurve != 0) {
         if (joinType == 1) {
-            // round-ish join: a short extension along the miter direction closes the corner
-            int ey = (short)((short)py - (short)y1);
-            int ex = (short)((short)px - (short)x1);
-            int d = FUN_008c9c40(ex, ey);
-            if (d == 0)
-                s = 0x10000;
-            else
+            // round join: a curve through the point at distance w on the way to the miter point
+            short ey = py - y1;
+            short ex = px - x1;
+            d = FUN_008c9c40(ex, ey);
+            if (d != 0)
                 s = util_FixDiv(w, d);
-            uint32_t vx = util_FixMul(ex, s) & 0xffff;
-            uint32_t vy = util_FixMul(ey, s) & 0xffff;
-            uint32_t cx = x1 + vx & 0xffff;
-            uint32_t cy = vy + y1 & 0xffff;
-            uint32_t nvy = -(int)vy & 0xffff;
-            int c2y = vx + cy;
-            int c2x = nvy + cx;
-            int l0y = o1y + y1;
-            int l0x = o1x + x1;
+            else
+                s = 0x10000;
+            short vx = util_FixMul(ex, s);
+            short vy = util_FixMul(ey, s);
+            short cx = x1 + vx;
+            short cy = y1 + vy;
+            short nx = -vy;
             short ox1, oy1, ox2, oy2;
-            util_ComputeIntersection(x0 + o1x, y0 + o1y, l0x, l0y, cx, cy, c2x, c2y, &ox1, &oy1);
-            util_ComputeIntersection(x1 + o2x, y1 + o2y, x2 + o2x, y2 + o2y, cx, cy, c2x, c2y, &ox2, &oy2);
-            add(st, l0x, l0y, 1);
+            util_ComputeIntersection(x0 + o1x, y0 + o1y, x1 + o1x, y1 + o1y, cx, cy, cx + nx, cy + vx, &ox1, &oy1);
+            util_ComputeIntersection(x1 + o2x, y1 + o2y, x2 + o2x, y2 + o2y, cx, cy, cx + nx, cy + vx, &ox2, &oy2);
+            add(st, x1 + o1x, y1 + o1y, 1);
             add(st, ox1, oy1, 0);
             add(st, ox2, oy2, 0);
             add(st, x1 + o2x, y1 + o2y, 1);
-            return;
+        } else if (joinType == 2) {
+            add(st, x1 + o1x, y1 + o1y, 1);
+            add(st, x1 + o2x, y1 + o2y, 1);
         }
-        if (joinType != 2)
-            return;
+    } else {
+        d = FUN_008c9c40(px - x1, py - y1);
+        if (d > w2 && onCurve != 0) {
+            add(st, x1 + o1x, y1 + o1y, 1);
+            add(st, x1 + o2x, y1 + o2y, 1);
+        } else {
+            add(st, px, py, onCurve);
+        }
     }
-    add(st, x1 + o1x, o1y + y1, 1);
-    add(st, o2x + x1, o2y + y1, 1);
 }
 
 // @ 0x008ca5b0
@@ -825,12 +779,12 @@ static __declspec(noinline) void FUN_008caba0(int contourIndex, GlyphClass* dst,
         if (flag) {
             EndCap((StrokeState_s008c_9e00*)st, x0 - x1, y0 - y1, c, x0, y0, a);
         } else {
-            lineJoin(st, b, g->oox[end - closed], g->ooy[end - closed], x0, y0, g->onCurve[start], start, x1, y1, a);
+            lineJoin((StrokeState_s008c_9e00*)st, b, g->oox[end - closed], g->ooy[end - closed], x0, y0, g->onCurve[start], start, x1, y1, a);
         }
         for (; i <= g->ep[contourIndex]; i++) {
             x2 = g->oox[i];
             y2 = g->ooy[i];
-            lineJoin(st, b, x0, y0, x1, y1, g->onCurve[i - 1], i - 1, x2, y2, a);
+            lineJoin((StrokeState_s008c_9e00*)st, b, x0, y0, x1, y1, g->onCurve[i - 1], i - 1, x2, y2, a);
             x0 = x1;
             y0 = y1;
             x1 = x2;
@@ -841,7 +795,7 @@ static __declspec(noinline) void FUN_008caba0(int contourIndex, GlyphClass* dst,
         } else {
             start = g->sp[contourIndex] + closed;
             end = g->ep[contourIndex];
-            lineJoin(st, b, x0, y0, x1, y1, g->onCurve[end], end, g->oox[start], g->ooy[start], a);
+            lineJoin((StrokeState_s008c_9e00*)st, b, x0, y0, x1, y1, g->onCurve[end], end, g->oox[start], g->ooy[start], a);
         }
         glyph_MergePathIntoGlyph((Glyph*)dst, (TPath*)st, flag);
     }
