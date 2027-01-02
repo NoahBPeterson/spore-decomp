@@ -1,5 +1,5 @@
 // EASTL's uninitialized copy, fill and relocate loops for the editor's element types, built without optimization:
-// one copy of the template per element type (eastl/memory.h). The element types are written from their copy constructors.
+// one copy of the template per element type (eastl/uninitialized_ranges.h). The element types are written from their copy constructors.
 //
 // Flags: /Od /Ob1 /MD /Gy /TP /arch:SSE
 #define RW_MATH_CONSTRUCTORS
@@ -7,7 +7,7 @@
 #define SP_BLOCK_IMPLICIT_COPY
 #include "game/types.h"
 inline void* operator new(size_t, void* p) { return p; }
-#include "eastl/memory.h"
+#include "eastl/uninitialized_ranges.h"
 #include "EA/AutoRefCount.h"
 #include "cSPVector3.h"
 #include "cSPMatrix3.h"

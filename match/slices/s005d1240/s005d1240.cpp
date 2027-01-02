@@ -4,7 +4,7 @@
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 #include "game/types.h"
 inline void* operator new(size_t, void* p) { return p; }
-#include "eastl/memory.h"
+#include "eastl/uninitialized_ranges.h"
 #include "eastl/vector.h"
 #include "EA/Allocator/GlobalOperators.h"
 
