@@ -768,7 +768,7 @@ struct cRTTCapture : RefCountV, IHandlerRC {
 
     // 0x0076ba30
     void TakeCubeSnapshot(unsigned resolution, const Vector3* position, bool unused, unsigned message, bool useViewer, bool generateSH, bool outCoeffs, const char* coeffFilename, bool brightenDir, const Vector3* sunDirection, bool flip, bool last);
-    // @ 0x0076bc50  Snapshot/cubemap capture job (7 dwords, mixed inlined EASTL setup).
+    // 0x0076bc50  Snapshot/cubemap capture job (7 dwords, mixed inlined EASTL setup).
     bool TakeSnapshot(const char* name, unsigned resolution, unsigned width, int kind, bool allLayers, bool highQuality, bool offScreen);
     // 0x0076c7c0  IHandlerRC::HandleMessage (ecx = IHandlerRC subobject, i.e. capture+8).
     bool HandleMessage(unsigned int message, void* data);
@@ -2855,7 +2855,8 @@ bool cRTTCapture::TakeSnapshot(const char* name, unsigned resolution, unsigned w
     const SnapshotPtr<Poly2_s760c00> scene(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
     const SnapshotPtr<Poly2_s760c00> foreground(new ("Graphics", 0, 0, 0, 0) Poly2_s760c00);
 
-    ((SP::cViewer*)mSnapshotViewer)->CopyFromViewer(((SnapshotApp*)SP::App())->GetContext()->GetViewer());
+    SP::cViewer* const screenViewer = ((SnapshotApp*)SP::App())->GetContext()->GetViewer();
+    ((SP::cViewer*)mSnapshotViewer)->CopyFromViewer(screenViewer);
     ((SnapshotViewer*)mSnapshotViewer)->SetKeepAspect(true);
     ((SP::cViewer*)mSnapshotViewer)->SetAspectRatio(aspect);
     ((SP::cViewer*)mSnapshotViewer)->SetClearColor((const cSPColorRGBA&)(const SnapshotColor&)SnapshotColor(0.0f, 0.0f, 0.0f, 0.0f));
