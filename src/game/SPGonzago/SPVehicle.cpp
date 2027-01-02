@@ -10379,10 +10379,9 @@ void Agent34::Update()
             void* t = *it;
             if (t != (void*)R()) {
                 RwVector3* a = PosOf(this);
-                char* sp = (char*)t + 0x34;
-                RwVector3* b = PosOf(sp);
+                RwVector3* b = PosOf((char*)t + 0x34);
                 if (DistXYZ(a, b) < range)
-                    AddUnique(&mNear, sp);
+                    AddUnique(&mNear, (char*)t + 0x34);
             }
             ++it;
         } while (it != end);
@@ -10396,8 +10395,8 @@ void Agent34::Update()
     end = sl->mEnd;
     if (it != end) {
         do {
-            RwVector3* a = PosOf(this);
             void* sp = *it;
+            RwVector3* a = PosOf(this);
             RwVector3* b = PosOf(sp);
             if (DistZYX(a, b) < range)
                 AddUnique(&mNear, sp);
@@ -10432,11 +10431,11 @@ void Agent34::Update()
                 void** me = mv->mEnd;
                 if (mp != me) {
                     do {
+                        char* m = (char*)*mp;
                         RwVector3* a2 = PosOf(this);
-                        char* sp = (char*)*mp + 0x34;
-                        RwVector3* b2 = PosOf(sp);
+                        RwVector3* b2 = PosOf(m + 0x34);
                         if (DistZYX(a2, b2) < range)
-                            AddUnique(&mNear, sp);
+                            AddUnique(&mNear, m + 0x34);
                         ++mp;
                     } while (mp != me);
                 }
@@ -10444,11 +10443,11 @@ void Agent34::Update()
                 void** ae = t->mAgentsEnd;
                 if (ap != ae) {
                     do {
+                        char* m = (char*)*ap;
                         RwVector3* a2 = PosOf(this);
-                        char* sp = (char*)*ap + 0x34;
-                        RwVector3* b2 = PosOf(sp);
+                        RwVector3* b2 = PosOf(m + 0x34);
                         if (DistZYX(a2, b2) < range)
-                            AddUnique(&mNear, sp);
+                            AddUnique(&mNear, m + 0x34);
                         ++ap;
                     } while (ap != ae);
                 }
@@ -10470,52 +10469,40 @@ void Agent34::Update()
     }
 
     // 4. rebuild the creature list from the near list
-    {
-        void** first = mCreatures.mBegin;
-        void** last = mCreatures.mEnd;
-        void** newEnd = CopyPtrRange(last, mCreatures.mEnd, first);
-        void** cEnd = mCreatures.mEnd;
-        for (void** p = newEnd; p < cEnd; ++p)
-            if (*p) CrRelease(*p);
-        mCreatures.mEnd -= (last - first);
-    }
+    CrList* const creatures = &mCreatures;
+    EraseCreatures(creatures, creatures->mBegin, creatures->mEnd);
     int myId = mGauge.GetOwnerId();
     void** np = mNear.mBegin;
     void** ne = mNear.mEnd;
-    if (np != ne) {
-        do {
-            void* item = *np;
-            void* c;
-            if (item && (c = SpCast(item, (uint32_t)&g_13f94d4)) != 0) {
-                void* q1 = CastOrNull(np, 0x4f176642);
-                void* q2 = CastOrNull(np, 0x403df5f);
-                void* q3 = CastOrNull(np, 0x116d858);
-                void* q4 = CastOrNull(np, 0xb033b403);
-                if (!q1 && !q2 && !q3 && !q4) {
-                    bool add = false;
-                    SP::eGameMode mode = SP::GetCurrentGameMode();
-                    int (__thiscall *getOwner)(void*) = (int (__thiscall*)(void*))VSLOT(c, 0x10);
-                    if (mode == 0x1654c10) {
-                        add = getOwner(c) != myId;
+    for (; np != ne; ++np) {
+        void* item = *np;
+        void* c;
+        if (item && (c = SpCast(item, (uint32_t)&g_13f94d4)) != 0) {
+            void* q1 = CastOrNull(np, 0x4f176642);
+            void* q2 = CastOrNull(np, 0x403df5f);
+            void* q3 = CastOrNull(np, 0x116d858);
+            void* q4 = CastOrNull(np, 0xb033b403);
+            if (!q1 && !q2 && !q3 && !q4) {
+                if (SP::GetCurrentGameMode() != 0x1654c10) {
+                    int v = ((int (__thiscall*)(void*))VSLOT(c, 0x10))(c);
+                    if (v != myId && v != -1) {
+                        void* rel = ((void*(__thiscall*)(void*))VSLOT(c, 0xc))(c);
+                        int a = ((int(__thiscall*)(void*))VSLOT(R(), 0x4c))(R());
+                        int b = ((int(__thiscall*)(void*))VSLOT(rel, 0x4c))(rel);
+                        RelBook* rels = (RelBook*)SP::RelationshipManager();
+                        if (rels->GetRelLevel(b, a, 1) > 1)
+                            continue;
                     } else {
-                        int v = getOwner(c);
-                        if (v == myId || v == -1) {
-                            void* r = ((void*(__thiscall*)(void*, uint32_t))VSLOT(c, 0x5c))(c, 0xce9f6639);
-                            if (r)
-                                add = ((C_s00c0_bd70*)r)->Flag388();
-                        } else {
-                            void* rel = ((void*(__thiscall*)(void*))VSLOT(c, 0xc))(c);
-                            int a = ((int(__thiscall*)(void*))VSLOT(R(), 0x4c))(R());
-                            int b = ((int(__thiscall*)(void*))VSLOT(rel, 0x4c))(rel);
-                            add = ((RelBook*)SP::RelationshipManager())->GetRelLevel(b, a, 1) <= 1;
-                        }
+                        void* r = ((void*(__thiscall*)(void*, uint32_t))VSLOT(c, 0x5c))(c, 0xce9f6639);
+                        if (!r || !((C_s00c0_bd70*)r)->Flag388())
+                            continue;
                     }
-                    if (add)
-                        PushCreature(&mCreatures, c);
+                } else if (((int (__thiscall*)(void*))VSLOT(c, 0x10))(c) == myId) {
+                    continue;
                 }
+                PushCreature(creatures, c);
             }
-            ++np;
-        } while (np != ne);
+        }
     }
     R()->FinalStep();
 }
