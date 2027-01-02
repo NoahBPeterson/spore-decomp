@@ -8,6 +8,7 @@
 extern "C" void HelpWFun(void* p1, void* p2) throw(...);  // 0x00804ed0, the cursor's position
 struct InputHost {
     void GetAnglesA(float* heading, float* pitch, float* distance);  // 0x00b0f210
+    void GetAnglesB(float* heading, float* pitch, float* distance);  // 0x00b0f240
 };
 namespace SP {
 struct cTribeToolView_s00d0_c010 {

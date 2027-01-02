@@ -42,6 +42,7 @@ inline EA::Random::RandomLinearCongruential::RandomLinearCongruential(unsigned i
 #include "EA/IO/IStream.h"
 #include "EA/DateTime/DateTime.h"
 #include "SP/Accessor.h"
+void sort(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);   // 0x004f6b70
 #include "SP/CreatureAbilityStandIns.h"
 unsigned int EditorEntityToResourceType(unsigned int, unsigned char);
 namespace EA { namespace ResourceMan { class Manager; }}
@@ -712,7 +713,6 @@ struct AssetTable {             // hash_map<uint32_t, AutoRefCount<cIResource>>
 };
 namespace SP {
 namespace FunctionalMatch {
-enum EqualConstraint_s0055_98b0 { kEquals_s0055_98b0 = 0 };
 }
 }
 namespace SP {
@@ -725,14 +725,6 @@ struct ConstraintVec {
 }
 namespace SP {
 namespace FunctionalMatch {
-struct Constraint_s0055_98b0 {
-    unsigned int mParameter;
-    int mType;
-    int mMin, mMax;
-    ConstraintVec mConstraints;
-    uint32_t pad20;
-    Constraint_s0055_98b0(unsigned int param, EqualConstraint_s0055_98b0, int value);   // 0x00558960
-};
 }
 }
 namespace SP {
@@ -767,7 +759,7 @@ public:
 
     bool Init();  // 0x005598b0 (SP::cSPObjectTemplateDB::Init)
     bool LoadAssetParameters(IRefObj* asset, uint32_t count, void* data, bool stale);   // 0x0055d9e0
-    void AddPriorityConstraint(const FunctionalMatch::Constraint_s0055_98b0& c, int priority);      // 0x00562680
+    void AddPriorityConstraint(const FunctionalMatch::Constraint_s0055_80e0& c, int priority);      // 0x00562680
     bool LoadDatabase();                                                                 // 0x0055ff10
 };
 }
@@ -3540,7 +3532,37 @@ struct StressResultList : public eastl::VectorBase_s0055_aac0<ResourceKey_s0055_
 };
 }
 namespace SP {
-extern const IntPair kStressIntegerPairs[];  // 0x013F4358
+extern const IntPair kStressIntegerPairs[] = {  // 0x013F4358, ends at a = -1
+    {0x3d97a8e4, (int)0xdfad9f51},
+    {0x2b978c46, (int)0x9ea3031a},
+    {0x2b978c46, 0x372e2c04},
+    {0x2b978c46, (int)0xccc35c46},
+    {0x2b978c46, 0x65672ade},
+    {0x2b978c46, 0x4178b8e8},
+    {0x2399be55, (int)0x99e92f05},
+    {0x2399be55, 0x4e3f7777},
+    {0x2399be55, (int)0xbdd15f3d},
+    {0x2399be55, 0x47c10953},
+    {0x2399be55, 0x72c49181},
+    {0x24682294, 0x7d433fad},
+    {0x24682294, (int)0x8f963dcb},
+    {0x24682294, 0x441cd3e6},
+    {0x24682294, (int)0xf670aa43},
+    {0x24682294, 0x2a5147a9},
+    {0x24682294, 0x1a4e0708},
+    {0x24682294, (int)0x9ad7d4aa},
+    {0x24682294, 0x1f2a25b6},
+    {0x24682294, 0x449c040f},
+    {0x24682294, (int)0xc0b74287},
+    {0x24682294, (int)0xbc1041e6},
+    {0x24682294, (int)0xc15695da},
+    {0x24682294, 0x2090a11b},
+    {0x476a98c7, (int)0x98e03c0d},
+    {0x438f6347, (int)0xbcd73e89},
+    {0x438f6347, (int)0xb8669ec9},
+    {0x438f6347, 0x37148141},
+    {-1, -1},
+};
 }
 namespace SP {
 typedef eastl::vector_s0055_aac0<ResourceKey_s0055_aac0, eastl::sp_vector_allocator_s0055_aac0> KeyVector;
@@ -5811,9 +5833,9 @@ bool cSPObjectTemplateDB_s0055_98b0::Init()
             ScratchSlots_s0055_98b0<12>();
         }
 
-        AddPriorityConstraint(FunctionalMatch::Constraint_s0055_98b0(0x5dc0b88, FunctionalMatch::kEquals_s0055_98b0, 0), 0);
-        AddPriorityConstraint(FunctionalMatch::Constraint_s0055_98b0(0x5dc0b88, FunctionalMatch::kEquals_s0055_98b0, 1), 0);
-        AddPriorityConstraint(FunctionalMatch::Constraint_s0055_98b0(0x5dc0b88, FunctionalMatch::kEquals_s0055_98b0, 2), 0);
+        AddPriorityConstraint(FunctionalMatch::Constraint_s0055_80e0(0x5dc0b88, FunctionalMatch::kEquals_s0055_80e0, 0), 0);
+        AddPriorityConstraint(FunctionalMatch::Constraint_s0055_80e0(0x5dc0b88, FunctionalMatch::kEquals_s0055_80e0, 1), 0);
+        AddPriorityConstraint(FunctionalMatch::Constraint_s0055_80e0(0x5dc0b88, FunctionalMatch::kEquals_s0055_80e0, 2), 0);
 
         if (LoadDatabase())
             return true;
@@ -6999,7 +7021,7 @@ struct KeyVec {                                              // eastl::vector<Ke
     Key3* begin() { return mpBegin; }
     Key3* end() { ScratchSlots<2>(); return mpEnd; }
 };
-void SortKeys(Key3* first, Key3* last);                      // 0x004f6b70 eastl::sort, cdecl
+__forceinline void SortKeys(Key3* first, Key3* last) { ::sort((EA::ResourceMan::Key*)first, (EA::ResourceMan::Key*)last); }   // 0x004f6b70
 inline void sort(Key3* first, Key3* last) { SortKeys(first, last); }
 struct GroupId { uint32_t v; GroupId(uint32_t x) : v(x) {} };
 
@@ -7020,7 +7042,7 @@ struct PaintManager {
     virtual void v30(); virtual void v34();
     virtual void Query(KeyVec* out, PaintQuery* q, int flags);
 };
-PaintManager* GetPaintManager();                             // 0x0067dcd0
+__forceinline PaintManager* GetPaintManager() { return (PaintManager*)::SP::ResourceManager(); }   // 0x0067dcd0
 struct SaveArea {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
@@ -7349,7 +7371,7 @@ struct LimitStopwatch_s55ec70 {
     bool IsTimeUp() const { return (int64_t)(mnEndTime - GetStopwatchCycle()) < 0; }
 };
 }
-namespace eastl { void sort_55ec70(ResourceKey* first, ResourceKey* last); } // 0x004f6b70
+namespace eastl { __forceinline void sort_55ec70(ResourceKey* first, ResourceKey* last) { ::sort((EA::ResourceMan::Key*)first, (EA::ResourceMan::Key*)last); } } // 0x004f6b70
 namespace idx_55ec70 {
 inline void sort(ResourceKey* first, ResourceKey* last) { eastl::sort_55ec70(first, last); }
 template <class T> inline const T& max(const T& a, const T& b) { return a < b ? b : a; }
@@ -8238,7 +8260,6 @@ struct il2c_vc2_s00560f20 {
     virtual int s1();
 };
 struct il2c_w2_s00560f20 { il2c_vc2_s00560f20* p; __forceinline int c_s00560f20() { return p->s1(); } };
-extern "C" unsigned char g_013f4680[];
 struct C_005641a0_s00560f20 { void FUN_005641a0(unsigned int); };
 struct C_0068f9b0_s00560f20 { void FUN_0068f9b0(unsigned int); };
 #pragma pack(push, 1)
@@ -8272,7 +8293,7 @@ void FUN_00560f20(void* pKey, void* pList, char flag)
             ((SP::cJob*)fb.v_l8)->Release();
         }
     } else {
-        fb.v_l16 = (int)operator new[](52, (char const *)g_013f4680, 0, 0, (char const *)0, 0);
+        fb.v_l16 = (int)operator new[](52, "OTDB", 0, 0, (char const *)0, 0);
         if (fb.v_l16 != 0) {
             fb.v_l44 = ((::D_00561090*)fb.v_l16)->FUN_00561090();
         } else {
@@ -9048,7 +9069,6 @@ bool LookupDB70::FUN_00562f50(void* keysOut, void* count, const void* key, void*
 }  // namespace SP
 
 namespace SP {
-extern "C" float g_13f42f4;   // 0x013f42f4 (score used for a NaN trait match)
 static inline bool IsNaNBits(float x)
 {
     return ((*(uint32_t*)&x) & 0x7fffffff) > 0x7f800000;
@@ -9072,7 +9092,7 @@ void LookupDB70::ScoreCandidates(void* query, U32Vec* list, unsigned count, PodD
         char* asset = mAssetList.mpBegin[candidate].mFeatureVector;
         float traitDistance = mTraitQuery.Compute(query, asset);
         if (IsNaNBits(traitDistance))
-            traitDistance = g_13f42f4;
+            traitDistance = 3.402823466e+38f;
         if (best->size() < count) {
             ScoredIndex_s0056_2f50 entry;
             SetEntry(entry, (int)candidate, traitDistance);
@@ -9135,7 +9155,7 @@ extern "C" uint32_t g_15e4344 = 0;   // 0x015e4344
 extern "C" uint32_t g_15e3f38 = 0;   // 0x015e3f38
 extern "C" uint32_t g_15e3ff8 = 0;   // 0x015e3ff8
 extern "C" uint32_t g_15e3f04 = 0;   // 0x015e3f04
-extern "C" uint32_t g_13f4b10[7];   // 0x013f4b10
+extern "C" extern const uint32_t g_13f4b10[7] = {0x011ac199, 0x011ac19a, 0x011ac19b, 0x90368ea2, 0x86ca01c9, 0x90368ea3, 0x0500efc6};   // 0x013f4b10
 struct IdTable_s0056_3370 {
     uint32_t mIds[7];
     uint32_t mGuard;
