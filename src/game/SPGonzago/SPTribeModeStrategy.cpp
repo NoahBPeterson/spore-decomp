@@ -2465,7 +2465,7 @@ struct cMissionLog { void f_00e2f270(int); };
 static __forceinline cMissionLog* FUN_00b3d4f0() { return (cMissionLog*)SP::VignetteManager(); }
 struct cTimeline { void f_00acc700(void* v); };
 static __forceinline cTimeline* FUN_00b3d480_s00cd_ef00() { return (cTimeline*)SP::CastingManager(); }
-struct cRelationshipManager {};
+struct cRelationshipManager { int f_00d00a70(int a, int b, int c); };
 struct cTribeHud { char pad[0x1c]; void* mpLastTribe; };
 extern cTribeHud* gTribeHud_0169b41c;
 void AdvanceBackgroundSim(int32_t nDelta);  // 0x01022920
@@ -2957,7 +2957,7 @@ struct cTribe_s00cc_efb0 : cGameData {
     bool IsAllied();                                                    // 00b1fbf0
     cCreatureCitizen* GetLeader();                                      // 00c00650
 };
-struct cFoodStore { float GetAmount() { return ((SP::EngSub34*)this)->GetTotalAmount(); } };                               // 00cee380
+struct cFoodStore { float GetAmount(); };                               // 00cee380
 struct cTribeTool : cGameData {
     uint32_t pad04[(0x34 - 4) / 4];
     cSpatialPart mSpatial;                                              // +0x34
@@ -3177,7 +3177,7 @@ struct cPlanetModel_s00cc_efb0 {
     int GetRegion(const Vector3_s00cc_efb0& pos);                                  // 00b88590
     bool IsLand(const Vector3_s00cc_efb0& pos);                                    // 00b7e3e0
 };
-struct cRelationshipManager_s00cc_efb0 { };  // 00d00a70
+struct cRelationshipManager_s00cc_efb0 { int GetRelationship(uint32_t a, uint32_t b, int c); };  // 00d00a70
 struct cPlayer_s00cc_efb0 { uint32_t GetPoliticalID(); };                          // 00ac79d0
 __forceinline void* GetActivePlanet() { return SP::GetActivePlanet(); }   // 01021260
 struct PropertyList;
@@ -4514,9 +4514,9 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
         case 0:
             if (owner->mbDefeated)
                 return 0;
-            return (((RelBook*)SP::RelationshipManager())->GetRelLevel(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
+            return (((cRelationshipManager_s00cc_efb0*)SP::RelationshipManager())->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
         case 1:
-            if (((RelBook*)SP::RelationshipManager())->GetRelLevel(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 4)
+            if (((cRelationshipManager_s00cc_efb0*)SP::RelationshipManager())->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 4)
                 return 0x21;
             break;
         }
@@ -4540,9 +4540,9 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
             return 0x1b;
         switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
         case 0:
-            return (((RelBook*)SP::RelationshipManager())->GetRelLevel(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
+            return (((cRelationshipManager_s00cc_efb0*)SP::RelationshipManager())->GetRelationship(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
         case 1:
-            if (((RelBook*)SP::RelationshipManager())->GetRelLevel(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 4)
+            if (((cRelationshipManager_s00cc_efb0*)SP::RelationshipManager())->GetRelationship(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 4)
                 return 0x21;
             break;
         }
@@ -4613,7 +4613,7 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
                 if (citizen->GetTribe()->mbDefeated)
                     return 0;
                 cTribe_s00cc_efb0* other = citizen->GetTribe();
-                if (((RelBook*)SP::RelationshipManager())->GetRelLevel(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 2)
+                if (((cRelationshipManager_s00cc_efb0*)SP::RelationshipManager())->GetRelationship(other->GetPoliticalID(), tribe->GetPoliticalID(), 1) < 2)
                     return IsCitizenIdle(citizen) ? 0x10 : 0xd;
                 if (citizen->mpHerd->mBehaviorID == 0x546e8804)
                     return 0x2d;
@@ -4665,7 +4665,7 @@ __declspec(noinline) int GetTribeCursorID(cGameData* pObject, const Vector3_s00c
             return 0;
         switch (cTribeModeStrategy_s00cc_efb0::Instance()->mDifficulty) {
         case 0:
-            return (((RelBook*)SP::RelationshipManager())->GetRelLevel(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
+            return (((cRelationshipManager_s00cc_efb0*)SP::RelationshipManager())->GetRelationship(owner->GetPoliticalID(), tribe->GetPoliticalID(), 1) >= 2) ? 0xf : 0xe;
         case 1:
             return hut->GetTribe()->IsRaided() ? 0xc : 0x2a;
         }
@@ -11841,7 +11841,7 @@ void cTribeModeStrategy_s00cd_ef00::HandleSimulationUpdate(float dtReal, float d
     for (void** it = tribes.mpBegin; it != tribes.mpEnd; ++it) {
         cTribe_s00cd_ef00* tribe = (cTribe_s00cd_ef00*)*it;
         if (!tribe->mSub.IsDestroyed() && !tribe->mbSkipUpdate) {
-            int rel = ((RelBook*)SP::RelationshipManager())->GetRelLevel(
+            int rel = ((cRelationshipManager*)SP::RelationshipManager())->f_00d00a70(
                 tribe->GetPoliticalID(), ((cGameNounManager_s00cd_ef00*)SP::NounManager())->GetPlayerTribe_00bfc5f0()->GetPoliticalID(), 1);
             if (tribe->mRelationship != rel && tribe->mRelationship != -1) {
                 switch (rel) {
