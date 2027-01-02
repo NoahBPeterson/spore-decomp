@@ -4597,7 +4597,10 @@ inline void MsgRelease(SlotMessage* m)
 }
 struct SlotMessageRef {                       // intrusive holder for a SlotMessage (stack slot)
     SlotMessage* mpObject;
-    SlotMessage* Set(SlotMessage* p);         // 0x00572620
+    SlotMessageRef() : mpObject(0) {}
+    ~SlotMessageRef();
+    SlotMessage* operator->() const { return mpObject; }
+    __declspec(noalias) SlotMessage* Set(SlotMessage* p);         // 0x00572620
 };
 struct Elem20 { uint32_t w[5]; };
 struct S20 { uint32_t v[5]; };
@@ -4680,7 +4683,6 @@ struct cTerrainSphere_s00fa_9300 : cITerrainSphere {
     uint8_t mPad8A8[0xa48 - 0x8a8];
     int mState;                               // +0xa48
 
-    bool HandleMessage(uint32_t msgId, SlotMessage* msg);
     void SetModels();  // 0x00fa96d0 (cTerrainSphere::SetModels)
     __forceinline void GenerateImpostorUpdate(void* a, void* b);           // 0x00fa8850
     __forceinline void PinModelsToTerrain() { ((TerrainSphere*)this)->PinModelsToTerrain(); }                               // 0x00f99520
@@ -14052,104 +14054,105 @@ void cTerrainSphere_s00fa_86c0::DoDeferredUpdate()
 }
 
 // @ 0x00fa9300
-bool cTerrainSphere_s00fa_9300::HandleMessage(uint32_t msgId, SlotMessage* msg)
+inline SlotMessageRef::~SlotMessageRef()
 {
-    TerrainSphereHandler* h = (TerrainSphereHandler*)((char*)this + 8);
+    if (mpObject)
+        ((MessageInterface_00fa0560*)mpObject)->Release();
+}
+
+bool TerrainSphereHandler::HandleMessage(uint32_t msgId, SlotMessage* msg)
+{
     if (g_pTerrainSphere_s00fa_9300 == 0)
         return false;
     switch (msgId) {
     case 0x44edd9c:
-        h->mState = 1;
-        return true;
-    case 0x3d5bf9a:
-        if (h->mpImpostorJob == 0) {
-            h->mState = -1;
-            return false;
-        }
-        if (!TerrainEditor_s00fa_9300()->IsModeA() && !TerrainEditor_s00fa_9300()->IsModeB()) {
-            h->mState = -1;
-            return false;
-        }
-        GenerateImpostorUpdate((void*)msg->mData08, (void*)msg->mData10);
+        mState = 1;
         return true;
     case 0x44edd9a:
-        h->mState = -1;
-        return false;
-    case 0x87d5f9bf:
+        mState = -1;
         break;
-    default:
-        return false;
-    }
-
-    if (h->mBackgroundJob) {
-        cJob* j = h->mBackgroundJob;
-        h->mBackgroundJob = 0;
-        j->Release();
-    }
-    mF370 = 0;
-    if (h->mState != 0)
-        return false;
-    if (msg->mData10 != (uint32_t)g_TerrainInitCount)
-        return false;
-    if ((cTerrainSphere_s00fa_9300*)msg->mData08 != this)
-        return false;
-    if (mpPlanet == 0)
-        return false;
-
-    float f = mpPlanet->mF34 * 3.1415927410125732f * 0.5f;
-    int count = 0;
-    for (int i = 0; i < 6; i++)
-        if (((RectT_s00fa_9300*)&mFaceRect[i])->Test())
-            count++;
-
-    for (uint32_t i = 0; i < 6; i++) {
-        Vec4* p = &mFaceRect[i];
-        if (FaceVisible(1)) {
-            float dx = p->z - p->x;
-            float dy = p->w - p->y;
-            float n0 = ((p->x + p->z) * 0.5f) * 2.0f - 1.0f;
-            float n1 = ((p->y + p->w) * 0.5f) * 2.0f - 1.0f;
-            float inv = 1.0f / sqrtf(n0 * n0 + n1 * n1 + 1.0f);
-            float s = (i & 1) ? -inv : inv;
-            float sz = sqrtf(dx * dx + dy * dy) * f * 0.5f;
-            float v[3];
-            unsigned k = i >> 1;
-            v[kFacePerm[k * 4 + 0]] = s * n0;
-            v[kFacePerm[k * 4 + 1]] = inv * n1;
-            v[kFacePerm[k * 4 + 2]] = s;
-            if (p->x != p->z && p->y != p->w) {
-                PinModelsToTerrain();
-                if (sz > 0.0f) {
-                    SlotMessage* m = (SlotMessage*)operator new(0x40, "App", 0, 0, 0, 0);
-                    m = m ? m->Construct(0) : 0;
-                    SlotMessageRef ref;
-                    ref.Set(m);
-                    m = ref.mpObject;
-                    m->mMessageId = 0x182c582;
-                    *(float*)&m->mData08 = v[0];
-                    *(float*)&m->mData10 = v[1];
-                    *(float*)&m->mData18 = v[2];
-                    *(float*)&m->mData20 = sz;
-                    m->mData28 = msg->mData10;
-                    m->mData2C = count;
-                    MessageServer_s00fa_9300()->Post4(0x182c582, m, 0, 0);
-                }
-                FaceSub0(i, p);
-                FaceSub1(i, p);
-                FaceSub2(i, p);
-            }
+    case 0x3d5bf9a:
+        if (mpImpostorJob != 0 && (TerrainEditor_s00fa_9300()->IsModeA() || TerrainEditor_s00fa_9300()->IsModeB())) {
+            Sphere()->GenerateImpostorUpdate((void*)msg->mData08, (void*)msg->mData10);
+            return true;
         }
-        mRectB[i].x = 0.0f;
-        mRectB[i].y = 0.0f;
-        mRectB[i].z = 1.0f;
-        mRectB[i].w = 1.0f;
-        p->x = 0.0f;
-        p->y = 0.0f;
-        p->z = 0.0f;
-        p->w = 0.0f;
+        mState = -1;
+        break;
+    case 0x87d5f9bf: {
+        if (mBackgroundJob) {
+            cJob* const job = mBackgroundJob;
+            mBackgroundJob = 0;
+            job->Release();
+        }
+        mF368 = 0;
+        if (mState != 0)
+            return false;
+        const uint32_t generation = msg->mData10;
+        if (generation != (uint32_t)g_TerrainInitCount)
+            return false;
+        if ((cTerrainSphere_s00fa_9300*)msg->mData08 != Sphere())
+            return false;
+        if (mpPlanet == 0)
+            return false;
+
+        const float f = mpPlanet->mF34 * kPi * 0.5f;
+        int count = 0;
+        for (int i = 0; i < 6; i++) {
+            if (((const RectF*)&mFaceRect[i])->Equal())
+                ++count;
+        }
+        for (int i = 0; i < 6; i++) {
+            Vec4& rect = mFaceRect[i];   // left, top, right, bottom
+            if (Sphere()->FaceVisible(1)) {
+                // Top, bottom and right are read here through a pointer and a reference of their own,
+                // so the emptiness test further down reads them from the rectangle again.
+                const float* const top = &rect.y;   // top and, two floats on, bottom
+                const float& right = rect.z;
+                const float width = right - rect.x;
+                const float height = top[2] - top[0];
+                const Vector2 center = { (rect.x + right) * 0.5f, (top[0] + top[2]) * 0.5f };
+                const float u = center.x * 2.0f - 1.0f, w = center.y * 2.0f - 1.0f;
+                const unsigned char* const perm = &kFacePerm[(i >> 1) * 4];
+                const float inv = 1.0f / sqrtf(u * u + w * w + 1.0f);
+                const float s = (i & 1) ? -inv : inv;
+                float direction[3];
+                direction[perm[0]] = s * u;
+                direction[perm[1]] = inv * w;
+                direction[perm[2]] = s;
+                const float size = sqrtf(width * width + height * height) * f * 0.5f;
+                if (rect.x != rect.z && rect.y != rect.w) {
+                    Sphere()->PinModelsToTerrain();
+                    SlotMessageRef message;
+                    if (size > 0.0f) {
+                        SlotMessage* const m = (SlotMessage*)operator new(0x40, "App", 0, 0, 0, 0);
+                        message.Set(m ? m->Construct(0) : 0);
+                        message->mMessageId = 0x182c582;
+                        *(float*)&message->mData08 = direction[0];
+                        *(float*)&message->mData10 = direction[1];
+                        *(float*)&message->mData18 = direction[2];
+                        *(float*)&message->mData20 = size;
+                        *(uint64_t*)&message->mData28 = ((uint64_t)count << 32) | generation;
+                        MessageServer_s00fa_9300()->Post4(0x182c582, message.mpObject, 0, 0);
+                    }
+                    Sphere()->FaceSub0(i, &rect);
+                    Sphere()->FaceSub1(i, &rect);
+                    Sphere()->FaceSub2(i, &rect);
+                }
+            }
+            Sphere()->mRectB[i].x = 0.0f;
+            Sphere()->mRectB[i].y = 0.0f;
+            Sphere()->mRectB[i].z = 1.0f;
+            Sphere()->mRectB[i].w = 1.0f;
+            rect.x = 0.0f;
+            rect.y = 0.0f;
+            rect.z = 0.0f;
+            rect.w = 0.0f;
+        }
+        Sphere()->FaceBegin(1);
+        return true;
     }
-    FaceBegin(1);
-    return true;
+    }
+    return false;
 }
 
 // @ 0x00fa96d0
