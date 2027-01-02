@@ -532,7 +532,9 @@ void cSPEditorPaintLikeThis_s005c_0c00::OnPaintThemeSelected(int paletteItemID, 
     SetIsSelected(false);
     return;
   }
-  if (paletteItemID == GetPaletteItem()->mItemKey.mInstance && window == mWinThumbnail)
+  if (paletteItemID != GetPaletteItem()->mItemKey.mInstance)
+    SetIsSelected(false);
+  else if (window == mWinThumbnail)
     SetIsSelected(true);
   else
     SetIsSelected(false);
