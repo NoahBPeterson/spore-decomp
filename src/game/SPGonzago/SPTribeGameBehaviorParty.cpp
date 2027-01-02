@@ -154,8 +154,6 @@ struct VT {
 };
 struct FnC14750  { void   __thiscall f(bool); };
 struct FnC8E7C0_s00c8_e7c0 { bool f(); };  // defined in SPGonzago/SmallFunctions.cpp
-struct FnC9D9E0  { };
-struct FnC8E7D0  { void   __thiscall f(int); };
 struct FnC8F6E0  { void*  __thiscall f(int); };
 struct FnD7A010  { char   __thiscall f(void* pObj); };
 struct FnABF320  { void   __thiscall f(); };
@@ -249,9 +247,6 @@ struct Creature : VT {
     U8            mPadC4[0xb58 - 0xc4];
     U32           mFlagsB58;         // +0xb58
 };
-struct ThiscallStub {  // defined in SPGonzago/_at_00ac0000.cpp
-    int FUN_00ac0730(void*, void*);  // 0x00ac0730
-};
 struct Comparator {
     char __thiscall FUN_00ac0730(void* pA, void* pB);
 };
@@ -274,13 +269,21 @@ struct cSPVector3 {
     cSPVector3() {}
     cSPVector3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     cSPVector3(const cSPVector3& v) { x = v.x; y = v.y; z = v.z; }
+    static float Square(float v) { return v * v; }
+    static cSPVector3 Scale(cSPVector3 v, float s) { v.x *= s; v.y *= s; v.z *= s; return v; }
+    cSPVector3 NormalizedViaLengthSquared() const { return Scale(*this, 1.0f / sqrtf(LengthSquared() + 1e-8f)); }
     cSPVector3 Normalized() const
     {
-        float inv = 1.0f / sqrtf(x * x + y * y + z * z + 1e-8f);
-        return cSPVector3(inv * x, y * inv, z * inv);
+        return Scale(*this, 1.0f / sqrtf(Square(x) + Square(y) + Square(z) + 1e-8f));
     }
     float LengthSquared() const { return x * x + y * y + z * z; }
-    cSPVector3& operator+=(const cSPVector3& v) { x += v.x; y += v.y; z += v.z; return *this; }
+    cSPVector3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    cSPVector3& operator+=(const cSPVector3& v)
+    {
+        float* d = &x; const float* s = &v.x;
+        d[0] += s[0]; d[1] += s[1]; d[2] += s[2];
+        return *this;
+    }
     bool operator==(const cSPVector3& v) const { return x == v.x && y == v.y && z == v.z; }
 };
 }
@@ -334,11 +337,16 @@ template<class T, int N> struct FixedVector {
     int      mBufferHeader;
     T        mBuffer[N];
 
-    __forceinline FixedVector() : mpBegin(mBuffer), mpEnd(mBuffer), mpCapacity(mBuffer + N), mBufferHeader(0) {}
+    __forceinline FixedVector()
+    {
+        mBufferHeader = 0;
+        mpEnd = mpBegin = mBuffer;
+        mpCapacity = mBuffer + N;
+    }
     __forceinline ~FixedVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
 
-    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    void DoInsertValue(T* pos, const T& value);   // 0x00b96600
+    __forceinline uint32_t size() const { return mpEnd - mpBegin; }
+    __declspec(noalias) void DoInsertValue(T* pos, const T& value);   // 0x00b96600
     __forceinline void push_back(const T& value)
     {
         if (mpEnd < mpCapacity) {
@@ -508,17 +516,20 @@ struct AgentFilter {
 }
 namespace SP {
 struct AgentIterator {
-    AgentDeque* mpDeque;
-    uint32_t mIndex;
-    AgentDeque* mpEndDeque;
-    uint32_t mEndIndex;
+    struct Slot {
+        AgentDeque* mpDeque;
+        uint32_t mIndex;
+        __forceinline bool operator==(Slot o) const { return (uint32_t)mpDeque + mIndex == (uint32_t)o.mpDeque + o.mIndex; }
+    };
+    Slot mCurrent;
+    Slot mEnd;
     AgentFilter mFilter;
 
     AgentIterator(AgentDeque* pDeque, const AgentFilter& filter);   // 0x00abf010
-    __forceinline bool IsDone() const { return (uint32_t)mpDeque + mIndex == (uint32_t)mpEndDeque + mEndIndex; }
-    __forceinline cInteractionAgentObject* Get() const
+    __forceinline bool IsDone() const { return Slot(mCurrent) == mEnd; }
+    __forceinline cInteractionAgentObject*& Get() const
     {
-        return (cInteractionAgentObject*)mpDeque->mpBlocks[mIndex >> 7][mIndex & 0x7f].mpData;
+        return (cInteractionAgentObject*&)mCurrent.mpDeque->mpBlocks[mCurrent.mIndex >> 7][mCurrent.mIndex & 0x7f].mpData;
     }
 };
 }
@@ -546,8 +557,11 @@ namespace SP {
 class cActionCircle_s00d7_9470 {
 public:
     uint32_t pad00[0x14];
-    tSlot_s00d7_9470* mSlotsBegin;          // +0x50 (mSlots)
-    tSlot_s00d7_9470* mSlotsEnd;            // +0x54
+    struct tSlotList {
+        tSlot_s00d7_9470* mpBegin;
+        tSlot_s00d7_9470* mpEnd;
+        __forceinline uint32_t size() const { return mpEnd - mpBegin; }
+    } mSlots;                               // +0x50
 };
 }
 namespace SP {
@@ -589,7 +603,7 @@ enum InteractionState {
 };
 }
 namespace SP {
-class cTribeGameBehaviorParty_s00d7_9470 {
+class cTribeGameBehavior_s00d7_9470 {
 public:
 virtual void v00();
 virtual void v04();
@@ -615,14 +629,8 @@ virtual void v40();
     {
         if (mTargetFirst == 0x3fffffff)
             return 0;
+        _ReadWriteBarrier();
         return (cInteractionTarget_s00d7_9470*)mTargetBlocks[mTargetFirst >> 7][mTargetFirst & 0x7f].mpData;
-    }
-    __forceinline cPartyTarget* GetPartyTarget()
-    {
-        cInteractionTarget_s00d7_9470* p = GetFirstTarget();
-        if (p)
-            return p->Cast(kPartyTargetType);
-        return 0;
     }
     AgentIterator FindAgent(cInteractionAgent_s00d7_9470* pAgent);     // 0x00abf110
 
@@ -634,6 +642,17 @@ virtual void v40();
     AgentDeque mAgentList;                 // +0x2c
     uint32_t pad30[0x11];
     AgentInfoMap mAgentInfoMap;            // +0x74
+};
+class cTribeGameBehaviorParty_s00d7_9470 : public cTribeGameBehavior_s00d7_9470 {
+public:
+    virtual int Action();                                   // +0x18
+    __forceinline cPartyTarget* GetPartyTarget()
+    {
+        cInteractionTarget_s00d7_9470* p = GetFirstTarget();
+        if (p)
+            return p->Cast(kPartyTargetType);
+        return 0;
+    }
     uint32_t mSoundHandle;                 // +0x90
     int mPartyState;                       // +0x94
     float mTimer;                          // +0x98
@@ -1031,41 +1050,48 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
         float radius = pTarget->mSpatial.GetBoundingRadius() + slotRadius;
         const cSPVector3& center = pTarget->mSpatial.GetPosition();
         cSPVector3 dir = normalized_safe(Sub(pTribe->GetLeader()->mSpatial.GetPosition(), center));
-        FUN_00af9cf0((char*)&mActionCircle, 0, (int)&center,
-                     sqrtf((float)count * slotRadius * slotRadius + radius * radius), (int)&dir, 0.0f);
+        ((void (__thiscall*)(void*, const cSPVector3*, float, const cSPVector3*, float))FUN_00af9cf0)(&mActionCircle, &center,
+                     sqrtf((float)count * slotRadius * slotRadius + radius * radius), &dir, 0.0f);
         ((cSurfaceDecal*)&mActionCircle)->Emit(0, slotRadius * 0.5f);
         FUN_00d9aa20(&mActionCircle);
 
         cSPVector3 groupCenter(kZeroVector);
         FixedVector<cSPCreatureBase_s00d7_9470*, 16> creatures;
         for (; !it.IsDone(); ((AgentFilterRange*)&it)->advance()) {
-            cInteractionAgentObject* pAgent = it.Get();
-            cSPCreatureBase_s00d7_9470* pCreature;
-            if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && IsActiveAgent(&pCreature->mAgent)) {
-                creatures.push_back(pCreature);
-                groupCenter += pCreature->mLocomotion.GetPosition();
+            cInteractionAgentObject*& pAgent = it.Get();
+            if (pAgent) {
+                cSPCreatureBase_s00d7_9470* pCreature = pAgent->Cast(kCreatureType);
+                if (pCreature && IsActiveAgent(&pCreature->mAgent)) {
+                    creatures.push_back(pCreature);
+                    groupCenter += pCreature->mLocomotion.GetPosition();
+                }
             }
         }
-        float inv = 1.0f / (float)creatures.size();
-        groupCenter = groupCenter * inv;
-        SortSectionMembers(creatures.mpBegin, creatures.mpEnd, groupCenter);
+        const float inv = 1.0f / (float)creatures.size();
+        cSPCreatureBase_s00d7_9470** first = creatures.mpBegin;
+        cSPCreatureBase_s00d7_9470** last = creatures.mpEnd;
+        groupCenter *= inv;
+        SortSectionMembers(first, last, groupCenter);
 
+        uint32_t i = 0;
         uint32_t n = creatures.size();
-        for (uint32_t i = 0; i < n; ++i) {
+        for (; i < n; ++i) {
             cSPCreatureBase_s00d7_9470* pCreature = creatures.mpBegin[i];
             const cSPVector3& pos = pCreature->mLocomotion.GetPosition();
-            cSPVector3 dirFromCenter = (pos - groupCenter).Normalized();
+            cSPVector3 dirFromCenter = (pos - groupCenter).NormalizedViaLengthSquared();
             if (dirFromCenter == kZeroVector)
                 dirFromCenter = (pos - center).Normalized();
 
             uint32_t bestSlot = (uint32_t)-1;
             float bestScore = 0.0f;
-            uint32_t numSlots = (uint32_t)(mActionCircle.mSlotsEnd - mActionCircle.mSlotsBegin);
-            for (uint32_t k = 0; k < numSlots; ++k) {
-                if (!mActionCircle.mSlotsBegin[k].mbOccupied) {
-                    cSPVector3 toSlot = mActionCircle.mSlotsBegin[k].mPosition - center;
-                    float invLen = 1.0f / sqrtf(toSlot.x * toSlot.x + toSlot.y * toSlot.y + toSlot.z * toSlot.z);
-                    float score = (Dot(toSlot * invLen, dirFromCenter) + 1.0f) * invLen;
+            uint32_t k = 0;
+            uint32_t numSlots = mActionCircle.mSlots.size();
+            for (; k < numSlots; ++k) {
+                if (!mActionCircle.mSlots.mpBegin[k].mbOccupied) {
+                    cSPVector3 toSlot = mActionCircle.mSlots.mpBegin[k].mPosition - center;
+                    float invLen = 1.0f / sqrtf(toSlot.LengthSquared());
+                    toSlot *= invLen;
+                    float score = (dirFromCenter.y * toSlot.y + dirFromCenter.z * toSlot.z + dirFromCenter.x * toSlot.x + 1.0f) * invLen;
                     if (score > bestScore) {
                         bestSlot = k;
                         bestScore = score;
@@ -1073,7 +1099,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
                 }
             }
             if (bestSlot != (uint32_t)-1) {
-                tSlot_s00d7_9470* pSlot = &mActionCircle.mSlotsBegin[bestSlot];
+                tSlot_s00d7_9470* pSlot = &mActionCircle.mSlots.mpBegin[bestSlot];
                 cSPVector3 facing = (center - pSlot->mPosition).Normalized();
                 ((SP::cActionCircle_s00af_9aa0::tSlot*)pSlot)->Reserve((SP::cGameData_s00af_9aa0*)pCreature);
                 // (re)send the creature unless it is already heading to this slot
@@ -1084,7 +1110,8 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
                     mAgentInfoMap[&pCreature->mAgent].mState = kInSubInteraction;
                 }
             } else {
-                AgentFinished(FindAgent(&pCreature->mAgent));
+                cInteractionAgent_s00d7_9470* pAgent = &pCreature->mAgent;
+                AgentFinished(FindAgent(pAgent));
             }
         }
         return 1;
@@ -1094,7 +1121,7 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
     bool anyInSubInteraction = false;
     bool anyWaiting = false;
     for (; !it.IsDone(); ((AgentFilterRange*)&it)->advance()) {
-        cInteractionAgentObject* pAgent = it.Get();
+        cInteractionAgentObject*& pAgent = it.Get();
         cSPCreatureBase_s00d7_9470* pCreature;
         if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && ((Citizen_s00c2_32c0*)pCreature)->IsValidTarget_c232c0() &&
             IsActiveAgent(&pCreature->mAgent)) {
@@ -1137,23 +1164,23 @@ int cTribeGameBehaviorParty_s00d7_9470::Action()
     if (anyWaiting) {
         if (anyInSubInteraction) {
             mPartyState = 1;
-            return 1;
-        }
-        // everybody is in the circle: start dancing
-        mPartyState = 2;
-        AgentIterator it2(&mAgentList, AgentFilter(this, false));
-        if (mSoundHandle == 0) {
-            EA_Audio::IAudioSystem* pAudio = EA_Audio::GetSystemAT();
-            mSoundHandle = pAudio ? pAudio->NewHandle() : 0;
-            const cSPVector3& pos = pTarget->mSpatial.GetPosition();
-            Start3dSoundByName_00571f80(0x19dc06df, mSoundHandle, pos.x, pos.y, pos.z);
-        }
-        for (; !it2.IsDone(); ((AgentFilterRange*)&it2)->advance()) {
-            cInteractionAgentObject* pAgent = it2.Get();
-            cSPCreatureBase_s00d7_9470* pCreature;
-            if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && ((Citizen_s00c2_32c0*)pCreature)->IsValidTarget_c232c0() &&
-                IsActiveAgent(&pCreature->mAgent))
-                mAgentInfoMap[&pCreature->mAgent].mState = kStartDancing;
+        } else {
+            // everybody is in the circle: start dancing
+            mPartyState = 2;
+            AgentIterator it2(&mAgentList, AgentFilter(this, false));
+            if (mSoundHandle == 0) {
+                EA_Audio::IAudioSystem* pAudio = EA_Audio::GetSystemAT();
+                mSoundHandle = pAudio ? pAudio->NewHandle() : 0;
+                const cSPVector3& pos = pTarget->mSpatial.GetPosition();
+                Start3dSoundByName_00571f80(0x19dc06df, mSoundHandle, pos.x, pos.y, pos.z);
+            }
+            for (; !it2.IsDone(); ((AgentFilterRange*)&it2)->advance()) {
+                cInteractionAgentObject*& pAgent = it2.Get();
+                cSPCreatureBase_s00d7_9470* pCreature;
+                if (pAgent && (pCreature = pAgent->Cast(kCreatureType)) != 0 && ((Citizen_s00c2_32c0*)pCreature)->IsValidTarget_c232c0() &&
+                    IsActiveAgent(&pCreature->mAgent))
+                    mAgentInfoMap[&pCreature->mAgent].mState = kStartDancing;
+            }
         }
     }
     return 1;
