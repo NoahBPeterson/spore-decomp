@@ -111,7 +111,7 @@ template <typename T>
 inline T& EltAt(cEltArrayRef& r, int i) { return *(T*)(r.mData + i * r.mEltStride); }
 
 extern const uint32_t kEltSizeMask[];  // 0x0140d0ac
-extern const uint32_t kEltMasks[];     // 0x0140d0ac
+extern const uint32_t kEltIndexMasks[];  // 0x0140d0b0, by element size - 1
 }
 unsigned int* Memset32(unsigned int* p, unsigned int value, int count);  // 0x0092cb00
 namespace SP {
@@ -2944,6 +2944,7 @@ struct BoundaryVector : eastl::vector<cSPVector2, eastl::sp_vector_allocator> {
         mpEnd -= (last - first);
         return first;
     }
+    void clear() { erase(mpBegin, mpEnd); }
     void Append(uint32_t n, const cSPVector2& value) { DoInsertValues(mpEnd, n, value); }
     void resize(uint32_t n)
     {
@@ -2969,7 +2970,7 @@ inline void FindBestRectAxis(const BoundaryVector& points, cSPVector2* bmin, cSP
 }
 static inline uint32_t ReadIndex(const cIndexArrayRef& indices, int i)
 {
-    return *(uint32_t*)(indices.mData + indices.mEltStride * i) & kEltMasks[indices.mEltSize];
+    return *(const uint32_t*)(indices.mData + indices.mEltStride * i) & kEltIndexMasks[indices.mEltSize - 1];
 }
 struct IndexMap {                                         // eastl::vector<unsigned int>
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
@@ -3030,14 +3031,6 @@ static __forceinline BoundaryVector& Boundary(cClusterInfo& ci) { return (Bounda
 // Frame vectors: the three components are all worked out before the first is stored.
 namespace ChartFrame {
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
-inline Vector3 Sum(const Vector3& a, const Vector3& b)
-{
-    const float x = a.x + b.x;
-    const float y = a.y + b.y;
-    const float z = a.z + b.z;
-    Vector3 r = { x, y, z };
-    return r;
-}
 inline Vector3 Scaled(const Vector3& a, float s)
 {
     const float x = a.x * s;
@@ -3060,6 +3053,21 @@ inline Vector3 Difference(const Vector3& a, const Vector3& b)
     r.z = a.z - b.z;
     return r;
 }
+// a * s + b * t
+inline Vector3 Combine(const cSPVector3& a, float s, const cSPVector3& b, float t)
+{
+    const float bx = b.x * t;
+    const float by = b.y * t;
+    const float bz = b.z * t;
+    const float ax = a.x * s;
+    const float ay = a.y * s;
+    const float az = a.z * s;
+    const float x = ax + bx;
+    const float y = ay + by;
+    const float z = az + bz;
+    Vector3 r = { x, y, z };
+    return r;
+}
 inline void Assign(cSPVector3& out, const Vector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
 }  // namespace ChartFrame
 inline cSPVector3 CrossProduct(const cSPVector3& a, const cSPVector3& b)
@@ -3073,12 +3081,22 @@ static __forceinline cSPVector2& Scale(cSPVector2& a, float s) { const float ax 
 // Half the x and y sums of Newell's method.
 static __forceinline cSPVector2 TriangleNormal(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& p2)
 {
+    const float y1 = p1.y;
+    const float y2 = p2.y;
+    const float y0 = p0.y;
+    const float z2 = p2.z;
+    const float z1 = p1.z;
+    const float x0 = p0.x;
+    const float x1 = p1.x;
+    const float x2 = p2.x;
     cSPVector2 n;
-    n.x = 0.5f * ((p1.y - p2.y) * (p1.z + p2.z) + (p0.y - p1.y) * (p0.z + p1.z) + (p2.y - p0.y) * (p2.z + p0.z));
-    n.y = 0.5f * ((p0.z - p1.z) * (p0.x + p1.x) + (p1.z - p2.z) * (p1.x + p2.x) + (p2.z - p0.z) * (p2.x + p0.x));
+    n.x = 0.5f * ((y1 - y2) * (z1 + z2) + (y0 - y1) * (p0.z + z1) + (y2 - y0) * (z2 + p0.z));
+    n.y = 0.5f * ((p0.z - z1) * (x0 + x1) + (z1 - z2) * (x1 + x2) + (z2 - p0.z) * (x2 + x0));
     return n;
 }
-static __forceinline float Length(const cSPVector2& v) { float s = v.x * v.x; s += v.y * v.y; return sqrtf(s); }
+static __forceinline float& Component(cSPVector2& v, int i) { return (&v.x)[i]; }
+static __forceinline const float& Component(const cSPVector2& v, int i) { return (&v.x)[i]; }
+static __forceinline float Length(const cSPVector2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
 
 }  // namespace SP
 struct Model;
@@ -3099,10 +3117,9 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
     for (int i = 0; i < mNumClusters; ++i) {
         cClusterInfo& ci = mClusterInfo[i];
         for (int f = ci.mFacesStart; f < ci.mFacesEnd; ++f) {
-            int e = EltAt<int>(mClusterFaces, f) * 3;
-            vertIndex[EltAt<int>(mClusterIndices, e)]     = ReadIndex(positionIndices, e);
-            vertIndex[EltAt<int>(mClusterIndices, e + 1)] = ReadIndex(positionIndices, e + 1);
-            vertIndex[EltAt<int>(mClusterIndices, e + 2)] = ReadIndex(positionIndices, e + 2);
+            const int e = EltAt<int>(mClusterFaces, f) * 3;
+            for (int j = 0; j < 3; ++j)
+                vertIndex[EltAt<int>(mClusterIndices, e + j)] = ReadIndex(positionIndices, e + j);
         }
     }
 
@@ -3111,6 +3128,8 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
 
     for (int i = 0; i < mNumClusters; ++i) {
         cClusterInfo& ci = mClusterInfo[i];
+        cSPVector2& minUV = ci.mMinUV;
+        cSPVector2& maxUV = ci.mMaxUV;
 
         cSPVector3 a = ChartFrame::Normalized(OrthogonalVector(ci.mNormal));
         cSPVector3 b = CrossProduct(ci.mNormal, a);
@@ -3131,21 +3150,26 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
             FindConvexHull(Boundary(ci), &Boundary(ci));
             MinMaxIndices((const float* const*)&Boundary(ci), (int*)&bmin, (int*)&bmax);
             FindBestRectAxis(Boundary(ci), &bmin, &bmax, &axis);
-            ChartFrame::Assign(a, ChartFrame::Sum(ChartFrame::Scaled(u, axis.x), ChartFrame::Scaled(v, axis.y)));
+            ChartFrame::Assign(a, ChartFrame::Combine(u, axis.x, v, axis.y));
             const float s = -axis.y;
-            ChartFrame::Assign(b, ChartFrame::Sum(ChartFrame::Scaled(u, s), ChartFrame::Scaled(v, axis.x)));
+            ChartFrame::Assign(b, ChartFrame::Combine(u, s, v, axis.x));
         }
 
         ci.mMinUV = cSPVector2(FLT_MAX, FLT_MAX);
         ci.mMaxUV = cSPVector2(-FLT_MAX, -FLT_MAX);
         for (int k = ci.mIndicesStart; k < ci.mIndicesEnd; ++k) {
-            cSPVector3 d = ChartFrame::Difference(EltAt<cSPVector3>(positions, vertIndex[k]), ci.mCentre);
-            cSPVector2 uv(Dot(d, a), -Dot(d, b));
+            const cSPVector3& p = EltAt<cSPVector3>(positions, vertIndex[k]);
+            const cSPVector3& centre = ci.mCentre;
+            cSPVector3 d = ChartFrame::Difference(p, centre);
+            const float x = Dot(d, a);
+            const float y = -Dot(d, b);
+            cSPVector2 uv(x, y);
             EltAt<cSPVector2>(uvs, k) = uv;
-            if (uv.x < ci.mMinUV.x) ci.mMinUV.x = uv.x;
-            if (uv.x > ci.mMaxUV.x) ci.mMaxUV.x = uv.x;
-            if (uv.y < ci.mMinUV.y) ci.mMinUV.y = uv.y;
-            if (uv.y > ci.mMaxUV.y) ci.mMaxUV.y = uv.y;
+            for (int j = 0; j < 2; ++j) {
+                const float value = Component(uv, j);
+                if (value < Component(minUV, j)) Component(minUV, j) = value;
+                if (value > Component(maxUV, j)) Component(maxUV, j) = value;
+            }
         }
 
         if (normalize) {
@@ -3164,10 +3188,9 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
             Scale(ci.mMaxUV, scale);
         }
 
-        Boundary(ci).resize(0);
+        Boundary(ci).clear();
         if (numBorder != 0) {
-            const cSPVector2* uvData = (const cSPVector2*)uvs.mData;
-            Boundary(ci).insert(Boundary(ci).begin(), uvData + ci.mBorderIndicesStart, uvData + ci.mBorderIndicesEnd);
+            Boundary(ci).insert(Boundary(ci).begin(), (const cSPVector2*)uvs.mData + ci.mBorderIndicesStart, (const cSPVector2*)uvs.mData + ci.mBorderIndicesEnd);
             RemoveDuplicatePoints(&Boundary(ci));
             FindConvexHull(Boundary(ci), &Boundary(ci));
         }
@@ -3176,10 +3199,14 @@ void SP::cMeshClusterer::AssignCharts(int texCoordSet, bool normalize, bool alig
         for (int f = ci.mFacesStart; f < ci.mFacesEnd; ++f) {
             int e = EltAt<int>(mClusterFaces, f) * 3;
             cSPVector3 p2, p1, p0;
-            SetXY(p0, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e)));
-            SetXY(p1, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 1)));
-            SetXY(p2, EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 2)));
-            ci.mTexArea += Length(TriangleNormal(p0, p1, p2));
+            const cSPVector2& uv0 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e));
+            SetXY(p0, uv0);
+            const cSPVector2& uv1 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 1));
+            SetXY(p1, uv1);
+            const cSPVector2& uv2 = EltAt<cSPVector2>(uvs, EltAt<int>(mClusterIndices, e + 2));
+            SetXY(p2, uv2);
+            const float area = Length(TriangleNormal(p0, p1, p2));
+            ci.mTexArea += area;
         }
     }
 
