@@ -1260,7 +1260,7 @@ float CalculateRemoteness(SP::cPlanetRecord* pPlanet, const PlanetRecordVector& 
 
     cEmpire* const player = (cEmpire*)SP::GetPlayerEmpire();
     cCivData* const home = (cCivData*)cEmpireFUN_00c30c60(player);
-    const float* const position = ((cGameNoun*)pPlanet)->GetCivData()->GetCities();
+    const float* const position = ((cCivData*)pPlanet->GetStarRecord())->GetCities();
     const float range = maxTravel * 3.0f;
     if (pPlanet) {
         const PlanetList& list = (const PlanetList&)planets;
