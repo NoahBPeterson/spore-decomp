@@ -50,8 +50,11 @@ HEX = re.compile(r"^[?_@]*(?:FUN|sub|g|DAT)_0*([0-9a-fA-F]{6,8})(?![0-9A-Za-z])"
 
 
 def sources():
-    return sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "src", "game", "**", "*.cpp"), recursive=True)
-                  if os.path.isfile(p))
+    """The .cpp files that make up the game.  Not ltcg/<va>.cpp: such a file holds stand-in bodies of one function's
+    callees and is linked with that function alone, into a throw-away DLL (tools/matching/ltcg.py)."""
+    files = (os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "src", "game", "**", "*.cpp"), recursive=True)
+             if os.path.isfile(p))
+    return sorted(f for f in files if os.path.basename(os.path.dirname(f)) != "ltcg")
 
 
 def rows():
