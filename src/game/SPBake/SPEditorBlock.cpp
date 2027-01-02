@@ -5683,7 +5683,6 @@ struct il2c_vc3_s00438b10 {
     virtual void s0();
     virtual int s1();
 };
-struct C_00435a10_s00438b10 { void FUN_00435a10(unsigned int, unsigned int); };
 template<class T> __forceinline bool il2c_nz_s00438b10(T v) { return v != 0; }
 template<class T> __forceinline T il2c_k_s00438b10(T v) { return v; }
 // @ 0x00438b10
@@ -5718,8 +5717,8 @@ void IMessageManager::Detach(IMessageManager* e)
             v_l53 = 0;
         }
         if ((int)v_l53 != 0) {
-            ((C_00435a10_s00438b10*)this)->FUN_00435a10(9, 1);
-            ((C_00435a10_s00438b10*)e)->FUN_00435a10(9, 1);
+            ((::SP::cSPEditorBlock*)this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
+            ((::SP::cSPEditorBlock*)e)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(9), true);
         }
         v_l64 = (int)e + 828;
         if (*(int*)(char*)v_l64 != 0) {
@@ -6926,7 +6925,6 @@ void cSPEditorBlockStub::F3e2b0()
 namespace mig_0043e2b0 {
 extern "C" unsigned char g_013ec420[];
 extern "C" unsigned char g_013ec484[];
-struct C_0043d690 { void FUN_0043d690(unsigned int, float, unsigned int, unsigned int, unsigned int); };
 extern "C" void __cdecl FUN_004537f0(float, unsigned int);
 extern "C" int __cdecl FUN_011e0810(...);
 template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
@@ -6962,7 +6960,7 @@ __declspec(noinline) void cEditorBlock::OnDeselect()
             if ((int)v_l33 == 0 || v_l12_40 != 0) {
                 v_l40 = (int)(int)((int)*(int*)((char*)(int)this + 1740) + (v_l12_40 << 2));
                 v_l16_i = (int)(int)*(int*)(char*)v_l40;
-                ((C_0043d690*)(int)this)->FUN_0043d690((unsigned int)v_l12_40, *(float*)((char*)v_l16_i + 168), (unsigned int)0, (unsigned int)0, (unsigned int)1);
+                ((::SP::SnapBlock*)(int)this)->SetMorphHandleWeight((unsigned int)v_l12_40, *(float*)((char*)v_l16_i + 168), (unsigned int)0, (unsigned int)0, (unsigned int)1);
             }
         }
     }
@@ -7813,7 +7811,6 @@ void D_00440c00::FUN_00440c00(float a4)
 
 #pragma optimize("y", off)
 struct C_00425990_s00440c40 { int FUN_00425990(); };
-struct C_00440e60_s00440c40 { void FUN_00440e60(unsigned int); };
 extern "C" void __cdecl FUN_004b8750(...);
 #pragma pack(push, 1)
 struct Fr0_00440c40 {
@@ -7857,7 +7854,7 @@ void cBlockF40b90::F_00440c40(void* item, int flag)
         *(int*)(char*)fb.v_l36 = *(int*)(char*)item;
         *(S3_s00440c40*)(fb.v_l36 + 4) = *(S3_s00440c40*)((int)item + 4);
         *(S3_s00440c40*)(fb.v_l36 + 16) = *(S3_s00440c40*)((int)item + 16);
-        ((C_00440e60_s00440c40*)this)->FUN_00440e60((unsigned int)*(int*)((char*)fb.v_l24 + fb.v_l28 * 4));
+        ((::SP::cBlockF40b90*)this)->F_00440e60((unsigned int)*(int*)((char*)fb.v_l24 + fb.v_l28 * 4));
     }
     fb.v_l148 = fb.v_l24;
     for (; (unsigned int)fb.v_l148 < (unsigned int)fb.v_l20; fb.v_l148 = fb.v_l148 + 4) {
@@ -10867,7 +10864,6 @@ void cSPEditorBlock::RefreshLinkedFlag()
 namespace mig_0044ede0 {
 struct C_00435a10 { void FUN_00435a10(unsigned int, unsigned int); };
 struct C_00435c80 { int FUN_00435c80(); };
-struct C_0044ede0 { void FUN_0044ede0(); };
 #pragma pack(push, 1)
 struct Fr0_0044ede0 {
     int v_l40;
@@ -10908,7 +10904,7 @@ void Block_s005ab7a0::FUN_0044ede0()
     for (; fb.v_l16 < fb.v_l12; fb.v_l16 = fb.v_l16 + 1) {
         fb.v_l36 = (int)(int)((int)*(int*)((char*)(int)this + 832) + (fb.v_l16 << 2));
         fb.v_l40 = (int)(int)*(int*)(char*)fb.v_l36;
-        ((C_0044ede0*)fb.v_l40)->FUN_0044ede0();
+        ((Block_s005ab7a0*)fb.v_l40)->FUN_0044ede0();
     }
     return;
 }
@@ -10930,8 +10926,6 @@ void cSPEditorBlock::RecursiveFlagB()
 }
 
 namespace mig_0044eea0 {
-struct C_0044ea80 { void FUN_0044ea80(); };
-struct C_0044eea0 { void FUN_0044eea0(); };
 template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
 template<class T> __forceinline T il2c_k(T v) { return v; }
 struct D_0044eea0 { void FUN_0044eea0(); };
@@ -10968,11 +10962,11 @@ void D_0044eea0::FUN_0044eea0()
             if (v_l36_i != 0) {
                 v_l40 = (int)(int)((int)*(int*)((char*)(int)this + 832) + (v_l12_40 << 2));
                 v_l44_e = (int)(int)*(int*)(char*)v_l40;
-                ((C_0044ea80*)v_l44_e)->FUN_0044ea80();
+                ((::cSPEditorBlock*)v_l44_e)->RefreshLinkedFlag();
             } else {
                 v_l48_y = (int)(int)((int)*(int*)((char*)(int)this + 832) + (v_l12_40 << 2));
                 v_l52 = (int)(int)*(int*)(char*)v_l48_y;
-                ((C_0044eea0*)v_l52)->FUN_0044eea0();
+                ((D_0044eea0*)v_l52)->FUN_0044eea0();
             }
         }
     }
@@ -10995,7 +10989,6 @@ struct il2c_vc3_s0044efb0 {
     virtual void s1();
     virtual void s2();
 };
-struct C_00435a10_s0044efb0 { void FUN_00435a10(unsigned int, unsigned int); };
 template<class T> __forceinline bool il2c_nz_s0044efb0(T v) { return v != 0; }
 template<class T> __forceinline T il2c_k_s0044efb0(T v) { return v; }
 // @ 0x0044efb0
@@ -11019,8 +11012,8 @@ void cSPEditorBlock::RecursiveFlagC()
         v_l21_i = 0;
     }
     if ((int)v_l21_i != 0) {
-        ((C_00435a10_s0044efb0*)this)->FUN_00435a10(57, 1);
-        ((C_00435a10_s0044efb0*)this)->FUN_00435a10(58, 0);
+        ((::SP::cSPEditorBlock*)this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(57), true);
+        ((::SP::cSPEditorBlock*)this)->SetFlag(::SP::cSPEditorBlock::eBlockFlags(58), false);
         v_l8 = *(int*)((char*)this + 992);
         v_l32 = (int)this + 992;
         if (*(int*)(char*)v_l32 != 0) {
@@ -11086,8 +11079,6 @@ struct il2c_vc0 {
     virtual void s8();
     virtual int s9(int, int);
 };
-struct C_0044c050 { int FUN_0044c050(); };
-struct C_0044c450 { int FUN_0044c450(); };
 template<class T> __forceinline bool il2c_nz(T v) { return v != 0; }
 template<class T> __forceinline T il2c_k(T v) { return v; }
 
@@ -11149,8 +11140,8 @@ __declspec(noinline) int D_0044f240::FUN_0044f240()
                 }
             }
         }
-        v_l12_40 = ((C_0044c050*)(int)this)->FUN_0044c050();
-        v_l16_i = ((C_0044c450*)(int)this)->FUN_0044c450();
+        v_l12_40 = ((::Blk_s0044_bcf0*)(int)this)->C050();
+        v_l16_i = ((::Blk_s0044_bcf0*)(int)this)->C450();
         v_l8 = v_l12_40;
         if (v_l8 == 0) {
             v_l8 = v_l16_i;
