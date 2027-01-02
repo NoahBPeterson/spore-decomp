@@ -27,7 +27,7 @@ namespace SP { class cCollectableItems; class cEllipticalOrbit; class cEmpire; c
 
 namespace SP {
 
-// dev size 0x158 -> retail size 0x174 (re-laid from the PDB, unverified in retail)
+// dev size 0x158 -> retail size 0x1d4 (re-laid from the PDB, unverified in retail)
 #pragma pack(push, 8)
 class cStarManager : public SP::cGonzagoSubsystem /* +0x0 */, public EA::Messaging::IHandlerRC /* +0x1c */ {
  public:
@@ -237,35 +237,37 @@ class cStarManager : public SP::cGonzagoSubsystem /* +0x0 */, public EA::Messagi
   eastl::vector<SP::cStar *,eastl::sp_vector_allocator> mStars; // 0x040 relaid
   eastl::vector<SP::cPlanet *,eastl::sp_vector_allocator> mPlanets; // 0x054 (dev 0x050) relaid
   bool mUseTestArea;                                           // 0x068 (dev 0x060) relaid
-  eastl::vector<eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator>,eastl::sp_vector_allocator> mStarRecordGrid; // 0x06c (dev 0x064) relaid
-  eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator> mStarterStarRecords; // 0x080 (dev 0x074) relaid
-  eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator> mSavedGameStarRecords; // 0x094 (dev 0x084) relaid
-  eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator> mBlackHoles; // 0x0a8 (dev 0x094) relaid
-  eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator> mPossibleStartLocations; // 0x0bc (dev 0x0a4) relaid
-  eastl::map<unsigned int,EA::AutoRefCount<SP::cStarRecord>,eastl::less<unsigned int>,eastl::allocator> mEmpireHomeStarRecords; // 0x0d0 (dev 0x0b4) relaid
-  EA::AutoRefCount<SP::cStarRecord> mSol;                      // 0x0ec (dev 0x0d0) relaid
-  eastl::map<unsigned int,EA::AutoRefCount<SP::cEmpire>,eastl::less<unsigned int>,eastl::allocator> mEmpires; // 0x0f0 (dev 0x0d4) relaid
-  EA::AutoRefCount<SP::cPropertyList> mSolarPropList;          // 0x10c (dev 0x0f0) relaid
-  EA::AutoRefCount<SP::cPropertyList> mGalacticPropList;       // 0x110 (dev 0x0f4) relaid
-  int mTScoreTribePlanet;                                      // 0x114 (dev 0x0f8) relaid
-  int mTScoreCivPlanet;                                        // 0x118 (dev 0x0fc) relaid
-  int mTScoreColonyPlanet;                                     // 0x11c (dev 0x100) relaid
-  int mTScoreEmpireHomeWorld;                                  // 0x120 (dev 0x104) relaid
-  int mTScoreGrobPlanet;                                       // 0x124 (dev 0x108) relaid
-  float mGrobOnlyRadius;                                       // 0x128 (dev 0x10c) relaid
-  float mChanceOfHomeStar;                                     // 0x12c (dev 0x110) relaid
-  int mPercentChanceStarHasRare;                               // 0x130 (dev 0x114) relaid
-  unsigned int mNextPoliticalID;                               // 0x134 (dev 0x118) relaid
-  unsigned int mGrobID;                                        // 0x138 (dev 0x11c) relaid
-  EA::AutoRefCount<SP::cStarRecord> mpHomeWorld;               // 0x13c (dev 0x120) relaid
-  SP::cSpaceTradeRouteManager mTradeRouteManager;              // 0x140 (dev 0x124) relaid
-  EA::AutoRefCount<SP::cRelationshipManager> mRelationshipManager; // 0x164 (dev 0x148) relaid
-  EA::AutoRefCount<SP::cCollectableItems> mpGlobalCLGItems;    // 0x168 (dev 0x14c) relaid
-  EA::AutoRefCount<EA::ResourceMan::DatabasePackedFile> mPlanetRecordDB; // 0x16c (dev 0x150) relaid
-  EA::AutoRefCount<EA::ResourceMan::DatabasePackedFile> mPermanentPlanetRecordDB; // 0x170 (dev 0x154) relaid
+  unsigned int mRetailUint6c[23];                              // 0x06c retail only (the serializer's attribute table has mStarRecordGrid at 0xc8)
+  eastl::vector<eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator>,eastl::sp_vector_allocator> mStarRecordGrid; // 0x0c8 (dev 0x064) relaid
+  eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator> mStarterStarRecords; // 0x0dc (dev 0x074) relaid
+  eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator> mSavedGameStarRecords; // 0x0f0 (dev 0x084) relaid
+  eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator> mBlackHoles; // 0x104 (dev 0x094) relaid
+  eastl::vector<EA::AutoRefCount<SP::cStarRecord>,eastl::sp_vector_allocator> mPossibleStartLocations; // 0x118 (dev 0x0a4) relaid
+  eastl::map<unsigned int,EA::AutoRefCount<SP::cStarRecord>,eastl::less<unsigned int>,eastl::allocator> mEmpireHomeStarRecords; // 0x12c (dev 0x0b4) relaid
+  EA::AutoRefCount<SP::cStarRecord> mSol;                      // 0x148 (dev 0x0d0) relaid
+  SP::cStarRecord * mKeyZeroStarRecord;                        // 0x14c retail only (what GetStarRecordFromKey returns for key 0)
+  eastl::map<unsigned int,EA::AutoRefCount<SP::cEmpire>,eastl::less<unsigned int>,eastl::allocator> mEmpires; // 0x150 (dev 0x0d4) relaid
+  EA::AutoRefCount<SP::cPropertyList> mSolarPropList;          // 0x16c (dev 0x0f0) relaid
+  EA::AutoRefCount<SP::cPropertyList> mGalacticPropList;       // 0x170 (dev 0x0f4) relaid
+  int mTScoreTribePlanet;                                      // 0x174 (dev 0x0f8) relaid
+  int mTScoreCivPlanet;                                        // 0x178 (dev 0x0fc) relaid
+  int mTScoreColonyPlanet;                                     // 0x17c (dev 0x100) relaid
+  int mTScoreEmpireHomeWorld;                                  // 0x180 (dev 0x104) relaid
+  int mTScoreGrobPlanet;                                       // 0x184 (dev 0x108) relaid
+  float mGrobOnlyRadius;                                       // 0x188 (dev 0x10c) relaid
+  float mChanceOfHomeStar;                                     // 0x18c (dev 0x110) relaid
+  int mPercentChanceStarHasRare;                               // 0x190 (dev 0x114) relaid
+  unsigned int mNextPoliticalID;                               // 0x194 (dev 0x118) relaid
+  unsigned int mGrobID;                                        // 0x198 (dev 0x11c) relaid
+  EA::AutoRefCount<SP::cStarRecord> mpHomeWorld;               // 0x19c (dev 0x120) relaid
+  SP::cSpaceTradeRouteManager mTradeRouteManager;              // 0x1a0 (dev 0x124) relaid
+  EA::AutoRefCount<SP::cRelationshipManager> mRelationshipManager; // 0x1c4 (dev 0x148) relaid
+  EA::AutoRefCount<SP::cCollectableItems> mpGlobalCLGItems;    // 0x1c8 (dev 0x14c) relaid
+  EA::AutoRefCount<EA::ResourceMan::DatabasePackedFile> mPlanetRecordDB; // 0x1cc (dev 0x150) relaid
+  EA::AutoRefCount<EA::ResourceMan::DatabasePackedFile> mPermanentPlanetRecordDB; // 0x1d0 (dev 0x154) relaid
 };
 #pragma pack(pop)
-// sizeof(cStarManager) expected 0x174 (unverified)
+// sizeof(cStarManager) expected 0x1d4 (unverified)
 
 }  // namespace SP
 

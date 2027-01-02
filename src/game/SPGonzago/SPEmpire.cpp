@@ -239,7 +239,6 @@ struct CopyImpl {
 extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(void*, int, void*, void*);  // vector<AutoRefCount<T>>::DoInsertValue
 extern "C" void __fastcall FUN_00aea720(char*, int, int, int, int);
 extern "C" void __fastcall FUN_00aeaa80(void*, int, int, void*, unsigned int, unsigned int);
-extern "C" int __fastcall FUN_00ba6d80(char*, int, int);
 extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);
 extern "C" void __fastcall FUN_00d01fb0(void*, void*, void*, void*);
 extern "C" void __fastcall SetDesiredModel(void*, void*, void*, void*);
@@ -1077,7 +1076,7 @@ extern "C" int __fastcall cEmpireFUN_00c30c60(cEmpire* self) throw(...)
     int id = self->mUFOKey;
     if (id == -1)
         return 0;
-    return ((int(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (uint)id);
+    return (int)SP::StarManager()->GetStarRecordFromKey((uint)id);
 }
 
 // @ 0x00c30c80
@@ -1085,7 +1084,7 @@ extern "C" __declspec(noinline) void* __fastcall cEmpireFUN_00c30c80(cEmpire* se
 {
     int id = self->mUFOKey;
     if (id != -1) {
-        int v = ((int(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (uint)id);
+        int v = (int)SP::StarManager()->GetStarRecordFromKey((uint)id);
         if (v != 0)
             return ((cRewardTierOwner*)((SP::cStarRecord*)v)->GetCitizenSpecies());
     }
@@ -1521,7 +1520,7 @@ void cEmpire::SetHomePlanet(cRewardTierOwner* p)
 // @ 0x00c31730
 extern "C" cRewardTierOwner* __fastcall cEmpireGetHomePlanet(cEmpire* self) throw(...)
 {
-    int star = ((int(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (uint)self->mUFOKey);
+    int star = (int)SP::StarManager()->GetStarRecordFromKey((uint)self->mUFOKey);
     if (self->mEmpireMoney == -1 && star != 0) {
         ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)star, (int)0);
         self->SetHomePlanet((cRewardTierOwner*)((SP::cStarRecord*)star)->GetPlanetRecords()[0].mpObject);
@@ -1540,7 +1539,7 @@ extern "C" int __fastcall cEmpireGetWeaponryLevel(cEmpire* self) throw(...)
         if (self->mUFOKey == -1)
             cd = 0;
         else
-            cd = (cCivData*)((int(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), (uint)self->mUFOKey);
+            cd = (cCivData*)SP::StarManager()->GetStarRecordFromKey((uint)self->mUFOKey);
         Vec3* c = cCivData_GetCities(cd);
         self->mWeaponryLevel = ((cSPSpaceCombatTuning_s0102_97e0*)GetSpaceCombatTuning())->GetWeaponLevel(*c);
         int b = 0, a = 0;
@@ -1971,7 +1970,7 @@ void __fastcall FUN_00c32610(void* self, void* dummy)
     if (t1019 == (-1)) {
         t1020 = 0;
     } else {
-        t1020 = ((int(__thiscall*)(void*, int))FUN_00ba6d80)(SP::StarManager(), t1019);
+        t1020 = (int)SP::StarManager()->GetStarRecordFromKey(t1019);
     }
     t1032 = (int)SpaceGameGet() + 20;
     ((cSPUISpace_s0106_a0a0*)(((int)(*(int*)t1032))))->FUN_0106ac90((void *)t1020);
@@ -2244,7 +2243,7 @@ namespace n00bb0ca0 { struct EAVec; struct StarGrid { void FUN_00bb1080(float* p
 
 static __forceinline StarRecord_00c32cd0* FindStar(u32 starID)
 {
-    return starID == 0xffffffff ? 0 : ((StarRecord_00c32cd0*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), starID);
+    return starID == 0xffffffff ? 0 : (StarRecord_00c32cd0*)SP::StarManager()->GetStarRecordFromKey(starID);
 }
 static __forceinline const SpeciesColor_00c32cd0* HomeSpecies(SP::cEmpire_s00c3_2980* empire)
 {
@@ -2409,13 +2408,13 @@ void SP::cEmpire_s00c3_2980::Destroy_33410()
 void SP::cEmpire_s00c3_2980::RefreshName_33580()
 {
     if ((int)mHomeStar == -1) return;
-    MC* banner = (MC*)((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
+    MC* banner = (MC*)SP::StarManager()->GetStarRecordFromKey(mHomeStar);
     if (!banner) return;
     int* p = (int*)((MC_s00bb_9b80*)banner)->f_00bb9b80();
     Key kk = *(Key*)p;
     if (kk.instanceID == 0) return;
     if ((int)mHomeStar == -1) return;
-    MC* b2 = (MC*)((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
+    MC* b2 = (MC*)SP::StarManager()->GetStarRecordFromKey(mHomeStar);
     if (!b2) return;
     const SP::cSpeciesProfile* spec = ((SP::cStarRecord*)b2)->GetCitizenSpecies();
     if (!spec) return;
@@ -2713,7 +2712,7 @@ void SP::cEmpire_s00c3_3ab0::AddStar(void* star)
 
     ((eastl::bitset<10>&)mFlags).set(4);
     if (mHomeStar != 0xffffffffu) {
-        void* home = ((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
+        void* home = (void*)SP::StarManager()->GetStarRecordFromKey(mHomeStar);
         if (home != 0) {
             ((MC_s00bb_9b90*)star)->f_00bb9b90(*(const V3_*)(((MC_s00bb_9b80*)home)->f_00bb9b80()));
             if (FUN_01021240() == star && GetUniverseContext() == 0)
@@ -2929,18 +2928,6 @@ void SP::cEmpire_s00c3_3ab0::AddAlly_34680(void* p)
     }
 }
 
-// @ 0x00c34710
-// resize(n, value) of a vector of star references: grows with copies of value, or erases the tail.
-template <>
-void eastl::vector<EA::AutoRefCount<SP::cStarRecord>, eastl::sp_vector_allocator>::resize(uint32_t n, const value_type& value)
-{
-    if (n > size()) {
-        ((StarVec*)this)->FUN_00babb70(mpEnd, (int)(n - size()), &value);
-        return;
-    }
-    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)(mpBegin + n), (EA::AutoRefCount<EA::Trace::ILogReporter>*)mpEnd);
-}
-
 // The empire as a real class: an interface, the counted base (vtable 0x013ef094) and the identity as bases; the name,
 // the vectors, the keys, the culture set, the timer and the adventure list are members that construct themselves.
 struct EmpIface_00c34830 { virtual void a0() = 0; };
@@ -3130,7 +3117,7 @@ bool SP::cEmpire::RemoveStar(SP::cStarRecord* star, bool bImmediate)
                         }
                     }
                 }
-                void* const homeStar = ((void*(__thiscall*)(void*, unsigned int))FUN_00ba6d80)(SP::StarManager(), mHomeStar);
+                void* const homeStar = (void*)SP::StarManager()->GetStarRecordFromKey(mHomeStar);
                 if (mHomePlanet == (unsigned)-1 && homeStar) {
                     ((n00bb4100::SP::cStarManager*)SP::StarManager())->ActivatePlanetRecordsForQuery((n00bb4100::SP::cSPGameDataUFO_s00bb4100*)homeStar, 0);
                     ((::cEmpire*)this)->SetHomePlanet((cRewardTierOwner*)((SP::cStarRecord*)homeStar)->GetPlanetRecords()[0].mpObject);

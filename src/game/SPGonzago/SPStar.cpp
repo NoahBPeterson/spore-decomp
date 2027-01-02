@@ -26,6 +26,7 @@ extern "C" char g_147397c[];     // Simulator::cStar second vftable
 #include "SP/cSolarSystem.h"
 #include <stddef.h>
 #include "SP/GonzagoSystems.h"
+#include "SP/cStarManager.h"
 #include "SP/Accessor.h"
 #include "EA/Variant.h"
 #include "SP/cGameTimeManager.h"
@@ -447,7 +448,6 @@ struct CivTool_s00baf590 {
     void Insert(Civilization_baf590 *id, unsigned int o);  // 0x00baf590
 };
 }
-extern "C" int __fastcall FUN_00ba6d80(char* self, int edx_unused, int a4);   // 0x00ba6d80
 
 // @ 0x00c8b3e0
 bool cStar_s00ba_c7d0::Read(int param)
@@ -457,7 +457,7 @@ bool cStar_s00ba_c7d0::Read(int param)
         this, (SP::cDataSerializerGeneric*)gAttributeTable, 0x1a80d26);
     bool ok = ((SP::cVarListSerializer*)&ser)->Serialize(*(SP::cIObjectDatabaseIStream*)param);
 
-    int v = ((int (__thiscall*)(void*, u32))&FUN_00ba6d80)(SP::StarManager(), (u32)mKey);
+    int v = (int)SP::StarManager()->GetStarRecordFromKey((u32)mKey);
     mpStarRecord = (void*)v;
     ((migrated_bae6f0::CivTool_s00baf590*)SP::StarManager())->Insert((migrated_bae6f0::Civilization_baf590 *)((u32)mKey), (unsigned int)this);
     return ok;

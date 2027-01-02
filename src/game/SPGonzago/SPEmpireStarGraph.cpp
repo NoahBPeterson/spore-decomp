@@ -2,6 +2,7 @@
 // Object file: SPGonzago/SPEmpire.obj.  In a file of its own because it needs RW_MATH_CONSTRUCTORS, which the rest of
 // SPEmpire.cpp is written without.
 
+#define EASTL_VECTOR_RESIZE     // vector::resize(n, value) is declared
 #define RW_MATH_CONSTRUCTORS    // the vector constructors of the original (rw/math/fpu/VectorTemplates.h)
 #include "game/types.h"
 #include <math.h>
@@ -52,6 +53,21 @@ inline bool ReadFloat(const SP::cPropertyList* list, uint32_t propertyID, float&
     return false;
 }
 
+struct StarVec { void FUN_00babb70(void*, unsigned int, const void*); };      // 0x00babb70: inserts n copies of a value
+namespace EA { namespace Trace { class ILogReporter; } }
+
+// @ 0x00c34710
+// resize(n, value) of a vector of star references: grows with copies of value, or erases the tail.
+template <>
+void eastl::vector<EA::AutoRefCount<SP::cStarRecord>, eastl::sp_vector_allocator>::resize(uint32_t n, const value_type& value)
+{
+    if (n > size()) {
+        ((StarVec*)this)->FUN_00babb70(mpEnd, (int)(n - size()), &value);
+        return;
+    }
+    ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)(mpBegin + n), (EA::AutoRefCount<EA::Trace::ILogReporter>*)mpEnd);
+}
+
 // @ 0x00c349e0
 // For every star of the empire, picks the star to fly to next on the way to the home star: the home star itself, or
 // a star nearer to home that lies roughly in its direction and makes the way only a little longer.
@@ -80,9 +96,8 @@ bool SP::cEmpire::UpdateStarGraph()
     sort(mStars.begin(), mStars.end(), DistanceToHome(homePosition));
 
     const int count = mStars.size();
-    // One empty entry per star. The original's unit holds the body of resize, so the compiler knows that the value is
-    // left alone and drops the destructor of the empty StarPtr it passes; a reference to a null pointer, read as an
-    // empty StarPtr, gives those bytes without the body.
+    // One empty entry per star. The compiler drops the destructor of the empty StarPtr the original passes (resize
+    // leaves its value alone); here it does that only for a reference to a null pointer read as an empty StarPtr.
     mNextStarTowardsHome.resize(count, reinterpret_cast<const StarPtr&>(static_cast<SP::cStarRecord* const&>(0)));
     for (int i = 0; i < count; ++i) {
         SP::cStarRecord* const star = mStars[i];

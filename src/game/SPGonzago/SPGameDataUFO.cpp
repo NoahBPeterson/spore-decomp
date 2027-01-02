@@ -2852,7 +2852,6 @@ struct RefObj;
 struct C_00c421b0 { void Set(RefObj* p); };                        // 0x00c421b0, SPGonzago/SPLinkMissingB.cpp
 struct cSummarizerD1D0;
 void* __fastcall FUN_0105d1d0(cSummarizerD1D0* p);
-extern "C" int __fastcall FUN_00ba6d80(char* self, int edx_unused, int id);
 struct cAgentOrderManager { ~cAgentOrderManager(); };               // 0x00bcae90, SPGonzago/_at_00bc0000.cpp
 struct GO_00bc9ac0 { void Serialize_00bc9ac0(void* stream); };      // SPGonzago/_at_00bc9ac0.cpp
 struct cTerrainSphere_s00c7_5770 { int* GetPropertyListKey(); };   // 0x00c75770, defined in SPGonzago/SmallFunctions.cpp
@@ -2890,9 +2889,8 @@ bool cSPGameDataUFO_s00c37a90::Read(::SP::cIObjectDatabaseIStream& stream)
     ::SP::cVarListSerializer serializer(this, &::gUFOSerializerList, 0x1a80d26);
     bOk = bOk && serializer.Serialize(stream);
 
-    typedef int (__thiscall* tGetBanner)(void*, U32m);
-    mInt7b0 = g_pBannerListB != 0 ? ((tGetBanner)&::FUN_00ba6d80)(::SP::StarManager(), g_pBannerListB) : 0;
-    mInt764 = g_pBannerListA != 0 ? ((tGetBanner)&::FUN_00ba6d80)(::SP::StarManager(), g_pBannerListA) : 0;
+    mInt7b0 = g_pBannerListB != 0 ? (int)::SP::StarManager()->GetStarRecordFromKey(g_pBannerListB) : 0;
+    mInt764 = g_pBannerListA != 0 ? (int)::SP::StarManager()->GetStarRecordFromKey(g_pBannerListA) : 0;
     ((void(__thiscall*)(void*, const void*, int))&::SetDesiredModel)(this, &mDesiredModelKey, 1);
 
     if (mbWarping)
