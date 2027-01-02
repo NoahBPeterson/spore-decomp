@@ -727,9 +727,10 @@ struct Matrix3_s0070_8f40 {
 };
 static inline Vec3 operator*(const Matrix3_s0070_8f40& r, const Vec3& v)
 {
+    const float& xz = r.m[6];
     const float x = v.x, y = v.y, z = v.z;
-    return Vec3(r.m[0] * x + r.m[3] * y + r.m[6] * z, r.m[1] * x + r.m[4] * y + r.m[7] * z,
-                r.m[2] * x + r.m[5] * y + r.m[8] * z);
+    return Vec3(r.m[0] * x + (xz * z + r.m[3] * y), r.m[7] * z + (r.m[1] * x + r.m[4] * y),
+                r.m[8] * z + (r.m[2] * x + r.m[5] * y));
 }
 static inline Vec3 operator*(Vec3 v, float s)
 {
@@ -806,9 +807,17 @@ struct SlotDeque_s0070_8f40 {                                              // sp
     char pad08[0xc];
     int mLast;              // +0x14
     int mFirst;             // +0x18
-    bool IsUsed(unsigned idx) const { return idx < (unsigned)Capacity() && !Bit(*(unsigned*)Entry(idx), 31); }
+    bool IsUsed(unsigned idx) const
+    {
+        return idx < (unsigned)Capacity() && !Bit(*(unsigned*)Entry(idx), 31);
+    }
     int Capacity() const { int n = (int)(mpEnd - mpBegin); return n * 128 + mLast - 0x7f; }
-    char* Entry(unsigned idx) const { return mpBegin[idx >> 7] + (idx & 0x7f) * STRIDE; }
+    char* Entry(unsigned idx) const
+    {
+        unsigned segment = idx >> 7;
+        char* block = mpBegin[segment];
+        return block + (idx & 0x7f) * STRIDE;
+    }
 };
 struct LightingInfo {                                           // at cLightingWorld+0x260
     char pad00;
@@ -3964,11 +3973,22 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
         if (((const LightFlags*)&cfg->mFlags)->test(5)) {
             Vec3 dir = *(const Vec3*)&cfg->vx;
             const Vec3 rgb = *(const Vec3*)&cfg->m78;
-            const Vec3 color = cfg->m84 * rgb;
+            const float red = rgb.x;
+            const float blue = rgb.z;
+            const float intensity = cfg->m84;
+            const float& green = rgb.y;
+            const float scaledRed = red * intensity;
+            const float scaledGreen = green * intensity;
+            const Vec3 color = Vec3(scaledRed, scaledGreen, blue * intensity);
             const float w = cfg->m88;
             if (mFlags & 2)
                 dir = *(const Matrix3_s0070_8f40*)m * dir;
-            const Vec3 pos = dir * mScale + *(const Vec3*)mPos;
+            const float& directionY = dir.y;
+            const float x = dir.x;
+            const float z = dir.z;
+            const float scale = mScale;
+            const float y = directionY;
+            const Vec3 pos = Vec3(x * scale, y * scale, z * scale) + *(const Vec3*)mPos;
             mSunLight = FUN_007624c0(pos, color, w);
         }
         for (int i = 0; i < 4; i++) {
@@ -3981,19 +4001,21 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
                 mDirLights.push_back(FUN_007623f0(dir, color));
             }
         }
-        mDirty = mEnabled;
+        const bool& enabled = mEnabled;
+        mDirty = enabled;
         mEnabled = mCfg->mScale > 0.0f;
+        int i;
         if (((CoeffVector_s0070_8f40*)&mCfg->mAddBegin)->empty()) {
             mInfo.mNumBands = 0;
         } else {
             const int& n = MinRef((int)((CoeffVector_s0070_8f40*)&mCfg->mAddBegin)->size(), 25);
             mInfo.mNumBands = (unsigned char)n;
-            for (int i = 0; i < mInfo.mNumBands; i++)
+            for (i = 0; i < mInfo.mNumBands; i++)
                 mInfo.mCoeffs[i] = mCfg->mAddBegin[i];
         }
         {
             Vector4_s0070_8f40 zero(0.0f, 0.0f, 0.0f, 0.0f);
-            for (int i = mInfo.mNumBands; i < 25; i++)
+            for (i = mInfo.mNumBands; i < 25; i++)
                 mInfo.mCoeffs[i] = zero;
         }
         mInfo.mIntensity = mCfg->mIntensity;
@@ -4029,10 +4051,8 @@ void cLightingWorld_s0070_8f40::ApplyConfig()
             if (mEnvCache.IsUsed(i))
                 ((EnvLW*)this)->UpdateEnvLightSample((EnvSample*)(mEnvCache.Entry(i) + 0x10));
         }
-    }
-    {
-        int limit = mLocalCache.Capacity();
-        for (int i = 0; i < limit; i++) {
+        int localLimit = mLocalCache.Capacity();
+        for (int i = 0; i < localLimit; i++) {
             if (mLocalCache.IsUsed(i))
                 ((cRetailLightingWorld*)this)->UpdateLocalLightSample(*(SP::cLightingInfoInternal**)(mLocalCache.Entry(i) + 0x1d0));
         }
