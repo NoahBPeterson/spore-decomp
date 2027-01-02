@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00eeaf00  1062 View::Rebuild: complete; the in-place store is guarded by a non-null slot and increments the end pointer first, the grow path goes through the retail vector helper, and the tail (Release, NotifyEntryChanged, MessageServer vtable slot 0x14) is thiscall-faithful; size 1031 vs 882 because retail folds the interpolation into fewer registers; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; difftest WEAK (944 valid, 58.2% cov, no mismatch)
