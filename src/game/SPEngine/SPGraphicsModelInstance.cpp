@@ -5173,6 +5173,8 @@ void cModelInstance_s741b10::AddAnimationsFromArena(ArenaOwner_s741b10* src, int
             if (!::SP::sAppProperties->BoolProp(kPropKey_s741b10)) flags |= 0x20;
         }
         flags |= 4;
+        // The animation list under its own name. Reading it through a reference, here and for `clips` below, also decides
+        // the order of the two operands in two addresses.
         FixedObjVec_s741b10& anims = v1;
         int n1 = anims.size();
         int maxCount = 0;
