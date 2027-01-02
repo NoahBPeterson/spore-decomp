@@ -57,6 +57,9 @@
 #include "SP/PropertyHelpers.h"
 #include "SPEditors/SPUIAssetGridHelpers.h"
 using SP::cCity;
+
+// The zero vector the behaviour trees copy as their default position and direction (.x/.y/.z are read as floats too).
+cSPVector3 gVectorZero;   // 0x0169f03c
 #include "SP/cILocomotion.h"
 using SP::cILocomotion;
 #include "SP/cPropertyList.h"
@@ -2011,7 +2014,6 @@ struct ThrowState {
 };
 }
 namespace SP {
-extern Vec3     g_defaultThrowPos;                          // 0x169f03c
 }
 namespace SP {
 extern uint32_t g_throwEvent;                               // 0x1590c2c
@@ -2123,7 +2125,6 @@ struct Vector3_s00d7_ff20 {
     Vector3_s00d7_ff20() {}
     Vector3_s00d7_ff20(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3_s00d7_ff20(const Vector3_s00d7_ff20& v) : x(v.x), y(v.y), z(v.z) {}
-    static const Vector3_s00d7_ff20 ZERO;                                   // 0x169f03c
 };
 }
 namespace SP {
@@ -2411,7 +2412,6 @@ __forceinline VignetteList* FUN_00bc9b00() { return (VignetteList*)::GetOrderMan
 
 bool          FUN_00d7b290(void* a, void* b);         // 0x00d7b290
 
-extern Vec3Pod  g_DefaultSurf;                           // 0x0169f03c
 typedef void  (__thiscall* VoidSlot)(void*);
 typedef float (__thiscall* FloatSlot)(void*);
 typedef Vec3Pod* (__thiscall* Vec3Slot)(void*);
@@ -2603,7 +2603,6 @@ namespace SP {
 extern float g_PosseIdleChance;                                  // 0x1687a14
 }
 namespace SP {
-extern Vec3Pod g_JumpDefault;                                       // 0x169f03c
 }
 namespace SP {
 struct POSSE_IDLE_memory_block {
@@ -2668,9 +2667,6 @@ struct S1 { int state; int target; };
 // ---- items of slice s00d84c50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern float g_kZero;       // 0x01485378 (name used by a claimed function body)
 extern float g_kQuarter;    // 0x013eb8a0 (name used by a claimed function body)
-extern float g_kZeroV;      // 0x0169f03c
-extern float g_kZeroV2;     // 0x0169f040
-extern float g_kZeroV3;     // 0x0169f044
 extern uint32_t g_1590c3c;  // 0x01590c3c animation event key handed to WaitForAnimEventOrEnd
 
 __forceinline int32_t FUN_008e7f80(void* pCombatant) { return ((::SP::cCombatant*)pCombatant)->GetDamageState(); }
@@ -2962,9 +2958,6 @@ extern const float kHalf;         // 0x01471064  0.5
 extern const float kFloatMax;     // 0x0147c030  FLT_MAX
 extern const float kZero;         // 0x01485378  0.0
 extern const float kPropDefault;  // 0x014853bc  default death time
-extern const float kEffect14;     // 0x0169f03c
-extern const float kEffect18;     // 0x0169f040
-extern const float kEffect1c;     // 0x0169f044
 extern const float kSpec04;       // 0x0169f0d4
 extern const float kSpec08;       // 0x0169f0d8
 extern const float kSpec0c;       // 0x0169f0dc
@@ -3399,9 +3392,6 @@ struct COps {
 
 
 
-extern f32 g169f03c;
-extern f32 g169f040;
-extern f32 g169f044;
 extern f32 g13ec4b4;
 extern f32 g147c030;
 static const f32 kZero_s00d8_6a30 = 0.0f;
@@ -3702,9 +3692,6 @@ struct SpatialQuery {
     u32   mU_70;             // 0x70
 };
 extern f32 gF_01486110;      // 0x01486110
-extern f32 gF_0169f03c;      // 0x0169f03c
-extern f32 gF_0169f040;      // 0x0169f040
-extern f32 gF_0169f044;      // 0x0169f044
 extern f32 gF_169f0ec;       // 0x0169f0ec
 // A default query: no result yet, unit weights, no limits.
 struct DefaultSpatialQuery : SpatialQuery {
@@ -3713,9 +3700,9 @@ struct DefaultSpatialQuery : SpatialQuery {
         mpResult = 0;
         mU_04 = 0;
         mU_08 = 0;
-        mF_14 = gF_0169f03c;
-        mF_18 = gF_0169f040;
-        mF_1c = gF_0169f044;
+        mF_14 = ::gVectorZero.x;
+        mF_18 = ::gVectorZero.y;
+        mF_1c = ::gVectorZero.z;
         mF_20 = kOne;
         mU_24 = 0;
         mB_4c = 0;
@@ -3834,9 +3821,9 @@ inline void InitLocoEffectSpec(LocoEffectSpec* s)
     s->mpData = 0;
     s->mpEnd = 0;
     s->mpCap = 0;
-    s->mf14 = kEffect14;
-    s->mf18 = kEffect18;
-    s->mf1c = kEffect1c;
+    s->mf14 = ::gVectorZero.x;
+    s->mf18 = ::gVectorZero.y;
+    s->mf1c = ::gVectorZero.z;
     s->mf20 = kOne;
     s->m24 = 0;
     s->mb4c = 0;
@@ -5435,7 +5422,6 @@ struct PlanetModelT {
     __forceinline Vec3Pod* DirectionToSurfacePosition(Vec3Pod* out, const Vec3Pod* in) { return PlanetDirectionToSurface(this, out, in); }  // 0x00b815a0
     Vec3Pod* FUN_00b81630(Vec3Pod* out, const Vec3Pod* in);                // 0x00b81630
 };
-extern const Vec3Pod kDefaultTarget;                                 // 0x0169f03c
 
 __forceinline Vec3Pod* normalized_safe(Vec3Pod* out, const Vec3Pod* in) { return (Vec3Pod*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)in); }
 namespace nSPBehaviorTree {
@@ -5718,7 +5704,6 @@ struct AltNode {
 // ---- items of slice s00d83230 end
 
 // ---- items of slice s00d89430 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern float g_169f03c;
 extern float g_169f040;
 extern float g_169f044;
 extern float g_1470f1c;
@@ -6079,9 +6064,6 @@ inline void FreeOwnedBuffer_s00d8_9430(void* p)
 // ---- items of slice s00d89430 end
 
 // ---- items of slice s00d8b220 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" float DAT_0169f03c;      // creature colour, red
-extern "C" float DAT_0169f040;      // creature colour, green
-extern "C" float DAT_0169f044;      // creature colour, blue
 extern "C" float DAT_013ec4b4;      // 0.9f
 extern "C" float DAT_0147c030;      // FLT_MAX
 extern "C" float DAT_0169f0f0;      // reloaded tummy values
@@ -6317,9 +6299,9 @@ struct cDefaultLocoRequest : cLocoRequest {
         mpBegin    = 0;
         mpEnd      = 0;
         mpCapacity = 0;
-        mfColorR   = DAT_0169f03c;
-        mfColorG   = DAT_0169f040;
-        mfColorB   = DAT_0169f044;
+        mfColorR   = ::gVectorZero.x;
+        mfColorG   = ::gVectorZero.y;
+        mfColorB   = ::gVectorZero.z;
         mfOne      = 1.0f;
         mZero24    = 0;
         mbFlag4c   = 0;
@@ -6913,7 +6895,6 @@ typedef uint32_t uint32;
 struct Vec3 {
     float x, y, z;
 };
-extern Vec3 g_defaultFacing;
 struct cLocoRequest_s00d8_96f0 {
     void*  mpBegin;                 // +0x00 (callee fills; buffer freed by the caller)
     void*  mpEnd;                   // +0x04
@@ -8733,7 +8714,6 @@ struct cHerd_s00d7b200 { __forceinline Vec3_s00d7b200* GetWateringHolePosition()
 struct cCreature_s00d7b200 { __forceinline cHerd_s00d7b200* Get() { return (cHerd_s00d7b200*)((::COps_s00c0_4590*)this)->FUN_00c04590(); } };                  // 0x00c04590
 struct cLayoutMgr_s00d7b200 {  };   // 0x00af0af0
 
-extern Vec3_s00d7b200 marker_169f03c;                          // unset watering hole marker
 
 // @ 0x00d7b200
 float FUN_00d7b200(cCreature_s00d7b200* self)
@@ -8741,7 +8721,7 @@ float FUN_00d7b200(cCreature_s00d7b200* self)
     cCreature_s00d7b200* c = self;  // frees self's home slot for the returned float
     Vec3_s00d7b200* p = c->Get()->GetWateringHolePosition();
     bool on = false;
-    if (p->x != marker_169f03c.x || p->y != marker_169f03c.y || p->z != marker_169f03c.z)
+    if (p->x != (*(Vec3_s00d7b200*)&::gVectorZero).x || p->y != (*(Vec3_s00d7b200*)&::gVectorZero).y || p->z != (*(Vec3_s00d7b200*)&::gVectorZero).z)
         on = ::CreateLayoutManager()->LookupA((::SP::cSPCreatureBase*)c, 0, 0);
     return on ? kOne : 0.0f;
 }
@@ -10102,7 +10082,7 @@ uint32_t __cdecl FUN_00d7d370(cCreatureBase_s00d7_d370* pCreature, float* pPosit
         if (!pCreature->IsSlotEmpty(i))
             continue;
         uint32_t* pSlot = (uint32_t*)(pCreature->mpSlotsBegin + i * 0x24);
-        float position[3] = { g_kZeroV, g_kZeroV2, g_kZeroV3 };
+        float position[3] = { ::gVectorZero.x, ::gVectorZero.y, ::gVectorZero.z };
         float orientation[4];
         if (!pCreature->GetBodyPartPositionAndOrientation(position, orientation, *pSlot, true))
             continue;
@@ -11267,7 +11247,7 @@ bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowS
     SpatialObj* goal = 0;
     if (idle)
         goal = (SpatialObj*)QueryStimulus((::cStimulusContext*)idle, 0x1186577);
-    Vec3 pos(g_defaultThrowPos);
+    Vec3 pos((*(Vec3*)&::gVectorZero));
     AnimTarget* context;
     AnimTarget* attack;
 
@@ -11441,7 +11421,7 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
 
         if (targetCreature) {
             cLocomotiveObject_s00d7_ff20* targetLoco = &targetCreature->mLoco;
-            if (NotEqual(targetLoco->GetVelocity(), Vector3_s00d7_ff20::ZERO)) {
+            if (NotEqual(targetLoco->GetVelocity(), (*(const Vector3_s00d7_ff20*)&::gVectorZero))) {
                 Vector3_s00d7_ff20 n;
                 const Vector3_s00d7_ff20* pn = normalized_safe(&n, &targetLoco->GetVelocity());
                 Vector3_s00d7_ff20 d = loco->GetDirection();
@@ -11458,7 +11438,7 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
         Vector3_s00d7_ff20 up(myPos.x * invUp, myPos.y * invUp, myPos.z * invUp);
         float k = Dot(up, fwd);
         Vector3_s00d7_ff20 tangent(fwd.x - up.x * k, fwd.y - up.y * k, fwd.z - up.z * k);
-        if (NotEqual(tangent, Vector3_s00d7_ff20::ZERO)) {
+        if (NotEqual(tangent, (*(const Vector3_s00d7_ff20*)&::gVectorZero))) {
             Vector3_s00d7_ff20 t;
             facing = *Vector3_Normalize(&t, &tangent);
         }
@@ -11514,7 +11494,7 @@ bool ATTACK_Tick(void* pSelf, double, uint32_t, uint32_t, behavior_memory_block_
             creature->MoveToPointAndFacingAtSpeed(2, &tp, Vector3_Normalize(&dir, &diff), nearDist, farDist);
             if (!targetCreature) return true;
             cLocomotiveObject_s00d7_ff20* targetLoco = &targetCreature->mLoco;
-            if (!Vector3_NotEqual(targetLoco->GetVelocity(), Vector3_s00d7_ff20::ZERO)) return true;
+            if (!Vector3_NotEqual(targetLoco->GetVelocity(), (*(const Vector3_s00d7_ff20*)&::gVectorZero))) return true;
             Vector3_s00d7_ff20 n;
             if (Dot3(loco->GetDirection(), *normalized_safe(&n, &targetLoco->GetVelocity())) > 0.0f)
                 loco->GetGoal()->mState = 2;
@@ -11604,9 +11584,9 @@ bool MOVE_WITHIN_RANGE_Tick(void* pSelf, double, uint32_t flags, uint32_t, behav
         float slack = 0.0f;
         float speed = 0.01f;
         float minDist = 0.0f;
-        target.x = kDefaultTarget.x;
-        target.y = kDefaultTarget.y;
-        target.z = kDefaultTarget.z;
+        target.x = (*(const Vec3Pod*)&::gVectorZero).x;
+        target.y = (*(const Vec3Pod*)&::gVectorZero).y;
+        target.z = (*(const Vec3Pod*)&::gVectorZero).z;
         float radius = 0.0f;
         float dist;
         Vec3Pod dir;
@@ -12316,7 +12296,7 @@ void __cdecl SP_LOUNGE_VIGNETTE_Activate(cSPCreatureBase_s00d8_1940* c, u32, u32
     ::rw::math::fpu::Vector3Template<float, 0> pos;
     SetVector_s00d8_21a0(pos, *noun->GetPosition());
     ::rw::math::fpu::Vector3Template<float, 0> facing;
-    SetVector_s00d8_21a0(facing, g_DefaultSurf);
+    SetVector_s00d8_21a0(facing, (*(Vec3Pod*)&::gVectorZero));
     float radius;
     if (noun->mpField_160) {
       {
@@ -12533,7 +12513,7 @@ bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, in
                     self->Hover(true);
                     return true;
                 }
-                self->TryJumpToTarget(0, &dest, &g_JumpDefault, 0.0f, 0);
+                self->TryJumpToTarget(0, &dest, &(*(Vec3Pod*)&::gVectorZero), 0.0f, 0);
                 return true;
             }
             self->Hover(false);
@@ -12616,7 +12596,7 @@ bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, in
     }
 
     if (!avatar->mbFlying && !(avatar->mFlags & 0x1000) && aloco->GetState()->mHasPath != 0) {
-        self->TryJumpToTarget(0, &dest, &g_JumpDefault, 0.0f, 0);
+        self->TryJumpToTarget(0, &dest, &(*(Vec3Pod*)&::gVectorZero), 0.0f, 0);
         return true;
     }
     self->MoveToPointAtSpeed(mode, &dest, 1.0f, 2.0f);
@@ -12959,7 +12939,6 @@ struct Creature {
 
 __forceinline Vec3* normalized_safe(Vec3* out, const Vec3* in) { return (Vec3*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)in); }
 
-extern Vec3 g_DefaultPoint;                                 // 0x169f03c
 extern int g_Handle1590c34;                                 // 0x1590c34
 extern int g_Handle1590c38;                                 // 0x1590c38
 
@@ -13423,9 +13402,9 @@ bool __cdecl Tick_Wander(Creature* c)
                     dist = Diff(dir, *((SpatialView*)&c->loco)->GetPosition(), tgt);
                 DivEq(dir, dist + 9.99999993922529e-09f);
                 Vec3 cand;
-                cand.x = g_DefaultPoint.x;
-                cand.y = g_DefaultPoint.y;
-                cand.z = g_DefaultPoint.z;
+                cand.x = (*(Vec3*)&::gVectorZero).x;
+                cand.y = (*(Vec3*)&::gVectorZero).y;
+                cand.z = (*(Vec3*)&::gVectorZero).z;
                 int i;
                 for (i = 0; i < 4; ++i) {
                     switch (i) {
@@ -13928,7 +13907,7 @@ bool __cdecl FUN_00d858a0(cSPCreatureBase_s00d8_4c50* pCreature, uint32_t, uint3
 
     // Away from the noun, or where the creature faces when it stands on the noun.
     Vec3_s00d858a0 vDir = vAway;
-    if (vAway.x == g_kZeroV && vAway.y == g_kZeroV2 && vAway.z == g_kZeroV3)
+    if (vAway.x == ::gVectorZero.x && vAway.y == ::gVectorZero.y && vAway.z == ::gVectorZero.z)
     {
         Vec3_s00d858a0 vFacing;
         vDir = *(Vec3_s00d858a0*)pCreature->mLoco.v5c((Vector3*)&vFacing);
@@ -14584,8 +14563,8 @@ bool FUN_00d86a30(cCreature* pCreature, uint32_t, uint32_t, uint32_t, uint32_t, 
         {
             ornament->mpOwner = (DigOwner_s00d8_6a30*)creature;
 
-            DigVector position(g169f03c, g169f040, g169f044);
-            DigVector center(g169f03c, g169f040, g169f044);
+            DigVector position(::gVectorZero.x, ::gVectorZero.y, ::gVectorZero.z);
+            DigVector center(::gVectorZero.x, ::gVectorZero.y, ::gVectorZero.z);
             DigTarget_s00d8_6a30* object = target;
             if (object == 0)
                 return false;
@@ -15403,7 +15382,6 @@ struct Creature {
     char pad[0xc0 - 4];
     Locomotion* mpLoco;                                  // +0xc0 (object with a vtable at its start)
 };
-extern "C" Vec3 g_169f03c;
 extern "C" float g_1470f1c;                              // 2.0f
 
 // @ 0x00d88490
@@ -15416,9 +15394,9 @@ void __cdecl FUN_00d88490(Creature* pCreature, int, int, int, int, Holder* pHold
     }
     pCreature->Stop(0, 0, 0);
     PathQuery query;
-    query.mWeights.x = g_169f03c.x;
-    query.mWeights.y = g_169f03c.y;
-    query.mWeights.z = g_169f03c.z;
+    query.mWeights.x = (*(Vec3*)&::gVectorZero).x;
+    query.mWeights.y = (*(Vec3*)&::gVectorZero).y;
+    query.mWeights.z = (*(Vec3*)&::gVectorZero).z;
     query.mScale = kOne;
     query.mpResult = 0;
     query.mpEnd = 0;
@@ -16037,7 +16015,7 @@ void FUN_00d896f0(cSPCreatureBase* self)
     self->SetStealthed(false, false);
 
     // Defaults from the request's constructor, facing lanes from the creature's default vector.
-    cLocoRequest_s00d8_96f0 req(g_defaultFacing.x, g_defaultFacing.y, g_defaultFacing.z);
+    cLocoRequest_s00d8_96f0 req((*(Vec3*)&::gVectorZero).x, (*(Vec3*)&::gVectorZero).y, (*(Vec3*)&::gVectorZero).z);
 
     // Locomotion body's vtable slot +0xdc, submitted with the filled record.
     ((cLocoBody*)&self->mLoco)->Submit(req);
@@ -18670,8 +18648,8 @@ bool FUN_00d8e410(SP::cSPCreatureBase* base, int, int, unsigned int flags, int, 
     if (creature->mbDead) {
 
     if (creature->mb137) {
-        ((cCreaturePart*)creature->Body())->SetStimulusTarget(&g_DefaultSurf);
-        ((Obj0xc0*)creature->Body())->SetAngularDir((const V3_&)g_DefaultSurf);
+        ((cCreaturePart*)creature->Body())->SetStimulusTarget(&(*(Vec3Pod*)&::gVectorZero));
+        ((Obj0xc0*)creature->Body())->SetAngularDir((const V3_&)(*(Vec3Pod*)&::gVectorZero));
     }
     if (!state->mbStarted || !((CCM_s00c0_ddb0*)creature)->e0c0(state->mAnimation)) {
         if (!state->mbStarted) {
@@ -18929,9 +18907,9 @@ bool SP_LOCATING_CALL_Tick(cCreature_s00d8_e8d0* c, u32, u32, u8 flags, u32, Tic
             herd.x = at[0];
             herd.y = at[1];
             herd.z = at[2];
-            if (herd != (const Vector3&)g_DefaultSurf) {
+            if (herd != (const Vector3&)(*(Vec3Pod*)&::gVectorZero)) {
                 Vector3& shown = *(Vector3*)&st->mf70;
-                if (shown == (const Vector3&)g_DefaultSurf)
+                if (shown == (const Vector3&)(*(Vec3Pod*)&::gVectorZero))
                     {
                     Vector3 visible;
                     shown = *(const Vector3*)((cCreatureModeStrategy_s00d3_a830*)::SP::CreatureModeStrategy())->CalcVisiblePosition((Vec3*)&visible, (const Vec3*)&herd, 30.0f);
@@ -19224,7 +19202,6 @@ namespace port_00d8f930 {
 struct Vector3_s00d8f930 {
     float x, y, z;
 };
-extern Vector3_s00d8f930 gvNone;                                              // 0x0169f03c
 struct Target {
     int mnData[5];
 };
@@ -19351,7 +19328,7 @@ bool __cdecl StartAttack(Creature& creature, int, int, int nFlags, int nMode, At
     pState->mHit.clear();
     pState->mMissed.clear();
     pState->mfTotal = 0.0;
-    pState->mvPoint = gvNone;
+    pState->mvPoint = (*(Vector3_s00d8f930*)&::gVectorZero);
     pState->mbPlayer = false;
     if ((((Game*)::SP::NounManager())->GetPlayer() && ((Game*)::SP::NounManager())->GetPlayer()->GetTribe() == creature.GetTribe()) || nMode == 1)
         pState->mbPlayer = true;
@@ -19665,7 +19642,7 @@ bool GROWL_TIMER_Activate(GrowlCreature* self, i32, i32, i32, u32 nDuration, Gro
     }
     self->Notify(pTarget, 1, 0);
     ((cSPCreatureBase_s00d8_f7a0*)self)->InterruptAnimationWithTarget(0x2481dfc, &pTarget->mSpatial, -1, -1);
-    self->mSpatial.Move(GrowlMove((const Vec3Pod&)port_00d8f930::gvNone));
+    self->mSpatial.Move(GrowlMove((const Vec3Pod&)(*(port_00d8f930::Vector3_s00d8f930*)&::gVectorZero)));
 
     cSPCreatureBase_s00d8_f7a0* const pVictim = ((cSPCreatureBase_s00d8_f7a0*)self)->GetTargetAsCreature();
     if (nDuration == 0 && pVictim) {

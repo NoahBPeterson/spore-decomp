@@ -5,3 +5,4 @@
 016decac g_attackRequestPlanets
 016dc798 gSimUniverse
 01590c44 gDropItemAnimEvent
+0169f03c gVectorZero
