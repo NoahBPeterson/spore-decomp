@@ -12156,7 +12156,6 @@ struct cCity_s00bdca30 {
     cCityWalls_s00bdca30* mpWalls;             // +0x324
     char pad328[4];
     Vec3_s00bdca30 mSpawn;                     // +0x32c
-    Vec3_s00bdca30* __thiscall GetVehicleSpawnPoint(Vec3_s00bdca30* out, int kind); // 0xbdca30
 };
 static inline void Nrm_s00bdca30(Vec3_s00bdca30& v, float dx, float dy, float dz)
 {
@@ -12166,14 +12165,17 @@ static inline void Nrm_s00bdca30(Vec3_s00bdca30& v, float dx, float dy, float dz
 }
 
 // @ 0x00bdca30
-Vec3_s00bdca30* __thiscall cCity_s00bdca30::GetVehicleSpawnPoint(Vec3_s00bdca30* out, int kind)
+cSPVector3 SP::cCity::GetVehicleSpawnPoint(SP::eVehicleLocomotion kind)
 {
+    cCity_s00bdca30* const self = (cCity_s00bdca30*)this;
+    cCityWalls_s00bdca30*& mpWalls = self->mpWalls;
+    Vec3_s00bdca30& mSpawn = self->mSpawn;
     Vec3_s00bdca30 def = { gOriginPosition.x, gOriginPosition.y, gOriginPosition.z };
     float limit2;
     Vec3_s00bdca30 c, t;
     switch (kind) {
-    case 0:
-    case 2: {
+    case SP::kVehicleLand:
+    case SP::kVehicleAir: {
         Vec3_s00bdca30 gate;
         mpWalls->GetGatePosition(&gate, 0);
         mpWalls->GetCenter(&c);
@@ -12184,10 +12186,9 @@ Vec3_s00bdca30* __thiscall cCity_s00bdca30::GetVehicleSpawnPoint(Vec3_s00bdca30*
         def.z = n.z * g_f1470f1c + gate.z;
         break;
     }
-    case 1: {
+    case SP::kVehicleWater: {
         if (mSpawn.x == def.x && mSpawn.y == def.y && mSpawn.z == def.z) {
-            out->x = def.x; out->y = def.y; out->z = def.z;
-            return out;
+            return cSPVector3(def.x, def.y, def.z);
         }
         Vec3_s00bdca30 e;
         def = *mpWalls->GetEntryPosition(&e);
@@ -12213,12 +12214,12 @@ Vec3_s00bdca30* __thiscall cCity_s00bdca30::GetVehicleSpawnPoint(Vec3_s00bdca30*
     for (int i = 0; i < nSlots; ++i) {
         Vec3_s00bdca30 pos = circle.mSlotsBegin[i].pos;
         pos = *((cPlanetModel_s00bdca30*)SP::PlanetModel())->ClampToSurface(&t, &pos);
-        if (kind == 1) {
+        if (kind == SP::kVehicleWater) {
             mpWalls->GetCenter(&c);
             float dx = pos.x - c.x, dy = pos.y - c.y, dz = pos.z - c.z;
             if (limit2 > dx * dx + dz * dz + dy * dy)
                 continue;
-        } else if (kind == 2) {
+        } else if (kind == SP::kVehicleAir) {
             float s = FUN_00c9eb60_s00bdca30();
             Vec3_s00bdca30 n;
             Nrm_s00bdca30(n, pos.x, pos.y, pos.z);
@@ -12248,14 +12249,14 @@ Vec3_s00bdca30* __thiscall cCity_s00bdca30::GetVehicleSpawnPoint(Vec3_s00bdca30*
             break;
         }
     }
-    *out = def;
+    cSPVector3 spawn(def.x, def.y, def.z);
     for (cGameObj_s00bdca30** it = objs[0]; it < objs[1]; ++it)
         if (*it)
             (*it)->Release();
     if (objs[0] && ((int*)objs[0])[-1])
         FUN_00f47380_s00bdca30(objs[0]);
     CircleOf(&circle)->~cActionCircle_s00af_ab70();
-    return out;
+    return spawn;
 }
 // ---- item of slice s00bdca30 end
 
