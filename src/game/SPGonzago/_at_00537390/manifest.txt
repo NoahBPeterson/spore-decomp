@@ -1,2 +1,2 @@
 # source  symbol  va  flags
-../src/game/SPGonzago/_at_00537390.cpp  ?DoInsertValue@ElemVec16_s00537390@@QAEXPAUElem16@@PBU2@@Z  00537390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPGonzago/_at_00537390.cpp  ?DoInsertValue@?$vector@UModifier@cPaintVarEvalList@nSPSkinner@@Usp_vector_allocator@eastl@@@eastl@@QAEXPAUModifier@cPaintVarEvalList@nSPSkinner@@ABU345@@Z  00537390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

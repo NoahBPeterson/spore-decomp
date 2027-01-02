@@ -1,22 +1,15 @@
-// The single-element insert of the skin-paint vector of 16-byte elements (from slice s00536d40).
+// eastl::vector<nSPSkinner::cPaintVarEvalList::Modifier>::DoInsertValue (from slice s00536d40).
 // The same code as 0x00424cf0 for a 16-byte element with a default assignment.
 #include "game/types.h"
+#include "nSPSkinner/cPaintVarEvalList.h"
 
 inline void* operator new(unsigned int, void* p) { return p; }
 void operator delete[](void* p);                                                     // 0x00f47380
 void* EASTL_Allocate(void* allocator, unsigned int size, unsigned int align, unsigned int offset);   // 0x0042dee0
 
-struct T16 {
-    float a, b, c;
-    uint8_t d, e;
-    uint16_t f;
-    T16& operator=(const T16& x);   // 0x00537330
-};
-struct Elem16 {
-    uint32_t w0, w1, w2, w3;
-    Elem16(const Elem16& src);      // the same code as T16::operator= (0x00537330)
-};
-Elem16* UninitCopy16(Elem16* first, Elem16* last, Elem16* dest);                     // 0x00537ac0
+typedef nSPSkinner::cPaintVarEvalList::Modifier Modifier;
+typedef eastl::vector<Modifier, eastl::sp_vector_allocator> ModifierVector;
+Modifier* UninitCopy16(Modifier* first, Modifier* last, Modifier* dest);                   // 0x00537ac0
 
 // Frame slots of an inline helper that /Od leaves reserved although its body is gone.
 template <int N> inline void ScratchSlots_s00537390() { uint32_t s[N]; }
@@ -46,57 +39,46 @@ struct CopyBackwardAlgo_s00537390
     }
 };
 
-// Allocator subobject carried by the vector (8 bytes).
-struct Allocator_s00537390 { void* mpPool; void* mpReserved; };
-
-struct ElemVec16_s00537390
+static inline void DoFreeRange(Modifier* p, uint32_t /*n*/)
 {
-    Elem16* mBegin;
-    Elem16* mEnd;
-    Elem16* mCapacity;
-    Allocator_s00537390 mAllocator;
-
-    void DoFreeRange(Elem16* p, uint32_t /*n*/)
+    if (p)
     {
-        if (p)
+        if (((uint32_t*)p)[-1])
         {
-            if (((uint32_t*)p)[-1])
-            {
-                void* q = p;
-                operator delete[](q);
-            }
+            void* q = p;
+            operator delete[](q);
         }
     }
-    void DoInsertValue(Elem16* pos, const Elem16* value);
-};
+}
 
 // @ 0x00537390
-void ElemVec16_s00537390::DoInsertValue(Elem16* pos, const Elem16* value)
+template <>
+void ModifierVector::DoInsertValue(Modifier* pos, const Modifier& value)
 {
-    if (mEnd != mCapacity)
+    if (mpEnd != mpCapacity)
     {
-        const Elem16* v = value;
-        if (v >= pos && v < mEnd)
+        const Modifier* v = &value;
+        if (v >= pos && v < mpEnd)
             ++v;
 
-        new (mEnd) Elem16(*(mEnd - 1));
-        CopyBackwardAlgo_s00537390<Elem16>::CopyBackward(pos, mEnd - 1, mEnd);
+        new (mpEnd) Modifier(*(mpEnd - 1));
+        CopyBackwardAlgo_s00537390<Modifier>::CopyBackward(pos, mpEnd - 1, mpEnd);
         *pos = *v;
-        ++mEnd;
+        ++mpEnd;
     }
     else
     {
         ScratchSlots_s00537390<16>();
-        uint32_t prevCount = mEnd - mBegin;                 // current size
+        uint32_t prevCount = mpEnd - mpBegin;                 // current size
         uint32_t newCount = prevCount > 0 ? prevCount * 2 : 1;
-        Elem16* result = newCount ? (Elem16*)EASTL_Allocate(&mAllocator, newCount * sizeof(Elem16), 4, 0) : 0;
-        Elem16* nCount = UninitCopy16(mBegin, pos, result);  // running end of the new buffer
-        new (nCount) Elem16(*value);
+        Modifier* result = newCount ? (Modifier*)EASTL_Allocate(&mAllocatorSlot, newCount * sizeof(Modifier), 4, 0) : 0;
+        Modifier* nCount = UninitCopy16(mpBegin, pos, result);  // running end of the new buffer
+        new (nCount) Modifier(value);
         nCount = nCount + 1;
-        nCount = UninitCopy16(pos, mEnd, nCount);
-        DoFreeRange(mBegin, mCapacity - mBegin);
-        mBegin = result;
-        mEnd = nCount;
-        mCapacity = result + newCount;
+        nCount = UninitCopy16(pos, mpEnd, nCount);
+        DoFreeRange(mpBegin, mpCapacity - mpBegin);
+        mpBegin = result;
+        mpEnd = nCount;
+        mpCapacity = result + newCount;
     }
 }
