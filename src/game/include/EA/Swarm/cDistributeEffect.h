@@ -135,6 +135,12 @@ struct cDistributeSample {                                // 0x4c bytes
 };
 typedef char cDistributeSample_size_check[(sizeof(cDistributeSample) == 0x4c) ? 1 : -1];
 
+// Uninitialized room for one sample; Construct (DistributeSample.cpp) runs cDistributeSample's constructor in it.
+struct cDistributeSampleStorage {
+    int mRaw[sizeof(cDistributeSample) / 4];
+    __declspec(noalias) cDistributeSample* Construct(const cTransform& tf, int number);
+};
+
 struct cDistributeSampleVector : public SpVectorView<cDistributeSample> {
     void DoInsertValue(cDistributeSample* position, const cDistributeSample& value); // 0x00a8ce30
     void reserve(unsigned n);                                                        // 0x00a8cc40

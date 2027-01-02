@@ -5,7 +5,6 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?IsEmitMapDirty@cDistributeEffect@Swarm@EA@@QAE_NXZ  00a88350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?GetBuffer@cSharedParticleRenderer@Swarm@EA@@UAEHHPAPAEPAH@Z  00a88390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?ReleaseRenderSet@cDistributeEffect@Swarm@EA@@QAEXXZ  00a89490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/Swarm/DistributeEffect.cpp  ??0cDistributeSample@Swarm@EA@@QAE@ABUcTransform@12@H@Z  00a89980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?SetTransforms@cDistributeEffect@Swarm@EA@@UAEXABUcTransform@23@0@Z  00a89a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?StreamTextureParticles@cDistributeEffect@Swarm@EA@@UAEXPAVcITextureParticleRenderer@23@@Z  00a89a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?MapSample@cDistributeEffect@Swarm@EA@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a89ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -70,3 +69,4 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?ApplyColorAndAlpha@cDistributeEffect@Swarm@EA@@QAEXHH@Z  00a88d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Assign@cDistributeSampleVector@Swarm@EA@@QAEAAU123@ABU123@@Z  00a8cd10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CreateSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8d450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?CreateClusteredSamples2D@cDistributeEffect@Swarm@EA@@QAEXHHH@Z  00a8dea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
