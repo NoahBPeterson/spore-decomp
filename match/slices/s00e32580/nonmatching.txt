@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00e32b20  320  transform matrix builder; stack array layout and x87/sincos scheduling diverge
+00e32b20 298 scheduling: transform matrix builder; size 342 vs 340. Left: order of the stack array and of the x87/sincos block; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
