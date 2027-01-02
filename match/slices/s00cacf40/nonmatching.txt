@@ -1,1 +1,1 @@
-00cacf40 1821 complete; call count 71/71, size 2181/2197; GetOwnerId call hoisted above the mEnd store, register allocation differs; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00cacf40 1821 complete; call count 71/71, size 2181/2197; GetOwnerId call hoisted above the mEnd store, register allocation differs; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast b72 lead (2027-01-02): 81.9% of retail's instructions are in order (732 of 738); working on value types, temporaries and local order.

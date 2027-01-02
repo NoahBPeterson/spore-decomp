@@ -1,1 +1,1 @@
-005af200  6158  complete (all 8 manip-type cases, call sequence verified per case); frame 0x124 vs 0xd0, block layout/regalloc differ
+005af200  6158  complete (all 8 manip-type cases, call sequence verified per case); frame 0x124 vs 0xd0, block layout/regalloc differ b72 lead (2027-01-02): 93.8% of retail's instructions are in order (2077 of 2078); working on value types, temporaries and local order.

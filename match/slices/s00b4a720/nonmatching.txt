@@ -1,1 +1,1 @@
-00b4a720 1900 complete locomotive velocity integration; SSE/x87 mix and register allocation differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
+00b4a720 1900 complete locomotive velocity integration; SSE/x87 mix and register allocation differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast b72 lead (2027-01-02): 77.8% of retail's instructions are in order (589 of 614); working on value types, temporaries and local order.

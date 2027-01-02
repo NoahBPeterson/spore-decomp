@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00719e10  -1  cMeshBuilder::EndPrimitive (flush current primitive into its section, fan-triangulate, open batch): complete; register allocation/spill layout differs (1811 B vs 2085 B)
+00719e10  -1  cMeshBuilder::EndPrimitive (flush current primitive into its section, fan-triangulate, open batch): complete; register allocation/spill layout differs (1811 B vs 2085 B) b72 lead (2027-01-02): 75.4% of retail's instructions are in order (594 of 623); working on value types, temporaries and local order.

@@ -1,1 +1,1 @@
-005d36e0  1601  complete (walls, vertebra loop, handles); retail find/ctor inlines and x87 order differ
+005d36e0  1601  complete (walls, vertebra loop, handles); retail find/ctor inlines and x87 order differ b72 lead (2027-01-02): 79.9% of retail's instructions are in order (492 of 537); working on value types, temporaries and local order.

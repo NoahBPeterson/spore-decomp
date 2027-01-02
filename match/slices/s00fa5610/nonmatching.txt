@@ -1,1 +1,1 @@
-00fa5610 1290 cTerrainSphere::UpdateQuadsPostCamera (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): complete, 25/25 calls in order, size 1640 vs 1710; clear() schedule and frame size differ
+00fa5610 1290 cTerrainSphere::UpdateQuadsPostCamera (flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast): complete, 25/25 calls in order, size 1640 vs 1710; clear() schedule and frame size differ b72 lead (2027-01-02): 96.5% of retail's instructions are in order (448 of 449); working on value types, temporaries and local order.

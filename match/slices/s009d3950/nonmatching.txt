@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-009d42b0  990  AnimDyn::FUN_009d42b0: complete, equiv PASS (74.1% cov). Mixed SSE/x87 pose-blend with vector_3 out and several call results spilled to stack; instruction stream and block order differ (size 1136 vs 1054).
+009d42b0  990  AnimDyn::FUN_009d42b0: complete, equiv PASS (74.1% cov). Mixed SSE/x87 pose-blend with vector_3 out and several call results spilled to stack; instruction stream and block order differ (size 1136 vs 1054). b72 lead (2027-01-02): 90.0% of retail's instructions are in order (243 of 239); working on value types, temporaries and local order.
