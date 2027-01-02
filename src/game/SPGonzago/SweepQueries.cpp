@@ -804,7 +804,9 @@ __declspec(noinline) bool FUN_00af1a90(Vector3* pos, Vector3* end, Vector3* outP
         if (1.5258789e-05f < margin) {
             cSPVector3 a = Sub(*pos, hit->mHitCenter);
             cSPVector3 b = Sub(p, hit->mHitCenter);
-            Store(*outPt, Add(Mul(Normalize(Add(Normalize(a), Normalize(b))), margin), p));
+            cSPVector3 na = Normalize(a);
+            cSPVector3 nb = Normalize(b);
+            Store(*outPt, Add(Mul(Normalize(Add(na, nb)), margin), p));
             return true;
         }
         break;
