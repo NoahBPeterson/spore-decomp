@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00faf920  478  FUN_00faf920 (ribbon-polygon crossing scan); complete (count<3 unsigned guard, the two-pass above/below walk with the +/-2^-16 band, the per-edge lerp with the NaN->0.5 clamp, and the two out-buffer min/max updates); our register allocation, frame and loop shape differ from the original; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest: WEAK (37 valid inputs, 14.7% coverage).
