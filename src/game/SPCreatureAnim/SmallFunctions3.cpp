@@ -1,5 +1,6 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include <new>
+#include "assign_vector_range.h"
 #include "SPCreatureAnim/GaitRecord.h"
 #include "nSPCreatureAnim/GaitDynamics.h"
 #include "cSPTransform.h"
@@ -36,13 +37,31 @@ extern "C" creature_body_static_view* FUN_009b4310(creature_body_static_view* fi
 
 // @ 0x009be710
 struct S009be710 { char d[0x468]; S009be710(const S009be710&) throw(); };
-struct R009be710 { S009be710* p; };
-struct I009be710 { S009be710* p; S009be710& operator*() const { return *p; } I009be710& operator++() { ++p; return *this; }
-  bool operator!=(const I009be710& o) const { return p != o.p; } };
-extern "C" R009be710* FUN_009be710(R009be710* r, I009be710 first, I009be710 last, S009be710* init) throw(...) {
-    r->p = init;
-    for (; first != last; ++first, ++r->p) new (r->p) S009be710(*first);
-    return r;
+typedef VectorCopy::CopyIterator<creature_body_static_view> BodyStaticIter;
+template struct VectorCopy::CopyIterator<creature_body_static_view>;  // complete, so that a C function may return it
+extern "C" BodyStaticIter FUN_009be710(BodyStaticIter first, BodyStaticIter last, BodyStaticIter dest, VectorCopy::Tag) throw(...) {
+    BodyStaticIter result(dest);
+    for (; first.current != last.current; ++first.current, ++result.current) {
+        const S009be710& source = *(const S009be710*)first.current;
+        new (result.current) S009be710(source);
+    }
+    return result;
+}
+
+// Vector of per-body static data (0x468 bytes each).
+struct BodyStaticVec {
+    creature_body_static_view* mpBegin;
+    creature_body_static_view* mpEnd;
+    creature_body_static_view* mpCapacity;
+    creature_body_static_view* AllocateAndCopy(unsigned n, creature_body_static_view* first, creature_body_static_view* last);  // 0x009c0ce0
+    BodyStaticVec& operator=(const BodyStaticVec& x);
+};
+
+// @ 0x009c0da0 ??4BodyStaticVec@@QAEAAU0@ABU0@@Z
+BodyStaticVec& BodyStaticVec::operator=(const BodyStaticVec& x)
+{
+    return VectorCopy::assign(*this, x, &BodyStaticVec::AllocateAndCopy,
+                              FUN_009b4310, FUN_009be710, operator delete[]);
 }
 
 // @ 0x009bedb0
@@ -195,13 +214,12 @@ void __cdecl CopyPosKeys(GaitPosKey* first, GaitPosKey* last, GaitPosKey* dest) 
 }
 
 // @ 0x009dc270
-struct S_009dc270 { char d[0x58]; S_009dc270& operator=(const S_009dc270&); };
-__declspec(noinline) S_009dc270* CopyRotKeysImpl(S_009dc270* first, S_009dc270* last, S_009dc270* dest) {
+__declspec(noinline) GaitRotKey* CopyRotKeysImpl(GaitRotKey* first, GaitRotKey* last, GaitRotKey* dest) {
     for (; first != last; ++first, ++dest) ((Rec58*)dest)->Assign((const Rec58*)first);
     return dest;
 }
 void __cdecl CopyRotKeys(GaitRotKey* first, GaitRotKey* last, GaitRotKey* dest) {
-    CopyRotKeysImpl((S_009dc270*)first, (S_009dc270*)last, (S_009dc270*)dest);
+    CopyRotKeysImpl(first, last, dest);
 }
 
 // @ 0x009fc390

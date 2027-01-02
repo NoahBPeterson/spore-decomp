@@ -2234,6 +2234,17 @@ template <> GaitVec<GaitPosKey>& GaitVec<GaitPosKey>::operator=(const GaitVec<Ga
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
+GaitRotKey* CopyRotKeysImpl(GaitRotKey* first, GaitRotKey* last, GaitRotKey* result);  // 0x009dc270
+VectorCopy::CopyIterator<GaitRotKey> ConstructRotTail(VectorCopy::CopyIterator<GaitRotKey> first, VectorCopy::CopyIterator<GaitRotKey> last,
+                                                     VectorCopy::CopyIterator<GaitRotKey> dest, VectorCopy::Tag);  // 0x009dd5b0
+
+// @ 0x009dfec0 ??4?$GaitVec@UGaitRotKey@@@@QAEAAU0@ABU0@@Z
+template <> GaitVec<GaitRotKey>& GaitVec<GaitRotKey>::operator=(const GaitVec<GaitRotKey>& x)
+{
+    return VectorCopy::assign(*this, x, &GaitVec<GaitRotKey>::allocate_copy,
+                              CopyRotKeysImpl, ConstructRotTail, operator delete[]);
+}
+
 // @ 0x009dffe0 ??4?$GaitVec@UGaitBndKey@@@@QAEAAU0@ABU0@@Z
 template <> GaitVec<GaitBndKey>& GaitVec<GaitBndKey>::operator=(const GaitVec<GaitBndKey>& x)
 {
@@ -3954,13 +3965,6 @@ GenericIter_9dd530<CurveKey44> FUN_009dd530(GenericIter_9dd530<CurveKey44> first
     return currentDest;
 }
 
-template <typename T> struct GenericIter_9dd5b0 {
-    T* mIterator;
-    explicit GenericIter_9dd5b0(T* p) : mIterator(p) {}
-    GenericIter_9dd5b0& operator++() { ++mIterator; return *this; }
-    T& operator*() const { return *mIterator; }
-};
-struct FalseType_9dd5b0 {};
 struct CurveKeyType_9dd5b0 { int mnType; };
 struct KeyVec_9dd5b0 {
     float x, y, z, w;
@@ -3973,12 +3977,14 @@ struct CurveKey58 : CurveKeyType_9dd5b0 {        // vtable at +0, mnType at +4
 };
 inline void* operator new(unsigned, CurveKey58* p) { return p; }
 // @ 0x009dd5b0
-GenericIter_9dd5b0<CurveKey58> FUN_009dd5b0(GenericIter_9dd5b0<CurveKey58> first, GenericIter_9dd5b0<CurveKey58> last,
-    GenericIter_9dd5b0<CurveKey58> dest, FalseType_9dd5b0)
+VectorCopy::CopyIterator<GaitRotKey> ConstructRotTail(VectorCopy::CopyIterator<GaitRotKey> first, VectorCopy::CopyIterator<GaitRotKey> last,
+                                                     VectorCopy::CopyIterator<GaitRotKey> dest, VectorCopy::Tag)
 {
-    GenericIter_9dd5b0<CurveKey58> currentDest(dest);
-    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
-        ::new (&*currentDest) CurveKey58(*first);
+    VectorCopy::CopyIterator<GaitRotKey> currentDest(dest);
+    for (; first.current != last.current; ++first.current, ++currentDest.current) {
+        const CurveKey58& source = *(const CurveKey58*)first.current;
+        ::new ((CurveKey58*)currentDest.current) CurveKey58(source);
+    }
     return currentDest;
 }
 

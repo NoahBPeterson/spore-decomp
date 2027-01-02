@@ -140,6 +140,8 @@ struct cDistributeSampleVector : public SpVectorView<cDistributeSample> {
     void reserve(unsigned n);                                                        // 0x00a8cc40
     void swap(cDistributeSampleVector& other);                                       // 0x00a8cf50
     void Free();                                                                     // 0x00a8cfe0
+    cDistributeSampleVector& Assign(const cDistributeSampleVector& src);             // 0x00a8cd10 (operator=)
+    cDistributeSample* AllocateAndCopy(unsigned n, cDistributeSample* first, cDistributeSample* last);  // 0x00a8c010
     cDistributeSampleVector* CopyInit(const cDistributeSampleVector& src);           // 0x00a8c480
     void push_back(const cDistributeSample& value)
     {
