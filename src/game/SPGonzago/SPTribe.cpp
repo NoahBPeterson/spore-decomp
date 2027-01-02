@@ -3446,64 +3446,64 @@ struct cTribePlanner7220 {
     virtual int AddRef();
     virtual int Release();
 };
-struct cTribeModeObject7220 { virtual void GameModeSlot0(); };
-struct cTribeHandler7220 { virtual void HandlerSlot0(); char mData[0x2c]; };
-struct cTribeName7220 { virtual void NameSlot0(); char mData[0xe8]; };
+struct cTribeModeObject7220 { virtual void GameModeSlot0() = 0; };
+struct cTribeHandler7220 { virtual void HandlerSlot0() = 0; char mData[0x2c]; };
+struct cTribeName7220 { virtual void NameSlot0() = 0; char mData[0xe8]; };
 struct SpatialObjS_s00b308f0 {
-virtual void s00();
-virtual void s04();
-virtual void s08();
-virtual void s0c();
-virtual void s10();
-virtual void s14();
-virtual void s18();
-virtual void s1c();
-virtual void s20();
-virtual void s24();
-virtual void s28();
-    virtual bool Query();                                 // slot 0x2c
+virtual void s00() = 0;
+virtual void s04() = 0;
+virtual void s08() = 0;
+virtual void s0c() = 0;
+virtual void s10() = 0;
+virtual void s14() = 0;
+virtual void s18() = 0;
+virtual void s1c() = 0;
+virtual void s20() = 0;
+virtual void s24() = 0;
+virtual void s28() = 0;
+    virtual bool Query() = 0;                                 // slot 0x2c
     char mData[0xd0];
     SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)this; }
     SpatialObjS_s00b308f0();                                        // 0x00c89630
     ~SpatialObjS_s00b308f0();                                       // 0x00c8a420
 };
 struct cCommunity_s00c0_11c0 : public cTribeModeObject7220, public cTribeHandler7220, public cTribeName7220 {
-    virtual void CommunitySlot1();
-    virtual void CommunitySlot2();
-    virtual void CommunitySlot3();
-    virtual void CommunitySlot4();
-    virtual void CommunitySlot5();
-    virtual void CommunitySlot6();
-    virtual void CommunitySlot7();
-    virtual void CommunitySlot8();
-    virtual void CommunitySlot9();
-    virtual void CommunitySlot10();
-    virtual void CommunitySlot11();
-    virtual void CommunitySlot12();
-    virtual void CommunitySlot13();
-    virtual void CommunitySlot14();
-    virtual void CommunitySlot15();
-    virtual void CommunitySlot16();
-    virtual void CommunitySlot17();
-    virtual void CommunitySlot18();
-    virtual void CommunitySlot19();
-    virtual void CommunitySlot20();
-    virtual void CommunitySlot21();
-    virtual void CommunitySlot22();
-    virtual void CommunitySlot23();
-    virtual void CommunitySlot24();
-    virtual void CommunitySlot25();
-    virtual void CommunitySlot26();
-    virtual void CommunitySlot27();
-    virtual void CommunitySlot28();
-    virtual void CommunitySlot29();
-    virtual void CommunitySlot30();
-    virtual void CommunitySlot31();
-    virtual void CommunitySlot32();
-    virtual void CommunitySlot33();
-    virtual void CommunitySlot34();
-    virtual void CommunitySlot35();
-    virtual SpVec* GetValueList();                         // +0x90
+    virtual void CommunitySlot1() = 0;
+    virtual void CommunitySlot2() = 0;
+    virtual void CommunitySlot3() = 0;
+    virtual void CommunitySlot4() = 0;
+    virtual void CommunitySlot5() = 0;
+    virtual void CommunitySlot6() = 0;
+    virtual void CommunitySlot7() = 0;
+    virtual void CommunitySlot8() = 0;
+    virtual void CommunitySlot9() = 0;
+    virtual void CommunitySlot10() = 0;
+    virtual void CommunitySlot11() = 0;
+    virtual void CommunitySlot12() = 0;
+    virtual void CommunitySlot13() = 0;
+    virtual void CommunitySlot14() = 0;
+    virtual void CommunitySlot15() = 0;
+    virtual void CommunitySlot16() = 0;
+    virtual void CommunitySlot17() = 0;
+    virtual void CommunitySlot18() = 0;
+    virtual void CommunitySlot19() = 0;
+    virtual void CommunitySlot20() = 0;
+    virtual void CommunitySlot21() = 0;
+    virtual void CommunitySlot22() = 0;
+    virtual void CommunitySlot23() = 0;
+    virtual void CommunitySlot24() = 0;
+    virtual void CommunitySlot25() = 0;
+    virtual void CommunitySlot26() = 0;
+    virtual void CommunitySlot27() = 0;
+    virtual void CommunitySlot28() = 0;
+    virtual void CommunitySlot29() = 0;
+    virtual void CommunitySlot30() = 0;
+    virtual void CommunitySlot31() = 0;
+    virtual void CommunitySlot32() = 0;
+    virtual void CommunitySlot33() = 0;
+    virtual void CommunitySlot34() = 0;
+    virtual void CommunitySlot35() = 0;
+    virtual SpVec* GetValueList() = 0;                         // +0x90
     cCommunity_s00c0_11c0();                                 // 0x00c011c0
     ~cCommunity_s00c0_11c0();                                // 0x00bdd680
 };
@@ -3581,7 +3581,7 @@ struct cTribe_s00c9_7220 : public cCommunity_s00c0_11c0,       // +0x00
 
     cTribe_s00c9_7220();                                          // 0x00c982a0
     ~cTribe_s00c9_7220();                                         // 0x00c97de0
-    virtual int AddRef();                                         // 0x00c981b0 (for cInteractionTarget)
+    virtual int AddRef() = 0;                                         // 0x00c981b0 (for cInteractionTarget)
     virtual int Release();                                        // 0x00bddd20 (for cInteractionTarget)
 
     // Frame query for a region: returns where its line of members starts and the direction the line runs in.
