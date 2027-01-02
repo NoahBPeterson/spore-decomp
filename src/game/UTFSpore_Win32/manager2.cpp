@@ -465,6 +465,9 @@ struct RawMsgList {
 struct ModalWindowPair {
     IWindowIface* mpWindow;
     ModalCallbackIface* mpCallback;
+
+    ModalWindowPair() : mpWindow(0), mpCallback(0) {}
+    ModalWindowPair(const ModalWindowPair& o) : mpWindow(o.mpWindow), mpCallback(o.mpCallback) {}
 };
 
 struct ModalWindowNode : public ListNode {
@@ -478,6 +481,11 @@ struct ModalWindowList {
     uint32_t mAllocFlags;                           // +0x0c
 
     ModalWindowList() {}
+    explicit ModalWindowList(EA::Allocator::ICoreAllocator* pAllocator)
+        : mAnchor(), mAlloc(pAllocator), mAllocFlags(0) {
+        mAnchor.mpNext = &mAnchor;
+        mAnchor.mpPrev = &mAnchor;
+    }
     ModalWindowList(const AllocWrapper& a)
         : mAlloc(a.p), mAllocFlags(0) {
         mAnchor.mpNext = &mAnchor;
@@ -530,6 +538,17 @@ struct IntrusiveListHead {
     ListNode mAnchor;
     IntrusiveListHead() { mAnchor.mpPrev = &mAnchor; mAnchor.mpNext = &mAnchor; }
     ~IntrusiveListHead();                                                                       // 0x00620230
+};
+
+// eastl::intrusive_list_iterator: its constructors make it a class value, not a plain pointer.
+struct IntrusiveListIter {
+    ListNode* mpNode;
+
+    IntrusiveListIter() {}
+    IntrusiveListIter(ListNode* node) : mpNode(node) {}
+    IntrusiveListIter(const IntrusiveListIter& other) : mpNode(other.mpNode) {}
+    operator ListNode*() const { return mpNode; }
+    ListNode* operator->() const { return mpNode; }
 };
 
 struct SendEventNode {
@@ -647,42 +666,6 @@ public:
 // because retail eastl::list with core allocator is 0x10 bytes rather than 0x0c, shifting offsets >= 0x0e0).
 class RetailWindowMgr : public IWindowMgrBase {
 public:
-    __forceinline uint32_t InitMsgQueues() {
-        EA::Allocator::ICoreAllocator* a0 = GetDefaultAllocator_009512c0();
-        _ReadWriteBarrier();
-        MsgList* q0 = &mMessageQueue;
-        q0->mAlloc = a0; q0->mAllocFlags = 0; q0->mAnchor.mpNext = &q0->mAnchor; q0->mAnchor.mpPrev = &q0->mAnchor;
-        _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a1 = GetDefaultAllocator_009512c0();
-        _ReadWriteBarrier();
-        MsgList* q1 = &mMessageQueueActive;
-        q1->mAlloc = a1; q1->mAllocFlags = 0; q1->mAnchor.mpNext = &q1->mAnchor; q1->mAnchor.mpPrev = &q1->mAnchor;
-        _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a2 = GetDefaultAllocator_009512c0();
-        _ReadWriteBarrier();
-        MsgList* q2 = &mMessageQueueProcessing;
-        q2->mAlloc = a2; q2->mAllocFlags = 0; q2->mAnchor.mpNext = &q2->mAnchor; q2->mAnchor.mpPrev = &q2->mAnchor;
-        _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a3 = GetDefaultAllocator_009512c0();
-        _ReadWriteBarrier();
-        MsgList* q3 = &mMessageQueueFinished;
-        q3->mAlloc = a3; q3->mAllocFlags = 0; q3->mAnchor.mpNext = &q3->mAnchor; q3->mAnchor.mpPrev = &q3->mAnchor;
-        _ReadWriteBarrier();
-        EA::Allocator::ICoreAllocator* a4 = GetDefaultAllocator_009512c0();
-        _ReadWriteBarrier();
-        MsgList* q4 = &mMessageQueueFree;
-        q4->mAlloc = a4; q4->mAllocFlags = 0; q4->mAnchor.mpNext = &q4->mAnchor; q4->mAnchor.mpPrev = &q4->mAnchor;
-        return 0;
-    }
-    __forceinline uint8_t InitModalQueue() {
-        EA::Allocator::ICoreAllocator* a5 = GetDefaultAllocator_009512c0();
-        mModalWindowQueue.mAlloc = a5;
-        mModalWindowQueue.mAllocFlags = 0;
-        ListNode* anc = &mModalWindowQueue.mAnchor;
-        anc->mpNext = anc;
-        anc->mpPrev = anc;
-        return 0;
-    }
     virtual ~RetailWindowMgr();                                                 // 0x0095b8c0
     RetailWindowMgr();                                                          // 0x00958cf0
 
@@ -752,7 +735,7 @@ public:
     IntrusiveListHead mInvalidatedWindows;               // +0x008
     IntrusiveListHead mTickableWindows;                  // +0x010
     IntrusiveListHead mRenderStateUpdateWindows;         // +0x018
-    ListNode* mTickIter;                                 // +0x020
+    IntrusiveListIter mTickIter;                         // +0x020
     uint8_t mTickWindowRemoved;                          // +0x024
     uint8_t mbDisplayListOrderInvalidated;               // +0x025
     EA::Thread::Mutex mDisplayUpdateLock;                // +0x028
@@ -1541,16 +1524,17 @@ RetailWindowMgr::RetailWindowMgr()
       mbDisplayListPendingUpdate(0), mDisplayLock(0, true), mHalfViewportW(0.0f), mHalfViewportH(0.0f),
       mInvHalfViewportW(0.0f), mInvHalfViewportH(0.0f), mpCanvasCallback(0), mLastCursor(0.0f, 0.0f),
       mCurrentCursor(0), mpMessageHook(0), mNextInstanceId(1), mDebugFlags(0),
-      mMessageFreeCount(InitMsgQueues()), mTypesetter(0), mMessageQueueLock(0, true), mpSendChain(0),
-      mColorLocalized(InitModalQueue())
+      mMessageQueue(GetDefaultAllocator_009512c0()), mMessageQueueActive(GetDefaultAllocator_009512c0()),
+      mMessageQueueProcessing(GetDefaultAllocator_009512c0()), mMessageQueueFinished(GetDefaultAllocator_009512c0()),
+      mMessageQueueFree(GetDefaultAllocator_009512c0()), mMessageFreeCount(0), mTypesetter(0), mMessageQueueLock(0, true),
+      mpSendChain(0), mModalWindowQueue(GetDefaultAllocator_009512c0()), mModalWindow(), mColorLocalized(0)
 {
-    mModalWindow.mpWindow = 0;
-    mModalWindow.mpCallback = 0;
     for (int i = 0; i < 10; i++) {
-        mContexts[i].mpFocus = 0;
-        mContexts[i].mpHiddenFocus = 0;
-        mContexts[i].mpCaptureTarget = 0;
-        mContexts[i].mPendingMsg.mType = 0;
+        InputContextEntry& context = mContexts[i];
+        context.mpFocus = 0;
+        context.mpHiddenFocus = 0;
+        context.mpCaptureTarget = 0;
+        context.mPendingMsg.mType = 0;
     }
 }
 
