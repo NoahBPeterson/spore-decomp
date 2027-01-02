@@ -179,3 +179,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?UpdatePathAhead_s00cb2770@@YAIPAUCreature_s00cb2770@@PBUVec3_s00cb2770@@PAUWaypointPath_s00cb2770@@PADPAM4PAH@Z  00cb2770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca3410@cSpatialObject_s00ca_3030@@QAEXPBUVector3@@MMD@Z  00ca3410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Steer@cPathLocomotion@@QAEXUVector3_s00ca_5b10@@MMH@Z  00ca4f90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?Step@cCameraFollow@@QAE_NPBUcSPVector3@@M@Z  00ca46c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
