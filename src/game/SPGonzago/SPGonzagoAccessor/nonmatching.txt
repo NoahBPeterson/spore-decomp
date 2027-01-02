@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00b3d6a0 46 FUN_00b3d6a0 mode dispatch; complete behavior, register allocation for p40 differs (original keeps p40 in esi); equiv=WEAK (326 valid, 34.3% coverage - indirect-call paths not exercised) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
